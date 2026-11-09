@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# コミットを、作業ブランチ（既定 work）だけに許す。main などへの直接のコミットを止める。
+# 導入（オーナーが行う）: cp -p project/tools/git-hooks/pre-commit project/tools/git-hooks/pre-merge-commit .git/hooks/
+#   または git config core.hooksPath project/tools/git-hooks
+# オーナーが main で作業・merge するとき: ALLOW_MAIN=1 git commit ...
+# 作業ブランチ名を変えるときは、環境変数 WORK_BRANCH（既定 work）。
+[ "${ALLOW_MAIN:-}" = "1" ] && exit 0
+branch="$(git symbolic-ref --short HEAD 2>/dev/null || echo "(detached)")"
+work="${WORK_BRANCH:-work}"
+if [ "$branch" != "$work" ]; then
+  echo "コミットできません: 今のブランチは '$branch' です。'$work' でだけコミットできます。" >&2
+  echo "  AI の場合: git switch $work（なければ、コミットせずオーナーに報告）。main には触れない（governance-102 の 13 章）。" >&2
+  echo "  オーナーの場合: ALLOW_MAIN=1 を付けて実行。" >&2
+  exit 1
+fi

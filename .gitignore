@@ -1,0 +1,9 @@
+node_modules/
+dist/
+main.js
+.e2e/
+.obsidian-cache/
+test-results/
+playwright-report/
+tests/obs-e2e/vault/.obsidian/plugins/
+project/tools/e2e.local.conf

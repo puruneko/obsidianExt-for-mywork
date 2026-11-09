@@ -1,0 +1,22 @@
+# project/tools/e2e.conf のひな形。e2e.conf にコピーして使う（e2e.conf はリポジトリごとの設定で、git に入れる）。個人の差は e2e.local.conf（git に入れない）に書く。
+# 書式: キー = 値（# から行末はコメントにならないので、値の後ろにコメントを書かない）。空のキーは自動検出か既定値になる。
+# 環境変数 E2E_<キーの大文字>（例: E2E_TIMEOUT）は、いちばん優先されるが、オーナーだけが使う。AI は使わず、上限なども、このファイル（か e2e.local.conf）で決める。
+
+# Playwright の設定（playwright.config.*）があるフォルダ。リポジトリ直下からの相対。空なら 直下・web・e2e・frontend・tests を順に探す
+dir =
+
+# テストの前に動かすビルド。実サーバの成果物をテストするなら書く（例: npm run build）。Playwright の webServer が起動と同時に作るなら空
+build =
+
+# 固定のポート。空なら、リポジトリごとに空きポートを自動で割り当てる（複数のリポジトリが同時に動いても重ならない）
+# どちらの場合も、決まったポートは環境変数 E2E_PORT で Playwright に渡る。playwright.config.* の baseURL と webServer は、これを使う:
+#   const port = Number(process.env.E2E_PORT ?? 5173)
+port =
+
+# テスト全体の上限（秒）。ビルドの上限（秒）
+timeout = 300
+build_timeout = 180
+
+# 全リポジトリを通して、同時に動かす E2E の数。待ちの上限（秒）
+max_slots = 2
+queue_wait = 300

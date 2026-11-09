@@ -1,0 +1,189 @@
+---
+id: doc-21
+title: development-001_architecture
+type: guide
+created_date: '2026-11-09 12:22'
+updated_date: '2026-11-09 12:22'
+tags:
+  - development
+  - 'development:active'
+---
+# obsidianExt の構成とつなぎ方（開発の手引き）
+
+- メタ情報: 状態 active ／ 版 1（2026-11-09）／ 仕様は doc-20 ／ 計画は doc-22
+
+## 1. 方針
+
+- **Obsidian に触れる部分を薄くする**。Obsidian の API を呼ぶのは `src/obsidian/`（プラグインの入口・ビュー・コマンド・設定画面・Vault）だけ。変換・判断は `src/bridge/`・`src/features/` の純粋な関数にして、単体テスト（vitest）で確かめる。Obsidian の中の動きは、Obsidian 実機の E2E（WebdriverIO と `wdio-obsidian-service`）で確かめる。
+- **md を独自に解析しない**（markdownParser）。**エディタの部品・ビューの中身を作らない**（markdownEditor・各ビュー）。ここは「つなぐ」だけ。
+- **書き換えは 1 か所**（`src/obsidian/apply.ts` の `applyToFile`。doc-20 の 1.5）。
+- Obsidian の中の CodeMirror 6 を使う：esbuild で `@codemirror/*`・`@lezer/*`・`obsidian`・`electron` を external にする（Obsidian が持っているものを使う）。`svelte` はバンドルに入れる（1 つだけ）。
+
+## 2. パッケージとフォルダ
+
+- `package.json`：`name: 'mywork-obsidian-ext'`・`private: true`・`scripts`（`build: node esbuild.config.mjs production && node scripts/build-styles.mjs`・`dev: node esbuild.config.mjs`・`check: tsc --noEmit -p tsconfig.json && svelte-check --tsconfig ./tsconfig.json`・`test:unit: vitest run`・`test:obs: npm run build && wdio run wdio.conf.mts`）・`dependencies`（`mywork-design-tokens`・`mywork-md-parser`・`mywork-md-editor`・`svelte-calendar-lib`・`svelte-gantt-lib`・`svelte-kanban-lib`・`svelte-dashboard-lib` を `file:../<リポジトリ>`・`svelte`）・`devDependencies`（`obsidian`・`@codemirror/state`・`@codemirror/view`・`esbuild`・`esbuild-svelte`・`typescript`・`svelte-check`・`vitest`・`jsdom`・`@types/node`・`@wdio/cli`・`@wdio/local-runner`・`@wdio/mocha-framework`・`wdio-obsidian-service`・`wdio-obsidian-reporter`・`builtin-modules`）。版は `~/workspace/for-mywork/markdownEditor-for-mywork/legacy/package.json.old`（markdownEditor の M1 で作られる）にあるものと同じ版にする。
+- `esbuild.config.mjs`：`legacy/esbuild.config.mjs`（markdownEditor の M1 の後の場所）を元にする。入口 `src/main.ts`・出口 `main.js`・`format: 'cjs'`・`external: ['obsidian', 'electron', '@codemirror/*', '@lezer/*', ...builtinModules]`・`plugins: [esbuildSvelte({ compilerOptions: { css: 'injected' } })]`。
+- `scripts/build-styles.mjs`：`styles.css` を作る（designTokens の `tokens.css` ＋ markdownEditor の `styles.css` ＋ 4 つのビューの `styles.css` ＋ `src/styles.css` をこの順につなぐ）。
+- `wdio.conf.mts`：`legacy/wdio.conf.mts`（markdownEditor）を元にする。`specs: ['./tests/obs-e2e/**/*.e2e.ts']`・`plugins: [path.resolve(__dirname, '.')]`・`vault: path.resolve(__dirname, 'tests/obs-e2e/vault')`・`cacheDir: '.obsidian-cache'`。
+
+```text
+src/
+├── main.ts                    プラグインの入口（onload：設定 → 索引 → エディタ → ビュー → コマンド → ステータスバー → 通知 → ICS）
+├── styles.css                 このリポジトリの部品（設定画面・小さな画面）の CSS（色は --mw- の変数だけ）
+├── settings/
+│   ├── settings.ts            3.2 MyworkSettings・DEFAULT_SETTINGS・mergeSettings（純粋）
+│   └── memory.ts              覚えておく値（get/set。プラグインのデータの remember の下）
+├── bridge/                    純粋な関数（Obsidian に触れない。単体テスト）
+│   ├── calendar.ts            3.4
+│   ├── gantt.ts               3.4
+│   ├── kanban.ts              3.4
+│   ├── dashboard.ts           3.4
+│   ├── clip.ts                3.4 カレンダーの右クリックで写す文字・貼ったときの判定
+│   └── time.ts                TimeValue と各ビューの時間の形の変換
+├── features/                  純粋な関数（単体テスト）
+│   ├── reminders.ts           知らせる対象を選ぶ
+│   ├── meeting.ts             会議メモの文字・@EVENT の ID
+│   ├── templates.ts           プリセットとテンプレートの文字
+│   ├── shelf.ts               しまう・自分のファイルにする・分ける の変更の組み立て
+│   ├── include-rename.ts      名前の変更に追従する変更の組み立て
+│   └── statusbar.ts           ステータスバーの文字
+├── ics/                       3.6 ICS（純粋な関数だけ）
+│   ├── parse.ts  timezones.ts  expand.ts  index.ts
+├── obsidian/                  Obsidian の API に触れる部分
+│   ├── index-service.ts       3.3 VaultIndex を Vault の変化に合わせて保つ
+│   ├── apply.ts               3.5 applyToFile
+│   ├── editor-host.ts         3.5 ObsidianEditorHost
+│   ├── commands.ts            コマンド・キー・右クリック
+│   ├── views/                 CalendarView.ts・GanttView.ts・KanbanView.ts・DashboardView.ts（ItemView に Svelte の部品を mount）
+│   ├── modals/                新しい案件・棚を選ぶ・案件ジャンプ・書き留める・書き方をそろえる・日を選ぶ・確かめ
+│   ├── setting-tab.ts         設定画面
+│   ├── statusbar.ts  notifier.ts  ics-import.ts  task-query.ts  meeting.ts  shelf-ops.ts  paste.ts
+└── types.ts
+tests/
+├── unit/                      bridge・features・ics・settings の単体テスト
+└── obs-e2e/
+    ├── vault/                 テスト用の Vault（3.7）
+    ├── helpers/               Obsidian を操作する関数（legacy/tests/obs-e2e/helpers を元に作る）
+    └── *.e2e.ts
+```
+
+## 3. 型と関数
+
+### 3.1 types.ts
+
+```ts
+export interface TaskId { path: string; line: number; title: string }   // 行が動いても探し直せるように題も持つ
+export function taskKey(t: TaskId): string                              // `${path}#${line}`
+```
+
+### 3.2 settings/settings.ts
+
+```ts
+import type { ParserSettings, QuickDayPreset, QueryConditions } from 'mywork-md-parser'
+import type { TagStyle } from 'mywork-md-editor'
+import type { LayoutRulesPatch } from 'mywork-design-tokens'
+export interface SavedViewData { name: string; conditions: QueryConditions; builtin: boolean }
+export interface MyworkSettings {
+  parser: ParserSettings
+  weeklyReportFolder: string               // '週報/'
+  quickDays: QuickDayPreset[]; dateHintEnabled: boolean; askGoalOnStart: boolean
+  shelfOpenLimit: number                   // 10
+  templateFolder: string                   // ''
+  projectTemplateFile: string              // ''
+  tagStyles: TagStyle[]
+  layoutRules: LayoutRulesPatch            // {}
+  notifications: boolean                   // true
+  ics: { mode: 'manual' | 'url'; folder: string; url: string }   // { 'manual', '外部予定/', '' }
+  gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour' }
+  dashboard: { sortMode: 'priority' | 'nextMilestone' | 'standard'; views: SavedViewData[]; currentView: string }
+  recentShelves: string[]
+}
+export const DEFAULT_SETTINGS: Readonly<MyworkSettings>
+export function mergeSettings(saved: unknown): { settings: MyworkSettings; errors: string[] }
+//   保存された値を既定にかぶせる。型の違う項目は既定のまま（errors に入れる）。知らない項目は捨てる
+```
+
+プラグインのデータの形：`{ settings: MyworkSettings; remember: Record<string, unknown>; notified: Record<string, string> }`。
+
+### 3.3 obsidian/index-service.ts
+
+```ts
+export class IndexService {
+  constructor(app: App, getSettings: () => MyworkSettings)
+  readonly index: VaultIndex
+  async loadAll(): Promise<void>                      // 全部の md を cachedRead して setFile
+  onChange(cb: (paths: string[]) => void): () => void // 変化したパスの一覧（200ms にまとめて知らせる）
+  // Vault の create・modify・delete・rename を見張り、index を直す（設定の置き場所が変わったら作り直す）
+}
+```
+
+### 3.4 bridge/*.ts（純粋）
+
+```ts
+// calendar.ts
+export function toCalendarItems(index: VaultIndex, range: { from: string; to: string }, clock: Clock, ics: IcsEvent[], settings: MyworkSettings): CalendarItem[]
+export function calendarMoveToChanges(index: VaultIndex, id: string, to: MoveTarget): { path: string; changes: TextChange[] } | null
+// gantt.ts
+export function toGanttRows(index: VaultIndex, mode: { type: 'project'; project: ProjectNode } | { type: 'shelf'; path: string }, clock: Clock): GanttRow[]
+export function ganttSpanToChanges(index: VaultIndex, id: string, target: 'plan' | 'schedule', span: GanttSpan): { path: string; changes: TextChange[] } | null
+// kanban.ts
+export function toKanbanCards(index: VaultIndex, clock: Clock): KanbanCard[]
+// dashboard.ts
+export function toBoardVM(index: VaultIndex, clock: Clock, settings: MyworkSettings): BoardVM
+export function toNowVM(index: VaultIndex, clock: Clock): NowVM
+export function toMyViewVM(index: VaultIndex, clock: Clock, settings: MyworkSettings, current: string, conditions: QueryConditions): MyViewVM
+export function toWeeklyVM(index: VaultIndex, clock: Clock): WeeklyVM
+export function conditionsFromVM(c: ConditionVM[]): QueryConditions
+// clip.ts
+export type ClipKind = 'work' | 'meeting' | 'block' | 'remind' | 'quickSlot'
+export function clipText(kind: ClipKind, slot: { date: string; start: string; end: string }): string   // doc-20 の 1.6 の表
+export function pasteAdjust(pasted: string, lastClip: string | null, lineIndent: string): { text: string; cursorOffset: number } | null
+// time.ts
+export function toCalTime(v: TimeValue, role: CalRole): CalTime
+export function fromMoveTarget(t: MoveTarget): TimeValue
+export function toGanttSpan(v: TimeValue): GanttSpan
+export function fromGanttSpan(s: GanttSpan): TimeValue
+```
+
+- id の決め方：`CalendarItem.id`・`GanttRow.id`・`KanbanCard.id`・`TaskVM.id` は `taskKey`（`<path>#<line>`）。繰り返しの回は `<path>#<line>#<日付>`。ICS の予定は `ics:<UID>#<始まり>`。
+- 書き換えるときは、id のパスと行で項目を探し、その行の題が `TaskId.title` と違えば（行がずれた）、同じファイルの中で同じ題のタスクを探し直す（なければ「タスクが見つかりませんでした」を出して何もしない）。
+
+### 3.5 obsidian/apply.ts・editor-host.ts
+
+```ts
+export async function applyToFile(app: App, path: string, changes: TextChange[]): Promise<boolean>
+//   その path を開いている MarkdownView があれば、その editor の CodeMirror に 1 回の変更として当てる（editor.cm.dispatch）。なければ vault.process
+export class ObsidianEditorHost implements EditorHost {
+  constructor(plugin: MyworkPlugin)
+  getPath(state?: EditorState): string     // state.field(editorInfoField, false)?.file?.path ?? ''
+  // getClock：PC の今の時刻（YYYY-MM-DD と HH:MM。地方時）・getSettings：設定から作る・getIndex：IndexService.index
+  // readFile／writeFile：Vault の cachedRead／modify・onFileChanged：Vault の modify・openFile：workspace.openLinkText と行へ移る・notify：Notice・remember：プラグインのデータ
+}
+```
+
+### 3.6 ics/（純粋）
+
+```ts
+export interface IcsEvent { uid: string; title: string; start: string; end: string | null; allDay: boolean; location: string; attendees: string[]; sourceFile: string; sourceTime: number }
+//   start・end は 'YYYY-MM-DDTHH:MM'（PC のタイムゾーンの時刻）か、終日なら 'YYYY-MM-DD'（end は含む日）
+export interface IcsProblem { title: string; reason: string }
+export function parseIcs(text: string, opts: { localZone: string; range: { from: string; to: string }; sourceFile: string; sourceTime: number }): { events: IcsEvent[]; problems: IcsProblem[] }
+export function mergeIcs(results: { events: IcsEvent[] }[]): IcsEvent[]   // 同じ uid＋start は sourceTime の新しい方
+export const WINDOWS_TO_IANA: Readonly<Record<string, string>>
+```
+
+`WINDOWS_TO_IANA`（少なくともこれだけ）：Tokyo Standard Time → Asia/Tokyo／UTC → UTC／GMT Standard Time → Europe/London／W. Europe Standard Time → Europe/Berlin／Romance Standard Time → Europe/Paris／Central Europe Standard Time → Europe/Budapest／Eastern Standard Time → America/New_York／Central Standard Time → America/Chicago／Mountain Standard Time → America/Denver／Pacific Standard Time → America/Los_Angeles／China Standard Time → Asia/Shanghai／Taipei Standard Time → Asia/Taipei／Korea Standard Time → Asia/Seoul／Singapore Standard Time → Asia/Singapore／SE Asia Standard Time → Asia/Bangkok／India Standard Time → Asia/Kolkata／AUS Eastern Standard Time → Australia/Sydney。
+
+- 繰り返し（RRULE）の展開は、markdownParser の `parseRRule`・`expandOccurrences` を使う。EXDATE の日時は除き、RECURRENCE-ID のある VEVENT は、その回を置き換える。STATUS:CANCELLED は出さない（problems にも入れない）。
+- タイムゾーンの変換は `Intl.DateTimeFormat` だけを使う（ライブラリを足さない）。
+
+### 3.7 テスト用の Vault（tests/obs-e2e/vault/）
+
+- `案件/社内システム.md`・`_その他.md`・`会議/2026-11-12 仕様すり合わせ.md`・`無題.md`：markdownParser の `tests/fixtures/` の 4 つと同じ文字。
+- `外部予定/sample.ics`：手で作った ICS（Outlook の形。`X-WR-TIMEZONE`・`VTIMEZONE` の `TZID:Tokyo Standard Time`・繰り返し 1 つ・EXDATE・RECURRENCE-ID・CANCELLED を 1 つずつ含む。M8 の task で作る）。
+- `.obsidian/` は wdio-obsidian-service が作る（git に入れない）。
+
+## 4. テストの決まり
+
+- 単体（`tests/unit/`）：bridge・features・ics・settings を、markdownParser の fixture と同じ md で確かめる。日付は 2026-11-10 10:40 に固定。
+- Obsidian 実機（`tests/obs-e2e/`）：プラグインが読み込まれる・コマンドが動く・md が書き換わる・ビューが開く、を確かめる。見た目の細かいところは、各ライブラリの E2E が受け持つ（ここでは「出ている」「md が変わった」まで）。1 つのファイルは 3 件前後の `it` まで（governance-103 の 14 章）。
