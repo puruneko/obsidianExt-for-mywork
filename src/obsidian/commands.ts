@@ -16,6 +16,8 @@ import {
   type Command,
 } from 'mywork-md-editor'
 import { COMMAND_DEFS } from '../bridge/commands'
+import { planNormalizeAll } from '../features/normalize'
+import { NormalizeModal } from './modals/normalize'
 import { menuEntriesForLine, type MenuAction, type MenuEntry } from '../bridge/menu'
 import type MyworkPlugin from '../main'
 
@@ -39,6 +41,16 @@ const EDITOR_COMMANDS: Record<string, Command> = {
   'state-prev': cycleStateCommand(-1),
   'keyword-suggest': openKeywordSuggest,
   'toggle-meta-lines': toggleMetaLines,
+}
+
+/** エディタに依らないコマンドのうち、中身があるもの */
+const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
+  'normalize-style': (plugin) => {
+    // 索引の最新の状態から、古い書き方の候補を探す。なければ画面を開かない
+    const plans = planNormalizeAll(plugin.index.index)
+    if (plans.length === 0) new Notice('直すところはありません')
+    else new NormalizeModal(plugin.app, plans).open()
+  },
 }
 
 /**
@@ -66,7 +78,8 @@ export function registerCommands(plugin: MyworkPlugin): void {
         },
       })
     } else {
-      plugin.addCommand({ id: def.id, name: def.name, hotkeys, callback: () => notReady() })
+      const action = APP_COMMANDS[def.id]
+      plugin.addCommand({ id: def.id, name: def.name, hotkeys, callback: () => (action ? action(plugin) : notReady()) })
     }
   }
 }

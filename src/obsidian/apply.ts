@@ -20,6 +20,20 @@ function openEditorCm(app: App, path: string): CmLike | null {
 }
 
 /**
+ * そのファイルの「いまの文字」。エディタで開いていれば、保存前の編集も含めたエディタの文字。
+ * 開いていなければ Vault のファイルの文字。ファイルが無ければ null。
+ * 書き換えの位置（TextChange）は、これと同じ文字から作る（索引の文字が古いとずれるため）。
+ */
+export async function readCurrentText(app: App, path: string): Promise<string | null> {
+  for (const leaf of app.workspace.getLeavesOfType('markdown')) {
+    const view = leaf.view
+    if (view instanceof MarkdownView && view.file?.path === path) return view.editor.getValue()
+  }
+  const file = app.vault.getAbstractFileByPath(path)
+  return file instanceof TFile ? app.vault.read(file) : null
+}
+
+/**
  * md への書き換えの入口（doc-20 の 1.5）。パーサーが返した TextChange[] を当てる。
  * そのファイルがエディタで開いていれば、エディタに 1 回の変更として当てる（Ctrl+Z で戻せる）。
  * 開いていなければ vault.process で当てる。ファイルが無ければ false。

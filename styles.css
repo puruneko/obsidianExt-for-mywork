@@ -114,3 +114,67 @@
 .cm-line.mw-task .task-list-label {
   display: none;
 }
+
+/* 書き方をそろえる画面：左に一覧、右に前と後、下にボタン */
+.mw-normalize-body {
+  display: flex;
+  gap: 12px;
+  min-height: 240px;
+}
+.mw-normalize-list {
+  flex: 0 0 40%;
+  overflow: auto;
+  border: 1px solid var(--mw-line);
+  border-radius: 6px;
+}
+.mw-normalize-preview {
+  flex: 1;
+  overflow: auto;
+}
+.mw-normalize-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+.mw-normalize-file.is-selected {
+  background: var(--mw-surface-2);
+}
+.mw-normalize-path {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mw-normalize-count {
+  color: var(--mw-ink-2);
+}
+.mw-normalize-edit {
+  margin-bottom: 12px;
+}
+.mw-normalize-reason {
+  color: var(--mw-ink-2);
+  font-size: 12px;
+}
+.mw-normalize-before,
+.mw-normalize-after {
+  margin: 2px 0;
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: pre-wrap;
+}
+.mw-normalize-before {
+  background: var(--mw-surface-2);
+  color: var(--mw-ink-2);
+}
+.mw-normalize-after {
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-line);
+}
+.mw-normalize-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}

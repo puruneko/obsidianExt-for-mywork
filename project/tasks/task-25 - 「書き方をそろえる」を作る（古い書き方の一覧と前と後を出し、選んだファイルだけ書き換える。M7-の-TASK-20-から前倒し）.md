@@ -1,10 +1,10 @@
 ---
 id: TASK-25
 title: 「書き方をそろえる」を作る（古い書き方の一覧と前と後を出し、選んだファイルだけ書き換える。M7 の TASK-20 から前倒し）
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-11 08:08'
-updated_date: '2026-11-11 08:09'
+updated_date: '2026-11-11 10:02'
 labels:
   - commands
   - 'review:unreviewed'
@@ -88,8 +88,60 @@ export declare function planNormalize(doc: MdDocument): NormalizeEdit[];
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `planNormalizeAll(index)`（純粋。`src/features/normalize.ts`）が、テスト用の md（`古い書き方.md` と markdownParser の fixture 4 つ）のうち、候補のあるファイルだけを、パスの順に、`planNormalize` の候補つきで返す。説明の例の 3 行が候補になり、題の中の日付は候補にならない（単体 `tests/unit/normalize.test.ts`）
-- [ ] #2 Obsidian で「書き方をそろえる」を動かすと、古い書き方のあるファイルの一覧（件数）が出て、ファイルを選ぶと右に前と後（`before` → `after`）が出る。直す候補がないときは画面を開かず「直すところはありません」だけ出る（Obsidian 実機 `tests/obs-e2e/normalize.e2e.ts`）
-- [ ] #3 1 つのファイルにチェックを付けて「書き換える」と、そのファイルだけが変わり（ほかの md は 1 字も変わらない）、開いているときは Ctrl+Z の 1 回で元に戻る。何も選ばずに閉じると、何も変わらない（Obsidian 実機）
-- [ ] #4 単体の全件・型（エラー 0 件）・ビルド・Obsidian 実機の E2E の全件が、確かめのコマンドで終了コード 0 で終わる
+- [x] #1 `planNormalizeAll(index)`（純粋。`src/features/normalize.ts`）が、テスト用の md（`古い書き方.md` と markdownParser の fixture 4 つ）のうち、候補のあるファイルだけを、パスの順に、`planNormalize` の候補つきで返す。説明の例の 3 行が候補になり、題の中の日付は候補にならない（単体 `tests/unit/normalize.test.ts`）
+- [x] #2 Obsidian で「書き方をそろえる」を動かすと、古い書き方のあるファイルの一覧（件数）が出て、ファイルを選ぶと右に前と後（`before` → `after`）が出る。直す候補がないときは画面を開かず「直すところはありません」だけ出る（Obsidian 実機 `tests/obs-e2e/normalize.e2e.ts`）
+- [x] #3 1 つのファイルにチェックを付けて「書き換える」と、そのファイルだけが変わり（ほかの md は 1 字も変わらない）、開いているときは Ctrl+Z の 1 回で元に戻る。何も選ばずに閉じると、何も変わらない（Obsidian 実機）
+- [x] #4 単体の全件・型（エラー 0 件）・ビルド・Obsidian 実機の E2E の全件が、確かめのコマンドで終了コード 0 で終わる
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 60 分（開始 19:00）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。見えなかった部分はログを読む（再実行しない）。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、最初のエラー行から原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画
+1. src/features/normalize.ts（planNormalizeAll）と tests/unit/normalize.test.ts
+2. テスト用 Vault に 古い書き方.md を足す（index の案件数が変わらないか確かめる）
+3. src/obsidian/modals/normalize.ts（Modal）と commands の中身、書き換え時は生のエディタ・ファイルの文字から計画し直して applyToFile
+4. tests/obs-e2e/normalize.e2e.ts
+5. 全件 → AC・final-summary
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 書き換える直前に、planNormalize を「いまの文字」（開いていればエディタの文字、なければ Vault のファイル）で計画し直して当てる（src/obsidian/apply.ts の readCurrentText）。索引の文字が保存前の編集より古いと位置がずれるため（TASK-2 のお知らせ-001 の対策の 1 つ目）。画面に出す前と後は索引の文字から作る。
+- 判断: 「書き換える」は、チェックが 1 つもないと押せない（disabled）。説明の「何も選ばずに閉じる」の確かめは、この状態から閉じる。
+- 判断: 候補の確認画面は Obsidian の Modal。左の行を押すと右に前と後、チェック欄は別（押してもプレビューは変わらない）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/features/normalize.ts：planNormalizeAll（純粋）。
+- src/obsidian/modals/normalize.ts：NormalizeModal（左に一覧・件数・チェック欄、右に前と後、下に書き換える・閉じる）。src/obsidian/apply.ts：readCurrentText。src/obsidian/commands.ts：「書き方をそろえる」の中身（候補がなければ Notice）。src/styles.css：画面の CSS（--mw- の変数だけ）。
+- tests/obs-e2e/vault/古い書き方.md（説明の 3 行＋題の中の日付）。
+
+## 確かめ方（結果）
+- 単体 tests/unit/normalize.test.ts：6 passed。npm run test:unit 8 ファイル 52 passed／check 終了コード 0／build 終了コード 0
+- 実機 tests/obs-e2e/normalize.e2e.ts：4 passing（一覧と前後・何も選ばず閉じる・書き換え＋ほかの md が不変＋取り消し 1 回で戻る・候補なしの Notice）。npm run test:obs 全件 終了コード 0
+
+## 基準とテストの対応
+- AC1: normalize.test.ts ／ AC2・3: normalize.e2e.ts ／ AC4: 上の全件
+
+## 仕様から外れた判断
+- なし（細かい判断は実装メモ）。
+
+## 残っていること
+- 候補が出るのは、parser の planNormalize の範囲だけ（古い名前・#close・メタ行の日付）。
+<!-- SECTION:FINAL_SUMMARY:END -->
