@@ -194,7 +194,7 @@ export interface GanttProps {
 ## 確かめ方（結果）
 - 単体 tests/unit/bridge-gantt.test.ts：24 passed。npm run test:unit 18 ファイル 208 passed／npm run check 終了コード 0。
 - 実機 tests/obs-e2e/gantt.e2e.ts：10 passing（案件がないときの文・案件の行の出方・棚のメモでは前の案件・カーソルの移動で案件が変わる・棚の全案件・なぞって @想定期間・書く項目を実施日時にして開き直しても保つ・@実施日時を書く・ここを期限にする・区切りを置く）。
-- 全件の E2E・build は M4 の最後（TASK-13 の後）に 1 回動かす。
+- 全件（M4 の最後に 1 回）：npm run test:unit 19 ファイル 217 passed／npm run check 終了コード 0／npm run test:obs（build を含む）終了コード 0・17 ファイルすべて通過。
 
 ## 基準とテストの対応
 - AC1・AC2: bridge-gantt.test.ts ／ AC3・AC4: gantt.e2e.ts（行の出方は新基幹システム導入。なぞる・期限・区切りは、日付が PC の今日から決まるため、ガント専用の案件 案件/ガント試験.md で確かめた）

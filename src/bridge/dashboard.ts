@@ -5,10 +5,12 @@ import {
   boardHint,
   boardRow,
   contextRows,
+  firstDate,
   isOverdue,
   projectStatus,
   sortBoardRows,
   statusCopyText,
+  todayEntries,
   unownedTasks,
   type BoardRow,
   type Clock,
@@ -29,6 +31,7 @@ import type {
   WeeklyVM,
 } from 'svelte-dashboard-lib'
 import type { MyworkSettings } from '../settings/settings'
+import { dueReminders } from '../features/reminders'
 
 /** タスク・案件の id（`<パス>#<行>`。行は 0 始まり。doc-21 の 3.4） */
 export function taskKey(path: string, line: number): string {
@@ -162,6 +165,38 @@ export function toBoardVM(index: VaultIndex, clock: Clock, settings: MyworkSetti
 
 export function emptyNowVM(): NowVM {
   return { reminders: [], today: [], doing: [], doneToday: [] }
+}
+
+/**
+ * いまタブ（doc-20 の dashboard の 1.4）の VM。上から：
+ * ① リマインド：種類がリマインドで、時刻を過ぎて終わっていない今日のもの（通知で知らせたかは問わない）
+ * ② 今日やる：カレンダーの終日欄と同じ並び（todayEntries。持ち越し → 期限が近い → 書いた順）。持ち越しは carriedDays
+ * ③ 作業中：状態が作業中のタスク ④ 今日の完了：今日 @DONE が付いたタスク
+ * 所属の行（context）は toTaskVM のとおり。doc-21 の 3.4 の型に、所属の行を作るための settings を足した。
+ */
+export function toNowVM(index: VaultIndex, clock: Clock, settings: MyworkSettings): NowVM {
+  const tasks = index.tasks()
+  const byKey = new Map(index.tasks({ includeClosed: true }).map((r) => [taskKey(r.path, r.item.line), r]))
+
+  // 繰り返しの回の id（<パス>#<行>#<日付>）は、日付を除いてタスクを引く
+  const reminders = dueReminders(index, clock, {}).flatMap((d) => {
+    const ref = byKey.get(d.id.replace(/#\d{4}-\d{2}-\d{2}$/, ''))
+    return ref ? [toTaskVM(ref, clock, settings)] : []
+  })
+  const today = todayEntries(index, clock.today, clock).map((e) => ({
+    ...toTaskVM(e.ref, clock, settings),
+    ...(e.carriedDays > 0 ? { carriedDays: e.carriedDays } : {}),
+  }))
+  const doing = tasks.filter((r) => r.item.state === 'doing').map((r) => toTaskVM(r, clock, settings))
+  const doneToday = [...byKey.values()]
+    .filter((r) => {
+      if (r.item.state !== 'done') return false
+      const done = r.item.props.done
+      const v = done && done.valid && !done.empty ? done.value : null
+      return typeof v === 'object' && v !== null && !Array.isArray(v) && 'type' in v && firstDate(v as TimeValue) === clock.today
+    })
+    .map((r) => toTaskVM(r, clock, settings))
+  return { reminders, today, doing, doneToday }
 }
 
 export function emptyMyViewVM(): MyViewVM {

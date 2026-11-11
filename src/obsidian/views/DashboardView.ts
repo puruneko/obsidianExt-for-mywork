@@ -4,7 +4,7 @@ import { DashboardView, type DashboardProps, type JumpTarget, type Tab } from 's
 import type { EditorView } from '@codemirror/view'
 import { parseDocument, renumberPriorities, resolveUnknown, setState } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
-import { emptyMyViewVM, emptyNowVM, emptyWeeklyVM, projectKey, toBoardVM } from '../../bridge/dashboard'
+import { emptyMyViewVM, emptyWeeklyVM, projectKey, toBoardVM, toNowVM } from '../../bridge/dashboard'
 import { applyToFile, readCurrentText } from '../apply'
 import { writeClipboard } from '../clipboard'
 import { ClosedProjectsModal } from '../modals/closed-projects'
@@ -92,7 +92,7 @@ export class MyworkDashboardView extends ItemView {
     const props = {
       tab: this.tab,
       board: toBoardVM(index, clock, plugin.settings),
-      now: emptyNowVM(),
+      now: toNowVM(index, clock, plugin.settings),
       myView: emptyMyViewVM(),
       weekly: emptyWeeklyVM(),
       sortMode: plugin.settings.dashboard.sortMode,

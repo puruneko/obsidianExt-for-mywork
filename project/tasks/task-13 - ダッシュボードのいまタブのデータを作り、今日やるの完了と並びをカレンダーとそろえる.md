@@ -1,10 +1,10 @@
 ---
 id: TASK-13
 title: ダッシュボードのいまタブのデータを作り、今日やるの完了と並びをカレンダーとそろえる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 12:41'
 labels:
   - 'review:unreviewed'
   - dashboard
@@ -151,7 +151,68 @@ export interface DashboardProps {
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `toNowVM`（fixture・今日 11/10・いま 15:10）が、reminders [部長に予算を確認]・today [Aさんにお礼を言う]・doing [画面一覧の作成]・doneToday []（今日の @DONE なし）を返す（単体 `tests/unit/bridge-now.test.ts`）
-- [ ] #2 today の並びが、カレンダーの今日やると同じ（`todayEntries` の順。単体で 2 つの関数の結果の id の並びを比べる）
-- [ ] #3 Obsidian のダッシュボードのいまタブで、今日やるのチェックを押すと md が `[x]` になり、今日の完了に移る（Obsidian 実機 `tests/obs-e2e/now.e2e.ts`）
+- [x] #1 `toNowVM`（fixture・今日 11/10・いま 15:10）が、reminders [部長に予算を確認]・today [Aさんにお礼を言う]・doing [画面一覧の作成]・doneToday []（今日の @DONE なし）を返す（単体 `tests/unit/bridge-now.test.ts`）
+- [x] #2 today の並びが、カレンダーの今日やると同じ（`todayEntries` の順。単体で 2 つの関数の結果の id の並びを比べる）
+- [x] #3 Obsidian のダッシュボードのいまタブで、今日やるのチェックを押すと md が `[x]` になり、今日の完了に移る（Obsidian 実機 `tests/obs-e2e/now.e2e.ts`）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 60 分（開始 21:36）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画
+1. src/bridge/dashboard.ts に toNowVM（リマインド・今日やる・作業中・今日の完了）と単体テスト tests/unit/bridge-now.test.ts
+2. src/obsidian/views/DashboardView.ts でいまタブの VM を渡す
+3. tests/obs-e2e/now.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: toNowVM の引数に settings を足した（doc-21 の 3.4 は toNowVM(index, clock)）。所属の行（context）を作る toTaskVM が設定の hiddenHeadings を使うため。案件ボードの toBoardVM と同じ形。
+- 判断: リマインドは、features/reminders.ts の dueReminders（TASK-9）を notified を空にして使う。通知で知らせたかどうかに関わらず、時刻を過ぎて終わっていない今日のリマインドを出す（doc-20 の dashboard の 1.4 の「リマインド」）。並びは時刻の早い順 → id の順。繰り返しの回の id（<パス>#<行>#<日付>）は日付を除いて、タスクの VM（id は <パス>#<行>）にする。
+- 判断: 今日やるは todayEntries(index, 今日, clock) の順のまま。持ち越しは carriedDays（1 日以上のときだけ）。作業中は index.tasks()（閉じた範囲を除く）の状態が作業中のもの、今日の完了は閉じた案件の中も含めて、@DONE が今日の done のもの。同じタスクが今日やると作業中の両方に出ることがある（それぞれの条件を満たすため）。
+- 注意（E2E）: 実機の日付は PC の今日なので、fixture の「Aさんにお礼を言う」（11/10）は、PC の日付が 11/10 でないときは持ち越しとして今日やるに出る。E2E は、PC の今日の日付で作った md（いま試験.md）で確かめた。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/bridge/dashboard.ts：toNowVM（リマインド・今日やる〔todayEntries の順・持ち越しは carriedDays〕・作業中・今日の完了）。src/obsidian/views/DashboardView.ts：いまタブの VM を渡すようにした（空の VM をやめた）。今日やるのチェックは、TASK-5 の onToggleTask（toggleTask）がそのまま動く。
+
+## 確かめ方（結果）
+- 単体 tests/unit/bridge-now.test.ts：9 passed。
+- 実機 tests/obs-e2e/now.e2e.ts：3 passing（4 つのまとまりの並び・今日やるのチェックで md が [x]＋@DONE になり今日の完了へ移る・md を戻すと画面が追従する）。
+- 全件（M4 の最後に 1 回）：npm run test:unit 19 ファイル 217 passed／npm run check 終了コード 0／npm run test:obs（build を含む）終了コード 0・17 ファイルすべて通過（smoke・apply・calendar-ops・calendar-menu・commands・dashboard・editor・gantt・index・new-project・normalize・now・reminders・settings・shelf・statusbar・views）。
+
+## 基準とテストの対応
+- AC1・AC2: bridge-now.test.ts ／ AC3: now.e2e.ts
+
+## 仕様から外れた判断
+- toNowVM の引数に settings を足した（実装メモ。所属の行を作るため）。
+
+## 残っていること
+- マイビュー・週次は M6（TASK-17・18）。
+<!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+### お知らせ-001 いまタブの中身は、dashboard の仕様の 1.4 の 4 つのまとまりのとおりに作りました（元の spec は細かく決めていません）
+
+- 背景: 元の spec は「いま」の中身を細かく決めておらず、dashboard の spec の 1.4 が A1 の 9・A2 の 3 から「リマインド → 今日やる → 作業中 → 今日の完了」と決めています（この issue の写しに「コミュニケーションで知らせる」とあります）。
+- 仮定: そのとおりに、次の決まりで作りました。違えばお知らせください。
+  - リマインド：種類がリマインドで、時刻を過ぎて終わっていない今日のもの。通知で知らせたかどうかは問いません（時刻の早い順）。
+  - 今日やる：カレンダーの終日欄と同じ並び（持ち越し → 期限が近い → 書いた順）。持ち越しは「持ち越し n 日」。
+  - 作業中：状態が作業中のタスク。今日やると同じタスクが、どちらにも出ることがあります。
+  - 今日の完了：今日 `@DONE` が付いたタスク（閉じた案件の中のものも含みます）。

@@ -152,7 +152,7 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 ## 確かめ方（結果）
 - 単体 tests/unit/shelf.test.ts：14 passed。npm run test:unit 17 ファイル 184 passed／npm run check 終了コード 0。
 - 実機 tests/obs-e2e/shelf.e2e.ts：10 passing（右クリックの項目・しまう＋リンク・2 つ目の追記・自分のファイルにする・同じ名前のファイル・10 件で出ない・11 件の知らせの位置と文字・何も選ばない・2 つ選んで分ける・同じ名前の棚）。
-- 全件の E2E・build は M4 の最後（TASK-13 の後）に 1 回動かす。
+- 全件（M4 の最後に 1 回）：npm run test:unit 19 ファイル 217 passed／npm run check 終了コード 0／npm run test:obs（build を含む）終了コード 0・17 ファイルすべて通過。
 
 ## 基準とテストの対応
 - AC1・AC2: shelf.test.ts ／ AC3・AC4: shelf.e2e.ts

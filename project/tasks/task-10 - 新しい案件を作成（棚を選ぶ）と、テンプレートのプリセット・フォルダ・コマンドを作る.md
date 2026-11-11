@@ -156,7 +156,7 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 ## 確かめ方（結果）
 - 単体 tests/unit/templates.test.ts：32 passed。npm run test:unit 16 ファイル 170 passed／npm run check 終了コード 0／npm run build 終了コード 0。
 - 実機 tests/obs-e2e/new-project.e2e.ts：11 passing（名前の確かめ・棚の候補の並び・同じ名前の案件・棚への足し方とカーソル・新しい棚・同じ名前の棚・プリセットのコマンド・日報.md の追加と削除・右クリックの子のメニュー・案件のテンプレートの名前と段の質問）。
-- 全件の E2E は M4 の最後（TASK-13 の後）に 1 回動かす。
+- 全件（M4 の最後に 1 回）：npm run test:unit 19 ファイル 217 passed／npm run check 終了コード 0／npm run test:obs（build を含む）終了コード 0・17 ファイルすべて通過。
 
 ## 基準とテストの対応
 - AC1: templates.test.ts ／ AC2・AC3・AC4: new-project.e2e.ts
