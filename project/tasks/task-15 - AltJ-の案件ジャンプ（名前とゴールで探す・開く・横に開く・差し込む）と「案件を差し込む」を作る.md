@@ -144,7 +144,7 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 ## 確かめ方（結果）
 - 単体 tests/unit/jump.test.ts：15 passed。npm run test:unit 21 ファイル 251 passed／npm run check 終了コード 0。
 - 実機 tests/obs-e2e/jump.e2e.ts：7 passing（一覧とチップ・次の区切り・Enter・ゴールで探す＋Ctrl+Enter・一致なし・エディタがないときの Notice・Alt+Enter で見出しを選んで差し込み＋差し込みの枠・案件を差し込むコマンド）。
-- 全件の E2E・build は M5 の最後（TASK-16 の後）に 1 回動かす。
+- 全件の E2E（20 ファイル）を M5 の最後に動かした（TASK-16 の後）。19 ファイルが通り、commands.e2e.ts は TASK-14 の影響で古くなっていた 1 件を直して 10 passing。
 
 ## 基準とテストの対応
 - AC1: jump.test.ts ／ AC2〜AC4: jump.e2e.ts

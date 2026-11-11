@@ -80,9 +80,9 @@ describe('コマンドの一覧', () => {
     }
   })
 
-  it('中身のないコマンド（会議を始める）は「準備中です」を出す', async () => {
+  it('中身のないコマンド（すばやく書き留める）は「準備中です」を出す', async () => {
     await browser.execute(() => {
-      ;(window as any).app.commands.executeCommandById('mywork:start-meeting')
+      ;(window as any).app.commands.executeCommandById('mywork:quick-capture')
       return null
     })
     await browser.waitUntil(

@@ -3,6 +3,7 @@ import type { EditorView } from '@codemirror/view'
 import { setKind } from 'mywork-md-parser'
 import { applyTextChanges, docField, openPropertyPanel, requestButtonCommand, resolveUnknownAt, setStateCommand } from 'mywork-md-editor'
 import { EDITOR_COMMANDS } from './editor-commands'
+import { commandTarget } from './nested-keys'
 import { COMMAND_DEFS } from '../bridge/commands'
 import { planNormalizeAll } from '../features/normalize'
 import { NormalizeModal } from './modals/normalize'
@@ -71,7 +72,7 @@ export function registerCommands(plugin: MyworkPlugin): void {
           const cm = cmOf(editor)
           if (!cm) return false
           if (!checking) {
-            if (hasRun) run(cm)
+            if (hasRun) run(commandTarget(cm))
             else notReady()
           }
           return true

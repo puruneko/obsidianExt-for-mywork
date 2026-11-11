@@ -1,4 +1,4 @@
-import { keymap } from '@codemirror/view'
+import { EditorView, keymap } from '@codemirror/view'
 import type { Extension } from '@codemirror/state'
 import type { Command } from 'mywork-md-editor'
 import { COMMAND_DEFS, type HotkeySpec } from '../bridge/commands'
@@ -34,6 +34,18 @@ export function nestedBindings(): NestedBinding[] {
     }
   }
   return out
+}
+
+/**
+ * 外のエディタで動かすコマンドの、本当の相手のエディタ。
+ * Obsidian は、既定のキー（Alt+S など）を自分のホットキーとして先に受け取り、外のエディタに対して動かす（中のエディタにはキーが届かない）。
+ * そこで、フォーカスが差し込みの中の小さなエディタ（.mw-nested）にあれば、そちらを相手にする。
+ */
+export function commandTarget(outer: EditorView): EditorView {
+  const active = document.activeElement
+  if (!(active instanceof HTMLElement) || !outer.dom.contains(active)) return outer
+  const inner = active.closest('.mw-nested')
+  return (inner && EditorView.findFromDOM(inner as HTMLElement)) || outer
 }
 
 /** nestedEditorExtensions に入れる拡張（キーの割り当て） */

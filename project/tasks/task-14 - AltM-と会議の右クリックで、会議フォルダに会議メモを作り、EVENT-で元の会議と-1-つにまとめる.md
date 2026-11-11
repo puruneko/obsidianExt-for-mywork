@@ -170,7 +170,7 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 ## 確かめ方（結果）
 - 単体 tests/unit/meeting.test.ts：19 passed（テンプレート・ID・ファイルの名前・日時・カレンダーの 1 つにまとめる）。npm run test:unit 20 ファイル 236 passed／npm run check 終了コード 0。
 - 実機 tests/obs-e2e/meeting.e2e.ts：5 passing（Alt+M・` (2)`・空の件名・右クリックで作る・2 回目は同じ ID・カレンダーに元の会議が出ない）。
-- 全件の E2E・build は M5 の最後（TASK-16 の後）に 1 回動かす。
+- 全件の E2E（20 ファイル）を M5 の最後に動かした（TASK-16 の後）。tests/obs-e2e/commands.e2e.ts の「準備中です」の確かめだけ、会議を始めるに中身ができたため古くなっていた（すばやく書き留めるに差し替え。10 passing）。ほかの 19 ファイルは通った。
 
 ## 基準とテストの対応
 - AC1・AC2: meeting.test.ts ／ AC3・AC4: meeting.e2e.ts ／ AC5: meeting.test.ts（toCalendarItems）と meeting.e2e.ts（カレンダー）

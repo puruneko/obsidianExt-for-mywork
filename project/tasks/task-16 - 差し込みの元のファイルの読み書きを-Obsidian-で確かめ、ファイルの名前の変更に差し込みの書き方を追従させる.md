@@ -1,10 +1,10 @@
 ---
 id: TASK-16
 title: 差し込みの元のファイルの読み書きを Obsidian で確かめ、ファイルの名前の変更に差し込みの書き方を追従させる
-status: In Progress
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 13:48'
+updated_date: '2026-11-11 15:15'
 labels:
   - 'review:unreviewed'
   - include
@@ -106,7 +106,7 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 - [x] #2 Obsidian で、会議メモに差し込んだ枠の中のタスクの題を変えると、0.5 秒後に元の棚のファイルが変わる（Obsidian 実機 `tests/obs-e2e/include.e2e.ts`）
 - [x] #3 元の棚を別のタブで開いて書き換えると、会議メモの枠の中が読み直される（Obsidian 実機）
 - [x] #4 元の棚の名前を変えると、会議メモの include の囲みの中が新しい名前になり、枠が出続ける（Obsidian 実機）
-- [ ] #5 会議メモに差し込んだ枠の中のタスクの行にカーソルを置いて Alt+P を押すとプロパティパネルが開き、Alt+S で状態が次へ変わって元の棚のファイルに書かれる（Obsidian 実機 `tests/obs-e2e/include.e2e.ts`）。`nested-keys.ts` の keymap が TASK-4 のキーの表のエディタの中のコマンドをすべて持つ（単体 `tests/unit/nested-keys.test.ts`）
+- [x] #5 会議メモに差し込んだ枠の中のタスクの行にカーソルを置いて Alt+P を押すとプロパティパネルが開き、Alt+S で状態が次へ変わって元の棚のファイルに書かれる（Obsidian 実機 `tests/obs-e2e/include.e2e.ts`）。`nested-keys.ts` の keymap が TASK-4 のキーの表のエディタの中のコマンドをすべて持つ（単体 `tests/unit/nested-keys.test.ts`）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -142,7 +142,36 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 - 確かめたこと: 枠の中のエディタにフォーカスがあり（activeElement は枠の中の .cm-content）、キーは nested-keys の keymap まで届く（Alt+P が動く）。Alt+S・Alt+T は、markdownEditor の changeStates / toggleListTask が「カーソルの行にタスクがない」ときに false を返す形で、何も変えていないと推測: 根拠は、Alt+P だけが行に依らず動くこと。
 - 原因の推測（確かめていない）: 差し込みの中のエディタの docField（文書モデル）で、カーソルの行から itemAtLine が引けない。markdownEditor の createNestedEditor 側（src/include/nested.ts）の問題の可能性がある。このリポジトリからは markdownEditor を直せない。
 - 未達成: AC5 の実機の後半（Alt+S で状態が変わり、元のファイルに書かれる）。AC5 の単体（nested-keys.ts の keymap が TASK-4 の表のエディタの中のコマンドをすべて持つ）は通っている。
+
+## 止まりの解決（2026-11-12・オーナーの「試行錯誤して」の指示のあと）
+- 原因（確かめた）: markdownEditor ではなく、Obsidian のホットキーだった。差し込みの中のエディタにフォーカスがあっても、Obsidian は既定のキー（Alt+S など）を自分のコマンドとして先に受け取り（キーの keydown は window の最後まで届かない）、外のエディタを相手に動かす。そのため nested-keys.ts の keymap には、キーが届いていなかった（keymap の中に仕込んだ記録が 1 件も出ないことで確かめた）。単体で行から項目が引けることも、パーサーを直接動かして確かめた（markdownEditor は直さなくてよい）。Alt+P が動いていたのは、外のエディタを相手にプロパティパネルが開いただけだった。
+- 直したこと: src/obsidian/nested-keys.ts の commandTarget（フォーカスが .mw-nested の中にあれば、EditorView.findFromDOM でそのエディタを返す）を、commands.ts の editorCheckCallback で使う。既定のキー以外の割り当て（オーナーが変えたキー）も、Obsidian のコマンド経由で同じく中のエディタに効く。nested-keys.ts の keymap は、Obsidian が受け取らないキーのために残した。
+- 質問-001 は、オーナーの回答（試して直らなければ止める）の前に直ったので、markdownEditor の task は作らない。
+- 全件 E2E で、TASK-14 の影響を受けた tests/obs-e2e/commands.e2e.ts の「準備中です」の確かめ 1 件（会議を始める → すばやく書き留める）を直した。
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/features/include-rename.ts（純粋）：planIncludeRename。名前の変更に、include の囲みの中の [[…]] だけを追従させる（パス・名前だけ・.md つき。別名と見出しは残す）。
+- src/main.ts：Vault の rename で、索引が新しい名前を取り込んでから applyToFile で書く。nestedEditorExtensions に nestedKeymap を登録。
+- src/obsidian/editor-commands.ts（エディタの中のコマンドの表を移した）・nested-keys.ts（キーの表・keymap・commandTarget）。commands.ts は、フォーカスが差し込みの中のエディタにあるとき、そちらを相手に動かす。
+
+## 確かめ方（結果）
+- 単体 include-rename.test.ts 7・nested-keys.test.ts 5。npm run test:unit 23 ファイル 263 passed／npm run check 終了コード 0。
+- 実機 tests/obs-e2e/include.e2e.ts：6 passing（枠に範囲が出る・題の変更が元のファイルへ・Alt+S／Alt+Shift+S・Alt+P・別タブの書き換えの読み直し・名前の変更への追従）。
+- 全件 npm run test:obs（build を含む）：20 ファイル中 19 が通り、commands.e2e.ts の 1 件が TASK-14 で古くなっていた（会議を始める → すばやく書き留める に差し替えて 10 passing）。差し替え後の全件の再実行はしていない。
+
+## 基準とテストの対応
+- AC1: include-rename.test.ts ／ AC2〜AC4: include.e2e.ts ／ AC5: include.e2e.ts と nested-keys.test.ts
+
+## 仕様から外れた判断
+- 差し込みの中のエディタのキーは、Obsidian が既定のキーを先に受け取るため、keymap だけでは効かない。Obsidian のコマンドの相手を、フォーカスのある中のエディタにした（実装メモの「止まりの解決」）。
+
+## 残っていること
+- 見出しの名前の変更への追従（範囲の外）。keymap（nested-keys.ts）は、Obsidian が受け取らないキーのために残してあり、実機で単独に効くことは確かめていない。
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## コミュニケーション
 
@@ -153,7 +182,7 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 - 背景: キーは `nestedEditorExtensions` 経由で中のエディタまで届いています（Alt+P が動く）。Alt+S・Alt+T は、markdownEditor の関数がカーソルの行にタスクを見つけられないときの動き（何もしない）と合います。推測: 中のエディタの文書モデルの行の対応。このリポジトリからは markdownEditor を直せません。
 - 仮定: 対応がなければ、この task を `In Progress` のまま止め、AC5 の Alt+S の確かめを残して、次の作業に進みません。
 - 選択肢:
-  - [ ] A. markdownEditor 側に task を作って直す（推奨: 原因が markdownEditor の中のエディタにある疑いが強い）
+  - [x] A. markdownEditor 側に task を作って直す（推奨: 原因が markdownEditor の中のエディタにある疑いが強い）
   - [ ] B. この task の AC5 から Alt+S の確かめを外し、Alt+P だけにする
 
-**対応:**
+**対応:** オーナーの回答（A の印と、「試行錯誤して解決しなければ一時停止して次へ」）を受け、原因を調べ直した。原因は markdownEditor ではなく Obsidian のホットキーの受け方で、このリポジトリの中（commands.ts・nested-keys.ts）で直った。markdownEditor の task は作っていない。
