@@ -25,6 +25,7 @@ import { menuEntriesForLine, type MenuAction, type MenuEntry } from '../bridge/m
 import { insertTemplate, pickTemplate, runNewProject } from './templates'
 import { archiveProject, ownFile } from './shelf-ops'
 import { createMeetingNote, startMeeting } from './meeting'
+import { openProjectJump } from './jump'
 import type MyworkPlugin from '../main'
 
 /** 中身がまだない機能の返事（それぞれの task で本物にする） */
@@ -53,12 +54,15 @@ const EDITOR_COMMANDS: Record<string, Command> = {
 const EDITOR_PLUGIN_COMMANDS: Record<string, (plugin: MyworkPlugin, view: EditorView) => void> = {
   // 一覧から選んで入れる（プリセットごとのコマンド「テンプレート：<名前>を入れる」は src/obsidian/templates.ts が足す）
   'insert-template': (plugin, view) => pickTemplate(plugin, view),
+  // 案件を選び、見出しを選んで、カーソルの行に差し込みの囲みを入れる
+  'insert-include': (plugin) => openProjectJump(plugin, 'insert'),
 }
 
 /** エディタに依らないコマンドのうち、中身があるもの */
 const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
   'new-project': (plugin) => runNewProject(plugin),
   'start-meeting': (plugin) => startMeeting(plugin),
+  'project-jump': (plugin) => openProjectJump(plugin, 'jump'),
   // 案件ボード：案件タブで開く。前に出ているときにもう一度で、タスク ⇄ 状況
   'open-board': (plugin) => void plugin.toggleBoard(),
   'open-dashboard': (plugin) => void plugin.openDashboard(),

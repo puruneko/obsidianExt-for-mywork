@@ -1,10 +1,10 @@
 ---
 id: TASK-15
 title: Alt+J の案件ジャンプ（名前とゴールで探す・開く・横に開く・差し込む）と「案件を差し込む」を作る
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 12:56'
 labels:
   - 'review:unreviewed'
   - jump
@@ -98,8 +98,60 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `searchProjects(rows, '新基')` と `searchProjects(rows, '受注')`（ゴールの文字）がどちらも 新基幹システム導入 を返す。並びはボードの並び（単体 `tests/unit/jump.test.ts`）
-- [ ] #2 Obsidian で Alt+J →「勤怠」→ Enter で 勤怠システムの更新 の見出しへ移る。Ctrl+Enter で横に開く（Obsidian 実機 `tests/obs-e2e/jump.e2e.ts`）
-- [ ] #3 Alt+Enter で見出しの一覧（新基幹システム導入・タスク・メモ）が出て、「タスク」を選ぶと、今のファイルのカーソルの行に ```` ```include ```` と `[[社内システム#新基幹システム導入#タスク]]` の囲みが入り、差し込みの枠で出る（Obsidian 実機）
-- [ ] #4 一覧の各行に、気にすることのチップと次の区切りが出る（Obsidian 実機）
+- [x] #1 `searchProjects(rows, '新基')` と `searchProjects(rows, '受注')`（ゴールの文字）がどちらも 新基幹システム導入 を返す。並びはボードの並び（単体 `tests/unit/jump.test.ts`）
+- [x] #2 Obsidian で Alt+J →「勤怠」→ Enter で 勤怠システムの更新 の見出しへ移る。Ctrl+Enter で横に開く（Obsidian 実機 `tests/obs-e2e/jump.e2e.ts`）
+- [x] #3 Alt+Enter で見出しの一覧（新基幹システム導入・タスク・メモ）が出て、「タスク」を選ぶと、今のファイルのカーソルの行に ```` ```include ```` と `[[社内システム#新基幹システム導入#タスク]]` の囲みが入り、差し込みの枠で出る（Obsidian 実機）
+- [x] #4 一覧の各行に、気にすることのチップと次の区切りが出る（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 90 分（開始 21:53）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画
+1. src/features/jump.ts（searchProjects・chipsText・headingChoices・includeBlock・planIncludeInsert）と tests/unit/jump.test.ts
+2. src/obsidian/modals/jump.ts（案件の SuggestModal。Enter・Ctrl+Enter・Alt+Enter）と見出しの選択、commands.ts のつなぎ（Alt+J・案件を差し込む）
+3. tests/obs-e2e/jump.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 案件の一覧は、閉じていない案件を boardRow で作り、設定の dashboard.sortMode のボードの並びにする。探し方（searchProjects）は、全角・半角と大文字・小文字をそろえて（NFKC・小文字）比べる。
+- 判断: 各行の「気にすることのチップ」は、ボードと同じ文字（超過 n・今週まで n・待ち n。0 件は出さない）。次の区切りは「次の区切り <ボードの文字>」（例 次の区切り 11/20 あと 10 日）。ゴールがあれば、行の下に灰色で出す。
+- 判断: Enter は今の md のタブで、案件の見出しの行を開く（今のタブが md でないときは新しいタブ。カレンダーなどを置き換えない）。Ctrl+Enter は横（縦の分割）に開く。Alt+Enter は、一覧を開いたときのエディタ・カーソルの行へ差し込む。見出し一覧は、案件の見出し 1・その範囲の見出しの順。入れ子の見出しは `#` で上からつなぐ。
+- 判断: コマンド「案件を差し込む」（insert-include）は、同じ一覧で Enter が差し込み（見出しの一覧へ進む）になる形にした。
+- 判断: Alt+Enter・Ctrl+Enter は、SuggestModal の scope に登録した（選ばれている行は SuggestModal の内部の chooser から取る。公開された型にはない）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/features/jump.ts（純粋）：searchProjects・chipTexts・headingChoices・includeBlock・planIncludeInsert。
+- src/obsidian/modals/jump.ts（案件の SuggestModal。Enter・Ctrl+Enter・Alt+Enter／見出しの一覧）・src/obsidian/jump.ts（開く・横に開く・差し込む）。src/obsidian/commands.ts：Alt+J（案件へジャンプ）と「案件を差し込む」。src/styles.css に一覧の形。
+
+## 確かめ方（結果）
+- 単体 tests/unit/jump.test.ts：15 passed。npm run test:unit 21 ファイル 251 passed／npm run check 終了コード 0。
+- 実機 tests/obs-e2e/jump.e2e.ts：7 passing（一覧とチップ・次の区切り・Enter・ゴールで探す＋Ctrl+Enter・一致なし・エディタがないときの Notice・Alt+Enter で見出しを選んで差し込み＋差し込みの枠・案件を差し込むコマンド）。
+- 全件の E2E・build は M5 の最後（TASK-16 の後）に 1 回動かす。
+
+## 基準とテストの対応
+- AC1: jump.test.ts ／ AC2〜AC4: jump.e2e.ts
+
+## 仕様から外れた判断
+- なし。
+
+## 残っていること
+- 差し込みの表示と編集（markdownEditor）。差し込みの読み書き・名前の変更への追従は TASK-16。
+<!-- SECTION:FINAL_SUMMARY:END -->

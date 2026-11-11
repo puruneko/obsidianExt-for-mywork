@@ -119,6 +119,35 @@
   margin-bottom: 8px;
 }
 
+/* 案件ジャンプの一覧 */
+.mw-jump-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mw-jump-name {
+  font-weight: 600;
+}
+.mw-jump-chip {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--mw-surface-2);
+  color: var(--mw-ink-2);
+  font-size: 12px;
+}
+.mw-jump-milestone {
+  color: var(--mw-ink-2);
+  font-size: 12px;
+}
+.mw-jump-milestone.is-overdue {
+  color: var(--mw-due);
+}
+.mw-jump-goal {
+  color: var(--mw-ink-3);
+  font-size: 12px;
+}
+
 /* 棚を分ける画面と、棚の最初の行の上の知らせ */
 .mw-split-hint {
   margin-bottom: 8px;
