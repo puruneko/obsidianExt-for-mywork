@@ -121,7 +121,7 @@ issue・doc に書かれていないことを決めたら、実装メモ（`--ap
 - 自分ならこう書く、という別のやり方は、今のやり方が issue と doc に合っていれば指摘しない。
 - 合格でも `### レビュー-NNN` は省かずに書く（何を確かめて合格にしたかを残すため）。
 - レビューを始めるとき、issue を `review:reviewing` にする（`backlog task edit <id> --remove-label review:unreviewed --add-label review:reviewing`）。レビューするのは、状態が `Implemented` で `review:unreviewed` の issue だけ。
-- 合格にしたら `review:approved` にし、オーナーの確認が要る受け入れ基準が残っていなければ、状態を `Done` にする（`backlog task edit <id> -s Done --remove-label review:reviewing --add-label review:approved`）。残っていれば状態は `Implemented` のままにし、実装メモに「レビュー合格・オーナー確認待ち」と書く（governance-102 の 11 章）。
+- 合格にしたら `review:approved` にし、オーナーの確認が要る受け入れ基準が残っていなければ、状態を `Done` にする（`backlog task edit <id> -s Done --remove-label review:reviewing --add-label review:approved`）。残っていれば状態は `Implemented` のままにし、実装メモに「レビュー合格・オーナー確認待ち」と書く（governance-102 の 11 章）。そのとき、オーナー確認の依頼（`作業依頼`・`確認依頼`）が issue の `## コミュニケーション` に書かれていることを確かめ、なければ足す（AC に文言があっても省かない。governance-107 の 1 章）。オーナーに AC のチェックを依頼しない。
 - OK になっていない必須の指摘があって差し戻すときは、`review:changes-requested` にする（状態は `Implemented` のまま）。実装 AI が `In Progress` にして直し、`Implemented` + `review:unreviewed` に戻したら再レビューする。
 - ワークフローから動くときは、プロンプトに書かれた方法で合否をワークフローに渡す（例: 合格なら OK ファイルを作る）。
 

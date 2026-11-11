@@ -51,7 +51,7 @@ issue を実装するときに読む。テストは governance-005 も読む。�
 
 ## 5. 終えるとき（104 の 7 章）
 
-- 受け入れ基準は、テスト（governance-005）で確かめてからチェックする。
+- 受け入れ基準は、テスト（governance-005）で確かめてからチェックする。オーナーの確認が要る基準（実機での確認など）は、オーナーの報告が `## コミュニケーション` の対応欄に書かれてから、AI がチェックする（`--check-ac`）。依頼の項目がなければ足し、オーナーに AC のチェックを依頼しない（104 の 7 章）。
 - 迷って決めたことを、`--final-summary` の前に `## コミュニケーション` に書く。
 - `--final-summary`: したこと・確かめ方（コマンドと結果）・基準とテストの対応・仕様から外れた判断・残っていること。
 - 終えたら状態を `Implemented` にし、レビューの状態を `review:unreviewed` にする（`-s Implemented`、差し戻しの修正のあとは `--remove-label review:changes-requested --add-label review:unreviewed`）。**実装 AI は `Done` にせず、`review:approved` も付けない**（レビュー AI の役目。governance-006）。

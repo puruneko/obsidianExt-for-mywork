@@ -29,8 +29,10 @@ tags:
 
 - issue がない変更はしない。範囲の外を直さない。
 - 1 つのセッションは、1 つのマイルストーン（`M<n>`）の issue か、1 つの issue を扱う。
-- 状態は 2 つの軸（governance-102 の 11 章）。**状態**: `To Do` → `In Progress`（`--plan`）→ `Implemented`（`--final-summary`）→ `Done`。**レビューの状態**（ラベル `review:…`）: `unreviewed` → `reviewing` → `approved` または `changes-requested`。実装 AI は `Implemented` + `review:unreviewed` にして渡す。`Done` と `review:approved` はレビュー AI（中止のクローズはオーナー）だけが付ける。
+- 状態は 2 つの軸（governance-102 の 11 章）。**状態**: `To Do` → `In Progress`（`--plan`）→ `Implemented`（`--final-summary`）→ `Done`。**レビューの状態**（ラベル `review:…`）: `unreviewed` → `reviewing` → `approved` または `changes-requested`。実装 AI は `Implemented` + `review:unreviewed` にして渡す。`Done` と `review:approved` はレビュー AI（合格）が付ける。オーナーの確認が要る issue は、オーナーの報告を受けて AI が AC をチェックし、`Done` にする。中止（`Cancelled`）も、オーナーの決定を受けた AI が付ける（102 の 11 章）。
 - 正しさの順: 仕様 → 決定・governance → issue → コード。推測は使わない。
+- オーナーにしてほしいこと・知らせたいことは、issue の説明や受け入れ基準（AC）に書いてあっても、`## コミュニケーション` に項目として書く（governance-007 の 1 章）。
+- 文書（issue・マイルストーン・doc）は AI が管理する。オーナーが書くのは、コミュニケーションの対応欄（チェック欄の印と `**対応:**` より下）だけ。オーナーの確認が要る AC は、対応欄の報告を受けて、AI がチェックする（オーナーに AC のチェックを依頼しない。102 の 11 章）。
 
 ## 3. 事実から書く（102 の 4.1）
 
