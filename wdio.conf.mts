@@ -30,7 +30,8 @@ export const config: WebdriverIO.Config = {
 
   services: ['obsidian'],
   reporters: ['obsidian'],
-  cacheDir: path.resolve(__dirname, '.obsidian-cache'),
+  // Obsidian の本体は markdownEditor のキャッシュにある。ダウンロードし直さない
+  cacheDir: path.resolve(__dirname, '../markdownEditor-for-mywork/.obsidian-cache'),
 
   mochaOpts: {
     ui: 'bdd',

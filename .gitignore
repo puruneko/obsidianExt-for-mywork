@@ -8,3 +8,4 @@ playwright-report/
 tests/obs-e2e/vault/.obsidian/plugins/
 project/tools/e2e.local.conf
 tests/obs-e2e/screenshots/
+.build/

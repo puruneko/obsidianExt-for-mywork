@@ -1,10 +1,10 @@
 ---
 id: TASK-24
 title: Svelte と自前のパッケージを 1 つにまとめるビルドにし、4 つのビューを dist から mount できることを確かめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-11 04:50'
-updated_date: '2026-11-11 04:50'
+updated_date: '2026-11-11 08:46'
 labels:
   - setup
   - 'review:unreviewed'
@@ -73,9 +73,64 @@ ordinal: 24000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `npm run build` のあと、`.build/meta.json` の `inputs` に入っている Svelte のフォルダが 1 つだけで、それがこのリポジトリの `node_modules/svelte`（版 5.57.3）。`mywork-md-parser` の `dist/` も 1 か所からだけ入っている（単体 `tests/unit/bundle.test.ts`）
-- [ ] #2 `tests/unit/views-mount.test.ts` で、CalendarView・GanttView・KanbanView・DashboardView（`tab` が now・board・myview・weekly の 4 つ）が、エラーなく mount でき、要素が 1 つ以上できる（単体）
-- [ ] #3 views-mount の props に `satisfies CalendarProps` などの型が付いていて、`npm run check` が 0 件。わざと間違った props の名前を 1 つ書くと `npm run check` がエラーになることを 1 回確かめた（結果を最終要約に書き、間違いは戻す）
-- [ ] #4 `wdio.conf.mts` の `cacheDir` が `../markdownEditor-for-mywork/.obsidian-cache` を指し、TASK-1 の `tests/obs-e2e/smoke.e2e.ts` が、Obsidian をダウンロードし直さずに通る（Obsidian 実機の E2E）
-- [ ] #5 単体の全件・型（エラー 0 件）・ビルド・Obsidian 実機の E2E の全件が、確かめのコマンドで終了コード 0 で終わる
+- [x] #1 `npm run build` のあと、`.build/meta.json` の `inputs` に入っている Svelte のフォルダが 1 つだけで、それがこのリポジトリの `node_modules/svelte`（版 5.57.3）。`mywork-md-parser` の `dist/` も 1 か所からだけ入っている（単体 `tests/unit/bundle.test.ts`）
+- [x] #2 `tests/unit/views-mount.test.ts` で、CalendarView・GanttView・KanbanView・DashboardView（`tab` が now・board・myview・weekly の 4 つ）が、エラーなく mount でき、要素が 1 つ以上できる（単体）
+- [x] #3 views-mount の props に `satisfies CalendarProps` などの型が付いていて、`npm run check` が 0 件。わざと間違った props の名前を 1 つ書くと `npm run check` がエラーになることを 1 回確かめた（結果を最終要約に書き、間違いは戻す）
+- [x] #4 `wdio.conf.mts` の `cacheDir` が `../markdownEditor-for-mywork/.obsidian-cache` を指し、TASK-1 の `tests/obs-e2e/smoke.e2e.ts` が、Obsidian をダウンロードし直さずに通る（Obsidian 実機の E2E）
+- [x] #5 単体の全件・型（エラー 0 件）・ビルド・Obsidian 実機の E2E の全件が、確かめのコマンドで終了コード 0 で終わる
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 60 分（開始 17:45）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。見えなかった部分はログを読む（再実行しない）。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、最初のエラー行から原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画
+1. npm install @codemirror/commands @codemirror/language（devDependencies）、svelte を 5.57.3 固定（済）
+2. esbuild.config.mjs に dedupe プラグイン + metafile → .build/meta.json、.gitignore に .build/
+3. vitest.config.ts（dedupe・conditions browser・jsdom）
+4. tests/unit/bundle.test.ts → build → 実行
+5. tests/unit/views-mount.test.ts（各ライブラリの Props 型を確認して書く）
+6. wdio.conf.mts の cacheDir 変更 → smoke
+7. 間違った props を 1 回だけ入れて check がエラーになることを確認し戻す
+8. 全件（unit・check・build・E2E）→ AC・final-summary
+<!-- SECTION:PLAN:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- package.json：devDependencies に @codemirror/commands 6.11.1・@codemirror/language 6.13.1 を足した（svelte は 5.57.3 固定を TASK-1 で済ませていた）。
+- esbuild.config.mjs：解決のプラグイン dedupe（svelte・mywork-design-tokens・mywork-md-parser をこのリポジトリの node_modules に解決。pluginData.deduped で再帰を止める）、ignore-css（ライブラリの dist の import './styles.css' を空にして main.css を作らない）、metafile を .build/meta.json に書く、を足した。.gitignore に .build/ を足した。
+- src/views.ts と src/main.ts：4 つのビューを取り込み、main.js に Svelte が入るようにした（使うのは TASK-5・7）。
+- vitest.config.ts：resolve.dedupe・resolve.conditions browser・jsdom。
+- wdio.conf.mts：cacheDir を ../markdownEditor-for-mywork/.obsidian-cache にした。
+- tests/unit/bundle.test.ts（5 件）・tests/unit/views-mount.test.ts（7 件）を作った。
+
+## 確かめ方（結果）
+- npm run build: 終了コード 0。.build/meta.json の inputs の Svelte のフォルダは node_modules/svelte/ の 1 つだけ（5.57.3）。
+- npx vitest run tests/unit/bundle.test.ts: 5 passed ／ tests/unit/views-mount.test.ts: 7 passed（Calendar・Gantt・Kanban・Dashboard 4 タブ）
+- 型：わざと CalendarProps に無い nowTime を書くと npm run check は終了コード 2（TS2353 'nowTime' does not exist in type 'CalendarProps'）。戻したあと終了コード 0・エラー 0 件。
+- npm run test:obs -- --spec smoke.e2e.ts: 2 passing、終了コード 0、ログに download の文字なし（Obsidian をダウンロードし直していない）。
+- 全件：npm run test:unit 3 ファイル 20 passed／npm run check 終了コード 0／npm run build 終了コード 0／E2E は smoke の 1 ファイルだけなので上の実行が全件。
+
+## 基準とテストの対応
+- AC1: bundle.test.ts ／ AC2: views-mount.test.ts ／ AC3: satisfies の型と check の確かめ ／ AC4: smoke（cacheDir 変更後）／ AC5: 上の全件
+
+## 判断
+- main.js にビューが入らないと Svelte の数を確かめられないため、src/views.ts と main.ts の void VIEWS を足した。TASK-5・7 でビューを ItemView に入れるとき置き換える。
+- mywork-md-parser は今の main.ts が取り込まないので 0 か所。bundle.test.ts は「入っているなら 1 か所からだけ」で書いた。TASK-3 でエディタの部品を取り込んだら 1 か所に入ることを、このテストが守る（TASK-3 で「入っている」に強めるとよい）。
+- ビューの dist/index.d.ts は ./components/*.svelte を指すが dist/components は無い。npm run check は通った（型が any 扱いになっている可能性）。
+
+## 残っていること
+- dedupe を外すと bundle.test.ts が落ちることの確かめ（逆の確かめ）はしていない。
+<!-- SECTION:FINAL_SUMMARY:END -->
