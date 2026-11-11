@@ -1,13 +1,13 @@
 ---
 id: TASK-3
 title: markdownEditor の部品を Obsidian のエディタに組み込み、EditorHost を Vault と設定でつなぐ
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 09:06'
+updated_date: '2026-11-11 09:12'
 labels:
-  - 'review:unreviewed'
   - editor
+  - 'review:approved'
 milestone: m-0
 dependencies:
   - TASK-2
@@ -152,6 +152,15 @@ export class ObsidianEditorHost implements EditorHost {
 - markdownEditor の TASK-26 は Implemented（レビューは別の AI）。obsidianExt の実機の確かめは TASK-26 の dist/ に依存する。
 - 箱を押したときの動き（状態を回す）の実機の確かめは、TASK-4 以降。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 18:11・M1）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモの「再開」まで・最終要約まで。`src/obsidian/editor-host.ts`・`src/main.ts`・`src/styles.css`・`tests/obs-e2e/editor.e2e.ts`・`tests/unit/editor-host.test.ts`。`npm run test:obs -- --spec tests/obs-e2e/editor.e2e.ts` → 6 passing。`npx vitest run tests/unit/editor-host.test.ts`（ほかの M1 の単体と一緒に）→ 34 passed。
+- まとめ: AC1〜AC5 を満たす。plan の「レビューで見ること」の既定のチェックボックスとの重なりは、`.cm-line.mw-task .task-list-label { display: none }` で部品が飾った行だけ隠し、E2E で幅 0 を確かめている。markdownEditor の直し（TASK-26）は、質問-001 のオーナーの回答 A（task を作って実装）に沿っており、範囲の外の無断の変更ではない。`editorInfoField` は実機で使えた（AC3 が通る）。`openFile` の line を 0 始まりとする判断は `推測:` として記録があり受け入れる。注意: markdownEditor の TASK-26 はまだ Implemented（あちらのレビュー待ち）。あちらで直しが入ったら、editor.e2e.ts を動かし直す必要がある。
+
 
 ## コミュニケーション
 

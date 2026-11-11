@@ -1,13 +1,13 @@
 ---
 id: TASK-1
 title: Obsidian のプラグインの土台と、Obsidian 実機の E2E とテスト用の Vault を作る
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 08:44'
+updated_date: '2026-11-11 09:12'
 labels:
-  - 'review:unreviewed'
   - setup
+  - 'review:approved'
 milestone: m-0
 dependencies: []
 references:
@@ -175,6 +175,21 @@ tests/
 - 外部予定/sample.ics は M8 の task で作る（この task の範囲の外）。
 - npm install で esbuild の postinstall が allow-scripts で保留と警告されたが、build は通っている。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 18:11・M1）
+
+- 判定: 合格（必須 0 件・任意 1 件）
+- 見たもの: 最終要約まで。`git diff d85926a..49ac8e1`（M1 の 4 件）。`npm run build` → 終了コード 0。`npx vitest run tests/unit/build.test.ts …`（M1 の単体 5 ファイル）→ 34 passed。`npm run check` → 終了コード 0・エラー 0。`npm run test:obs -- --spec editor.e2e.ts --spec apply.e2e.ts` → 6 passing・3 passing。`main.js` に `class EditorView` は 0 件。
+- まとめ: AC1〜AC5 を満たす。テスト用 Vault の 4 つの md は E2E のあとも差分なし。判断（smoke で console.log を差し込んで集める・afterTest の legacy の語を写さない）は妥当。コミットの件名の形を任意 001 に書いた（M1 の 4 件に共通）。
+
+#### 001 コミットの件名の形について（任意）
+
+M1 の 5 つのコミット（`84e5a9b`・`2d5022e`・`fb53b78`・`020d16e`・`49ac8e1`）の件名が `feat: …（TASK-n）`・`wip: …` になっている。governance-102 の 13 章は件名を `TASK-117: <何をしたか 1 行>`、止まりのときは `WIP TASK-n:` と決めている。履歴は書き換えない決まり（`--amend` 禁止）なので、今のコミットは直さなくてよい。次のマイルストーンから 13 章の形にしてほしい。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 

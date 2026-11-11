@@ -1,13 +1,13 @@
 ---
 id: TASK-24
 title: Svelte と自前のパッケージを 1 つにまとめるビルドにし、4 つのビューを dist から mount できることを確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-11 04:50'
-updated_date: '2026-11-11 08:46'
+updated_date: '2026-11-11 09:12'
 labels:
   - setup
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-0
 dependencies:
   - TASK-1
@@ -134,3 +134,18 @@ ordinal: 24000
 ## 残っていること
 - dedupe を外すと bundle.test.ts が落ちることの確かめ（逆の確かめ）はしていない。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 18:11・M1）
+
+- 判定: 合格（必須 0 件・任意 1 件）
+- 見たもの: 最終要約まで。`esbuild.config.mjs`・`vitest.config.ts`・`wdio.conf.mts`・`src/views.ts`・`tests/unit/bundle.test.ts`・`tests/unit/views-mount.test.ts`。`npm run build` のあと `npx vitest run tests/unit/bundle.test.ts tests/unit/views-mount.test.ts`（ほかの M1 の単体と一緒に）→ 34 passed。`.build/meta.json` の `inputs` に `../markdownParser-for-mywork/dist/…` が入っていることを確かめた。
+- まとめ: AC1〜AC5 を満たす。plan の「レビューで見ること」の `main.js` の Svelte は、bundle.test.ts で `node_modules/svelte/` の 1 か所だけ（5.57.3）。dedupe の `pluginData.deduped` で再帰を止める作りは説明のとおり。判断（`void VIEWS` でビューをバンドルに入れる）は TASK-5・7 で置き換える前提が書いてあり妥当。
+
+#### 001 mywork-md-parser が「入っている」ことまで確かめるテストについて（任意）
+
+`tests/unit/bundle.test.ts` の「mywork-md-parser の dist/ は、入っているなら 1 か所からだけ」は `folders.size` が 0 でも通る。最終要約の判断のとおり、TASK-24 の時点では 0 か所だったが、TASK-3 のあとの今のビルドでは `../markdownParser-for-mywork/dist/` が入っている（`.build/meta.json` で確かめた）。AC1 の文言は「1 か所からだけ入っている」なので、`toBe(1)` に強めると、取り込まれなくなったときにも気づける。今は実際に 1 か所なので合否には数えない。M2 の最初の task のついでなどで直してほしい。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）

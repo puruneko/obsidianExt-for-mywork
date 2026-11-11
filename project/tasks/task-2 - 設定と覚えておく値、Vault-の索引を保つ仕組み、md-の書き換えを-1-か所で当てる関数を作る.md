@@ -1,13 +1,13 @@
 ---
 id: TASK-2
 title: 設定と覚えておく値、Vault の索引を保つ仕組み、md の書き換えを 1 か所で当てる関数を作る
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 08:50'
+updated_date: '2026-11-11 09:12'
 labels:
-  - 'review:unreviewed'
   - core
+  - 'review:approved'
 milestone: m-0
 dependencies:
   - TASK-1
@@ -205,6 +205,14 @@ export class ObsidianEditorHost implements EditorHost {
 - applyToFile は、索引（保存済みの文字）から作った TextChange の位置を、開いているエディタにそのまま当てる。エディタに未保存の編集があると位置がずれる恐れがある（保存は Obsidian が約 2 秒ごと）。位置のずれの確認は、状態を変える操作の task（TASK-8 など）で必要なら足す。
 - 設定画面（TASK-19）・ObsidianEditorHost（TASK-3）は範囲の外。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 18:11・M1）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 最終要約まで。`src/settings/settings.ts`・`src/settings/memory.ts`・`src/obsidian/index-service.ts`・`src/obsidian/apply.ts`・`src/main.ts`。`npx vitest run tests/unit/settings.test.ts`（ほかの M1 の単体と一緒に）→ 34 passed。`npm run test:obs -- --spec tests/obs-e2e/apply.e2e.ts` → 3 passing。
+- まとめ: AC1〜AC4 を満たす。plan の「レビューで見ること」の Ctrl+Z は、`applyToFile` が開いているファイルに `cm.dispatch` を 1 回だけ当て、apply.e2e.ts がエディタの取り消し 1 回で元に戻ることを確かめている（`editor.undo()` は Ctrl+Z と同じ取り消しの命令）。判断（`index` を getter にする・TextChange をテストの側で作る・`declare settings`）は妥当。未保存の編集で位置がずれる恐れは、お知らせ-001 で TASK-8 以降に送ってあり、範囲の外として受け入れる。コミットの件名は TASK-1 の 001 に書いた。
 
 ## コミュニケーション
 
