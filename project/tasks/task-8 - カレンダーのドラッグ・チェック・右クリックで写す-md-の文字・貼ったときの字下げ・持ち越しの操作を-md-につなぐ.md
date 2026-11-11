@@ -1,13 +1,13 @@
 ---
 id: TASK-8
 title: カレンダーのドラッグ・チェック・題を押す・表示の切り替えを md と Obsidian につなぐ
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 10:31'
+updated_date: '2026-11-11 10:46'
 labels:
-  - 'review:unreviewed'
   - calendar
+  - 'review:approved'
 milestone: m-2
 dependencies:
   - TASK-7
@@ -234,6 +234,15 @@ export interface CalendarProps {
 ## 残っていること
 - 右クリック・写す md・貼ったときの字下げ・持ち越しの操作（TASK-23）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 19:46・M3）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約・お知らせ-001 まで。`git diff 8ec5450..34d9505`（M3 の 3 件）。`src/bridge/calendar.ts`・`src/bridge/time.ts`・`src/obsidian/task-locate.ts`・`src/obsidian/views/CalendarView.ts`。`npm run build` → 終了コード 0。`npx vitest run tests/unit/bridge-calendar-move.test.ts`（M3 の単体 3 ファイルと一緒に）→ 37 passed。`npm run check` → 終了コード 0。`npm run test:obs -- --spec tests/obs-e2e/calendar-ops.e2e.ts`（M3 の E2E と一緒に）→ 6 passing。E2E のあと、テスト用 Vault に git の差分なし。
+- まとめ: AC1〜AC4 を満たす。場合分けの表の 7 行はテストにある。AC2 の値の誤記はお知らせ-001 でオーナーに知らせてあり、表の 1 行目と合う読み方で妥当。判断（`calendarMoveToChanges` の形を保って `resolveMove`・`planMove` を足す・書き換え直前に行を探し直す・開き直しは今日の週から）は理由があり妥当。カレンダーから md に書くのはドラッグとチェックだけで、plan の実装の注意に沿う。
+
 
 ## コミュニケーション
 

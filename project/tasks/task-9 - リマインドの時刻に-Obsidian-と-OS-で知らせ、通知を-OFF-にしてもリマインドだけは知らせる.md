@@ -1,13 +1,13 @@
 ---
 id: TASK-9
 title: リマインドの時刻に Obsidian と OS で知らせ、通知を OFF にしてもリマインドだけは知らせる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 10:42'
+updated_date: '2026-11-11 10:46'
 labels:
-  - 'review:unreviewed'
   - notify
+  - 'review:approved'
 milestone: m-2
 dependencies:
   - TASK-23
@@ -162,3 +162,11 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 ## 残っていること
 - 設定画面の「OS の通知を許可する」ボタン（TASK-19）。OS の通知そのものは、実機で許可がないため確かめていない。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 19:46・M3）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約まで。`src/features/reminders.ts`・`src/obsidian/notifier.ts`・`src/main.ts` の `getNotified`・`setNotified`。`npx vitest run tests/unit/reminders.test.ts`（M3 の単体と一緒に）→ 37 passed。`npm run test:obs -- --spec tests/obs-e2e/reminders.e2e.ts`（M3 の E2E と一緒に）→ 1 passing。
+- まとめ: AC1〜AC5 を満たす。plan の「レビューで見ること」の 2 点は、次のとおり確かめた。通知を OFF にしても知らせる：`notifier.ts` は `settings.notifications` を見ず、E2E は通知を OFF にして Notice が出ることを確かめている。同じリマインドを 2 回知らせない：`notified[id] === at` なら返さず、`setNotified` は保存の前にメモリの記録を差し替えるので、読み込み時と分の頭の確かめが重なっても 2 回出ない。E2E も読み直したあと 2 回目が出ないことを確かめている。OS の通知を実機で確かめていないことは記録があり、許可のボタン（TASK-19）を待つので受け入れる。
