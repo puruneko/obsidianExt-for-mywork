@@ -5,6 +5,11 @@ import {
   endOfWeek,
   expandOccurrences,
   firstDate,
+  formatTime,
+  itemAtLine,
+  setProperty,
+  type MdDocument,
+  type TextChange,
   startOfWeek,
   lastDate,
   todayEntries,
@@ -14,11 +19,11 @@ import {
   type TimeValue,
   type VaultIndex,
 } from 'mywork-md-parser'
-import type { CalRole, CalendarItem } from 'svelte-calendar-lib'
+import type { CalRole, CalendarItem, MoveTarget } from 'svelte-calendar-lib'
 import type { IcsEvent } from '../ics/types'
 import type { MyworkSettings } from '../settings/settings'
 import { taskKey } from './dashboard'
-import { toCalTime } from './time'
+import { fromMoveTarget, toCalTime } from './time'
 
 type Range = { from: string; to: string }
 
@@ -208,4 +213,54 @@ function icsToItem(ev: IcsEvent, range: Range): CalendarItem | null {
     return { ...base, role: 'band', time: { type: 'dateRange', start: startDate, end: endDate, label: `${Number(startTime.slice(0, 2))}:${startTime.slice(3)}〜` } }
   }
   return { ...base, role: 'block', time: { type: 'range', date: startDate, start: startTime, end: endTime } }
+}
+
+// ---- ドラッグで動かしたときの書き換え ----
+
+export const MSG_RECURRING = '繰り返しの回は動かせません。元の行の @実施日時 を直してください'
+export const MSG_NOT_FOUND = 'タスクが見つかりませんでした'
+export const MSG_ICS = '取り込んだ予定は動かせません'
+
+/** カレンダーの id（`<パス>#<行>`・`#due`・`#<日付>`）を分ける。ICS の id・形の違う id は null */
+export function parseCalendarId(id: string): { path: string; line: number; suffix: string | null } | null {
+  if (id.startsWith('ics:')) return null
+  const m = id.match(/^(.*)#(\d+)(?:#(.+))?$/)
+  return m ? { path: m[1], line: Number(m[2]), suffix: m[3] ?? null } : null
+}
+
+export type MoveResult = { ok: true; path: string; changes: TextChange[] } | { ok: false; message: string }
+
+/**
+ * 1 つの文書の中で、line の項目（または会議メモの見出し 1）の時間を to に書き換える変更を作る。
+ * suffix が 'due' なら @期限、なければ @実施日時。見出し 1 なら、見出しの直下の @実施日時（setProperty の heading）。
+ */
+export function planMove(doc: MdDocument, line: number, suffix: 'due' | null, to: MoveTarget): TextChange[] | null {
+  // 期限は一瞬か日付だけ。時刻の範囲を渡されたら、始まりの時刻の一瞬にする
+  const value = suffix === 'due' && to.type === 'range' ? fromMoveTarget({ type: 'instant', date: to.date, time: to.start }) : fromMoveTarget(to)
+  const raw = formatTime(value)
+  const prop = suffix === 'due' ? 'due' : 'schedule'
+  const item = itemAtLine(doc, line)
+  if (item && (item.role === 'task' || item.isEntry)) return setProperty(doc, { item: item.id }, prop, raw)
+  const heading = doc.headings.find((h) => h.line === line && h.level === 1 && h.kind === 'meeting')
+  if (heading && prop === 'schedule') return setProperty(doc, { heading: heading.index }, prop, raw)
+  return null
+}
+
+/** id の項目を to へ動かす変更。動かせないときは、知らせの文つき */
+export function resolveMove(index: VaultIndex, id: string, to: MoveTarget): MoveResult {
+  if (id.startsWith('ics:')) return { ok: false, message: MSG_ICS }
+  const key = parseCalendarId(id)
+  if (!key) return { ok: false, message: MSG_NOT_FOUND }
+  if (key.suffix !== null && key.suffix !== 'due') {
+    return { ok: false, message: /^\d{4}-\d{2}-\d{2}$/.test(key.suffix) ? MSG_RECURRING : MSG_NOT_FOUND }
+  }
+  const doc = index.doc(key.path)
+  const changes = doc ? planMove(doc, key.line, key.suffix as 'due' | null, to) : null
+  return changes ? { ok: true, path: key.path, changes } : { ok: false, message: MSG_NOT_FOUND }
+}
+
+/** doc-21 の 3.4 の形：動かせないときは null（知らせの文は resolveMove） */
+export function calendarMoveToChanges(index: VaultIndex, id: string, to: MoveTarget): { path: string; changes: TextChange[] } | null {
+  const r = resolveMove(index, id, to)
+  return r.ok ? { path: r.path, changes: r.changes } : null
 }

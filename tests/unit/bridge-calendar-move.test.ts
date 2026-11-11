@@ -1,0 +1,103 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { VaultIndex, applyChanges } from 'mywork-md-parser'
+import type { MoveTarget } from 'svelte-calendar-lib'
+import { calendarMoveToChanges, resolveMove, parseCalendarId, MSG_NOT_FOUND, MSG_RECURRING, MSG_ICS } from '../../src/bridge/calendar'
+import { fromMoveTarget } from '../../src/bridge/time'
+import { mergeSettings } from '../../src/settings/settings'
+
+const settings = mergeSettings(undefined).settings
+const vault = resolve(__dirname, '../obs-e2e/vault')
+const FILES = ['案件/社内システム.md', '_その他.md', '会議/2026-11-12 仕様すり合わせ.md', '無題.md']
+const REPEAT_MD = '# 繰り返しの確かめ\n## タスク\n- [ ] 毎朝の確認\n  - @実施日時: 2026-11-09\n  - @繰り返し: FREQ=DAILY\n'
+
+function makeIndex(): VaultIndex {
+  const index = new VaultIndex(settings.parser)
+  for (const f of FILES) index.setFile(f, readFileSync(resolve(vault, f), 'utf8'))
+  index.setFile('案件/繰り返し.md', REPEAT_MD)
+  return index
+}
+const index = makeIndex()
+
+/** 変更を当てたあとの文字（その場の文書の文字に当てる） */
+function applied(path: string, changes: { from: number; to: number; insert: string }[]): string {
+  return applyChanges(index.doc(path)!.text, changes)
+}
+/** 変更の前後で、変わった行（after の行）の一覧 */
+function changedLines(before: string, after: string): string[] {
+  const b = before.split('\n')
+  return after.split('\n').filter((l, i) => l !== b[i])
+}
+
+describe('calendarMoveToChanges（場合分けの表・今日 11/10）', () => {
+  it('1 Aさんにお礼を言う（todo）→ 15:00〜15:15：@実施日時 を 2026-11-10T15:00/15:15 に', () => {
+    const r = calendarMoveToChanges(index, '案件/社内システム.md#26', { type: 'range', date: '2026-11-10', start: '15:00', end: '15:15' })!
+    expect(r.path).toBe('案件/社内システム.md')
+    expect(changedLines(index.doc(r.path)!.text, applied(r.path, r.changes))).toEqual(['    - @実施日時: 2026-11-10T15:00/15:15'])
+  })
+
+  it('2 画面一覧の作成（block）→ 日付だけ：@実施日時 を 2026-11-10 に', () => {
+    const r = calendarMoveToChanges(index, '案件/社内システム.md#13', { type: 'date', date: '2026-11-10' })!
+    expect(changedLines(index.doc(r.path)!.text, applied(r.path, r.changes))).toEqual(['    - @実施日時: 2026-11-10'])
+  })
+
+  it('3 部長に予算を確認（line）→ 16:00：@実施日時 を 2026-11-10T16:00 に', () => {
+    const r = calendarMoveToChanges(index, '_その他.md#5', { type: 'instant', date: '2026-11-10', time: '16:00' })!
+    expect(r.path).toBe('_その他.md')
+    expect(changedLines(index.doc(r.path)!.text, applied(r.path, r.changes))).toEqual(['  - @実施日時: 2026-11-10T16:00'])
+  })
+
+  it('4 端末の見積を取るの期限（#due）→ 11/12 17:00：@期限 を 2026-11-12T17:00 に', () => {
+    const r = calendarMoveToChanges(index, '案件/社内システム.md#38#due', { type: 'instant', date: '2026-11-12', time: '17:00' })!
+    expect(changedLines(index.doc(r.path)!.text, applied(r.path, r.changes))).toEqual(['  - @期限: 2026-11-12T17:00'])
+  })
+
+  it('5 会議メモ（見出し 1 の予定）→ 13:00〜14:30：見出しの直下の @実施日時 を 2026-11-12T13:00/14:30 に', () => {
+    const r = calendarMoveToChanges(index, '会議/2026-11-12 仕様すり合わせ.md#0', { type: 'range', date: '2026-11-12', start: '13:00', end: '14:30' })!
+    expect(r.path).toBe('会議/2026-11-12 仕様すり合わせ.md')
+    expect(changedLines(index.doc(r.path)!.text, applied(r.path, r.changes))).toEqual(['- @実施日時: 2026-11-12T13:00/14:30'])
+  })
+
+  it('6 毎朝の確認の 11/11 の回（#2026-11-11）：null と知らせ（繰り返しの回は動かせません…）', () => {
+    const to: MoveTarget = { type: 'date', date: '2026-11-12' }
+    expect(calendarMoveToChanges(index, '案件/繰り返し.md#2#2026-11-11', to)).toBeNull()
+    expect(resolveMove(index, '案件/繰り返し.md#2#2026-11-11', to)).toEqual({ ok: false, message: MSG_RECURRING })
+    expect(MSG_RECURRING).toBe('繰り返しの回は動かせません。元の行の @実施日時 を直してください')
+  })
+
+  it('7 行がずれて、項目のない id：null と知らせ（タスクが見つかりませんでした）', () => {
+    const to: MoveTarget = { type: 'date', date: '2026-11-12' }
+    expect(calendarMoveToChanges(index, '案件/社内システム.md#999', to)).toBeNull()
+    expect(resolveMove(index, '案件/社内システム.md#999', to)).toEqual({ ok: false, message: MSG_NOT_FOUND })
+    expect(resolveMove(index, '無い.md#1', to)).toEqual({ ok: false, message: MSG_NOT_FOUND })
+    // 見出しではあるが会議メモでない行
+    expect(resolveMove(index, '案件/社内システム.md#3', to)).toEqual({ ok: false, message: MSG_NOT_FOUND })
+  })
+})
+
+describe('その他の動かし方', () => {
+  it('ICS の予定は動かせない', () => {
+    expect(resolveMove(index, 'ics:u1#2026-11-11T13:00', { type: 'date', date: '2026-11-12' })).toEqual({ ok: false, message: MSG_ICS })
+  })
+
+  it('期限に時刻の範囲を渡すと、始まりの時刻の一瞬になる', () => {
+    const r = calendarMoveToChanges(index, '案件/社内システム.md#38#due', { type: 'range', date: '2026-11-12', start: '09:00', end: '10:00' })!
+    expect(changedLines(index.doc(r.path)!.text, applied(r.path, r.changes))).toEqual(['  - @期限: 2026-11-12T09:00'])
+  })
+
+  it('同じ値なら変更は空（もう一度ドラッグして戻せる）', () => {
+    const r = calendarMoveToChanges(index, '案件/社内システム.md#26', { type: 'date', date: '2026-11-10' })!
+    expect(r.changes).toEqual([])
+  })
+
+  it('parseCalendarId：パス・行・末尾', () => {
+    expect(parseCalendarId('案件/a.md#12')).toEqual({ path: '案件/a.md', line: 12, suffix: null })
+    expect(parseCalendarId('案件/a.md#12#due')).toEqual({ path: '案件/a.md', line: 12, suffix: 'due' })
+    expect(parseCalendarId('ics:x#2026-11-11T10:00')).toBeNull()
+  })
+
+  it('fromMoveTarget', () => {
+    expect(fromMoveTarget({ type: 'range', date: '2026-11-10', start: '15:00', end: '15:15' })).toEqual({ type: 'timeRange', date: '2026-11-10', start: '15:00', end: '15:15', tentative: false })
+  })
+})

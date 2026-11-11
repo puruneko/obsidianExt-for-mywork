@@ -1,6 +1,18 @@
 // 時間の値（パーサーの TimeValue）→ 各ビューの時間の形（Obsidian に触れない）。
 import { firstDate, lastDate, type TimeValue } from 'mywork-md-parser'
-import type { CalRole, CalTime } from 'svelte-calendar-lib'
+import type { CalRole, CalTime, MoveTarget } from 'svelte-calendar-lib'
+
+/** カレンダーの動かし先（MoveTarget）を、パーサーの時間の値にする（仮ではない） */
+export function fromMoveTarget(t: MoveTarget): TimeValue {
+  switch (t.type) {
+    case 'date':
+      return { type: 'date', date: t.date, tentative: false }
+    case 'range':
+      return { type: 'timeRange', date: t.date, start: t.start, end: t.end, tentative: false }
+    case 'instant':
+      return { type: 'instant', date: t.date, time: t.time, tentative: false }
+  }
+}
 
 /** '09:00' → '9:00'（ラベル用。先頭の 0 を除く） */
 const shortTime = (hhmm: string): string => `${Number(hhmm.slice(0, 2))}:${hhmm.slice(3, 5)}`
