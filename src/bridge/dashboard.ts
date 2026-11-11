@@ -1,26 +1,33 @@
 // パーサーの結果 → ダッシュボード（svelte-dashboard-lib）の VM（doc-20 の 1.4・doc-21 の 3.4）。Obsidian に触れない。
 // 数・文字は、パーサーの関数の結果をそのまま VM に入れる。
-import { KINDS } from 'mywork-design-tokens'
+import { KIND_IDS, KINDS, STATE_IDS, STATES, type KindId, type StateId } from 'mywork-design-tokens'
 import {
   boardHint,
   boardRow,
   contextRows,
   firstDate,
   isOverdue,
+  parseQueryBlock,
   projectStatus,
+  runQuery,
   sortBoardRows,
   statusCopyText,
   todayEntries,
   unownedTasks,
   type BoardRow,
   type Clock,
+  type DueCond,
   type ProjectNode,
+  type QueryConditions,
   type TaskRef,
   type TimeValue,
   type VaultIndex,
 } from 'mywork-md-parser'
+import { buildTree, type TreeLine } from 'svelte-dashboard-lib'
 import type {
   BoardVM,
+  ConditionKey,
+  ConditionVM,
   ContextRowVM,
   JumpTarget,
   MyViewVM,
@@ -32,6 +39,7 @@ import type {
 } from 'svelte-dashboard-lib'
 import type { MyworkSettings } from '../settings/settings'
 import { dueReminders } from '../features/reminders'
+import { sortOfView, viewsOf } from '../features/myview'
 
 /** タスク・案件の id（`<パス>#<行>`。行は 0 始まり。doc-21 の 3.4） */
 export function taskKey(path: string, line: number): string {
@@ -198,6 +206,229 @@ export function toNowVM(index: VaultIndex, clock: Clock, settings: MyworkSetting
     .map((r) => toTaskVM(r, clock, settings))
   return { reminders, today, doing, doneToday }
 }
+
+// ---- マイビュー（TASK-17） ----
+
+/** 条件の項目の名前（dashboard の「＋条件を足す」と同じ言葉） */
+const CONDITION_LABELS: Record<ConditionKey, string> = {
+  state: '状態',
+  kind: '種類',
+  due: '期限',
+  project: '案件',
+  tag: 'タグ',
+  person: '関係者',
+  text: '文字',
+  unknown: 'わからない',
+}
+/** 期限の値の言葉（task-query の囲みと同じ。範囲は `<始まり>/<終わり>` の文字のまま） */
+const DUE_LABELS: Record<'overdue' | 'today' | 'thisWeek' | 'within7', string> = {
+  overdue: '超過',
+  today: '今日',
+  thisWeek: '今週',
+  within7: '7日以内',
+}
+const DUE_CONDS = Object.keys(DUE_LABELS) as (keyof typeof DUE_LABELS)[]
+const UNKNOWN_VALUE = 'あり'
+
+const dueValue = (d: DueCond): { value: string; label: string } =>
+  typeof d === 'object' ? { value: `${d.from}/${d.to}`, label: `${d.from}/${d.to}` } : { value: d, label: DUE_LABELS[d] }
+
+/** 条件（パーサー）→ チップの VM（項目の順は 状態 → 種類 → 期限 → 案件 → タグ → 関係者 → 文字 → わからない。値のない項目は出さない） */
+export function conditionsToVM(c: QueryConditions): ConditionVM[] {
+  const out: ConditionVM[] = []
+  const add = (key: ConditionKey, values: { value: string; label: string }[]) => {
+    if (values.length > 0) out.push({ key, label: CONDITION_LABELS[key], values })
+  }
+  add('state', (c.states ?? []).map((s) => ({ value: s, label: STATES[s].label })))
+  add('kind', (c.kinds ?? []).map((k) => ({ value: k, label: KINDS[k].label })))
+  add('due', (c.due ?? []).map(dueValue))
+  add('project', (c.projects ?? []).map((p) => ({ value: p, label: p })))
+  add('tag', (c.tags ?? []).map((t) => ({ value: t, label: `#${t}` })))
+  add('person', (c.people ?? []).map((p) => ({ value: p, label: p })))
+  if (c.text !== undefined && c.text !== '') add('text', [{ value: c.text, label: c.text }])
+  if (c.hasUnknown === true) add('unknown', [{ value: UNKNOWN_VALUE, label: UNKNOWN_VALUE }])
+  return out
+}
+
+/** チップの VM → 条件（conditionsToVM の逆。読めない値は無視する） */
+export function conditionsFromVM(vms: ConditionVM[]): QueryConditions {
+  const c: QueryConditions = {}
+  for (const vm of vms) {
+    const values = vm.values.map((v) => v.value)
+    if (values.length === 0) continue
+    switch (vm.key) {
+      case 'state':
+        c.states = [...(c.states ?? []), ...values.filter((v): v is StateId => (STATE_IDS as readonly string[]).includes(v))]
+        break
+      case 'kind':
+        c.kinds = [...(c.kinds ?? []), ...values.filter((v): v is KindId => (KIND_IDS as readonly string[]).includes(v))]
+        break
+      case 'due': {
+        const due = values.flatMap((v): DueCond[] => {
+          if ((DUE_CONDS as string[]).includes(v)) return [v as DueCond]
+          const m = /^(\d{4}-\d{2}-\d{2})\/(\d{4}-\d{2}-\d{2})$/.exec(v)
+          return m ? [{ from: m[1], to: m[2] }] : []
+        })
+        c.due = [...(c.due ?? []), ...due]
+        break
+      }
+      case 'project':
+        c.projects = [...(c.projects ?? []), ...values]
+        break
+      case 'tag':
+        c.tags = [...(c.tags ?? []), ...values.map((v) => v.replace(/^#/, ''))]
+        break
+      case 'person':
+        c.people = [...(c.people ?? []), ...values]
+        break
+      case 'text':
+        c.text = values[0]
+        break
+      case 'unknown':
+        c.hasUnknown = true
+        break
+    }
+  }
+  // 値が空になった項目は、条件に残さない
+  for (const k of Object.keys(c) as (keyof QueryConditions)[]) {
+    const v = c[k]
+    if (Array.isArray(v) && v.length === 0) delete c[k]
+  }
+  return c
+}
+
+/** 「＋条件を足す」で選べる値の候補（案件は閉じていないもの。タグ・関係者は、いまのタスクにあるもの） */
+function candidatesOf(index: VaultIndex): MyViewVM['candidates'] {
+  const tags = new Set<string>()
+  const people = new Set<string>()
+  for (const r of index.tasks()) {
+    for (const t of [...r.item.tags, ...r.item.inheritedTags]) tags.add(t)
+    const p = r.item.props.people?.value
+    if (Array.isArray(p)) for (const name of p) people.add(String(name))
+  }
+  const sorted = (s: Set<string>) => [...s].sort((a, b) => a.localeCompare(b, 'ja'))
+  return {
+    state: STATE_IDS.map((id) => ({ value: id, label: STATES[id].label })),
+    kind: KIND_IDS.map((id) => ({ value: id, label: KINDS[id].label })),
+    due: DUE_CONDS.map((d) => ({ value: d, label: DUE_LABELS[d] })),
+    project: index
+      .projects()
+      .filter((p) => !p.closed)
+      .map((p) => ({ value: p.name, label: p.name })),
+    tag: sorted(tags).map((t) => ({ value: t, label: `#${t}` })),
+    person: sorted(people).map((p) => ({ value: p, label: p })),
+    text: [],
+    unknown: [{ value: UNKNOWN_VALUE, label: UNKNOWN_VALUE }],
+  }
+}
+
+/** 小タスクのビューの並び：今日やる → 期限が近い → 日付なし（それぞれの中は、もとの並びのまま） */
+function sortQuick(refs: TaskRef[], index: VaultIndex, clock: Clock): TaskRef[] {
+  const today = new Set(todayEntries(index, clock.today, clock).map((e) => taskKey(e.ref.path, e.ref.item.line)))
+  const due = (r: TaskRef): string | null => {
+    const v = r.item.props.due
+    const t = v && v.valid && !v.empty ? (v.value as TimeValue) : null
+    return t && typeof t === 'object' && 'type' in t ? firstDate(t) : null
+  }
+  const rank = (r: TaskRef) => (today.has(taskKey(r.path, r.item.line)) ? 0 : due(r) !== null ? 1 : 2)
+  return refs
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => {
+      const ra = rank(a.r)
+      const rb = rank(b.r)
+      if (ra !== rb) return ra - rb
+      if (ra === 1) {
+        const da = due(a.r)!
+        const db = due(b.r)!
+        if (da !== db) return da < db ? -1 : 1
+      }
+      return a.i - b.i
+    })
+    .map((x) => x.r)
+}
+
+/**
+ * マイビューのタブの VM。今のビューは設定の dashboard.currentView（なければ最初のビュー）。
+ * working があれば、それを今の条件にする（チップを変えたが、まだ保存していないとき）。
+ * 結果は runQuery（ビューの並べ方）を案件ごとにまとめる：案件の順は、結果に最初に出た順・案件の外は最後。
+ * 小タスクのビュー（最初からあるもの）は quickMode（チェックで完了）で、並びは 今日やる → 期限が近い → 日付なし。
+ */
+export function toMyViewVM(
+  index: VaultIndex,
+  clock: Clock,
+  settings: MyworkSettings,
+  working: QueryConditions | null = null,
+): MyViewVM {
+  const views = viewsOf(settings.dashboard.views)
+  const current = views.find((v) => v.name === settings.dashboard.currentView) ?? views[0]
+  const conditions = working ?? current.conditions
+  const quickMode = current.builtin && current.name === QUICK_VIEW
+  let refs = runQuery(index, conditions, clock, sortOfView(current.name))
+  if (quickMode) refs = sortQuick(refs, index, clock)
+
+  return {
+    views: views.map((v) => ({ name: v.name, builtin: v.builtin })),
+    current: current.name,
+    conditions: conditionsToVM(conditions),
+    candidates: candidatesOf(index),
+    groups: groupByProject(refs, clock, settings),
+    quickMode,
+  }
+}
+
+/** タスクを案件ごとにまとめる（案件の順は、最初に出た順。案件の外は最後）。タスクの並びは渡した順のまま */
+export function groupByProject(refs: TaskRef[], clock: Clock, settings: MyworkSettings): MyViewVM['groups'] {
+  const groups: MyViewVM['groups'] = []
+  const byProject = new Map<string, MyViewVM['groups'][number]>()
+  let outside: MyViewVM['groups'][number] | null = null
+  for (const ref of refs) {
+    const vm = toTaskVM(ref, clock, settings)
+    if (ref.project === null) {
+      outside ??= { project: null, tasks: [] }
+      outside.tasks.push(vm)
+      continue
+    }
+    const key = projectKey(ref.project)
+    let g = byProject.get(key)
+    if (!g) {
+      g = {
+        project: { key: `project:${key}`, type: 'project', title: ref.project.name, target: target(ref.project.path, ref.project.line) },
+        tasks: [],
+      }
+      byProject.set(key, g)
+      groups.push(g)
+    }
+    g.tasks.push(vm)
+  }
+  if (outside) groups.push(outside)
+  return groups
+}
+
+/** task-query の囲みの表示の材料：読めない行（行の文字つき）と、案件ごとの一覧の行（buildTree。字下げ depth は案件の行を 0 とする） */
+export interface TaskQueryVM {
+  errors: { line: number; text: string; message: string }[]
+  groups: { project: ContextRowVM | null; lines: TreeLine[] }[]
+  /** 当てはまったタスクの数 */
+  count: number
+}
+
+/** task-query の囲みの中の文字から、表示の材料を作る。結果の並びは md の順 */
+export function toTaskQueryVM(source: string, index: VaultIndex, clock: Clock, settings: MyworkSettings): TaskQueryVM {
+  const { conditions, errors } = parseQueryBlock(source)
+  const rows = source.split(/\r?\n/)
+  const refs = runQuery(index, conditions, clock)
+  return {
+    errors: errors.map((e) => ({ line: e.line, text: rows[e.line] ?? '', message: e.message })),
+    groups: groupByProject(refs, clock, settings).map((g) => ({
+      project: g.project,
+      lines: buildTree(g.tasks, { baseDepth: 0, maxDepth: 'task', limit: null }),
+    })),
+    count: refs.length,
+  }
+}
+
+/** 小タスクのビューの名前（パーサーの DEFAULT_VIEWS のもの） */
+const QUICK_VIEW = '小タスク'
 
 export function emptyMyViewVM(): MyViewVM {
   return {

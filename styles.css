@@ -289,3 +289,33 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* task-query の囲みの結果の一覧（所属の行＋字下げ） */
+.mw-task-query-line {
+  padding: 1px 0;
+}
+.mw-task-query-line[data-depth='1'] { padding-left: 16px; }
+.mw-task-query-line[data-depth='2'] { padding-left: 32px; }
+.mw-task-query-line[data-depth='3'] { padding-left: 48px; }
+.mw-task-query-line[data-depth='4'] { padding-left: 64px; }
+.mw-task-query-line[data-depth='5'] { padding-left: 80px; }
+.mw-task-query-line[data-depth='6'] { padding-left: 96px; }
+.mw-task-query-line[data-type='project'] {
+  font-weight: 600;
+}
+.mw-task-query-line[data-type='context'] .mw-task-query-link {
+  color: var(--mw-ink-2);
+}
+.mw-task-query-link {
+  cursor: pointer;
+}
+.mw-task-query-hint {
+  margin-left: 8px;
+  color: var(--mw-ink-3);
+  font-size: 12px;
+}
+.mw-task-query-error,
+.mw-task-query-empty {
+  color: var(--mw-ink-3);
+  font-size: 12px;
+}

@@ -11,6 +11,7 @@ import { registerCommands, registerEditorMenu } from './obsidian/commands'
 import { registerStatusBar } from './obsidian/statusbar'
 import { registerPaste } from './obsidian/paste'
 import { registerNotifier } from './obsidian/notifier'
+import { registerTaskQuery } from './obsidian/task-query'
 import { Templates } from './obsidian/templates'
 import { shelfNotice } from './obsidian/shelf-notice'
 import { MyworkDashboardView, VIEW_TYPE_DASHBOARD } from './obsidian/views/DashboardView'
@@ -86,6 +87,7 @@ export default class MyworkPlugin extends Plugin {
     registerStatusBar(this)
     registerPaste(this)
     registerNotifier(this)
+    registerTaskQuery(this)
     this.exposeTestHooks()
 
     console.log('mywork: loaded')

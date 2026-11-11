@@ -1,10 +1,10 @@
 ---
 id: TASK-17
 title: マイビューのデータと保存したビューを作り、md に貼るで task-query を入れ、task-query のブロックを結果の一覧で出す
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 15:30'
 labels:
   - 'review:unreviewed'
   - myview
@@ -141,8 +141,41 @@ export interface DashboardProps {
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `toMyViewVM`（fixture・期限が近い）が、groups を 新基幹システム導入（帳票レイアウト確認）・勤怠システムの更新（端末の見積を取る）・案件の外（健康診断の予約）の順で返し、views に 4 つの最初からあるビューが builtin で入る（単体 `tests/unit/bridge-myview.test.ts`）
-- [ ] #2 `conditionsFromVM` と、`toMyViewVM` の conditions が往復して同じ条件になる（単体）
-- [ ] #3 Obsidian のマイビュータブで、条件を足して「保存」で名前を付けると、プラグインのデータの `dashboard.views` に残り、読み直しても出る。最初からあるビューは消せない（Obsidian 実機 `tests/obs-e2e/myview.e2e.ts`）
-- [ ] #4 「md に貼る」で、開いているエディタのカーソルの行に ```` ```task-query ```` の囲みが入り、閲覧の表示とライブプレビューで、結果の一覧（所属の行＋字下げ）に置き換わる。読めない行があると、一覧の上に灰色で「読めない行：ほげ」が出る（Obsidian 実機）
+- [x] #1 `toMyViewVM`（fixture・期限が近い）が、groups を 新基幹システム導入（帳票レイアウト確認）・勤怠システムの更新（端末の見積を取る）・案件の外（健康診断の予約）の順で返し、views に 4 つの最初からあるビューが builtin で入る（単体 `tests/unit/bridge-myview.test.ts`）
+- [x] #2 `conditionsFromVM` と、`toMyViewVM` の conditions が往復して同じ条件になる（単体）
+- [x] #3 Obsidian のマイビュータブで、条件を足して「保存」で名前を付けると、プラグインのデータの `dashboard.views` に残り、読み直しても出る。最初からあるビューは消せない（Obsidian 実機 `tests/obs-e2e/myview.e2e.ts`）
+- [x] #4 「md に貼る」で、開いているエディタのカーソルの行に ```` ```task-query ```` の囲みが入り、閲覧の表示とライブプレビューで、結果の一覧（所属の行＋字下げ）に置き換わる。読めない行があると、一覧の上に灰色で「読めない行：ほげ」が出る（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 90 分（開始 00:24）
+
+絶対守る 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけを読む。見えなかった部分を見るためにテストをもう一度動かさない。
+2. ファイルの編集は編集ツール（edit / write）だけ。python3 - <<…・sed -i・cat > ファイルで書き換えない。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。変えずに同じコマンドをもう一度動かさない。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを直接動かして確かめる。
+6. 実装を始めるとき date を確かめ、目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。会話には「したこと → 次にすること」の 1 行だけ。
+
+## 計画
+1. src/bridge/dashboard.ts：toMyViewVM（groups・views・conditions・candidates）・conditionsFromVM・views の入れ物の関数（addView・removeView・viewsOf）と tests/unit/bridge-myview.test.ts
+2. DashboardView.ts：onSelectView・onReorderViews・onConditionsChange・onSaveView・onPasteAsBlock。上書きの確かめの画面
+3. src/obsidian/task-query.ts：registerMarkdownCodeBlockProcessor（buildTree で一覧）。main.ts で登録
+4. tests/obs-e2e/myview.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 保存したビューの一覧の操作（viewsOf・saveView・removeView・reorderViews・taskQueryBlock・sortOfView）は src/features/myview.ts に置いた（Obsidian に触れない）。設定の dashboard.views は、最初からある 4 つも含めた並び順つきの一覧として保存する（並べ替えで、最初からあるビューも動かせるため）。最初からあるビューの条件は、保存した一覧にあっても組み込み（DEFAULT_VIEWS）のものにそろえ、消せない・上書きできない。
+- 判断: removeView(saved, name) は、説明の removeView(name) を、保存した一覧を渡す純粋な関数にした（設定画面の「消す」ボタンは TASK-19）。
+- 判断: 条件のチップの値の言葉（状態・種類は designTokens のラベル、期限は 超過・今日・今週・7日以内）は、task-query の囲みと同じ。値の候補のうち 文字 は候補なし（自由入力のため。dashboard の「＋条件を足す」は候補から選ぶ形なので、文字の条件は、保存したビューと task-query の囲みの文字では読めるが、画面からは足せない）。
+- 判断: 結果は案件ごとにまとめ（案件の順は結果に最初に出た順・案件の外は最後）、案件の行は context に入れず group.project に入れる（toTaskVM の context に案件の行がないため）。task-query の囲みも同じ groupByProject と buildTree で作る（案件の行を深さ 0、所属の行・タスクを深さ 1 以降）。
+- 判断: 「md に貼る」の相手は、最後にカーソルのあった Markdown のエディタ（plugin.cursor）。ダッシュボードのタブがアクティブなので、getActiveViewOfType では取れないため。Markdown のタブが 1 つもなければ、クリップボードに写す。
+- 判断: 上書きの確かめの画面は、名前の入力の Enter の続きで「上書きする」がそのまま押されることが実機で分かったので、100ms 待ってから開く。
+- 気づいたこと（直していない）: 小タスクのビューの並び（今日やる → 期限が近い → 日付なし）は、単体では 今日やるの 1 件だけを確かめた（fixture に期限つきの小タスクがない）。
+<!-- SECTION:NOTES:END -->

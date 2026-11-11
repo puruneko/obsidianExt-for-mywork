@@ -1,13 +1,16 @@
-import { ItemView, MarkdownRenderer, Notice, type WorkspaceLeaf } from 'obsidian'
+import { ItemView, MarkdownRenderer, MarkdownView, Notice, type WorkspaceLeaf } from 'obsidian'
 import { mount, unmount } from 'svelte'
-import { DashboardView, type DashboardProps, type JumpTarget, type Tab } from 'svelte-dashboard-lib'
+import { DashboardView, type ConditionVM, type DashboardProps, type JumpTarget, type Tab } from 'svelte-dashboard-lib'
 import type { EditorView } from '@codemirror/view'
-import { parseDocument, renumberPriorities, resolveUnknown, setState } from 'mywork-md-parser'
+import { parseDocument, renumberPriorities, resolveUnknown, setState, type QueryConditions } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
-import { emptyMyViewVM, emptyWeeklyVM, projectKey, toBoardVM, toNowVM } from '../../bridge/dashboard'
+import { conditionsFromVM, emptyWeeklyVM, projectKey, toBoardVM, toMyViewVM, toNowVM } from '../../bridge/dashboard'
+import { planIncludeInsert } from '../../features/jump'
+import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
 import { applyToFile, readCurrentText } from '../apply'
 import { writeClipboard } from '../clipboard'
 import { ClosedProjectsModal } from '../modals/closed-projects'
+import { ConfirmModal } from '../modals/confirm'
 import { openMilestoneModal } from '../milestone-ops'
 import { openAtLine } from '../navigate'
 import { locateTask } from '../task-locate'
@@ -23,11 +26,13 @@ const BOARD_MODE_KEY = 'db.mode:board'
 /**
  * ダッシュボードのビュー（Obsidian の ItemView）。svelte-dashboard-lib の DashboardView を mount する。
  * 索引が変わったら VM を作り直し、部品を作り直して渡す（部品の props は作り直しで渡す）。
- * いま・マイビュー・週次のタブは、この段階では空の VM（TASK-13・17・18 で作る）。
+ * 週次のタブは、この段階では空の VM（TASK-18 で作る）。
  */
 export class MyworkDashboardView extends ItemView {
   private instance: Record<string, unknown> | null = null
   private stopWatching: (() => void) | null = null
+  /** マイビューで、チップを変えたがまだ保存していない条件（ビューを選ぶと捨てる） */
+  private working: QueryConditions | null = null
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -93,7 +98,7 @@ export class MyworkDashboardView extends ItemView {
       tab: this.tab,
       board: toBoardVM(index, clock, plugin.settings),
       now: toNowVM(index, clock, plugin.settings),
-      myView: emptyMyViewVM(),
+      myView: toMyViewVM(index, clock, plugin.settings, this.working),
       weekly: emptyWeeklyVM(),
       sortMode: plugin.settings.dashboard.sortMode,
       memory: plugin.memory,
@@ -114,8 +119,72 @@ export class MyworkDashboardView extends ItemView {
       onResolveUnknown: (t: JumpTarget) => void this.resolveUnknownAt(t),
       onToggleTask: (id: string) => void this.toggleTask(id),
       onShowClosed: () => this.showClosed(),
+      onSelectView: (name: string) => this.selectView(name),
+      onReorderViews: (names: string[]) => this.reorderMyViews(names),
+      onConditionsChange: (c: ConditionVM[]) => {
+        this.working = conditionsFromVM(c)
+        this.render()
+      },
+      onSaveView: (name: string, c: ConditionVM[]) => this.saveMyView(name, conditionsFromVM(c)),
+      onPasteAsBlock: (c: ConditionVM[]) => void this.pasteAsBlock(conditionsFromVM(c)),
     } satisfies DashboardProps
     this.instance = mount(DashboardView as never, { target: this.contentEl, props }) as Record<string, unknown>
+  }
+
+  /** マイビューのビューを選ぶ（まだ保存していない条件の変更は捨てる） */
+  private selectView(name: string): void {
+    this.plugin.settings.dashboard.currentView = name
+    this.working = null
+    void this.plugin.saveAll()
+    this.render()
+  }
+
+  /** ビューのボタンを並べ替えたあと：設定の一覧（最初からあるビューも入れる）に残す */
+  private reorderMyViews(names: string[]): void {
+    const s = this.plugin.settings.dashboard
+    s.views = reorderViews(s.views, names)
+    void this.plugin.saveAll()
+    this.render()
+  }
+
+  /** 名前を付けて保存する。同じ名前があれば上書きするか聞く。最初からあるビューの名前・9 つ目は保存しない */
+  private saveMyView(name: string, conditions: QueryConditions, overwrite = false): void {
+    const s = this.plugin.settings.dashboard
+    const r = saveView(s.views, name, conditions, overwrite)
+    if (r.result === 'empty') return
+    if (r.result === 'builtin') return void new Notice('最初からあるビューの名前です')
+    if (r.result === 'full') return void new Notice(`ビューは ${VIEW_LIMIT} つまでです`)
+    if (r.result === 'exists') {
+      // 名前の入力の Enter の続き（キーを押した結果の動き）で、開いた確かめの「上書きする」が押されないよう、少し待ってから開く
+      const modal = new ConfirmModal(this.app, '同じ名前のビューがあります（上書きしますか）', '上書きする', () => this.saveMyView(name, conditions, true))
+      window.setTimeout(() => modal.open(), 100)
+      return
+    }
+    s.views = r.views
+    s.currentView = name.trim()
+    this.working = null
+    void this.plugin.saveAll()
+    this.render()
+  }
+
+  /**
+   * 「md に貼る」：最後にカーソルがあった Markdown のエディタの、カーソルの行（空でなければ次の行）に task-query の囲みを入れる。
+   * Markdown のエディタが開いていなければ、クリップボードに写す。
+   */
+  private async pasteAsBlock(conditions: QueryConditions): Promise<void> {
+    const block = taskQueryBlock(conditions)
+    const leaves = this.app.workspace.getLeavesOfType('markdown').filter((l) => l.view instanceof MarkdownView && l.view.file)
+    const cursor = this.plugin.cursor
+    const leaf = leaves.find((l) => (l.view as MarkdownView).file?.path === cursor?.path) ?? leaves[0]
+    const view = leaf?.view
+    if (!(view instanceof MarkdownView) || !view.file) {
+      await writeClipboard(block)
+      new Notice('エディタがないのでコピーしました')
+      return
+    }
+    const line = cursor && cursor.path === view.file.path ? cursor.line : view.editor.getCursor().line
+    await applyToFile(this.app, view.file.path, [planIncludeInsert(view.editor.getValue(), line, block)])
+    new Notice('task-query の囲みを入れました', 2000)
   }
 
   /** ドラッグで並べ替えたあと：優先度を振り直し、ファイルごとに書き換える */
