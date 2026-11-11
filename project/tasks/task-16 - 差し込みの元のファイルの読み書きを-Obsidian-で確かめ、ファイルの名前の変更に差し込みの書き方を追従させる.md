@@ -1,10 +1,10 @@
 ---
 id: TASK-16
 title: 差し込みの元のファイルの読み書きを Obsidian で確かめ、ファイルの名前の変更に差し込みの書き方を追従させる
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 08:07'
+updated_date: '2026-11-11 13:48'
 labels:
   - 'review:unreviewed'
   - include
@@ -102,9 +102,58 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `planIncludeRename(index, '案件/社内システム.md', '案件/基幹システム.md')`（純粋。`src/features/include-rename.ts`）が、Vault のすべての include の囲みの中の `[[社内システム…]]` を `[[基幹システム…]]` にする変更を、ファイルごとに返す。include の外のリンクは変えない（Obsidian が自分で直すため）（単体 `tests/unit/include-rename.test.ts`）
-- [ ] #2 Obsidian で、会議メモに差し込んだ枠の中のタスクの題を変えると、0.5 秒後に元の棚のファイルが変わる（Obsidian 実機 `tests/obs-e2e/include.e2e.ts`）
-- [ ] #3 元の棚を別のタブで開いて書き換えると、会議メモの枠の中が読み直される（Obsidian 実機）
-- [ ] #4 元の棚の名前を変えると、会議メモの include の囲みの中が新しい名前になり、枠が出続ける（Obsidian 実機）
+- [x] #1 `planIncludeRename(index, '案件/社内システム.md', '案件/基幹システム.md')`（純粋。`src/features/include-rename.ts`）が、Vault のすべての include の囲みの中の `[[社内システム…]]` を `[[基幹システム…]]` にする変更を、ファイルごとに返す。include の外のリンクは変えない（Obsidian が自分で直すため）（単体 `tests/unit/include-rename.test.ts`）
+- [x] #2 Obsidian で、会議メモに差し込んだ枠の中のタスクの題を変えると、0.5 秒後に元の棚のファイルが変わる（Obsidian 実機 `tests/obs-e2e/include.e2e.ts`）
+- [x] #3 元の棚を別のタブで開いて書き換えると、会議メモの枠の中が読み直される（Obsidian 実機）
+- [x] #4 元の棚の名前を変えると、会議メモの include の囲みの中が新しい名前になり、枠が出続ける（Obsidian 実機）
 - [ ] #5 会議メモに差し込んだ枠の中のタスクの行にカーソルを置いて Alt+P を押すとプロパティパネルが開き、Alt+S で状態が次へ変わって元の棚のファイルに書かれる（Obsidian 実機 `tests/obs-e2e/include.e2e.ts`）。`nested-keys.ts` の keymap が TASK-4 のキーの表のエディタの中のコマンドをすべて持つ（単体 `tests/unit/nested-keys.test.ts`）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 90 分（開始 22:41）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画
+1. src/features/include-rename.ts（planIncludeRename）と tests/unit/include-rename.test.ts
+2. src/obsidian/editor-commands.ts（エディタの中のコマンドの表を commands.ts から移す）・src/obsidian/nested-keys.ts（キーの表と keymap）と tests/unit/nested-keys.test.ts
+3. src/main.ts：Vault の rename で planIncludeRename → applyToFile、nestedEditorExtensions にキーを登録
+4. tests/obs-e2e/include.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 名前の変更への追従は、Vault の rename の時点で計画（索引は古い名前のまま。IndexService は 200ms 後に更新する）を作り、索引が新しい名前を取り込んでから applyToFile で書く（先に書くと、差し込みの枠が新しい名前を見つけられず、エラーの表示のまま残るため。実機で確かめた）。書く前に、開いているエディタの文字を索引に入れ直す（syncOpenFiles）。
+- 判断: エディタの中のコマンドの表（EDITOR_COMMANDS）を commands.ts から src/obsidian/editor-commands.ts に移し、Obsidian のコマンドと nested-keys.ts で同じものを使う。キーは CodeMirror の書き方（Alt-p・Alt-Shift-s など）で keymap.of に入れ、nestedEditorExtensions.of(...) を registerEditorExtension で登録した。
+- 判断: planIncludeRename は、rewriteLinks が返すふつうの行のリンクを、include の囲みの本文の範囲で絞って除く（AC1：include の外は変えない）。
+
+## 止まりの報告（2026-11-11 22:5x・同じ失敗 3 周）
+- 症状: tests/obs-e2e/include.e2e.ts の「枠の中のタスクの行で Alt+S を押すと状態が次へ変わり、元のファイルに書かれる」だけが失敗する（5 件は通る）。差し込みの枠の中のエディタで Alt+S（状態を次へ）と Alt+T（リストとタスク）を押しても、枠の中の文字も元のファイルも変わらない。Alt+P（プロパティパネル）は枠の中でも開く（実機で確かめた）。
+- 確かめたこと: 枠の中のエディタにフォーカスがあり（activeElement は枠の中の .cm-content）、キーは nested-keys の keymap まで届く（Alt+P が動く）。Alt+S・Alt+T は、markdownEditor の changeStates / toggleListTask が「カーソルの行にタスクがない」ときに false を返す形で、何も変えていないと推測: 根拠は、Alt+P だけが行に依らず動くこと。
+- 原因の推測（確かめていない）: 差し込みの中のエディタの docField（文書モデル）で、カーソルの行から itemAtLine が引けない。markdownEditor の createNestedEditor 側（src/include/nested.ts）の問題の可能性がある。このリポジトリからは markdownEditor を直せない。
+- 未達成: AC5 の実機の後半（Alt+S で状態が変わり、元のファイルに書かれる）。AC5 の単体（nested-keys.ts の keymap が TASK-4 の表のエディタの中のコマンドをすべて持つ）は通っている。
+<!-- SECTION:NOTES:END -->
+
+## コミュニケーション
+
+### 質問-001 差し込みの中のエディタで Alt+S・Alt+T が何も変えません。markdownEditor 側を直しますか？ #important
+
+- 問題: 差し込みの枠の中のエディタで、Alt+P は動きますが、Alt+S（状態を次へ）と Alt+T（リストとタスク）は、カーソルをタスクの行に置いても何も変わりません。実機の E2E（`tests/obs-e2e/include.e2e.ts` の Alt+S の確かめ）が、このために失敗しています。
+- してほしいこと: markdownEditor の差し込みの中のエディタの修正（`src/include/nested.ts` の中のエディタで、カーソルの行から項目が引けない原因の調査）を、markdownEditor の task にするか決めてください。
+- 背景: キーは `nestedEditorExtensions` 経由で中のエディタまで届いています（Alt+P が動く）。Alt+S・Alt+T は、markdownEditor の関数がカーソルの行にタスクを見つけられないときの動き（何もしない）と合います。推測: 中のエディタの文書モデルの行の対応。このリポジトリからは markdownEditor を直せません。
+- 仮定: 対応がなければ、この task を `In Progress` のまま止め、AC5 の Alt+S の確かめを残して、次の作業に進みません。
+- 選択肢:
+  - [ ] A. markdownEditor 側に task を作って直す（推奨: 原因が markdownEditor の中のエディタにある疑いが強い）
+  - [ ] B. この task の AC5 から Alt+S の確かめを外し、Alt+P だけにする
+
+**対応:**

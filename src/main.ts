@@ -1,8 +1,11 @@
-import { MarkdownView, Plugin, type WorkspaceLeaf } from 'obsidian'
+import { MarkdownView, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from 'obsidian'
 import { Prec } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import type { TextChange } from 'mywork-md-parser'
-import { myworkEditor } from 'mywork-md-editor'
+import { myworkEditor, nestedEditorExtensions } from 'mywork-md-editor'
+import { nestedKeymap } from './obsidian/nested-keys'
+import { planIncludeRename } from './features/include-rename'
+import { syncOpenFiles } from './obsidian/shelf-ops'
 import { ObsidianEditorHost } from './obsidian/editor-host'
 import { registerCommands, registerEditorMenu } from './obsidian/commands'
 import { registerStatusBar } from './obsidian/statusbar'
@@ -58,6 +61,8 @@ export default class MyworkPlugin extends Plugin {
     this.index = new IndexService(this.app, () => this.settings)
     await this.index.loadAll()
     this.index.watch()
+    // ファイルの名前が変わったら、差し込みの囲みの中のリンクを新しい名前に直す（この時点では、索引はまだ古い名前のまま）
+    this.registerEvent(this.app.vault.on('rename', (file, oldPath) => void this.followRename(file, oldPath)))
 
     // 書く画面の部品を、Obsidian のエディタ（ライブプレビュー）に登録する
     this.host = new ObsidianEditorHost(this)
@@ -67,6 +72,8 @@ export default class MyworkPlugin extends Plugin {
     this.registerEditorExtension(Prec.highest(myworkEditor(this.host)))
     // 棚の最初の行の上の「開いている案件 n 件 ・ 分ける」（docField を読むので、上の部品より後に登録する）
     this.registerEditorExtension(shelfNotice(this))
+    // 差し込みの中の小さなエディタには Obsidian のホットキーが届かないので、既定のキーを外のエディタ経由で渡す
+    this.registerEditorExtension(nestedEditorExtensions.of(nestedKeymap()))
     this.registerView(VIEW_TYPE_DASHBOARD, (leaf) => new MyworkDashboardView(leaf, this))
     this.registerView(VIEW_TYPE_CALENDAR, (leaf) => new MyworkCalendarView(leaf, this))
     this.registerView(VIEW_TYPE_KANBAN, (leaf) => new MyworkKanbanView(leaf, this))
@@ -102,6 +109,38 @@ export default class MyworkPlugin extends Plugin {
           return cm ? [this.host.getPath(cm.state)] : []
         }),
     }
+  }
+
+  /**
+   * md の名前の変更（Vault の rename）に、差し込みの囲みの中のリンクを追従させる（見出しの名前の変更には追従しない）。
+   * md でないファイル・フォルダの名前の変更は何もしない（フォルダの中の md は、Obsidian がファイルごとに rename を知らせる）。
+   * 書き直すファイルが開いていれば、applyToFile がそのエディタに当てる。
+   */
+  private async followRename(file: TAbstractFile, oldPath: string): Promise<void> {
+    if (!(file instanceof TFile) || file.extension !== 'md' || !oldPath.endsWith('.md')) return
+    syncOpenFiles(this)
+    const plan = planIncludeRename(this.index.index, oldPath, file.path)
+    if (plan.length === 0) return
+    // 索引が新しい名前を取り込んでから書く（先に書くと、差し込みの枠が新しい名前を見つけられずに、エラーの表示になる）
+    await this.waitUntilIndexed(file.path, 3000)
+    for (const p of plan) await this.applyToFile(p.path, p.changes)
+  }
+
+  /** 索引にそのパスが入るまで待つ（最大 timeoutMs。入らなくても戻る） */
+  private waitUntilIndexed(path: string, timeoutMs: number): Promise<void> {
+    return new Promise((resolve) => {
+      if (this.index.index.doc(path)) return resolve()
+      let stop: (() => void) | null = null
+      const done = () => {
+        window.clearTimeout(timer)
+        stop?.()
+        resolve()
+      }
+      const timer = window.setTimeout(done, timeoutMs)
+      stop = this.index.onChange(() => {
+        if (this.index.index.doc(path)) done()
+      })
+    })
   }
 
   /** カーソルが動いたときの知らせを受ける。戻り値で受けるのをやめる */

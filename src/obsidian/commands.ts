@@ -1,20 +1,8 @@
 import { Notice, type Editor, type Menu, type MenuItem } from 'obsidian'
 import type { EditorView } from '@codemirror/view'
 import { setKind } from 'mywork-md-parser'
-import {
-  applyTextChanges,
-  cycleStateCommand,
-  docField,
-  openKeywordSuggest,
-  openPropertyPanel,
-  requestButtonCommand,
-  resolveUnknownAt,
-  setLens,
-  setStateCommand,
-  toggleListTaskCommand,
-  toggleMetaLines,
-  type Command,
-} from 'mywork-md-editor'
+import { applyTextChanges, docField, openPropertyPanel, requestButtonCommand, resolveUnknownAt, setStateCommand } from 'mywork-md-editor'
+import { EDITOR_COMMANDS } from './editor-commands'
 import { COMMAND_DEFS } from '../bridge/commands'
 import { planNormalizeAll } from '../features/normalize'
 import { NormalizeModal } from './modals/normalize'
@@ -36,19 +24,6 @@ function cmOf(editor: Editor): EditorView | null {
   return (editor as unknown as { cm?: EditorView }).cm ?? null
 }
 
-/** エディタの中だけで動くコマンドの、markdownEditor の関数への対応 */
-const EDITOR_COMMANDS: Record<string, Command> = {
-  'open-property-panel': (view) => openPropertyPanel(view),
-  'toggle-list-task': toggleListTaskCommand,
-  'lens-all': setLens('all'),
-  'lens-headings': setLens('headings'),
-  'lens-tasks': setLens('tasks'),
-  'lens-focus': setLens('focus'),
-  'state-next': cycleStateCommand(1),
-  'state-prev': cycleStateCommand(-1),
-  'keyword-suggest': openKeywordSuggest,
-  'toggle-meta-lines': toggleMetaLines,
-}
 
 /** エディタの中だけで動き、プラグインの状態も使うコマンド */
 const EDITOR_PLUGIN_COMMANDS: Record<string, (plugin: MyworkPlugin, view: EditorView) => void> = {
