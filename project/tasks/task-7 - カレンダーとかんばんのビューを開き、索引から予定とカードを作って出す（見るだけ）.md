@@ -1,10 +1,10 @@
 ---
 id: TASK-7
 title: カレンダーとかんばんのビューを開き、索引から予定とカードを作って出す（見るだけ）
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 10:17'
 labels:
   - 'review:unreviewed'
   - views
@@ -215,9 +215,73 @@ export interface KanbanProps {
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `toCalendarItems`（fixture の 4 つの索引・範囲 11/09〜11/15・今日 11/10・ics なし）が返す CalendarItem が**ちょうど 8 件**で、その中身（role・種類・日時）が説明の「8 件の表」のとおり（単体 `tests/unit/bridge-calendar.test.ts`。id の順ではなく、id で探して確かめる）
-- [ ] #2 返さないもの（単体）：帳票レイアウト確認の期限（11/06。範囲の外）・締め日を経理に確認（他人の作業）・画面一覧の作成の想定期間（実施日時があるため）・設計フェーズの期限（11/20。範囲の外）・時刻のないタスク（棚のメモのタスク・要件の確認・宿題の 2 つ・無題のタスク）
-- [ ] #3 説明の「繰り返しのテストの md」（`案件/繰り返し.md`）を索引に足すと、毎朝の確認が 11/09〜11/15 の 7 件の `todo` に展開され、id が `案件/繰り返し.md#2#2026-11-09` 〜 `…#2026-11-15`、`carriedDays` はどれも付かない（繰り返しは持ち越さない）。足した後の合計は 15 件（単体）
-- [ ] #4 `toKanbanCards`（fixture・今日 11/10）が、帳票レイアウト確認のチップを `{ text: '期限 11/6 ・ 4 日超過', overdue: true }`、Bさんに見積を依頼のチップを `{ text: '11/12 10:00', overdue: false }`・person を `Bさん`、端末の見積を取るのチップを `{ text: '期限 11/12 ・ あと 2 日', overdue: false }`、締め日を経理に確認のチップを `{ text: '想定 11/11–11/13', overdue: false }`・person を `Cさん`、帳票の所属の行を `新基幹システム導入 › 設計フェーズ` にする（kanban のデモのデータと同じ文字。単体 `tests/unit/bridge-kanban.test.ts`）
-- [ ] #5 Obsidian で「カレンダーを開く」で週の表示が出て、Aさんにお礼を言うが今日やるに出る。「かんばんを開く」でレーンが出て、カードを作業中のレーンへ動かすと md の状態が `[>]` になる（Obsidian 実機 `tests/obs-e2e/views.e2e.ts`）
+- [x] #1 `toCalendarItems`（fixture の 4 つの索引・範囲 11/09〜11/15・今日 11/10・ics なし）が返す CalendarItem が**ちょうど 8 件**で、その中身（role・種類・日時）が説明の「8 件の表」のとおり（単体 `tests/unit/bridge-calendar.test.ts`。id の順ではなく、id で探して確かめる）
+- [x] #2 返さないもの（単体）：帳票レイアウト確認の期限（11/06。範囲の外）・締め日を経理に確認（他人の作業）・画面一覧の作成の想定期間（実施日時があるため）・設計フェーズの期限（11/20。範囲の外）・時刻のないタスク（棚のメモのタスク・要件の確認・宿題の 2 つ・無題のタスク）
+- [x] #3 説明の「繰り返しのテストの md」（`案件/繰り返し.md`）を索引に足すと、毎朝の確認が 11/09〜11/15 の 7 件の `todo` に展開され、id が `案件/繰り返し.md#2#2026-11-09` 〜 `…#2026-11-15`、`carriedDays` はどれも付かない（繰り返しは持ち越さない）。足した後の合計は 15 件（単体）
+- [x] #4 `toKanbanCards`（fixture・今日 11/10）が、帳票レイアウト確認のチップを `{ text: '期限 11/6 ・ 4 日超過', overdue: true }`、Bさんに見積を依頼のチップを `{ text: '11/12 10:00', overdue: false }`・person を `Bさん`、端末の見積を取るのチップを `{ text: '期限 11/12 ・ あと 2 日', overdue: false }`、締め日を経理に確認のチップを `{ text: '想定 11/11–11/13', overdue: false }`・person を `Cさん`、帳票の所属の行を `新基幹システム導入 › 設計フェーズ` にする（kanban のデモのデータと同じ文字。単体 `tests/unit/bridge-kanban.test.ts`）
+- [x] #5 Obsidian で「カレンダーを開く」で週の表示が出て、Aさんにお礼を言うが今日やるに出る。「かんばんを開く」でレーンが出て、カードを作業中のレーンへ動かすと md の状態が `[>]` になる（Obsidian 実機 `tests/obs-e2e/views.e2e.ts`）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 120 分（開始 19:12）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画（実施済みの記録）
+1. src/bridge/time.ts・calendar.ts・kanban.ts と単体テスト（8 件の表・返さないもの・繰り返し・かんばんのチップ）
+2. src/obsidian/views/CalendarView.ts・KanbanView.ts と main.ts・commands の登録
+3. tests/obs-e2e/views.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 小タスク枠（##小タスク枠）の項目は、パーサーでは種類が work のままなので、表の「種類 quick」に合わせて、カレンダーでは小タスクの形・長さ（15 分）にした。
+- 判断: パーサーの scheduleChip・planChip は、日の範囲の始まりが「明日」などの言葉になる（実測：今日 11/10 の想定 11/11〜11/13 が「想定 明日–11/13」）。AC4・kanban のデモの文字は「想定 11/11–11/13」なので、日の範囲のチップだけ、このリポジトリで M/D–M/D に組み立てた（コミュニケーション お知らせ-001）。
+- 判断: 想定期間のみの日の範囲は band で出すが、「薄く」を表す項目が CalendarItem にないため、ほかの band と同じ見た目になる（calendar に項目があれば足す）。
+- 判断: ICS の予定は、読み取り専用の会議（終日は band・時刻つきは block・日をまたぐと label つき band）で出す形だけを作った（読み込みは TASK-22）。@EVENT で 1 つにまとめるのは TASK-14。
+- 判断: カレンダーの操作（ドラッグ・チェック・右クリック・題を押す）は TASK-8。ここでは onNavigate（週・日・月と日を変える）だけをつないだ。
+- 注意: カレンダーの E2E は、実機の今日（PC の日付）で動く。テスト用の Vault の予定は 11/09〜11/15 の週にあり、Aさんにお礼を言う は持ち越しとして今日やるに出る。PC の日付が 11/15 を過ぎると、週の表示に出なくなる（今日やる は今日のぶんなので出る）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/bridge/time.ts（toCalTime）・calendar.ts（toCalendarItems・calendarRange）・kanban.ts（toKanbanCards）。src/ics/types.ts（IcsEvent）。
+- src/obsidian/views/CalendarView.ts・KanbanView.ts（ItemView に mount。索引の変化で描き直す。休日は japaneseHolidays と設定の会社の休み。かんばんの移動は setState → applyToFile。カードを押すと行へ）。src/main.ts：registerView・openViewType。src/obsidian/commands.ts：「カレンダーを開く」「かんばんを開く」。
+
+## 確かめ方（結果）
+- 単体 bridge-calendar.test.ts 27 件（8 件の表・返さないもの・繰り返し 7 件と合計 15 件・持ち越し・想定期間・ICS・calendarRange・toCalTime）・bridge-kanban.test.ts 7 件。npm run test:unit 12 ファイル 101 passed／check 終了コード 0／build 終了コード 0
+- 実機 tests/obs-e2e/views.e2e.ts：4 passing（カレンダー週・今日やる・かんばんのレーン・カードを作業中へ動かすと [>]）。npm run test:obs 全件 終了コード 0
+
+## 基準とテストの対応
+- AC1・2・3: bridge-calendar.test.ts ／ AC4: bridge-kanban.test.ts ／ AC5: views.e2e.ts
+
+## 仕様から外れた判断
+- 日の範囲のチップだけ、パーサーの関数でなくこのリポジトリで組み立てた（実装メモ・コミュニケーション お知らせ-001）。
+
+## 残っていること
+- カレンダーの操作（TASK-8）・ICS（TASK-22）・@EVENT（TASK-14）。
+<!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+### お知らせ-001 markdownParser の planChip・scheduleChip が、日の範囲の始まりを「明日」と書き、期待の文字と合いません
+
+- 背景: 今日 11/10 で、締め日を経理に確認（`@想定期間: 2026-11-11/2026-11-13`）のチップを `planChip` に渡すと `想定 明日–11/13` が返ります（実測）。この task の AC4 と kanban のデモの文字は `想定 11/11–11/13` で、`planChip` の説明（markdownParser の `dist/display/chips.d.ts`：日の範囲は 11/5–11/12）とも合いません。`推測:` 日の範囲の始まりにも `dayWord` を使っているため。
+- 仮定: AC の値は変えず、obsidianExt の `src/bridge/kanban.ts` で、日の範囲のチップだけ `M/D–M/D` に組み立てました（実装済み）。markdownParser を直して `planChip` が `想定 11/11–11/13` を返すようになれば、この組み立てをやめて `planChip`・`scheduleChip` をそのまま使えます。
+
+### お知らせ-002 想定期間だけの日の範囲を「薄く」出す項目が、カレンダーの CalendarItem にありません
+
+- 背景: doc-20 の 1.4 は「想定期間（実施日時がないとき）：日の範囲 → band（薄く）」ですが、`svelte-calendar-lib` の `CalendarItem` に、薄さを表す項目がありません（`ghost` は持ち越しの元の時刻に薄く残すもの）。
+- 仮定: 今は、ほかの band と同じ見た目で出しています。薄くするには、calendar 側に項目（例 `faint`）が要ります。

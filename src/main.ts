@@ -1,4 +1,4 @@
-import { MarkdownView, Plugin } from 'obsidian'
+import { MarkdownView, Plugin, type WorkspaceLeaf } from 'obsidian'
 import { Prec } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import type { TextChange } from 'mywork-md-parser'
@@ -7,6 +7,8 @@ import { ObsidianEditorHost } from './obsidian/editor-host'
 import { registerCommands, registerEditorMenu } from './obsidian/commands'
 import { registerStatusBar } from './obsidian/statusbar'
 import { MyworkDashboardView, VIEW_TYPE_DASHBOARD } from './obsidian/views/DashboardView'
+import { MyworkCalendarView, VIEW_TYPE_CALENDAR } from './obsidian/views/CalendarView'
+import { MyworkKanbanView, VIEW_TYPE_KANBAN } from './obsidian/views/KanbanView'
 import type { Tab } from 'svelte-dashboard-lib'
 import { VIEWS } from './views'
 import { mergeSettings, type MyworkSettings } from './settings/settings'
@@ -52,6 +54,8 @@ export default class MyworkPlugin extends Plugin {
     // Obsidian のチェックボックスは src/styles.css で隠す。
     this.registerEditorExtension(Prec.highest(myworkEditor(this.host)))
     this.registerView(VIEW_TYPE_DASHBOARD, (leaf) => new MyworkDashboardView(leaf, this))
+    this.registerView(VIEW_TYPE_CALENDAR, (leaf) => new MyworkCalendarView(leaf, this))
+    this.registerView(VIEW_TYPE_KANBAN, (leaf) => new MyworkKanbanView(leaf, this))
     registerCommands(this)
     registerEditorMenu(this)
     registerStatusBar(this)
@@ -88,12 +92,18 @@ export default class MyworkPlugin extends Plugin {
 
   /** ダッシュボードを開く（開いていればそのタブへ）。tab を渡すと、そのタブにする */
   async openDashboard(tab?: Tab): Promise<void> {
-    const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_DASHBOARD)[0]
-    const leaf = existing ?? this.app.workspace.getLeaf('tab')
-    if (!existing) await leaf.setViewState({ type: VIEW_TYPE_DASHBOARD, active: true })
+    const leaf = await this.openViewType(VIEW_TYPE_DASHBOARD)
     if (tab && leaf.view instanceof MyworkDashboardView) leaf.view.showTab(tab)
+  }
+
+  /** 見るためのビューを開く（開いていれば、そのタブを前に出す）。なければ新しいタブに開く */
+  async openViewType(type: string): Promise<WorkspaceLeaf> {
+    const existing = this.app.workspace.getLeavesOfType(type)[0]
+    const leaf = existing ?? this.app.workspace.getLeaf('tab')
+    if (!existing) await leaf.setViewState({ type, active: true })
     await this.app.workspace.revealLeaf(leaf)
     this.app.workspace.setActiveLeaf(leaf, { focus: true })
+    return leaf
   }
 
   /**

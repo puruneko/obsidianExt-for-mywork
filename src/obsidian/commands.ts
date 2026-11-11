@@ -18,6 +18,8 @@ import {
 import { COMMAND_DEFS } from '../bridge/commands'
 import { planNormalizeAll } from '../features/normalize'
 import { NormalizeModal } from './modals/normalize'
+import { VIEW_TYPE_CALENDAR } from './views/CalendarView'
+import { VIEW_TYPE_KANBAN } from './views/KanbanView'
 import { menuEntriesForLine, type MenuAction, type MenuEntry } from '../bridge/menu'
 import type MyworkPlugin from '../main'
 
@@ -48,6 +50,8 @@ const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
   // 案件ボード：案件タブで開く。前に出ているときにもう一度で、タスク ⇄ 状況
   'open-board': (plugin) => void plugin.toggleBoard(),
   'open-dashboard': (plugin) => void plugin.openDashboard(),
+  'open-calendar': (plugin) => void plugin.openViewType(VIEW_TYPE_CALENDAR),
+  'open-kanban': (plugin) => void plugin.openViewType(VIEW_TYPE_KANBAN),
   'normalize-style': (plugin) => {
     // 索引の最新の状態から、古い書き方の候補を探す。なければ画面を開かない
     const plans = planNormalizeAll(plugin.index.index)

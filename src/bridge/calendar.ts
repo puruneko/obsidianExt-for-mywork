@@ -1,0 +1,211 @@
+// パーサーの結果 → カレンダー（svelte-calendar-lib）の予定（doc-20 の 1.4・doc-21 の 3.4）。Obsidian に触れない。
+import { KINDS } from 'mywork-design-tokens'
+import {
+  addDays,
+  endOfWeek,
+  expandOccurrences,
+  firstDate,
+  startOfWeek,
+  lastDate,
+  todayEntries,
+  type Clock,
+  type RRule,
+  type TaskRef,
+  type TimeValue,
+  type VaultIndex,
+} from 'mywork-md-parser'
+import type { CalRole, CalendarItem } from 'svelte-calendar-lib'
+import type { IcsEvent } from '../ics/types'
+import type { MyworkSettings } from '../settings/settings'
+import { taskKey } from './dashboard'
+import { toCalTime } from './time'
+
+type Range = { from: string; to: string }
+
+/**
+ * 表示（週・日・月）と、その表示を決める日（anchorDate）から、予定を作る日付の範囲（両端を含む）。
+ * 月は、月のはじめの週の月曜から、月の終わりの週の日曜まで（月表示の格子の端まで）。
+ */
+export function calendarRange(view: 'week' | 'day' | 'month', anchorDate: string): Range {
+  if (view === 'day') return { from: anchorDate, to: anchorDate }
+  if (view === 'week') return { from: startOfWeek(anchorDate), to: endOfWeek(anchorDate) }
+  const first = `${anchorDate.slice(0, 7)}-01`
+  const nextMonthFirst = `${addDays(first, 31).slice(0, 7)}-01`
+  return { from: startOfWeek(first), to: endOfWeek(addDays(nextMonthFirst, -1)) }
+}
+
+const isTimeValue = (v: unknown): v is TimeValue => typeof v === 'object' && v !== null && !Array.isArray(v) && 'type' in v
+const isRRule = (v: unknown): v is RRule => typeof v === 'object' && v !== null && !Array.isArray(v) && 'freq' in v
+
+/** メタ行の値（書き方が正しく、空でないときだけ） */
+function metaValue(ref: TaskRef, prop: 'schedule' | 'plan' | 'due' | 'repeat'): unknown {
+  const m = ref.item.props[prop]
+  return m && m.valid && !m.empty ? m.value : null
+}
+
+/** 値が表示の範囲（両端を含む）にかかるか */
+const overlaps = (v: TimeValue, r: Range): boolean => firstDate(v) <= r.to && lastDate(v) >= r.from
+
+/** 実施日時の値から、カレンダーの役割（A1・5.2）。日付だけは、会議・枠なら band、ほかは todo */
+function scheduleRole(v: TimeValue, kind: string, quickSlot: boolean): CalRole {
+  switch (v.type) {
+    case 'date':
+      return kind === 'meeting' || kind === 'block' ? 'band' : 'todo'
+    case 'instant':
+      return 'line'
+    case 'timeRange':
+      return quickSlot ? 'quickSlot' : 'block'
+    case 'dateRange':
+    case 'dateTimeRange':
+      return 'band'
+  }
+}
+
+/**
+ * 表示の範囲の予定を作る。
+ * - 予定の行（entries）の実施日時：日付だけ→todo（会議・枠は band）・一瞬→line・時刻の範囲→block（小タスク枠は quickSlot）・日の範囲→band
+ * - 会議メモ（見出し 1 の ##会議）の実施日時も、会議の予定として同じ決まりで出す
+ * - 想定期間（実施日時がないとき）：日の範囲だけ band。時刻の範囲は出さない（ガントの仕事）
+ * - 期限：日付だけ→deadlineChip、時刻つき→deadline（id は `<行の id>#due`）
+ * - 他人の作業は出さない。完了・中止は出す（state で薄くなる）
+ * - 持ち越し：今日の todayEntries の carriedDays を todo に付け、元の時刻の block／line を ghost で足す
+ * - 繰り返し：範囲で expandOccurrences し、各回を `<id>#<日付>` で出す（持ち越さない）
+ * - ICS の予定：読み取り専用の会議として出す（TASK-22 で細かくする）
+ * 同じ会議を @EVENT で 1 つにまとめるのは TASK-14。
+ */
+export function toCalendarItems(
+  index: VaultIndex,
+  range: Range,
+  clock: Clock,
+  ics: IcsEvent[],
+  settings: MyworkSettings,
+): CalendarItem[] {
+  const items: CalendarItem[] = []
+
+  // 持ち越し（今日が表示の範囲にあるときだけ）
+  const carried = new Map<string, number>()
+  if (clock.today >= range.from && clock.today <= range.to) {
+    for (const e of todayEntries(index, clock.today, clock)) {
+      if (e.carriedDays > 0) carried.set(taskKey(e.ref.path, e.ref.item.line), e.carriedDays)
+    }
+  }
+
+  // 小タスク枠の「未完了 n 件」（Vault 全体の、終わっていない小タスク）
+  const quickCount = index.tasks().filter((t) => t.item.kind === 'quick' && t.item.state !== 'done' && t.item.state !== 'cancelled').length
+
+  const durationOf = (kind: string): number => (kind === 'quick' ? 15 : settings.parser.defaultDurationMin)
+
+  for (const ref of index.entries()) {
+    const item = ref.item
+    if (item.empty || item.kind === 'others') continue // 空のタスク・他人の作業は出さない
+    const id = taskKey(ref.path, item.line)
+    // 小タスク枠（##小タスク枠）の項目は、パーサーでは種類が作業のままだが、見た目・長さは小タスクにする
+    const kind = item.quickSlot ? 'quick' : item.kind
+    const people = item.props.people?.value
+    const base = {
+      title: item.title,
+      shape: KINDS[kind],
+      state: item.state ?? ('todo' as const),
+      ...(kind === 'request' && Array.isArray(people) && people.length > 0 ? { person: people[0] } : {}),
+      ...(ref.project ? { project: ref.project.name } : {}),
+      durationMin: durationOf(kind),
+    }
+    const make = (itemId: string, role: CalRole, v: TimeValue, extra: Partial<CalendarItem> = {}): CalendarItem => ({
+      ...base,
+      id: itemId,
+      role,
+      time: toCalTime(v, role),
+      rankKey: role === 'deadline' || role === 'deadlineChip' ? 'due' : KINDS[kind].rankKey,
+      ...(v.tentative ? { tentative: true } : {}),
+      ...(role === 'quickSlot' ? { quickCount } : {}),
+      ...extra,
+    })
+
+    const schedule = metaValue(ref, 'schedule')
+    const plan = metaValue(ref, 'plan')
+    const due = metaValue(ref, 'due')
+    const repeat = metaValue(ref, 'repeat')
+
+    if (isTimeValue(schedule)) {
+      if (isRRule(repeat)) {
+        // 繰り返し：範囲の中の各回を別の id で出す
+        for (const occ of expandOccurrences(schedule, repeat, range)) {
+          items.push(make(`${id}#${firstDate(occ)}`, scheduleRole(occ, kind, item.quickSlot), occ))
+        }
+      } else if (carried.has(id)) {
+        // 持ち越し：今日に todo として出し、時刻のあった予定は元の時刻に ghost で残す
+        items.push(make(id, 'todo', { type: 'date', date: clock.today, tentative: false }, { carriedDays: carried.get(id) }))
+        const role = scheduleRole(schedule, kind, item.quickSlot)
+        if ((role === 'block' || role === 'line' || role === 'quickSlot') && overlaps(schedule, range)) {
+          items.push(make(`${id}#ghost`, role, schedule, { ghost: true }))
+        }
+      } else if (overlaps(schedule, range)) {
+        items.push(make(id, scheduleRole(schedule, kind, item.quickSlot), schedule))
+      }
+    } else if (isTimeValue(plan) && plan.type === 'dateRange' && overlaps(plan, range)) {
+      // 想定期間（実施日時がないとき）：日の範囲だけ band。時刻の範囲はガントの仕事
+      items.push(make(id, 'band', plan))
+    }
+
+    if (isTimeValue(due) && overlaps(due, range)) {
+      const role: CalRole = due.type === 'date' ? 'deadlineChip' : 'deadline'
+      items.push(make(`${id}#due`, role, due))
+    }
+  }
+
+  // 会議メモ（見出し 1 の ##会議）：見出しの直下の実施日時を、会議の予定として出す
+  for (const path of index.paths()) {
+    const doc = index.doc(path)
+    if (!doc) continue
+    for (const h of doc.headings) {
+      if (h.level !== 1 || h.kind !== 'meeting') continue
+      const m = h.props.schedule
+      const v = m && m.valid && !m.empty ? m.value : null
+      if (!isTimeValue(v) || !overlaps(v, range)) continue
+      const role = scheduleRole(v, 'meeting', false)
+      items.push({
+        id: taskKey(path, h.line),
+        role,
+        title: h.title,
+        time: toCalTime(v, role),
+        shape: KINDS.meeting,
+        rankKey: KINDS.meeting.rankKey,
+        state: 'todo',
+        durationMin: durationOf('meeting'),
+        ...(v.tentative ? { tentative: true } : {}),
+      })
+    }
+  }
+
+  for (const ev of ics) {
+    const item = icsToItem(ev, range)
+    if (item) items.push(item)
+  }
+  return items
+}
+
+/** ICS の予定 → 読み取り専用の会議の予定（範囲の外なら null）。終日は band、時刻つきは block */
+function icsToItem(ev: IcsEvent, range: Range): CalendarItem | null {
+  const startDate = ev.start.slice(0, 10)
+  const endDate = (ev.end ?? ev.start).slice(0, 10)
+  if (startDate > range.to || endDate < range.from) return null
+  const base = {
+    id: `ics:${ev.uid}#${ev.start}`,
+    title: ev.title,
+    shape: KINDS.meeting,
+    rankKey: KINDS.meeting.rankKey,
+    state: 'todo' as const,
+    readOnly: true,
+    source: 'ics' as const,
+  }
+  if (ev.allDay) {
+    return { ...base, role: 'band', time: startDate === endDate ? { type: 'date', date: startDate } : { type: 'dateRange', start: startDate, end: endDate } }
+  }
+  const startTime = ev.start.slice(11, 16)
+  const endTime = ev.end ? ev.end.slice(11, 16) : startTime
+  // 日をまたぐ予定は、始まりの時刻つきの band
+  if (endDate !== startDate) {
+    return { ...base, role: 'band', time: { type: 'dateRange', start: startDate, end: endDate, label: `${Number(startTime.slice(0, 2))}:${startTime.slice(3)}〜` } }
+  }
+  return { ...base, role: 'block', time: { type: 'range', date: startDate, start: startTime, end: endTime } }
+}
