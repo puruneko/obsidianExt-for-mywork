@@ -1,0 +1,131 @@
+import { Notice, type Editor, type Menu, type MenuItem } from 'obsidian'
+import type { EditorView } from '@codemirror/view'
+import { setKind } from 'mywork-md-parser'
+import {
+  applyTextChanges,
+  cycleStateCommand,
+  docField,
+  openKeywordSuggest,
+  openPropertyPanel,
+  requestButtonCommand,
+  resolveUnknownAt,
+  setLens,
+  setStateCommand,
+  toggleListTaskCommand,
+  toggleMetaLines,
+  type Command,
+} from 'mywork-md-editor'
+import { COMMAND_DEFS } from '../bridge/commands'
+import { menuEntriesForLine, type MenuAction, type MenuEntry } from '../bridge/menu'
+import type MyworkPlugin from '../main'
+
+/** 中身がまだない機能の返事（それぞれの task で本物にする） */
+const notReady = () => new Notice('準備中です')
+
+/** Obsidian の Editor の中の CodeMirror の EditorView（公開された型にはない） */
+function cmOf(editor: Editor): EditorView | null {
+  return (editor as unknown as { cm?: EditorView }).cm ?? null
+}
+
+/** エディタの中だけで動くコマンドの、markdownEditor の関数への対応 */
+const EDITOR_COMMANDS: Record<string, Command> = {
+  'open-property-panel': (view) => openPropertyPanel(view),
+  'toggle-list-task': toggleListTaskCommand,
+  'lens-all': setLens('all'),
+  'lens-headings': setLens('headings'),
+  'lens-tasks': setLens('tasks'),
+  'lens-focus': setLens('focus'),
+  'state-next': cycleStateCommand(1),
+  'state-prev': cycleStateCommand(-1),
+  'keyword-suggest': openKeywordSuggest,
+  'toggle-meta-lines': toggleMetaLines,
+}
+
+/**
+ * コマンドの一覧（doc-20 の 1.3 の表）を登録する。既定のキーも付ける（Obsidian のホットキーで変えられる）。
+ * この task で中身がないものは「準備中です」を出すだけ。
+ */
+export function registerCommands(plugin: MyworkPlugin): void {
+  for (const def of COMMAND_DEFS) {
+    const run = EDITOR_COMMANDS[def.id]
+    const hotkeys = def.hotkey ? [{ modifiers: def.hotkey.modifiers, key: def.hotkey.key }] : undefined
+    if (def.scope === 'editor') {
+      plugin.addCommand({
+        id: def.id,
+        name: def.name,
+        hotkeys,
+        // エディタが開いているときだけ出す。中身のないもの（run なし）は押すと「準備中です」
+        editorCheckCallback: (checking, editor) => {
+          const cm = cmOf(editor)
+          if (!cm) return false
+          if (!checking) {
+            if (run) run(cm)
+            else notReady()
+          }
+          return true
+        },
+      })
+    } else {
+      plugin.addCommand({ id: def.id, name: def.name, hotkeys, callback: () => notReady() })
+    }
+  }
+}
+
+/** エディタの右クリックのメニューに、行の中身に合わせた項目を足す */
+export function registerEditorMenu(plugin: MyworkPlugin): void {
+  plugin.registerEvent(
+    plugin.app.workspace.on('editor-menu', (menu, editor) => {
+      const cm = cmOf(editor)
+      if (!cm) return
+      const doc = cm.state.field(docField, false)
+      if (!doc) return
+      const line = cm.state.doc.lineAt(cm.state.selection.main.head).number - 1
+      const entries = menuEntriesForLine(doc, line)
+      if (entries.length === 0) return
+      menu.addSeparator()
+      for (const entry of entries) addEntry(menu, entry, cm, line)
+    }),
+  )
+}
+
+/** 項目（子があれば子のメニュー）を Obsidian のメニューに足す */
+function addEntry(menu: Menu, entry: MenuEntry, cm: EditorView, line: number): void {
+  menu.addItem((item: MenuItem) => {
+    item.setTitle(entry.label)
+    if (entry.children) {
+      // setSubmenu は Obsidian の型定義にはないが、実機にある（子のメニューを開く）
+      const sub = (item as unknown as { setSubmenu(): Menu }).setSubmenu()
+      for (const child of entry.children) addEntry(sub, child, cm, line)
+    } else if (entry.action) {
+      const action = entry.action
+      item.onClick(() => runMenuAction(action, cm, line))
+    }
+  })
+}
+
+/** 右クリックの項目を選んだときにすること */
+function runMenuAction(action: MenuAction, cm: EditorView, line: number): void {
+  switch (action.type) {
+    case 'panel':
+      openPropertyPanel(cm, line)
+      break
+    case 'setKind': {
+      const doc = cm.state.field(docField)
+      const item = doc.items.find((i) => i.line === line)
+      if (item) applyTextChanges(cm, setKind(doc, item.id, action.kind), 'input.mywork.kind')
+      break
+    }
+    case 'setState':
+      setStateCommand(action.state)(cm)
+      break
+    case 'request':
+      requestButtonCommand(action.button)(cm)
+      break
+    case 'resolveUnknown':
+      resolveUnknownAt(cm, line)
+      break
+    default:
+      // 会議メモを作る・テンプレートを入れる・しまう・自分のファイルにする は、それぞれの task で作る
+      notReady()
+  }
+}

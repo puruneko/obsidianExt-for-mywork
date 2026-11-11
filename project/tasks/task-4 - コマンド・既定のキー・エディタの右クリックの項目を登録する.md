@@ -1,10 +1,10 @@
 ---
 id: TASK-4
 title: コマンド・既定のキー・エディタの右クリックの項目を登録する
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 10:00'
 labels:
   - 'review:unreviewed'
   - commands
@@ -86,8 +86,64 @@ ordinal: 4000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 コマンドの一覧に、doc-20 の 1.3 の表のコマンドが、表の名前（「mywork: プロパティパネルを開く」など）ですべて出る（この task で中身のないもの（案件ジャンプ・会議を始める など）は「準備中です」を出すだけ）（Obsidian 実機 `tests/obs-e2e/commands.e2e.ts`）
-- [ ] #2 タスクの行で Alt+P を押すとプロパティパネル（`mw-panel`）が出て、Alt+S で状態が 1 つ進み、Alt+T でリストとタスクが切り替わる（Obsidian 実機）
-- [ ] #3 タスクの行の右クリックのメニューに「プロパティ」「種類 ▸」「状態 ▸」、依頼の行に「依頼した」「催促した」「返事あり」「受け取った」、わからない の行に「解決にする」が出て、「解決にする」で `わかった：` になる（Obsidian 実機）
-- [ ] #4 既定のキーが Obsidian のほかのコマンドの既定のキーとぶつかっていない（Obsidian の `app.hotkeyManager` の既定のキーの一覧と比べる。ぶつかったものは実装メモに書き、`## コミュニケーション` でオーナーに知らせる）（Obsidian 実機）
+- [x] #1 コマンドの一覧に、doc-20 の 1.3 の表のコマンドが、表の名前（「mywork: プロパティパネルを開く」など）ですべて出る（この task で中身のないもの（案件ジャンプ・会議を始める など）は「準備中です」を出すだけ）（Obsidian 実機 `tests/obs-e2e/commands.e2e.ts`）
+- [x] #2 タスクの行で Alt+P を押すとプロパティパネル（`mw-panel`）が出て、Alt+S で状態が 1 つ進み、Alt+T でリストとタスクが切り替わる（Obsidian 実機）
+- [x] #3 タスクの行の右クリックのメニューに「プロパティ」「種類 ▸」「状態 ▸」、依頼の行に「依頼した」「催促した」「返事あり」「受け取った」、わからない の行に「解決にする」が出て、「解決にする」で `わかった：` になる（Obsidian 実機）
+- [x] #4 既定のキーが Obsidian のほかのコマンドの既定のキーとぶつかっていない（Obsidian の `app.hotkeyManager` の既定のキーの一覧と比べる。ぶつかったものは実装メモに書き、`## コミュニケーション` でオーナーに知らせる）（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 90 分（開始 18:57）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。見えなかった部分はログを読む（再実行しない）。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、最初のエラー行から原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画
+1. src/bridge/menu.ts（純粋）：行の種類（タスク・見出し・項目・依頼・わからない・空白）から右クリックの項目を決める関数 + 単体テスト
+2. src/obsidian/commands.ts：addCommand（表の全コマンド。中身のないものは「準備中です」）と editor-menu
+3. src/main.ts から登録
+4. tests/obs-e2e/commands.e2e.ts（AC1〜4）。キーの衝突は app.hotkeyManager の既定のキーと比べる
+5. 全件 → AC・final-summary
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: キーの表・コマンド名は src/bridge/commands.ts（純粋）に、右クリックの項目の決め方は src/bridge/menu.ts（純粋）に置き、Obsidian に触れる登録は src/obsidian/commands.ts だけにした。
+- 判断: エディタの中だけのコマンドは editorCheckCallback で登録した。Obsidian は、エディタが開いていないとこれらを一覧に出さない（listCommands の決まり）。中身のないコマンドは「準備中です」の Notice を出す。
+- 判断: 「テンプレート：<名前>を入れる」は、名前の一覧が TASK-10 でできるまで、表の名前のまま 1 つの準備中のコマンドにした。右クリックの『会議メモを作る』『テンプレートを入れる』『しまう』『自分のファイルにする』は、項目だけ出して選ぶと準備中です（TASK-10・11・14 で本物にする）。
+- 判断: 右クリックの項目は、カーソルの行で決める（Obsidian の editor-menu はクリックした位置を渡さないため）。実機の E2E は、カーソルを置いてから contextmenu を発火して確かめた。
+- キーの衝突（AC4）: Obsidian の app.hotkeyManager.getDefaultHotkeys と、各コマンドの既定のキーを全部集めて比べた（10 件超を比較）。ぶつかったものは 0 件。
+- 確かめられていないこと: Alt+Shift+S のキーの書き方（key: s と Shift）が Obsidian のホットキーに実際に当たるかは、実機で押して確かめていない（単体で表だけ確かめた）。Alt+S・Alt+T・Alt+P は実機で押して確かめた。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/bridge/commands.ts：doc-20 の 1.3 の表のコマンド（25 個）と既定のキー。hotkeyId（キーの比べ方）。
+- src/bridge/menu.ts：右クリックの項目を、行（タスク・依頼・会議・ふつうの項目・わからない・見出し・空白）から決める。
+- src/obsidian/commands.ts：registerCommands（addCommand。editorCheckCallback）・registerEditorMenu（editor-menu。種類 ▸・状態 ▸ は子のメニュー）。
+- src/main.ts：2 つを登録。
+
+## 確かめ方（結果）
+- 単体 tests/unit/menu.test.ts（7）・commands.test.ts（5）通過。npm run test:unit 7 ファイル 46 passed／check 終了コード 0／build 終了コード 0
+- 実機 tests/obs-e2e/commands.e2e.ts：10 passing（コマンドの一覧・既定のキー・準備中です・Alt+S/T/P・右クリック 3 種・キーの衝突）。npm run test:obs 全件 終了コード 0
+
+## 基準とテストの対応
+- AC1: commands.e2e.ts（一覧・キー・準備中です）／AC2: commands.e2e.ts（Alt+P・Alt+S・Alt+T）／AC3: commands.e2e.ts（右クリック）／AC4: commands.e2e.ts（衝突 0 件）
+
+## 仕様から外れた判断
+- なし（細かい判断は実装メモ）。
+
+## 残っていること
+- Alt+Shift+S の実機のキー確認（実装メモ）。各コマンドの中身は、それぞれの task。
+<!-- SECTION:FINAL_SUMMARY:END -->

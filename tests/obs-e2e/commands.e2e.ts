@@ -1,0 +1,183 @@
+import { browser, expect } from '@wdio/globals'
+import { COMMAND_DEFS, hotkeyId } from '../../src/bridge/commands'
+import { openFile } from './helpers/obsidian-helpers'
+
+/** アクティブなエディタで、text を含む行にカーソルを置き、エディタにフォーカスする（行の番号を返す） */
+async function cursorTo(text: string): Promise<number> {
+  return browser.execute((t: string) => {
+    const editor = (window as any).app.workspace.activeEditor.editor
+    const lines = editor.getValue().split('\n') as string[]
+    const line = lines.findIndex((l) => l.includes(t))
+    editor.setCursor({ line, ch: 0 })
+    editor.focus()
+    return line
+  }, text)
+}
+
+/** アクティブなエディタの、その行の文字 */
+async function lineText(line: number): Promise<string> {
+  return browser.execute((n: number) => (window as any).app.workspace.activeEditor.editor.getLine(n) as string, line)
+}
+
+/** その行を右クリックして（contextmenu の発火）、出たメニューの項目の言葉の一覧を返す。メニューは開いたままにする */
+async function openContextMenu(text: string): Promise<string[]> {
+  await cursorTo(text)
+  await browser.execute((t: string) => {
+    const root = document.querySelector('.workspace-leaf.mod-active') as HTMLElement
+    const el = Array.from(root.querySelectorAll('.cm-line')).find((l) => (l.textContent ?? '').includes(t)) as HTMLElement
+    const r = el.getBoundingClientRect()
+    el.dispatchEvent(
+      new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: r.left + 40, clientY: r.top + r.height / 2 }),
+    )
+    return null
+  }, text)
+  await browser.waitUntil(async () => (await menuTitles()).length > 0, { timeout: 3000, interval: 100 })
+  return menuTitles()
+}
+
+async function menuTitles(): Promise<string[]> {
+  return browser.execute(() =>
+    Array.from(document.querySelectorAll('.menu .menu-item-title')).map((e) => (e.textContent ?? '').trim()),
+  )
+}
+
+/** 開いているメニューの項目を、言葉で選ぶ（クリック） */
+async function clickMenuItem(title: string): Promise<void> {
+  await browser.execute((t: string) => {
+    const item = Array.from(document.querySelectorAll('.menu .menu-item')).find(
+      (e) => (e.querySelector('.menu-item-title')?.textContent ?? '').trim() === t,
+    ) as HTMLElement
+    item.click()
+    return null
+  }, title)
+}
+
+describe('コマンドの一覧', () => {
+  it('doc-20 の 1.3 の表のコマンドが、「mywork: 名前」ですべて出る（エディタを開いているとき）', async () => {
+    // エディタの中だけのコマンドは、エディタが開いているときだけ一覧に出る（Obsidian の決まり）
+    await openFile('案件/社内システム.md')
+    const names = await browser.execute(() =>
+      ((window as any).app.commands.listCommands() as { name: string }[]).map((c) => c.name),
+    )
+    const missing = COMMAND_DEFS.map((d) => `mywork: ${d.name}`).filter((n) => !names.includes(n))
+    expect(missing).toEqual([])
+  })
+
+  it('表の既定のキーが付いている（コマンドの既定のキー）', async () => {
+    const keys = await browser.execute(() => {
+      const cmds = (window as any).app.commands.commands as Record<string, { hotkeys?: { modifiers: string[]; key: string }[] }>
+      const out: Record<string, { modifiers: string[]; key: string }[] | undefined> = {}
+      for (const id of Object.keys(cmds)) if (id.startsWith('mywork:')) out[id] = cmds[id].hotkeys
+      return out
+    })
+    for (const def of COMMAND_DEFS) {
+      const got = keys[`mywork:${def.id}`]
+      if (!def.hotkey) {
+        expect(got ?? []).toEqual([])
+      } else {
+        expect(got?.map((h) => hotkeyId(h as never))).toEqual([hotkeyId(def.hotkey)])
+      }
+    }
+  })
+
+  it('中身のないコマンド（会議を始める）は「準備中です」を出す', async () => {
+    await browser.execute(() => {
+      ;(window as any).app.commands.executeCommandById('mywork:start-meeting')
+      return null
+    })
+    await browser.waitUntil(
+      async () =>
+        browser.execute(() =>
+          Array.from(document.querySelectorAll('.notice')).some((n) => (n.textContent ?? '').includes('準備中です')),
+        ),
+      { timeout: 3000, interval: 100 },
+    )
+  })
+})
+
+describe('キー（既定のキーで押す）', () => {
+  before(async () => {
+    await openFile('案件/社内システム.md')
+  })
+
+  it('Alt+S で状態が 1 つ進む（作業中 [>] → 待ち [!]）', async () => {
+    const line = await cursorTo('画面一覧の作成')
+    expect(await lineText(line)).toContain('- [>] 画面一覧の作成')
+    await browser.keys(['Alt', 's'])
+    await browser.waitUntil(async () => (await lineText(line)).includes('- [!] 画面一覧の作成'), { timeout: 3000, interval: 100 })
+  })
+
+  it('Alt+T でタスクがリストに切り替わる', async () => {
+    const line = await cursorTo('帳票レイアウト確認')
+    expect(await lineText(line)).toContain('- [ ] 帳票レイアウト確認')
+    await browser.keys(['Alt', 't'])
+    await browser.waitUntil(async () => !(await lineText(line)).includes('['), { timeout: 3000, interval: 100 })
+    expect(await lineText(line)).toContain('- 帳票レイアウト確認')
+  })
+
+  it('Alt+P でプロパティパネル（mw-panel）が出る', async () => {
+    await cursorTo('Bさんに見積を依頼')
+    await browser.keys(['Alt', 'p'])
+    await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('.mw-panel').length > 0), {
+      timeout: 3000,
+      interval: 100,
+    })
+  })
+})
+
+describe('エディタの右クリック', () => {
+  before(async () => {
+    await openFile('案件/社内システム.md')
+  })
+
+  afterEach(async () => {
+    // 開いたままのメニューを閉じる
+    await browser.keys(['Escape'])
+  })
+
+  it('タスクの行：「プロパティ」「種類」「状態」が出る', async () => {
+    const titles = await openContextMenu('画面一覧の作成')
+    for (const t of ['プロパティ', '種類', '状態']) expect(titles).toContain(t)
+  })
+
+  it('依頼の行：「依頼した」「催促した」「返事あり」「受け取った」が出る', async () => {
+    const titles = await openContextMenu('Bさんに見積を依頼')
+    for (const t of ['依頼した', '催促した', '返事あり', '受け取った']) expect(titles).toContain(t)
+  })
+
+  it('わからない の行：「解決にする」が出て、選ぶと「わかった：」になる', async () => {
+    const titles = await openContextMenu('わからない：送料の扱い')
+    expect(titles).toContain('解決にする')
+    const line = await browser.execute(() => {
+      const editor = (window as any).app.workspace.activeEditor.editor
+      return (editor.getValue().split('\n') as string[]).findIndex((l) => l.includes('送料の扱い'))
+    })
+    await clickMenuItem('解決にする')
+    await browser.waitUntil(async () => (await lineText(line)).includes('わかった：送料の扱い'), { timeout: 3000, interval: 100 })
+  })
+})
+
+describe('既定のキーの衝突', () => {
+  it('mywork の既定のキーが、Obsidian のほかのコマンドの既定のキーとぶつかっていない', async () => {
+    const others = await browser.execute(() => {
+      const app = (window as any).app
+      const out: { id: string; key: string }[] = []
+      const cmds = app.commands.commands as Record<string, { hotkeys?: { modifiers: string[]; key: string }[] }>
+      for (const id of Object.keys(cmds)) {
+        if (id.startsWith('mywork:')) continue
+        const defaults: { modifiers: string[]; key: string }[] =
+          app.hotkeyManager?.getDefaultHotkeys?.(id) ?? cmds[id].hotkeys ?? []
+        for (const h of defaults) out.push({ id, key: JSON.stringify(h) })
+      }
+      return out
+    })
+    // 比べる相手がちゃんと集まっていること（空なら、衝突の確かめが空振りしている）
+    expect(others.length).toBeGreaterThan(10)
+    const mine = new Map(COMMAND_DEFS.filter((d) => d.hotkey).map((d) => [hotkeyId(d.hotkey!), d.name]))
+    const conflicts = others
+      .map((o) => ({ id: o.id, hk: hotkeyId(JSON.parse(o.key)) }))
+      .filter((o) => mine.has(o.hk))
+      .map((o) => `${o.hk}: ${o.id} と ${mine.get(o.hk)}`)
+    expect(conflicts).toEqual([])
+  })
+})

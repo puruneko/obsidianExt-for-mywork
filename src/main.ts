@@ -4,6 +4,7 @@ import type { EditorView } from '@codemirror/view'
 import type { TextChange } from 'mywork-md-parser'
 import { myworkEditor } from 'mywork-md-editor'
 import { ObsidianEditorHost } from './obsidian/editor-host'
+import { registerCommands, registerEditorMenu } from './obsidian/commands'
 import { VIEWS } from './views'
 import { mergeSettings, type MyworkSettings } from './settings/settings'
 import { Memory } from './settings/memory'
@@ -47,6 +48,8 @@ export default class MyworkPlugin extends Plugin {
     // 優先（Prec）ではなく、箱を [c] の置き換えにしない部品の作り（markdownEditor の TASK-26）による。
     // Obsidian のチェックボックスは src/styles.css で隠す。
     this.registerEditorExtension(Prec.highest(myworkEditor(this.host)))
+    registerCommands(this)
+    registerEditorMenu(this)
     this.exposeTestHooks()
 
     console.log('mywork: loaded')
