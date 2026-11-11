@@ -1,5 +1,9 @@
-import { Plugin } from 'obsidian'
+import { MarkdownView, Plugin } from 'obsidian'
+import { Prec } from '@codemirror/state'
+import type { EditorView } from '@codemirror/view'
 import type { TextChange } from 'mywork-md-parser'
+import { myworkEditor } from 'mywork-md-editor'
+import { ObsidianEditorHost } from './obsidian/editor-host'
 import { VIEWS } from './views'
 import { mergeSettings, type MyworkSettings } from './settings/settings'
 import { Memory } from './settings/memory'
@@ -16,6 +20,7 @@ export default class MyworkPlugin extends Plugin {
   declare settings: MyworkSettings
   index!: IndexService
   memory!: Memory
+  host!: ObsidianEditorHost
   private remember: Record<string, unknown> = {}
   private notified: Record<string, string> = {}
 
@@ -36,11 +41,35 @@ export default class MyworkPlugin extends Plugin {
     await this.index.loadAll()
     this.index.watch()
 
+    // 書く画面の部品を、Obsidian のエディタ（ライブプレビュー）に登録する
+    this.host = new ObsidianEditorHost(this)
+    // 注意：ライブプレビューでは、Obsidian 自身のチェックボックス（[ ] の置き換え）が先に効き、
+    // 部品の状態の箱（data-testid="mw-state"）が出ない。Prec を high・highest・lowest にしても同じだった。
+    // 調べた結果と止まりの報告は TASK-3 の実装メモを見る。ソースモードでは箱が出る。
+    this.registerEditorExtension(Prec.highest(myworkEditor(this.host)))
+    this.exposeTestHooks()
+
     console.log('mywork: loaded')
   }
 
   onunload() {
     this.index?.unwatch()
+    delete (window as unknown as { __mywork?: unknown }).__mywork
+  }
+
+  /**
+   * Obsidian 実機の E2E 用に、開いているエディタごとの host.getPath(state) を window.__mywork.paths() で見せる。
+   * 画面の機能ではなく、確かめのための読み取り専用の入口。
+   */
+  private exposeTestHooks(): void {
+    ;(window as unknown as { __mywork: unknown }).__mywork = {
+      paths: (): string[] =>
+        this.app.workspace.getLeavesOfType('markdown').flatMap((leaf) => {
+          const view = leaf.view
+          const cm = view instanceof MarkdownView ? (view.editor as unknown as { cm?: EditorView }).cm : undefined
+          return cm ? [this.host.getPath(cm.state)] : []
+        }),
+    }
   }
 
   /** 設定・覚えておく値・通知の記録を、プラグインのデータにまとめて保存する */

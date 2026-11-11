@@ -11,6 +11,14 @@
     "noEmit": true,
     "strict": true,
     "skipLibCheck": true,
+    // markdownEditor の d.ts が、自分の node_modules の @codemirror/* の型を見つけると、別の型として食い違う。
+    // 型の解決をこのリポジトリのものに 1 つに寄せる（実行時は Obsidian が持つものを使う）
+    "paths": {
+      "@codemirror/state": ["./node_modules/@codemirror/state"],
+      "@codemirror/view": ["./node_modules/@codemirror/view"],
+      "@codemirror/language": ["./node_modules/@codemirror/language"],
+      "@codemirror/commands": ["./node_modules/@codemirror/commands"]
+    },
     "types": ["node", "mocha", "@wdio/globals/types", "@wdio/mocha-framework", "wdio-obsidian-service"]
   },
   "include": [

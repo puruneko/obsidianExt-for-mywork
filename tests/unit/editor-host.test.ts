@@ -1,0 +1,64 @@
+import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
+import { DEFAULT_EDITOR_SETTINGS } from 'mywork-md-editor'
+import { ObsidianEditorHost, clockFromDate } from '../../src/obsidian/editor-host'
+import { mergeSettings } from '../../src/settings/settings'
+import { editorInfoField } from 'obsidian'
+
+/** プラグインの代わり（EditorHost が使う分だけ） */
+function fakePlugin() {
+  const settings = mergeSettings(undefined).settings
+  return { settings, index: { index: { tag: 'vault-index' } }, memory: { get: vi.fn(), set: vi.fn() } }
+}
+const makeHost = () => new ObsidianEditorHost(fakePlugin() as never)
+
+describe('ObsidianEditorHost（時計は 2026-11-10 10:40 に固定）', () => {
+  beforeEach(() => {
+    vi.useFakeTimers()
+    // 地方時の 2026-11-10 10:40（月は 0 始まり）
+    vi.setSystemTime(new Date(2026, 10, 10, 10, 40, 5))
+  })
+  afterEach(() => vi.useRealTimers())
+
+  it('getClock() は today と、日付つきの now を返す', () => {
+    expect(makeHost().getClock()).toEqual({ today: '2026-11-10', now: '2026-11-10T10:40' })
+  })
+
+  it('getSettings().dateHintPatterns は markdownEditor の既定と同じ', () => {
+    expect(makeHost().getSettings().dateHintPatterns).toEqual(DEFAULT_EDITOR_SETTINGS.dateHintPatterns)
+  })
+})
+
+describe('clockFromDate', () => {
+  it('1 桁の月・日・時・分を 0 で埋める', () => {
+    expect(clockFromDate(new Date(2026, 0, 5, 7, 3))).toEqual({ today: '2026-01-05', now: '2026-01-05T07:03' })
+  })
+})
+
+describe('ObsidianEditorHost のほかの項目', () => {
+  it('getSettings() は MyworkSettings から EditorSettings を作る', () => {
+    const plugin = fakePlugin()
+    plugin.settings.quickDays = ['today']
+    plugin.settings.askGoalOnStart = false
+    const s = new ObsidianEditorHost(plugin as never).getSettings()
+    expect(s.parser).toBe(plugin.settings.parser)
+    expect(s.quickDays).toEqual(['today'])
+    expect(s.askGoalOnStart).toBe(false)
+    expect(s.tagStyles).toBe(plugin.settings.tagStyles)
+  })
+
+  it('getPath(state) は、そのエディタの state の file のパスを返し、無ければ空', () => {
+    const host = makeHost()
+    const withFile = { field: (f: unknown) => (f === editorInfoField ? { file: { path: '案件/社内システム.md' } } : undefined) }
+    const noFile = { field: () => undefined }
+    expect(host.getPath(withFile as never)).toBe('案件/社内システム.md')
+    expect(host.getPath(noFile as never)).toBe('')
+    expect(host.getPath()).toBe('')
+  })
+
+  it('getIndex() は IndexService の index、remember はプラグインの memory', () => {
+    const plugin = fakePlugin()
+    const host = new ObsidianEditorHost(plugin as never)
+    expect(host.getIndex()).toBe(plugin.index.index)
+    expect(host.remember).toBe(plugin.memory)
+  })
+})
