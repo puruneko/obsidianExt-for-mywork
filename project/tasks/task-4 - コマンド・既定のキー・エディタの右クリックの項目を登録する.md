@@ -1,13 +1,13 @@
 ---
 id: TASK-4
 title: コマンド・既定のキー・エディタの右クリックの項目を登録する
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 10:00'
+updated_date: '2026-11-11 10:21'
 labels:
-  - 'review:unreviewed'
   - commands
+  - 'review:approved'
 milestone: m-1
 dependencies:
   - TASK-3
@@ -147,3 +147,11 @@ ordinal: 4000
 ## 残っていること
 - Alt+Shift+S の実機のキー確認（実装メモ）。各コマンドの中身は、それぞれの task。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 19:21・M2）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約まで。`git diff 02e2497..c965edb`（M2 の 5 件）。`src/bridge/commands.ts`・`src/bridge/menu.ts`・`src/obsidian/commands.ts`。`npm run build` → 終了コード 0。M2 の単体 7 ファイル → 67 passed。`npm run check` → 終了コード 0。`npm run test:obs -- --spec tests/obs-e2e/commands.e2e.ts`（ほかの M2 の E2E と一緒に）→ 10 passing。
+- まとめ: AC1〜AC4 を満たす。`src/bridge/commands.ts` の 25 個は doc-20 の 1.3 の表（表示 1〜4・4 つのビューは 1 つずつに分けた）と名前・キーが合う。plan の「レビューで見ること」のキーの衝突は、`hotkeyManager.getDefaultHotkeys` と各コマンドの既定のキーを集めて比べ、0 件（比べる相手が空でないことも確かめている）。0 件なので、オーナーへのお知らせは要らない。Alt+Shift+S を実機で押していないことは記録があり、AC2 の範囲の外として受け入れる。

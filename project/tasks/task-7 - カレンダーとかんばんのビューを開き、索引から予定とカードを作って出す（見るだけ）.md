@@ -1,13 +1,13 @@
 ---
 id: TASK-7
 title: カレンダーとかんばんのビューを開き、索引から予定とカードを作って出す（見るだけ）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 10:17'
+updated_date: '2026-11-11 10:22'
 labels:
-  - 'review:unreviewed'
   - views
+  - 'review:approved'
 milestone: m-1
 dependencies:
   - TASK-6
@@ -273,6 +273,16 @@ export interface KanbanProps {
 ## 残っていること
 - カレンダーの操作（TASK-8）・ICS（TASK-22）・@EVENT（TASK-14）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 19:21・M2）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約・お知らせ-001・002 まで。`src/bridge/time.ts`・`calendar.ts`・`kanban.ts`・`src/obsidian/views/CalendarView.ts`・`KanbanView.ts`。`npx vitest run tests/unit/bridge-calendar.test.ts tests/unit/bridge-kanban.test.ts`（M2 の単体と一緒に）→ 67 passed。`npm run test:obs -- --spec tests/obs-e2e/views.e2e.ts`（M2 の E2E と一緒に）→ 4 passing。
+- まとめ: AC1〜AC5 を満たす。AC1 はちょうど 8 件を id で探して表と比べている。plan の「レビューで見ること」の他人の作業は、`toCalendarItems` が `kind === 'others'` を出さず（`src/bridge/calendar.ts:100`）、AC2 のテストが締め日を経理に確認が出ないことを確かめている。日の範囲のチップだけをこのリポジトリで組み立てたのは、plan の実装の注意（パーサーの文字をそのまま）とは違うが、AC とパーサーの説明（`chips.d.ts`）の両方に合う値を守るための判断で、お知らせ-001 でオーナーに知らせてあるので受け入れる。お知らせ-002（band の薄さ）は calendar 側の項目が要る話で、この task の AC にはない。注意: views.e2e.ts は PC の今日の日付で動くので、11/15 を過ぎると週の表示の確かめが変わる恐れがある（実装メモに記録あり）。
+
+
 
 ## コミュニケーション
 

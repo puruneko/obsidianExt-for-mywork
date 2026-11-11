@@ -1,13 +1,13 @@
 ---
 id: TASK-5
 title: ダッシュボードのビューを開き、案件ボードのデータを索引から作り、並べ替え・区切り・ゴール・コピーの操作を md につなぐ
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 10:09'
+updated_date: '2026-11-11 10:21'
 labels:
-  - 'review:unreviewed'
   - dashboard
+  - 'review:approved'
 milestone: m-1
 dependencies:
   - TASK-4
@@ -237,3 +237,11 @@ export interface DashboardProps {
 ## 残っていること
 - onToggleTask の実機の確かめ（TASK-13）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 19:21・M2）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約まで。`src/bridge/dashboard.ts`・`src/obsidian/views/DashboardView.ts`・`src/obsidian/navigate.ts`・`src/obsidian/task-locate.ts`・`src/obsidian/modals/milestone.ts`・`closed-projects.ts`。`npx vitest run tests/unit/bridge-dashboard.test.ts`（M2 の単体と一緒に）→ 67 passed。`npm run test:obs -- --spec tests/obs-e2e/dashboard.e2e.ts`（M2 の E2E と一緒に）→ 7 passing。E2E のあと、テスト用 Vault に git の差分なし。
+- まとめ: AC1〜AC5 を満たす。判断（索引が変わるたびに mount し直す・ビューのタブを置き換えない openAtLine・書き換えの直前の文字から位置を作る）は理由が書いてあり妥当。並べ替えだけ索引から作る点は、TASK-2 のお知らせ-001 の範囲として受け入れる。「ゴール・書く」の確かめでテストの中に案件を作って消すのは、AC を弱めていない。onToggleTask の実機の確かめは、案件ボードに箱がないため TASK-13 に送ってあり、この task の AC にはない。

@@ -1,13 +1,13 @@
 ---
 id: TASK-6
 title: ステータスバーに「超過 n ・ 今日 n」を出し、Alt+B で案件ボードと状況を切り替える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 10:12'
+updated_date: '2026-11-11 10:21'
 labels:
-  - 'review:unreviewed'
   - statusbar
+  - 'review:approved'
 milestone: m-1
 dependencies:
   - TASK-5
@@ -148,3 +148,11 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 ## 残っていること
 - 通知（TASK-9）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 19:21・M2）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約まで。`src/features/statusbar.ts`・`src/obsidian/statusbar.ts`・`src/main.ts` の `toggleBoard`。`npx vitest run tests/unit/statusbar.test.ts`（M2 の単体と一緒に）→ 67 passed。`npm run test:obs -- --spec tests/obs-e2e/statusbar.e2e.ts`（M2 の E2E と一緒に）→ 5 passing。
+- まとめ: AC1〜AC4 を満たす。「超過」「今日」の数え方の判断は、パーサーの `todayEntries` を使っており、plan の「数・文字はパーサーの関数の結果をそのまま」に沿う。Alt+B の切り替えは TASK-5 の DashboardView を使い回していて、食い違いはない。

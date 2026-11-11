@@ -1,13 +1,13 @@
 ---
 id: TASK-25
 title: 「書き方をそろえる」を作る（古い書き方の一覧と前と後を出し、選んだファイルだけ書き換える。M7 の TASK-20 から前倒し）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-11 08:08'
-updated_date: '2026-11-11 10:02'
+updated_date: '2026-11-11 10:21'
 labels:
   - commands
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-1
 dependencies:
   - TASK-4
@@ -145,3 +145,11 @@ export declare function planNormalize(doc: MdDocument): NormalizeEdit[];
 ## 残っていること
 - 候補が出るのは、parser の planNormalize の範囲だけ（古い名前・#close・メタ行の日付）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 19:21・M2）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約まで。`src/features/normalize.ts`・`src/obsidian/modals/normalize.ts`・`src/obsidian/apply.ts` の `readCurrentText`・`tests/obs-e2e/vault/古い書き方.md`。`npx vitest run tests/unit/normalize.test.ts`（M2 の単体と一緒に）→ 67 passed。`npm run test:obs -- --spec tests/obs-e2e/normalize.e2e.ts`（M2 の E2E と一緒に）→ 4 passing。E2E のあと、テスト用 Vault に git の差分なし。
+- まとめ: AC1〜AC4 を満たす。plan の「レビューで見ること」の選ばなかったファイルは、`apply()` がチェックしたパスだけを書き換え、E2E がほかの md が 1 字も変わらないことを確かめている。何も選ばないと「書き換える」が押せず、閉じても変わらない。書き換える直前の文字から計画し直す判断は、TASK-2 のお知らせ-001 のずれへの対策として妥当。
