@@ -115,6 +115,19 @@
   display: none;
 }
 
+/* ステータスバー：リマインド n（--mw-remind の文字）と 超過 n ・ 今日 n。どちらも押せる */
+.mw-statusbar .mw-status-reminder,
+.mw-statusbar .mw-status-main {
+  cursor: pointer;
+}
+.mw-statusbar .mw-status-reminder {
+  margin-right: 8px;
+  color: var(--mw-remind);
+}
+.mw-statusbar .mw-status-reminder.is-hidden {
+  display: none;
+}
+
 /* 書き方をそろえる画面：左に一覧、右に前と後、下にボタン */
 .mw-normalize-body {
   display: flex;

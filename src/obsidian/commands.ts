@@ -45,8 +45,8 @@ const EDITOR_COMMANDS: Record<string, Command> = {
 
 /** エディタに依らないコマンドのうち、中身があるもの */
 const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
-  // 案件ボード：案件タブで開く（もう一度で状況に切り替えるのは TASK-6）
-  'open-board': (plugin) => void plugin.openDashboard('board'),
+  // 案件ボード：案件タブで開く。前に出ているときにもう一度で、タスク ⇄ 状況
+  'open-board': (plugin) => void plugin.toggleBoard(),
   'open-dashboard': (plugin) => void plugin.openDashboard(),
   'normalize-style': (plugin) => {
     // 索引の最新の状態から、古い書き方の候補を探す。なければ画面を開かない

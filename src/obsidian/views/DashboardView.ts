@@ -16,6 +16,8 @@ export const VIEW_TYPE_DASHBOARD = 'mywork-dashboard'
 
 /** 今のタブを覚えておく鍵（doc-21 の 3.1） */
 const TAB_KEY = 'db.tab'
+/** 案件タブの表示（'task' か 'status'）を覚えておく鍵（svelte-dashboard-lib の BoardTab が読む） */
+const BOARD_MODE_KEY = 'db.mode:board'
 
 /** クリップボードへ書く（Obsidian の画面で使える方法を順に試す） */
 async function writeClipboard(text: string): Promise<void> {
@@ -75,6 +77,13 @@ export class MyworkDashboardView extends ItemView {
   /** 開くタブを決めて描き直す（コマンドから使う） */
   showTab(tab: Tab): void {
     this.plugin.memory.set(TAB_KEY, tab)
+    this.render()
+  }
+
+  /** 案件タブの表示を タスク ⇄ 状況 に切り替える（Alt+B のもう一度） */
+  toggleBoardMode(): void {
+    const now = this.plugin.memory.get<string>(BOARD_MODE_KEY)
+    this.plugin.memory.set(BOARD_MODE_KEY, now === 'status' ? 'task' : 'status')
     this.render()
   }
 

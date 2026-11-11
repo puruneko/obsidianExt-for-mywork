@@ -1,10 +1,10 @@
 ---
 id: TASK-6
 title: ステータスバーに「超過 n ・ 今日 n」を出し、Alt+B で案件ボードと状況を切り替える
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 10:12'
 labels:
   - 'review:unreviewed'
   - statusbar
@@ -92,8 +92,59 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `statusText(index, clock)`（純粋。`src/features/statusbar.ts`）が、fixture の索引・今日 11/10 で `{ main: '超過 1 ・ 今日 1', reminders: 0 }`、いま 15:10 で `reminders: 1`（部長に予算を確認）を返す（単体 `tests/unit/statusbar.test.ts`）
-- [ ] #2 Obsidian のステータスバーに「超過 n ・ 今日 n」が出て、押すとダッシュボードの案件タブが開く。過ぎたリマインドがあると、その左に「リマインド n」が `--mw-remind` の文字で出て、押すとそのタスクの行へ移る（Obsidian 実機 `tests/obs-e2e/statusbar.e2e.ts`）
-- [ ] #3 Alt+B で案件タブが開き、もう一度 Alt+B で「状況」に切り替わり、もう一度で「タスク」に戻る（Obsidian 実機）
-- [ ] #4 md を書き換えると（タスクを完了にすると）、1 秒以内にステータスバーの数が変わる（Obsidian 実機）
+- [x] #1 `statusText(index, clock)`（純粋。`src/features/statusbar.ts`）が、fixture の索引・今日 11/10 で `{ main: '超過 1 ・ 今日 1', reminders: 0 }`、いま 15:10 で `reminders: 1`（部長に予算を確認）を返す（単体 `tests/unit/statusbar.test.ts`）
+- [x] #2 Obsidian のステータスバーに「超過 n ・ 今日 n」が出て、押すとダッシュボードの案件タブが開く。過ぎたリマインドがあると、その左に「リマインド n」が `--mw-remind` の文字で出て、押すとそのタスクの行へ移る（Obsidian 実機 `tests/obs-e2e/statusbar.e2e.ts`）
+- [x] #3 Alt+B で案件タブが開き、もう一度 Alt+B で「状況」に切り替わり、もう一度で「タスク」に戻る（Obsidian 実機）
+- [x] #4 md を書き換えると（タスクを完了にすると）、1 秒以内にステータスバーの数が変わる（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 60 分（開始 19:10）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画（実施済みの記録）
+1. src/features/statusbar.ts（statusText・pastReminders）と単体テスト
+2. src/obsidian/statusbar.ts（1 つの項目の中にリマインド n と超過・今日）・Alt+B（toggleBoard）
+3. tests/obs-e2e/statusbar.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: ステータスバーは 1 つの項目（addStatusBarItem）の中に、リマインド n と 超過・今日 の 2 つの span を並べた（左右の順を Obsidian の項目の並びに頼らず決めるため）。リマインドは 0 件のとき非表示。
+- 判断: 「超過」は、期限（@期限）が過ぎた終わっていない（完了・中止でない）タスク。「今日」は parser の todayEntries（持ち越しを含む今日やる）の数。fixture・今日 11/10 10:40 で 超過 1 ・ 今日 1 になる。
+- 判断: Alt+B は、案件ボードが前に出ていなければ案件タブで開く。前に出ていて案件タブのときだけ、タスク ⇄ 状況（memory の db.mode:board）を切り替えて描き直す。ステータスバーの「超過 n ・ 今日 n」を押すと、切り替えずに案件タブを開く。
+- 実機の注意: 起動の直後は索引にファイルが入りきるまで少しかかり、ステータスバーは 200ms のまとめのあとで正しい数になる（E2E は待つ）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/features/statusbar.ts：statusText・pastReminders（純粋）。
+- src/obsidian/statusbar.ts：registerStatusBar（1 分ごとと索引の変化で作り直す。リマインド n は --mw-remind の文字・押すと最も古いタスクへ、超過・今日 を押すと案件タブ）。
+- src/main.ts：toggleBoard（Alt+B）。src/obsidian/views/DashboardView.ts：toggleBoardMode。src/obsidian/commands.ts：「案件ボードを開く」の中身。src/styles.css：ステータスバー。
+
+## 確かめ方（結果）
+- 単体 tests/unit/statusbar.test.ts：6 passed。npm run test:unit 10 ファイル 67 passed／check 終了コード 0／build 終了コード 0
+- 実機 tests/obs-e2e/statusbar.e2e.ts：5 passing（文字・1 秒以内に超過が 1 減る・リマインドの色と位置とジャンプ・押すと案件タブ・Alt+B で タスク→状況→タスク）。npm run test:obs 全件 終了コード 0
+
+## 基準とテストの対応
+- AC1: statusbar.test.ts ／ AC2・3・4: statusbar.e2e.ts
+
+## 仕様から外れた判断
+- なし（実装メモ）。
+
+## 残っていること
+- 通知（TASK-9）。
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -5,6 +5,7 @@ import type { TextChange } from 'mywork-md-parser'
 import { myworkEditor } from 'mywork-md-editor'
 import { ObsidianEditorHost } from './obsidian/editor-host'
 import { registerCommands, registerEditorMenu } from './obsidian/commands'
+import { registerStatusBar } from './obsidian/statusbar'
 import { MyworkDashboardView, VIEW_TYPE_DASHBOARD } from './obsidian/views/DashboardView'
 import type { Tab } from 'svelte-dashboard-lib'
 import { VIEWS } from './views'
@@ -53,6 +54,7 @@ export default class MyworkPlugin extends Plugin {
     this.registerView(VIEW_TYPE_DASHBOARD, (leaf) => new MyworkDashboardView(leaf, this))
     registerCommands(this)
     registerEditorMenu(this)
+    registerStatusBar(this)
     this.exposeTestHooks()
 
     console.log('mywork: loaded')
@@ -92,6 +94,17 @@ export default class MyworkPlugin extends Plugin {
     if (tab && leaf.view instanceof MyworkDashboardView) leaf.view.showTab(tab)
     await this.app.workspace.revealLeaf(leaf)
     this.app.workspace.setActiveLeaf(leaf, { focus: true })
+  }
+
+  /**
+   * Alt+B：案件ボードを開く。すでに案件ボードが前に出ているときは、もう一度で タスク ⇄ 状況 を切り替える。
+   */
+  async toggleBoard(): Promise<void> {
+    const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_DASHBOARD)[0]
+    const view = existing?.view
+    const showing = view instanceof MyworkDashboardView && this.app.workspace.getActiveViewOfType(MyworkDashboardView) === view
+    if (showing && view.tab === 'board') view.toggleBoardMode()
+    else await this.openDashboard('board')
   }
 
   /** md への書き換えの入口（開いていればエディタに当てて Ctrl+Z で戻せる） */
