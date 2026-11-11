@@ -1,13 +1,13 @@
 ---
 id: TASK-11
 title: 案件をしまう・自分のファイルにする・棚を分ける操作と、棚の目安の知らせを作る
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 12:24'
+updated_date: '2026-11-11 12:47'
 labels:
-  - 'review:unreviewed'
   - shelf
+  - 'review:approved'
 milestone: m-3
 dependencies:
   - TASK-10
@@ -163,6 +163,14 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 ## 残っていること
 - 見出しの名前の変更への追従（範囲の外）。棚の目安の設定を変えたときの知らせの再描画（次の編集で更新。設定画面は TASK-19）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 21:46・M4）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約・お知らせ-001 まで。`src/features/shelf.ts`・`src/obsidian/shelf-ops.ts`・`src/obsidian/shelf-notice.ts`・`src/obsidian/modals/split.ts`。`npx vitest run tests/unit/shelf.test.ts`（M4 の単体と一緒に）→ 88 passed。`npm run test:obs -- --spec tests/obs-e2e/shelf.e2e.ts`（M4 の E2E と一緒に）→ 10 passing。
+- まとめ: AC1〜AC4 を満たす。plan の「レビューで見ること」のリンク：「しまう」は単体と実機で、名前だけのリンク・パスのリンク・別名・元の棚の中のリンクが `[[案件/完了/社内システム#古い案件]]` の形になり、別の案件へのリンクと別のフォルダの同じ名前のファイルは書き直さないことを確かめている。「分ける」は「しまう」と同じ `planMove` を使い（`shelf-ops.ts:137`）、元の棚の中のリンクの書き直しは `shelf.test.ts` の planMove のテストで確かめている。plan の実装の注意（ファイルごとに `applyToFile`）は `runSteps` で守っていて、案件を消すのを最後にしているので、途中で失敗しても案件は消えない。「自分のファイルにする」でリンクを書き直さないことは、doc-20 の 3 章（自分のファイルにする）にもリンクの書き直しがなく、お知らせ-001 でオーナーに知らせてあるので受け入れる。
 
 ## コミュニケーション
 

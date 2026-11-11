@@ -1,13 +1,13 @@
 ---
 id: TASK-12
 title: ガントのビューを案件モードで開き、行を索引から作り、なぞる・セルの入力・期限を md につなぎ、目盛りと書く項目を覚える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 12:36'
+updated_date: '2026-11-11 12:47'
 labels:
-  - 'review:unreviewed'
   - gantt
+  - 'review:approved'
 milestone: m-3
 dependencies:
   - TASK-11
@@ -205,6 +205,14 @@ export interface GanttProps {
 ## 残っていること
 - 会議（lockSchedule）の出来事はここでは扱わない（issue のとおり）。設定画面での目盛り・書く項目の変更は TASK-19。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 21:46・M4）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約・お知らせ-001・002 まで。`src/bridge/gantt.ts`・`src/bridge/time.ts`・`src/obsidian/views/GanttView.ts`・`src/obsidian/milestone-ops.ts`・`src/main.ts` の `cursor`。`npx vitest run tests/unit/bridge-gantt.test.ts`（M4 の単体と一緒に）→ 88 passed。`npm run test:obs -- --spec tests/obs-e2e/gantt.e2e.ts --spec tests/obs-e2e/dashboard.e2e.ts`（M4 の E2E と一緒に）→ 10 passing・7 passing。
+- まとめ: AC1〜AC4 を満たす。plan の「レビューで見ること」の書く項目は、`GanttView.ts:152` で設定の `gantt.writeTarget` に入れて `saveAll` しており、プラグイン全体で 1 つ（案件ごとではない）。E2E は、閉じて開き直しても実施日時のままであることを確かめている。区切りを置く画面を `milestone-ops.ts` に移して案件ボードと共通にしたのは TASK-5 のコードの変更だが、同じ部品の使い回しで、M2 の dashboard.e2e.ts を動かし直して 7 passing を確かめた。「メモ」を行にしない判断（AC1 を正とする）と、棚の全案件の切り替えを右上のボタンにした判断は、お知らせ-001・002 でオーナーに知らせてある。
 
 ## コミュニケーション
 

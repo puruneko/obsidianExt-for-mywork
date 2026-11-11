@@ -1,13 +1,13 @@
 ---
 id: TASK-10
 title: 新しい案件を作成（棚を選ぶ）と、テンプレートのプリセット・フォルダ・コマンドを作る
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 12:19'
+updated_date: '2026-11-11 12:47'
 labels:
-  - 'review:unreviewed'
   - template
+  - 'review:approved'
 milestone: m-3
 dependencies:
   - TASK-9
@@ -167,6 +167,14 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 ## 残っていること
 - 設定画面でのテンプレートのフォルダ・案件のテンプレートのファイルの変更（TASK-19。変えたあと plugin.templates.reload() を呼ぶ）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 21:46・M4）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約・お知らせ-001 まで。`git diff db5c0fd..33c50c3`（M4 の 4 件）。`src/features/templates.ts`・`src/obsidian/templates.ts`・`src/obsidian/modals/new-project.ts`・`choice.ts`・`src/obsidian/commands.ts`。`npm run build` → 終了コード 0。`npx vitest run tests/unit/templates.test.ts`（M4 の単体 5 ファイルと一緒に）→ 88 passed。`npm run check` → 終了コード 0。`npm run test:obs -- --spec tests/obs-e2e/new-project.e2e.ts`（M4 の E2E と一緒に）→ 11 passing。E2E のあと、テスト用 Vault に git の差分なし。
+- まとめ: AC1〜AC4 を満たす。AC3 の「同じ名前の案件があります」（`src/obsidian/templates.ts:76`）と説明の「同じ名前の棚があります」（`:84`）を両方作っている。判断（空行を重ねない足し方・カーソルは markdownEditor の `nextEmptyField`・テンプレートのコマンドを足し直す）は理由と選ばなかった案があり妥当。案件のプリセットで名前を聞くことは、doc-20 に書かれていない振る舞いだが、お知らせ-001 でオーナーに知らせてある。新しい棚を作るとき `newShelfPath` を TASK-11 の「分ける」と共通に使っている。
 
 ## コミュニケーション
 

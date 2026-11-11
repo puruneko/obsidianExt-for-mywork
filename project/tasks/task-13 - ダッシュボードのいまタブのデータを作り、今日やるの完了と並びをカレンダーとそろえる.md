@@ -1,13 +1,13 @@
 ---
 id: TASK-13
 title: ダッシュボードのいまタブのデータを作り、今日やるの完了と並びをカレンダーとそろえる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 12:41'
+updated_date: '2026-11-11 12:47'
 labels:
-  - 'review:unreviewed'
   - dashboard
+  - 'review:approved'
 milestone: m-3
 dependencies:
   - TASK-12
@@ -205,6 +205,14 @@ export interface DashboardProps {
 ## 残っていること
 - マイビュー・週次は M6（TASK-17・18）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-11 21:46・M4）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約・お知らせ-001 まで。`src/bridge/dashboard.ts` の `toNowVM`・`src/obsidian/views/DashboardView.ts`。`npx vitest run tests/unit/bridge-now.test.ts tests/unit/bridge-dashboard.test.ts`（M4 の単体と一緒に）→ 88 passed。`npm run test:obs -- --spec tests/obs-e2e/now.e2e.ts`（M4 の E2E と一緒に）→ 3 passing。
+- まとめ: AC1〜AC3 を満たす。AC2 は、カレンダーと同じ `todayEntries` の id の並びを比べている。リマインドに TASK-9 の `dueReminders` を、チェックに TASK-5 の `onToggleTask` を使い回していて、食い違いはない（TASK-5 の実装メモで TASK-13 に送ったチェックの実機の確かめも、ここで済んだ）。`toNowVM` に settings を足したのは、`toBoardVM` と同じ形にそろえる内部の引数の判断で、実装メモに記録がある。いまタブの中身の決まりは、お知らせ-001 でオーナーに知らせてある。
 
 ## コミュニケーション
 
