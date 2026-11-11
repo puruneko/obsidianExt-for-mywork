@@ -1,1 +1,10 @@
 /* このリポジトリの部品（設定画面・小さな画面）の CSS。色は --mw- の変数だけを使う。 */
+
+/*
+ * ライブプレビューでは、Obsidian 自身がタスクの [c] をチェックボックス（label.task-list-label）にする。
+ * 部品の状態の箱だけを見せるため、部品が飾ったタスクの行（.mw-task）では Obsidian の箱を隠す。
+ * （実機で確かめた class。行は div.cm-line.mw-task、箱は label.task-list-label > input.task-list-item-checkbox）
+ */
+.cm-line.mw-task .task-list-label {
+  display: none;
+}

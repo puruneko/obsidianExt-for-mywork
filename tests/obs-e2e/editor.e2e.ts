@@ -46,14 +46,12 @@ describe('エディタの部品の組み込み（ライブプレビュー）', (
     expect(due!.text.startsWith('期限 11/6')).toBe(true)
   })
 
-  // 止まり：ライブプレビューでは Obsidian 自身のチェックボックスが [ ] を置き換え、部品の状態の箱が出ない
-  // （ソースモードでは出る）。TASK-3 の実装メモ・コミュニケーションを見る。直ったら skip を外す。
-  it.skip('① [>] 画面一覧の作成 の行に、状態の箱（data-state=doing）が出る', async () => {
+  it('① [>] 画面一覧の作成 の行に、状態の箱（data-state=doing）が出る', async () => {
     const info = await lineInfo('画面一覧の作成')
     expect(info.stateBoxes).toEqual([{ state: 'doing' }])
   })
 
-  it.skip('Obsidian の既定のチェックボックスが、タスクの行に重なって出ていない（状態の箱だけが見える）', async () => {
+  it('Obsidian の既定のチェックボックスが、タスクの行に重なって出ていない（状態の箱だけが見える）', async () => {
     const info = await lineInfo('画面一覧の作成')
     expect(info.stateBoxes.length).toBe(1)
     const visible = await browser.execute(() => {
@@ -65,13 +63,13 @@ describe('エディタの部品の組み込み（ライブプレビュー）', (
     expect(visible).toBe(0)
   })
 
-  it.skip('ダークのテーマでは、状態の箱の枠の色が designTokens のダークの --mw-line-ui（#6B7380）になる', async () => {
+  it('ダークのテーマでは、状態の箱の枠の色が designTokens のダークの --mw-line-ui（#6B7380）になる', async () => {
     await browser.execute(() => {
+      // 'obsidian' がダーク、'moonstone' がライトの基本のテーマ
       ;(window as any).app.changeTheme('obsidian')
-      document.body.classList.remove('theme-light')
-      document.body.classList.add('theme-dark')
       return null
     })
+    await browser.waitUntil(async () => browser.execute(() => document.body.classList.contains('theme-dark')), { timeout: 3000 })
     const color = await browser.execute(() => {
       const box = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-state"]') as HTMLElement
       return getComputedStyle(box).borderTopColor

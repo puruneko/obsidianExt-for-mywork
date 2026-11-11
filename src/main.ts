@@ -43,9 +43,9 @@ export default class MyworkPlugin extends Plugin {
 
     // 書く画面の部品を、Obsidian のエディタ（ライブプレビュー）に登録する
     this.host = new ObsidianEditorHost(this)
-    // 注意：ライブプレビューでは、Obsidian 自身のチェックボックス（[ ] の置き換え）が先に効き、
-    // 部品の状態の箱（data-testid="mw-state"）が出ない。Prec を high・highest・lowest にしても同じだった。
-    // 調べた結果と止まりの報告は TASK-3 の実装メモを見る。ソースモードでは箱が出る。
+    // Obsidian のライブプレビューの飾りより先に効かせる。状態の箱が Obsidian のチェックボックスに負けないのは、
+    // 優先（Prec）ではなく、箱を [c] の置き換えにしない部品の作り（markdownEditor の TASK-26）による。
+    // Obsidian のチェックボックスは src/styles.css で隠す。
     this.registerEditorExtension(Prec.highest(myworkEditor(this.host)))
     this.exposeTestHooks()
 

@@ -1,10 +1,10 @@
 ---
 id: TASK-3
 title: markdownEditor の部品を Obsidian のエディタに組み込み、EditorHost を Vault と設定でつなぐ
-status: In Progress
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 08:55'
+updated_date: '2026-11-11 09:06'
 labels:
   - 'review:unreviewed'
   - editor
@@ -80,10 +80,10 @@ export class ObsidianEditorHost implements EditorHost {
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 テスト用の Vault の `案件/社内システム.md` をライブプレビューで開くと、次の 3 つが出る（Obsidian 実機 `tests/obs-e2e/editor.e2e.ts`）：① `[>] 画面一覧の作成` の行に `data-testid="mw-state"`・`data-state="doing"` の箱 ② `[!] Bさんに見積を依頼 ##依頼` の行に `data-testid="mw-kind"`・`data-kind="request"` のラベル ③ `[ ] 帳票レイアウト確認` の行末に `data-testid="mw-chip"`・`data-chip="due"` のチップで、文字が「期限 11/6」で始まる（後ろは PC の今日で変わるので確かめない）
-- [ ] #2 Obsidian の既定のチェックボックス（`input.task-list-item-checkbox`）が、タスクの行に重なって出ていない（状態の箱だけが見える。Obsidian 実機）
+- [x] #1 テスト用の Vault の `案件/社内システム.md` をライブプレビューで開くと、次の 3 つが出る（Obsidian 実機 `tests/obs-e2e/editor.e2e.ts`）：① `[>] 画面一覧の作成` の行に `data-testid="mw-state"`・`data-state="doing"` の箱 ② `[!] Bさんに見積を依頼 ##依頼` の行に `data-testid="mw-kind"`・`data-kind="request"` のラベル ③ `[ ] 帳票レイアウト確認` の行末に `data-testid="mw-chip"`・`data-chip="due"` のチップで、文字が「期限 11/6」で始まる（後ろは PC の今日で変わるので確かめない）
+- [x] #2 Obsidian の既定のチェックボックス（`input.task-list-item-checkbox`）が、タスクの行に重なって出ていない（状態の箱だけが見える。Obsidian 実機）
 - [x] #3 2 つのファイルを横に並べて開いたとき、それぞれのエディタの `host.getPath(state)` が、それぞれのファイルのパスを返す（Obsidian 実機。`window.__mywork.paths()` をテスト用に出す）
-- [ ] #4 Obsidian をダークのテーマにすると、状態の箱の枠の色が designTokens のダークの `--mw-line-ui`（`#6B7380`）になる（Obsidian 実機）
+- [x] #4 Obsidian をダークのテーマにすると、状態の箱の枠の色が designTokens のダークの `--mw-line-ui`（`#6B7380`）になる（Obsidian 実機）
 - [x] #5 `ObsidianEditorHost.getClock()` が `{ today: "2026-11-10", now: "2026-11-10T10:40" }` の形（now は日付つき）を返し、`getSettings().dateHintPatterns` が markdownEditor の `DEFAULT_EDITOR_SETTINGS.dateHintPatterns` と同じ（単体。時計は 2026-11-10 10:40 に固定）
 <!-- AC:END -->
 
@@ -119,7 +119,39 @@ export class ObsidianEditorHost implements EditorHost {
 - ログの最初のエラー行: なし（エラーではなく、描かれない）。
 - 原因（推測）: Obsidian のライブプレビューの [ ] の置き換えが、Prec とは別の理由（例：置き換えの inclusive／startSide）で部品の置き換えより先に採られる。部品側が 'Decoration.replace' でなく、箱を [ ] の外に Decoration.widget で足すか、置き換えの種類を合わせる必要がありそう（markdownEditor の task-lines.ts の StateBoxWidget）。このリポジトリでは部品の中身を直さないので、ここで止める。
 - 次にすること: オーナーの回答（コミュニケーション 質問-001）を受けて、markdownEditor 側の直し、または obsidianExt 側の別の方法で、AC1 の ①・AC2・AC4 を満たす。editor.e2e.ts の 3 つの it.skip を外して確かめる。AC2 の CSS（Obsidian の箱を隠す）は、部品の箱が出る前に入れると箱が 1 つも見えなくなるので、まだ入れていない。
+
+## 再開（質問-001 の回答 A を受けて）
+- 回答: markdownEditor 側に task を作って実装する。markdownEditor に TASK-26（M11）を作り、実装した（コミット fc189f7）。説明の最初の方法（inclusive: true）は実機で効かず、箱を [c] の手前の Decoration.widget にして [c] を mark で隠す方法に変えた（Obsidian の置き換えの startSide -100000000 が、部品の置き換えより先に並ぶため。DecorationSet を直接読んで確かめた）。
+- このリポジトリ：src/styles.css に .cm-line.mw-task .task-list-label { display: none }（実機で確かめた class。行は div.cm-line.mw-task、Obsidian の箱は label.task-list-label > input.task-list-item-checkbox）。editor.e2e.ts の 3 つの it.skip を外し、すべて通る。
+- 判断: Prec.highest はそのまま残した（効果は無いが、Obsidian の飾りより後ろに回らないための保険）。
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/obsidian/editor-host.ts：ObsidianEditorHost（getPath・getClock・getSettings・getIndex・readFile・writeFile・onFileChanged・openFile・notify・remember）と clockFromDate。
+- src/main.ts：registerEditorExtension(Prec.highest(myworkEditor(host)))・window.__mywork.paths()（E2E 用）。
+- src/styles.css：ライブプレビューで Obsidian のチェックボックスを、部品が飾ったタスクの行だけ隠す。
+- tsconfig.json：@codemirror/* の型を、このリポジトリの node_modules に寄せる paths（markdownEditor の d.ts との食い違いを避ける）。vitest.config.ts：obsidian を tests/unit/stubs/obsidian.ts に差し替える。
+- markdownEditor に TASK-26 を作り、状態の箱が Obsidian のチェックボックスに負けないように直した（markdownEditor 側の task）。
+- tests/unit/editor-host.test.ts（6 件）・tests/obs-e2e/editor.e2e.ts（6 件）。
+
+## 確かめ方（結果）
+- 単体 npm run test:unit：5 ファイル 34 passed／npm run check：終了コード 0・エラー 0／npm run build：終了コード 0
+- Obsidian 実機 npm run test:obs（全件）：終了コード 0（editor 6・smoke 2・index 2・apply 3・settings 2 が passing）
+
+## 基準とテストの対応
+- AC1: editor.e2e.ts ①②③ ／ AC2: editor.e2e.ts（Obsidian の箱が幅 0）／ AC3: editor.e2e.ts（2 つのファイルを横に並べる）／ AC4: editor.e2e.ts（ダークで rgb(107, 115, 128)）／ AC5: tests/unit/editor-host.test.ts（時計 2026-11-10 10:40 に固定）
+
+## 仕様から外れた判断
+- 状態の箱が出るために markdownEditor の部品を直した（回答 A。markdownEditor の TASK-26）。
+- openFile の line は、パーサーの行と同じ 0 始まりとして扱った（EditorHost の説明に書かれていないため。推測）。
+
+## 残っていること
+- markdownEditor の TASK-26 は Implemented（レビューは別の AI）。obsidianExt の実機の確かめは TASK-26 の dist/ に依存する。
+- 箱を押したときの動き（状態を回す）の実機の確かめは、TASK-4 以降。
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## コミュニケーション
 
@@ -130,8 +162,9 @@ export class ObsidianEditorHost implements EditorHost {
 - 背景: 実機で確かめた事実です。`  - [>] 画面一覧の作成` の行で、位置 4 の `[>]` に Obsidian の `label.task-list-label`、位置 2 の `- ` に中身が空の `span` があり、部品の箱は無い。部品の `StateBoxWidget`（markdownEditor の `src/decorate/task-lines.ts`）は同じ `[>]` の範囲を `Decoration.replace` で置き換えている。`推測:` Obsidian の置き換えが、優先とは別の理由（`inclusive` など）で先に採られている。確かめ方は、markdownEditor 側で箱を `[ ]` の外に `Decoration.widget` で足して、実機で出るか見ること。
 - 仮定: 対応があるまで TASK-3 は `In Progress` のままにします。AC1 の ①・AC2・AC4 は未チェックで、`tests/obs-e2e/editor.e2e.ts` の 3 つの `it.skip` に書いてあります。ほかの項目（AC3・AC5・AC1 の ②③）は終えています。
 - 選択肢:
-  - [ ] A. markdownEditor の task-lines.ts を直し、箱を `[ ]` の外に足す（推奨: 部品が Obsidian の置き換えに依存しなくなる。markdownEditor に直しの task が要る）
+  - [x] A. markdownEditor の task-lines.ts を直し、箱を `[ ]` の外に足す（推奨: 部品が Obsidian の置き換えに依存しなくなる。markdownEditor に直しの task が要る）
   - [ ] B. obsidianExt 側で、ライブプレビューの Obsidian の箱を DOM で隠し、部品の箱の代わりを足す（部品の中身を複製することになる）
   - [ ] C. ライブプレビューでなく、ソースモードを前提にする（AC1・AC2・AC4 の「ライブプレビュー」を直す）
 
 **対応:**
+markdownEditor側にtaskを作成した上で実装を行う。
