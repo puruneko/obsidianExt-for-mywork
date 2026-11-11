@@ -7,6 +7,7 @@ import { ObsidianEditorHost } from './obsidian/editor-host'
 import { registerCommands, registerEditorMenu } from './obsidian/commands'
 import { registerStatusBar } from './obsidian/statusbar'
 import { registerPaste } from './obsidian/paste'
+import { registerNotifier } from './obsidian/notifier'
 import { MyworkDashboardView, VIEW_TYPE_DASHBOARD } from './obsidian/views/DashboardView'
 import { MyworkCalendarView, VIEW_TYPE_CALENDAR } from './obsidian/views/CalendarView'
 import { MyworkKanbanView, VIEW_TYPE_KANBAN } from './obsidian/views/KanbanView'
@@ -63,6 +64,7 @@ export default class MyworkPlugin extends Plugin {
     registerEditorMenu(this)
     registerStatusBar(this)
     registerPaste(this)
+    registerNotifier(this)
     this.exposeTestHooks()
 
     console.log('mywork: loaded')
@@ -86,6 +88,17 @@ export default class MyworkPlugin extends Plugin {
           return cm ? [this.host.getPath(cm.state)] : []
         }),
     }
+  }
+
+  /** 知らせたリマインドの記録（id → 実施日時） */
+  getNotified(): Record<string, string> {
+    return this.notified
+  }
+
+  /** 知らせた記録を置き換えて、プラグインのデータに保存する */
+  async setNotified(notified: Record<string, string>): Promise<void> {
+    this.notified = notified
+    await this.saveAll()
   }
 
   /** 設定・覚えておく値・通知の記録を、プラグインのデータにまとめて保存する */

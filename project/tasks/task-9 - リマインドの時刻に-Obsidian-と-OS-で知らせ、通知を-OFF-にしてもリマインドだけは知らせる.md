@@ -1,10 +1,10 @@
 ---
 id: TASK-9
 title: リマインドの時刻に Obsidian と OS で知らせ、通知を OFF にしてもリマインドだけは知らせる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 10:42'
 labels:
   - 'review:unreviewed'
   - notify
@@ -105,9 +105,60 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `dueReminders(index, { today: '2026-11-10', now: '2026-11-10T15:00' }, {})`（fixture）が `[{ id: '_その他.md#5', title: '部長に予算を確認', at: '2026-11-10T15:00' }]` を返す（id は `<path>#<行の番号>`。fixture `other.md` の `- [ ] 部長に予算を確認 ##リマインド` は 0 始まりで 5 行目。単体 `tests/unit/reminders.test.ts`）
-- [ ] #2 いま 14:59 では `[]`。`notified` が `{ '_その他.md#5': '2026-11-10T15:00' }` なら `[]`。実施日時を `2026-11-10T16:00` に変えた md で、いま 16:00・同じ `notified` なら、また返す（値が今の at と違うため）（単体）
-- [ ] #3 返さない場合（単体。テストの中で md を書く）：完了・中止のリマインド／実施日時が日付だけのリマインド／実施日時が昨日以前のリマインド（今日のものだけを知らせる。過ぎた古いものはステータスバーの「リマインド n」だけ）／種類がリマインドでない一瞬の予定。繰り返しのリマインド（`@繰り返し: FREQ=DAILY`・`@実施日時: 2026-11-01T09:00`）は、いま 2026-11-10T09:05 で今日の回（`at: '2026-11-10T09:00'`。id は `<path>#<行>#2026-11-10`）を返す
-- [ ] #4 Obsidian で、いまの 1 分後の時刻のリマインドを md に書くと、70 秒以内に Notice（題と `15:00` の形の時刻）が出て、プラグインのデータの `notified` に id と at が残る。プラグインを読み直しても、同じリマインドは 2 回目の Notice を出さない（Obsidian 実機 `tests/obs-e2e/reminders.e2e.ts`。待つあいだは 5 秒ごとに見る）
-- [ ] #5 設定の通知を OFF にしても、リマインドは Notice が出る（Obsidian 実機）
+- [x] #1 `dueReminders(index, { today: '2026-11-10', now: '2026-11-10T15:00' }, {})`（fixture）が `[{ id: '_その他.md#5', title: '部長に予算を確認', at: '2026-11-10T15:00' }]` を返す（id は `<path>#<行の番号>`。fixture `other.md` の `- [ ] 部長に予算を確認 ##リマインド` は 0 始まりで 5 行目。単体 `tests/unit/reminders.test.ts`）
+- [x] #2 いま 14:59 では `[]`。`notified` が `{ '_その他.md#5': '2026-11-10T15:00' }` なら `[]`。実施日時を `2026-11-10T16:00` に変えた md で、いま 16:00・同じ `notified` なら、また返す（値が今の at と違うため）（単体）
+- [x] #3 返さない場合（単体。テストの中で md を書く）：完了・中止のリマインド／実施日時が日付だけのリマインド／実施日時が昨日以前のリマインド（今日のものだけを知らせる。過ぎた古いものはステータスバーの「リマインド n」だけ）／種類がリマインドでない一瞬の予定。繰り返しのリマインド（`@繰り返し: FREQ=DAILY`・`@実施日時: 2026-11-01T09:00`）は、いま 2026-11-10T09:05 で今日の回（`at: '2026-11-10T09:00'`。id は `<path>#<行>#2026-11-10`）を返す
+- [x] #4 Obsidian で、いまの 1 分後の時刻のリマインドを md に書くと、70 秒以内に Notice（題と `15:00` の形の時刻）が出て、プラグインのデータの `notified` に id と at が残る。プラグインを読み直しても、同じリマインドは 2 回目の Notice を出さない（Obsidian 実機 `tests/obs-e2e/reminders.e2e.ts`。待つあいだは 5 秒ごとに見る）
+- [x] #5 設定の通知を OFF にしても、リマインドは Notice が出る（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 90 分（開始 19:37）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画
+1. src/features/reminders.ts と単体テスト
+2. src/obsidian/notifier.ts（onLayoutReady と 1 分ごと。分の頭にそろえる）・main の notified の入口
+3. tests/obs-e2e/reminders.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 確かめを「分の頭にそろえる」ようにした。registerInterval の 60 秒ごとだけだと、読み込みの時刻によっては、リマインドの時刻から最大 60 秒遅れてから確かめるため、最初の確かめを次の分の 0.5 秒後にして、そこから 60 秒ごとにした。リマインドの時刻から 1 秒ほどで知らせる。
+- 判断: 変わったときだけデータを保存する（知らせたもの・消した古い記録があるとき）。
+- 判断: OS の通知は、Notification.permission が granted のときだけ。許可を求めるボタンは TASK-19（設定画面）。ヘッドレスの実機では OS の通知は確かめていない（Notice だけ）。
+- 判断: wdio の mocha の timeout（60 秒）は変えず、この spec の describe だけ 180 秒にした（分の頭を待つため）。
+- 実機の確かめ: notifications=false にして、同じ分の 2 つのリマインドを書き、Notice 2 つ・notified の 2 件・読み直しても出ないことを確かめた（約 51 秒）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/features/reminders.ts：dueReminders・markNotified・pruneNotified（純粋）。
+- src/obsidian/notifier.ts：registerNotifier（読み込み時と、分の頭にそろえた 1 分ごとに確かめ、Notice（10 秒）と、許可があれば OS の通知。通知の設定は見ない）。src/main.ts：getNotified・setNotified。
+
+## 確かめ方（結果）
+- 単体 tests/unit/reminders.test.ts：14 passed（fixture・14:59・notified・実施日時を変える・返さない 5 場合・繰り返し・同じ分 2 つ・並び・prune）。npm run test:unit 15 ファイル 138 passed／check 終了コード 0／build 終了コード 0
+- 実機 tests/obs-e2e/reminders.e2e.ts：1 passing（通知 OFF・同じ分の 2 つの Notice・notified 残る・読み直しても出ない。約 51 秒）。npm run test:obs 全件 終了コード 0
+
+## 基準とテストの対応
+- AC1〜3: reminders.test.ts ／ AC4・5: reminders.e2e.ts
+
+## 仕様から外れた判断
+- なし（実装メモ）。
+
+## 残っていること
+- 設定画面の「OS の通知を許可する」ボタン（TASK-19）。OS の通知そのものは、実機で許可がないため確かめていない。
+<!-- SECTION:FINAL_SUMMARY:END -->
