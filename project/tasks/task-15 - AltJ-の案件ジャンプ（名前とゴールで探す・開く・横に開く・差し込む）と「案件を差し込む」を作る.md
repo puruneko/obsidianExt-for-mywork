@@ -1,13 +1,13 @@
 ---
 id: TASK-15
 title: Alt+J の案件ジャンプ（名前とゴールで探す・開く・横に開く・差し込む）と「案件を差し込む」を作る
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 12:56'
+updated_date: '2026-11-11 15:19'
 labels:
-  - 'review:unreviewed'
   - jump
+  - 'review:approved'
 milestone: m-4
 dependencies:
   - TASK-14
@@ -155,3 +155,11 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 ## 残っていること
 - 差し込みの表示と編集（markdownEditor）。差し込みの読み書き・名前の変更への追従は TASK-16。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-12 00:18・M5）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約まで。`src/features/jump.ts`・`src/obsidian/modals/jump.ts`・`src/obsidian/jump.ts`・`src/obsidian/commands.ts`。`npx vitest run tests/unit/jump.test.ts`（M5 の単体と一緒に）→ 73 passed。`npm run test:obs -- --spec tests/obs-e2e/jump.e2e.ts`（M5 の E2E と一緒に）→ 7 passing。
+- まとめ: AC1〜AC4 を満たす。一覧はボードと同じ `boardRow` と並びの設定を使い、チップの文字もボードと同じで、TASK-5 と食い違いはない。差し込みの囲みは TASK-11 の「自分のファイルにする」と同じ ```` ```include ```` の形。SuggestModal の内部の chooser を使う判断は、公開された型にないことが実装メモに書いてあり、Obsidian の版が上がって動かなくなったときは E2E が気づく。

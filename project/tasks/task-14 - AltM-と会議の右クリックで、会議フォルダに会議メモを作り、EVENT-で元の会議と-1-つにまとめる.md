@@ -1,13 +1,13 @@
 ---
 id: TASK-14
 title: Alt+M と会議の右クリックで、会議フォルダに会議メモを作り、@EVENT で元の会議と 1 つにまとめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 12:53'
+updated_date: '2026-11-11 15:19'
 labels:
-  - 'review:unreviewed'
   - meeting
+  - 'review:approved'
 milestone: m-4
 dependencies:
   - TASK-13
@@ -181,3 +181,11 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 ## 残っていること
 - ICS の予定から会議メモを作る（TASK-22）。聞くことの候補（markdownEditor の TASK-17）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-12 00:18・M5）
+
+- 判定: 合格（指摘なし）
+- 見たもの: 実装メモ・最終要約まで。`git diff c99faae..fef0e58`（M5 の 3 件）。`src/features/meeting.ts`・`src/obsidian/meeting.ts`・`src/obsidian/modals/prompt.ts`・`src/bridge/calendar.ts` の `meetingMemoEvents`・`src/obsidian/views/CalendarView.ts`。`npm run build` → 終了コード 0。`npx vitest run tests/unit/meeting.test.ts tests/unit/bridge-calendar.test.ts`（M5 の単体と一緒に）→ 73 passed。`npm run check` → 終了コード 0。`npm run test:obs -- --spec tests/obs-e2e/meeting.e2e.ts --spec tests/obs-e2e/commands.e2e.ts`（M5 の E2E と一緒に）→ 5 passing・10 passing。E2E のあと、テスト用 Vault に git の差分なし。
+- まとめ: AC1〜AC5 を満たす。plan の「レビューで見ること」の同じ会議が 2 つ出ないかは、会議メモの `@EVENT` と同じ値の md の会議の行（と ICS の予定）を出さない作りで、単体（`toCalendarItems`）と実機の両方で確かめている。同じ会議から 2 回作ったときも同じ ID を使う。会議メモはいつも会議フォルダに作り、宿題を移す操作はない（plan の実装の注意どおり）。`commands.e2e.ts` の「準備中です」の確かめを、会議を始める（中身ができた）から、すばやく書き留める（まだ準備中）に替えたのは、確かめる中身を保っていて、テストを弱めていない。
