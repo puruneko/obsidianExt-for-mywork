@@ -85,3 +85,36 @@
   gap: 8px;
   margin-top: 12px;
 }
+
+/* 新しい案件の画面・選ぶ画面（名前と棚を聞く。2 択を聞く） */
+.mw-new-project .mw-np-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mw-new-project .mw-np-row label {
+  width: 8em;
+  flex: none;
+}
+.mw-new-project .mw-np-row input,
+.mw-new-project .mw-np-row select {
+  flex: 1;
+}
+.mw-new-project .mw-hidden {
+  display: none;
+}
+.mw-np-error {
+  min-height: 1.4em;
+  color: var(--mw-due);
+}
+.mw-np-footer,
+.mw-choice-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mw-choice-message {
+  margin-bottom: 8px;
+}

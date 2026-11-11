@@ -1,10 +1,10 @@
 ---
 id: TASK-10
 title: 新しい案件を作成（棚を選ぶ）と、テンプレートのプリセット・フォルダ・コマンドを作る
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 12:19'
 labels:
   - 'review:unreviewed'
   - template
@@ -102,8 +102,75 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `projectTemplate(name, settingsText?)`（純粋。`src/features/templates.ts`）が、設定のファイルがないとき、元の spec の A3 の形の `{{案件名}}` を名前にした文字を返す。5 つのプリセット（案件・区切り・依頼・リマインド・会議の見出し）の文字が doc-20 の 1.8 と元の spec の A3 の 9 のとおり（単体 `tests/unit/templates.test.ts`）
-- [ ] #2 Obsidian で「新しい案件を作成」→「展示会の準備」→ 棚「案件/社内システム.md」で、その棚の末尾に案件が入り、棚が開いて、カーソルが `- @ゴール: ` の値の位置に来る（Obsidian 実機 `tests/obs-e2e/new-project.e2e.ts`）
-- [ ] #3 棚の候補に「新しい棚…」があり、選んで「イベント」と打つと `案件/イベント.md` ができて、そこに入る。同じ名前の案件があると「同じ名前の案件があります」が出て作らない（Obsidian 実機）
-- [ ] #4 設定のテンプレートのフォルダに `日報.md` を置くと、コマンド「テンプレート：日報を入れる」が増え、空白の行の右クリックの「テンプレートを入れる ▸」にも出る（Obsidian 実機）
+- [x] #1 `projectTemplate(name, settingsText?)`（純粋。`src/features/templates.ts`）が、設定のファイルがないとき、元の spec の A3 の形の `{{案件名}}` を名前にした文字を返す。5 つのプリセット（案件・区切り・依頼・リマインド・会議の見出し）の文字が doc-20 の 1.8 と元の spec の A3 の 9 のとおり（単体 `tests/unit/templates.test.ts`）
+- [x] #2 Obsidian で「新しい案件を作成」→「展示会の準備」→ 棚「案件/社内システム.md」で、その棚の末尾に案件が入り、棚が開いて、カーソルが `- @ゴール: ` の値の位置に来る（Obsidian 実機 `tests/obs-e2e/new-project.e2e.ts`）
+- [x] #3 棚の候補に「新しい棚…」があり、選んで「イベント」と打つと `案件/イベント.md` ができて、そこに入る。同じ名前の案件があると「同じ名前の案件があります」が出て作らない（Obsidian 実機）
+- [x] #4 設定のテンプレートのフォルダに `日報.md` を置くと、コマンド「テンプレート：日報を入れる」が増え、空白の行の右クリックの「テンプレートを入れる ▸」にも出る（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 90 分（開始 21:12）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画
+1. src/features/templates.ts（PRESETS・projectTemplate・appendProject・validateProjectName・shelfChoices・presetsWith）と単体テスト
+2. src/obsidian/modals/new-project.ts（名前・棚の選択・新しい棚の名前）
+3. src/obsidian/templates.ts（テンプレートのフォルダを読み、コマンドを動的に足す。プリセットごとのコマンド、右クリックのテンプレートを入れる ▸）と commands.ts・main.ts のつなぎ
+4. tests/obs-e2e/new-project.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 新しい案件の書き込みは、棚の最後の文字の後に「改行が合わせて 2 つ（最後が改行で終わっていなければ改行 1 つ＋空行 1 つ）」になるまで改行を足して入れる。すでに空行で終わっていれば足さない（空の棚は block だけ）。
+  - 理由: issue の「足す位置」は『改行で終わっていなければ改行を 1 つ、さらに空行を 1 つ』とだけ書き、改行で終わっているときの扱いがない。空行を重ねない方が、棚の見た目が崩れない。
+  - 選ばなかった案: 常に空行 1 つを足す（すでに空行で終わるファイルで空行が 2 つ並ぶ）。
+- 判断: カーソルの移動は、案件の見出しの行の頭にカーソルを置いてから markdownEditor の nextEmptyField を呼ぶ。このとき markdownEditor が「値を書く位置の前の空白」を 1 つ足すので、できた棚の `- @ゴール:` が `- @ゴール: `（末尾に空白 1 つ）になる。AC2 の「`- @ゴール: ` の値の位置」と合う。
+  - 選ばなかった案: 自前でカーソルを計算する（markdownEditor の決まりとずれる）。
+- 判断: 案件のプリセットを「テンプレート：案件を入れる」で入れるときは、名前を聞く小さな画面（NewProjectModal の棚なし）を出し、{{案件名}} を置き換える。見出し 1 の中（カーソルより上に見出し 1 がある）なら「見出しの段を 1 つ下げますか？」（下げる／そのまま）を聞く。
+  - 理由: doc-20 の 1.8・A3 の 11 に「見出しの段を 1 つ下げますか？」がある。名前は、置き換える先がないと # の後が空の見出しになるため。
+- 判断: コマンドの表の「テンプレート：<名前>を入れる」（id insert-template）は、一覧から選んで入れる選択画面にした。プリセットごと・テンプレートのフォルダの md ごとのコマンドは `insert-template:<名前>`（名前は「テンプレート：<名前>を入れる」）として動的に足し、フォルダのファイルが増減・変更したら足し直す（なくなった名前は app.commands.removeCommand で外す）。
+- 判断: テンプレートのフォルダは、設定 templateFolder の直下だけでなく下の階層の md も読み、名前は拡張子を除くファイルの名前。設定画面（TASK-19）が決まるまでは、設定の値を直接変える。変えたあとは plugin.templates.reload() を呼ぶ（設定画面で呼ぶ）。
+- 注意: コマンドの名前は、Obsidian が「mywork: 」を前に付けて出す。実機の確かめもそれで比べた。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/features/templates.ts（純粋）：PRESETS（5 つ）・projectTemplate・templateEntries（フォルダの md を重ねる）・demoteHeadings・validateProjectName・shelfChoices・pushRecentShelf・newShelfPath・appendBlock。
+- src/obsidian/modals/new-project.ts（名前・棚・新しい棚の名前）・choice.ts（見出しの段を下げるかの 2 択）。src/styles.css に画面の形。
+- src/obsidian/templates.ts：runNewProject（棚の最後に足す・新しい棚を作る・recentShelves・開いて最初の空欄へ）、insertTemplate（markdownEditor の insertTemplateText。案件は名前を聞き、見出し 1 の中なら段を聞く）、Templates（テンプレートのフォルダの読み込み・見張り・コマンドの足し直し）。
+- src/obsidian/commands.ts：コマンド new-project・insert-template（選ぶ画面）・右クリック「テンプレートを入れる ▸」の子（テンプレートの名前）。src/bridge/menu.ts の MenuAction に name を足した。src/main.ts：plugin.templates。
+
+## 確かめ方（結果）
+- 単体 tests/unit/templates.test.ts：32 passed。npm run test:unit 16 ファイル 170 passed／npm run check 終了コード 0／npm run build 終了コード 0。
+- 実機 tests/obs-e2e/new-project.e2e.ts：11 passing（名前の確かめ・棚の候補の並び・同じ名前の案件・棚への足し方とカーソル・新しい棚・同じ名前の棚・プリセットのコマンド・日報.md の追加と削除・右クリックの子のメニュー・案件のテンプレートの名前と段の質問）。
+- 全件の E2E は M4 の最後（TASK-13 の後）に 1 回動かす。
+
+## 基準とテストの対応
+- AC1: templates.test.ts ／ AC2・AC3・AC4: new-project.e2e.ts
+
+## 仕様から外れた判断
+- 案件のプリセットを入れるとき、名前を聞く（実装メモ。お知らせ-001）。
+
+## 残っていること
+- 設定画面でのテンプレートのフォルダ・案件のテンプレートのファイルの変更（TASK-19。変えたあと plugin.templates.reload() を呼ぶ）。
+<!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+### お知らせ-001 案件のテンプレートを「テンプレート：案件を入れる」で入れるときは、案件の名前を聞いて、見出し 1 の中なら段を聞きます
+
+- 背景: doc-20 の 1.8（元の spec の A3 の 9・11）は、案件のプリセットを「その場所に入れる」とし、入れた場所が見出し 1 の中なら「見出しの段を 1 つ下げますか？」と聞くとだけ書いています。案件の名前を聞くことは書かれていませんが、名前がないと `# ` の後が空の見出しになります。
+- 仮定: 案件のプリセット（と、テンプレートのフォルダの「案件.md」）を入れるときは、名前だけを聞く小さな画面を出して `{{案件名}}` を置き換えます。見出し 1 の中（カーソルより上に見出し 1 がある）なら「見出しの段を 1 つ下げますか？」（下げる／そのまま）を聞きます。名前を聞かない形にしたいときはお知らせください。

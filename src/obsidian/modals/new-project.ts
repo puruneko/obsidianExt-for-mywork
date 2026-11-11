@@ -1,0 +1,94 @@
+import { Modal, type App } from 'obsidian'
+import type { ShelfChoice } from '../../features/templates'
+
+/** 選んだ棚（既存の棚のパス、または新しい棚の名前） */
+export type ShelfPick = { type: 'existing'; path: string } | { type: 'new'; name: string }
+
+export interface NewProjectModalOptions {
+  title: string
+  okLabel: string
+  /** 棚の候補。null なら棚を聞かない（案件のテンプレートを、いまの場所に入れるとき） */
+  choices: ShelfChoice[] | null
+  /** 画面が閉じたとき（決めて閉じたときも、やめたときも）に呼ぶ */
+  onClosed?: () => void
+}
+
+/**
+ * 新しい案件の名前（と入れる棚）を聞く小さな画面（doc-20 の 1.8）。
+ * onSubmit は、足りない・使えないときにエラーの文字を返す（画面は開いたまま、エラーを出す）。通れば null（画面を閉じる）。
+ * 棚の既定は choices の最初（今開いている棚があればそれ）。「新しい棚…」を選ぶと、棚の名前の欄が出る。
+ */
+export class NewProjectModal extends Modal {
+  constructor(
+    app: App,
+    private readonly opts: NewProjectModalOptions,
+    private readonly onSubmit: (name: string, shelf: ShelfPick | null) => string | null | Promise<string | null>,
+  ) {
+    super(app)
+  }
+
+  onOpen(): void {
+    const { contentEl } = this
+    contentEl.addClass('mw-new-project')
+    this.titleEl.setText(this.opts.title)
+
+    const nameInput = this.row('案件の名前', 'mw-np-name').createEl('input', { type: 'text', placeholder: '例：展示会の準備' })
+    nameInput.setAttr('data-testid', 'mw-np-name')
+
+    let select: HTMLSelectElement | null = null
+    let newShelfInput: HTMLInputElement | null = null
+    const choices = this.opts.choices
+    if (choices) {
+      const shelfRow = this.row('入れる棚', 'mw-np-shelf-row')
+      select = shelfRow.createEl('select')
+      select.setAttr('data-testid', 'mw-np-shelf')
+      choices.forEach((c, i) => select?.createEl('option', { text: c.label, value: String(i) }))
+      const newRow = this.row('新しい棚の名前', 'mw-np-newshelf-row')
+      newShelfInput = newRow.createEl('input', { type: 'text', placeholder: '例：イベント（案件/イベント.md ができます）' })
+      newShelfInput.setAttr('data-testid', 'mw-np-newshelf')
+      const sync = () => {
+        const isNew = choices[Number(select?.value ?? 0)]?.path === null
+        newRow.toggleClass('mw-hidden', !isNew)
+      }
+      select.addEventListener('change', sync)
+      sync()
+    }
+
+    const error = contentEl.createDiv({ cls: 'mw-np-error' })
+    error.setAttr('data-testid', 'mw-np-error')
+
+    const submit = async () => {
+      let shelf: ShelfPick | null = null
+      if (choices && select) {
+        const choice = choices[Number(select.value)]
+        shelf = choice.path === null ? { type: 'new', name: newShelfInput?.value ?? '' } : { type: 'existing', path: choice.path }
+      }
+      const message = await this.onSubmit(nameInput.value, shelf)
+      if (message === null) this.close()
+      else error.setText(message)
+    }
+    for (const input of [nameInput, ...(newShelfInput ? [newShelfInput] : [])]) {
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') void submit()
+      })
+    }
+    const footer = contentEl.createDiv({ cls: 'mw-np-footer' })
+    const ok = footer.createEl('button', { text: this.opts.okLabel, cls: 'mod-cta' })
+    ok.setAttr('data-testid', 'mw-np-ok')
+    ok.addEventListener('click', () => void submit())
+    footer.createEl('button', { text: 'やめる' }).addEventListener('click', () => this.close())
+    nameInput.focus()
+  }
+
+  onClose(): void {
+    this.contentEl.empty()
+    this.opts.onClosed?.()
+  }
+
+  private row(label: string, testId: string): HTMLElement {
+    const row = this.contentEl.createDiv({ cls: 'mw-np-row' })
+    row.setAttr('data-testid', `${testId}-row`)
+    row.createEl('label', { text: label })
+    return row
+  }
+}

@@ -8,6 +8,7 @@ import { registerCommands, registerEditorMenu } from './obsidian/commands'
 import { registerStatusBar } from './obsidian/statusbar'
 import { registerPaste } from './obsidian/paste'
 import { registerNotifier } from './obsidian/notifier'
+import { Templates } from './obsidian/templates'
 import { MyworkDashboardView, VIEW_TYPE_DASHBOARD } from './obsidian/views/DashboardView'
 import { MyworkCalendarView, VIEW_TYPE_CALENDAR } from './obsidian/views/CalendarView'
 import { MyworkKanbanView, VIEW_TYPE_KANBAN } from './obsidian/views/KanbanView'
@@ -29,6 +30,8 @@ export default class MyworkPlugin extends Plugin {
   index!: IndexService
   memory!: Memory
   host!: ObsidianEditorHost
+  /** テンプレートの一覧（プリセット 5 つ＋設定のテンプレートのフォルダの md）。コマンドも足し直す */
+  templates!: Templates
   /** カレンダーの右クリックで最後に写した md の文字（貼ったときの字下げ合わせに使う） */
   lastClip: string | null = null
   private remember: Record<string, unknown> = {}
@@ -60,7 +63,9 @@ export default class MyworkPlugin extends Plugin {
     this.registerView(VIEW_TYPE_DASHBOARD, (leaf) => new MyworkDashboardView(leaf, this))
     this.registerView(VIEW_TYPE_CALENDAR, (leaf) => new MyworkCalendarView(leaf, this))
     this.registerView(VIEW_TYPE_KANBAN, (leaf) => new MyworkKanbanView(leaf, this))
+    this.templates = new Templates(this)
     registerCommands(this)
+    this.templates.watch()
     registerEditorMenu(this)
     registerStatusBar(this)
     registerPaste(this)

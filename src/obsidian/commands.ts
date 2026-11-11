@@ -21,6 +21,7 @@ import { NormalizeModal } from './modals/normalize'
 import { VIEW_TYPE_CALENDAR } from './views/CalendarView'
 import { VIEW_TYPE_KANBAN } from './views/KanbanView'
 import { menuEntriesForLine, type MenuAction, type MenuEntry } from '../bridge/menu'
+import { insertTemplate, pickTemplate, runNewProject } from './templates'
 import type MyworkPlugin from '../main'
 
 /** 中身がまだない機能の返事（それぞれの task で本物にする） */
@@ -45,8 +46,15 @@ const EDITOR_COMMANDS: Record<string, Command> = {
   'toggle-meta-lines': toggleMetaLines,
 }
 
+/** エディタの中だけで動き、プラグインの状態も使うコマンド */
+const EDITOR_PLUGIN_COMMANDS: Record<string, (plugin: MyworkPlugin, view: EditorView) => void> = {
+  // 一覧から選んで入れる（プリセットごとのコマンド「テンプレート：<名前>を入れる」は src/obsidian/templates.ts が足す）
+  'insert-template': (plugin, view) => pickTemplate(plugin, view),
+}
+
 /** エディタに依らないコマンドのうち、中身があるもの */
 const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
+  'new-project': (plugin) => runNewProject(plugin),
   // 案件ボード：案件タブで開く。前に出ているときにもう一度で、タスク ⇄ 状況
   'open-board': (plugin) => void plugin.toggleBoard(),
   'open-dashboard': (plugin) => void plugin.openDashboard(),
@@ -66,7 +74,8 @@ const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
  */
 export function registerCommands(plugin: MyworkPlugin): void {
   for (const def of COMMAND_DEFS) {
-    const run = EDITOR_COMMANDS[def.id]
+    const run = EDITOR_COMMANDS[def.id] ?? ((view: EditorView) => EDITOR_PLUGIN_COMMANDS[def.id]?.(plugin, view))
+    const hasRun = def.id in EDITOR_COMMANDS || def.id in EDITOR_PLUGIN_COMMANDS
     const hotkeys = def.hotkey ? [{ modifiers: def.hotkey.modifiers, key: def.hotkey.key }] : undefined
     if (def.scope === 'editor') {
       plugin.addCommand({
@@ -78,7 +87,7 @@ export function registerCommands(plugin: MyworkPlugin): void {
           const cm = cmOf(editor)
           if (!cm) return false
           if (!checking) {
-            if (run) run(cm)
+            if (hasRun) run(cm)
             else notReady()
           }
           return true
@@ -103,28 +112,37 @@ export function registerEditorMenu(plugin: MyworkPlugin): void {
       const entries = menuEntriesForLine(doc, line)
       if (entries.length === 0) return
       menu.addSeparator()
-      for (const entry of entries) addEntry(menu, entry, cm, line)
+      for (const entry of entries) addEntry(plugin, menu, withTemplates(plugin, entry), cm, line)
     }),
   )
 }
 
+/** 「テンプレートを入れる」の項目に、テンプレートの名前の子を付ける（プリセット 5 つ＋テンプレートのフォルダの md） */
+function withTemplates(plugin: MyworkPlugin, entry: MenuEntry): MenuEntry {
+  if (entry.action?.type !== 'template' || entry.action.name !== undefined) return entry
+  return {
+    label: entry.label,
+    children: plugin.templates.entries.map((t) => ({ label: t.name, action: { type: 'template', name: t.name } as MenuAction })),
+  }
+}
+
 /** 項目（子があれば子のメニュー）を Obsidian のメニューに足す */
-function addEntry(menu: Menu, entry: MenuEntry, cm: EditorView, line: number): void {
+function addEntry(plugin: MyworkPlugin, menu: Menu, entry: MenuEntry, cm: EditorView, line: number): void {
   menu.addItem((item: MenuItem) => {
     item.setTitle(entry.label)
     if (entry.children) {
       // setSubmenu は Obsidian の型定義にはないが、実機にある（子のメニューを開く）
       const sub = (item as unknown as { setSubmenu(): Menu }).setSubmenu()
-      for (const child of entry.children) addEntry(sub, child, cm, line)
+      for (const child of entry.children) addEntry(plugin, sub, child, cm, line)
     } else if (entry.action) {
       const action = entry.action
-      item.onClick(() => runMenuAction(action, cm, line))
+      item.onClick(() => runMenuAction(plugin, action, cm, line))
     }
   })
 }
 
 /** 右クリックの項目を選んだときにすること */
-function runMenuAction(action: MenuAction, cm: EditorView, line: number): void {
+function runMenuAction(plugin: MyworkPlugin, action: MenuAction, cm: EditorView, line: number): void {
   switch (action.type) {
     case 'panel':
       openPropertyPanel(cm, line)
@@ -144,8 +162,13 @@ function runMenuAction(action: MenuAction, cm: EditorView, line: number): void {
     case 'resolveUnknown':
       resolveUnknownAt(cm, line)
       break
+    case 'template': {
+      const entry = plugin.templates.entries.find((t) => t.name === action.name)
+      if (entry) void insertTemplate(plugin, cm, entry)
+      break
+    }
     default:
-      // 会議メモを作る・テンプレートを入れる・しまう・自分のファイルにする は、それぞれの task で作る
+      // 会議メモを作る・しまう・自分のファイルにする は、それぞれの task で作る
       notReady()
   }
 }

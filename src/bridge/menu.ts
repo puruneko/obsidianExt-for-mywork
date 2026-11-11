@@ -11,7 +11,7 @@ export type MenuAction =
   | { type: 'request'; button: RequestButton }
   | { type: 'resolveUnknown' }
   | { type: 'meetingMemo' } // TASK-14
-  | { type: 'template' } // TASK-10
+  | { type: 'template'; name?: string } // TASK-10（name なし：「テンプレートを入れる ▸」の親。name あり：その名前のテンプレートを入れる）
   | { type: 'closeProject' } // TASK-11（しまう）
   | { type: 'ownFile' } // TASK-11（自分のファイルにする）
 
