@@ -3,7 +3,7 @@ id: doc-20
 title: spec-001_obsidian-integration
 type: specification
 created_date: '2026-11-09 12:21'
-updated_date: '2026-11-09 12:26'
+updated_date: '2026-11-09 13:12'
 tags:
   - spec
   - 'spec:active'
@@ -94,12 +94,15 @@ tags:
   - 同じ会議を 1 つにまとめる：`@EVENT` の同じ会議メモがあれば、元の会議（ICS の予定・md の会議の行）を出さず、会議メモの方を出す（B1 の 10）。
   - 日の範囲の「終わりの日を含む」は、カレンダーにもそのまま渡す（カレンダーの `dateRange` も終わりを含む）。
 - **ガント**：カーソルのある案件（なければ最後に見た案件）の「タスク」の見出しの下のまとまりとタスクを `GanttRow` にする（どの案件にもある見出しは出さない）。右上の「この棚の全案件」で、棚の全部の案件を、案件をまとまりの行として出す。`dueOverdueText` はパーサーの `dueChip`。`parseInput` はパーサーの `parseDateInput`。
-- **かんばん**：終わっていないタスクと、今週の完了（`@DONE` が今週）を `KanbanCard` にする。チップはパーサーの `boardHint`（なければ `scheduleChip`）、所属の行は `contextRows` の題を ` › ` でつないだもの。
+- **かんばん**：終わっていないタスクと、今週の完了（`@DONE` が今週）を `KanbanCard` にする（kanban の spec の 1.2 の形に合わせる）。
+  - チップ（日時のチップ 1 つ）：期限があれば `dueChip`（`{ text, overdue }` をそのまま）、なければ実施日時の `scheduleChip`、なければ想定期間の `planChip`（この 2 つは `overdue: false`）、どれもなければチップなし。完了のカードは `doneChip`（`overdue: false`）。
+  - 相手の名前（`person`）：種類が依頼・他人の作業のとき、`@関係者` の最初の名前。
+  - 所属の行（`context`）：`contextRows` の題を ` › ` でつないだもの（タスク自身は入れない）。
 - **ダッシュボード**：パーサーの `boardRow`・`sortBoardRows`・`projectStatus`・`statusCopyText`・`unownedTasks`・`todayEntries`・`runQuery`・`weeklyMaterials`・`contextRows` の結果を、ダッシュボードの VM にする。
 
 ### 1.5 md を書き換えるとき
 
-- 書き換えは、パーサーの関数が返す `TextChange[]` を当てる（`src/bridge/apply.ts` の `applyToFile(path, changes)`）。そのファイルがエディタで開いていれば、そのエディタに 1 回の変更として当てる（Ctrl+Z で戻せる）。開いていなければ `vault.process` で当てる。
+- 書き換えは、パーサーの関数が返す `TextChange[]` を当てる（`src/obsidian/apply.ts` の `applyToFile(app, path, changes)`。Obsidian に触れるので `bridge/` ではなく `obsidian/` に置く）。そのファイルがエディタで開いていれば、そのエディタに 1 回の変更として当てる（Ctrl+Z で戻せる）。開いていなければ `vault.process` で当てる。
 - 1 つの操作で複数のファイルを変えるとき（優先度の振り直し・しまう）は、ファイルごとに当てる。
 
 ### 1.6 カレンダーの右クリックで写す md の文字（元の spec の A1 の 12・モック 6・B1 の 1・C2 の 1）

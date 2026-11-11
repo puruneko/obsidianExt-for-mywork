@@ -4,6 +4,7 @@ title: マイビューのデータと保存したビューを作り、md に貼�
 status: To Do
 assignee: []
 created_date: '2026-11-09 12:26'
+updated_date: '2026-11-09 13:11'
 labels:
   - 'review:unreviewed'
   - myview
@@ -30,7 +31,112 @@ ordinal: 17000
 - `src/bridge/dashboard.ts`（`toMyViewVM`・`conditionsFromVM`）・`src/obsidian/views/DashboardView.ts`（マイビューの出来事：`onSelectView`・`onReorderViews`・`onConditionsChange`・`onSaveView`・`onPasteAsBlock`）・`src/obsidian/task-query.ts`（新規。`registerMarkdownCodeBlockProcessor('task-query', …)`。一覧は dashboard の `buildTree` で行を作り、簡単な HTML で出す）。
 - テスト（新規）：`tests/unit/bridge-myview.test.ts`・`tests/obs-e2e/myview.e2e.ts`。
 
+**場合分け**:
+- 保存：名前が空なら保存しない。同じ名前のビューがあれば「同じ名前のビューがあります（上書きしますか）」を出し、はいで上書き（最初からあるビューの名前は上書きできない：「最初からあるビューの名前です」）。ビューが 8 つあるときは dashboard が「保存」を使えなくするので、ここでも 9 つ目を足さない。
+- 消す：自分で足したビューは、設定画面の「保存したビュー」の一覧の「消す」ボタンで消す（ボタンは TASK-19 で置く。この task では、設定の `dashboard.views` から名前で除く関数 `removeView(name)` を作る。最初からあるビューは除かない）。
+- 「md に貼る」：アクティブな Markdown のエディタがあれば、カーソルの行（空でなければ次の行）に囲みを入れる。なければ、クリップボードに写して Notice「エディタがないのでコピーしました」。
+- task-query の囲みの結果は、`runQuery` の結果を `buildTree`（dashboard の関数。`buildTree(tasks: TaskVM[], { baseDepth: 0, maxDepth: 'task', limit: null })`。`baseDepth` は必須。`tasks` は `runQuery` の `TaskRef[]` を、マイビューと同じ橋渡しで `TaskVM[]` にしたもの。戻り値の `TreeLine` は `type` が `context`・`task`・`more` の 3 つで、どれも `depth` を持つ）で行にし、`<div class="mw-task-query">` の中に `<div data-depth="n">` の行で出す。タスクの行を押すと、そのファイルのその行へ移る。結果が 0 件なら「当てはまるタスクはありません」。
+
 **範囲の外**: 小タスクのビューの完了（TASK-20 で小タスク一覧をカレンダーから開くときに確かめる）。
+
+---
+
+**参照の節の写し**（この task だけで作れるように、説明が指している doc の節を写した。写しと元の doc が食い違ったら元の doc が正しい。食い違いは `## コミュニケーション` に書く）
+
+**写し：doc-20（spec） の「1.11 マイビュー・task-query・週次」**
+
+- 保存したビュー：プラグインのデータ（名前・条件・深さ・表示）。最初からあるビュー（パーサーの `DEFAULT_VIEWS`）は、消せない。
+- 「md に貼る」：開いているエディタのカーソルの行に、パーサーの `formatQueryBlock` の文字を ```` ```task-query ```` の囲みで入れる。エディタがなければクリップボードに写す。
+- ```` ```task-query ```` の囲みは、閲覧の表示とライブプレビューで、結果の一覧（所属の行＋字下げ。ダッシュボードの `buildTree`）に置き換えて出す（`registerMarkdownCodeBlockProcessor`）。読めない行は、一覧の上に灰色で「読めない行：<行>」。
+- 週報を書き出す：今週（月曜〜日曜）の `weeklyReport` を `<週報のフォルダ>/<月曜の日付> 週報.md` に書き、開く（あれば上書きするか聞く）。
+
+**写し：dashboard の doc-20（spec） の「1.5 マイビュータブ（元の spec の B4・モック 14）」**
+
+- 上に保存したビューのボタン（8 つまで。ドラッグで並べ替え → `onReorderViews(names)`）。押すと `onSelectView(name)`。最初からあるビュー（期限が近い・相手待ち・わからない・小タスク）も同じ並びに入る（消せない。名前は変えられない）。
+- その下に条件のチップ（「状態：作業中 または 待ち」の形）。× で外し、「＋条件を足す」で項目（状態・種類・期限・案件・タグ・関係者・文字・わからない）を選び、値を選ぶ（値の候補は使う側が VM で渡す）。変えるたびに `onConditionsChange(conditions)`（結果を作るのは使う側）。
+- 右に「保存」（名前を聞いて `onSaveView(name, conditions)`）・「md に貼る」（`onPasteAsBlock(conditions)`）。
+- 結果は、案件ごとにまとめ、案件ボードと同じ行の形（所属の行＋字下げ・ひとこと・▸ 中身）。深さと表示 ▾ はビューごとに覚える。
+- **小タスクのビュー**（元の spec の C2 の 4・モック 16）：並びは「今日やる → 期限が近い → 日付なし」（使う側が並べる）。チェックで完了（`onToggleTask`）。カレンダーの小タスク枠を押したときは、使う側がこのビューを選んで開く。
+
+**写し：dashboard の doc-21（構成） の「3.1 types.ts」**
+
+```ts
+import type { ShapeSpec, StateId } from 'mywork-design-tokens'
+export interface JumpTarget { path: string; line: number }
+export interface ContextRowVM { key: string; type: 'project' | 'file' | 'heading' | 'group' | 'task'; title: string; target: JumpTarget }
+export interface TaskVM {
+  id: string; title: string; state: StateId; shape: ShapeSpec
+  hint: string; hintTone: 'due' | 'req' | 'remind' | 'normal'
+  person?: string; carriedDays?: number
+  target: JumpTarget; contentMd: string | null; sourcePath: string
+  context: ContextRowVM[]               // 所属の行（案件の行の後の見出し・区切り・親のタスク）。上から順
+}
+export type ChipType = 'overdue' | 'thisWeek' | 'waiting'
+export interface ProjectVM {
+  id: string; name: string; target: JumpTarget
+  chips: { type: ChipType; count: number }[]
+  nextMilestone: { text: string; title: string; overdue: boolean; target: JumpTarget } | null
+  goal: string | null; tasks: TaskVM[]; moreCount: number
+  status: { now: string; progress: string; unknowns: { text: string; target: JumpTarget }[]; waiting: string }
+  copyText: string; sortable: boolean
+}
+export interface UnownedFileVM { path: string; target: JumpTarget; tasks: TaskVM[]; total: number }   // tasks の context は見出しの行
+export interface BoardVM { projects: ProjectVM[]; closedCount: number; unowned: UnownedFileVM[]; emptyTasks: { count: number; first: JumpTarget | null }; allCopyText: string }
+export interface NowVM { reminders: TaskVM[]; today: TaskVM[]; doing: TaskVM[]; doneToday: TaskVM[] }
+export type ConditionKey = 'state' | 'kind' | 'due' | 'project' | 'tag' | 'person' | 'text' | 'unknown'
+export interface ConditionVM { key: ConditionKey; label: string; values: { value: string; label: string }[] }   // label：'状態'
+export interface MyViewVM {
+  views: { name: string; builtin: boolean }[]; current: string
+  conditions: ConditionVM[]
+  candidates: Record<ConditionKey, { value: string; label: string }[]>   // 「＋条件を足す」の値の候補
+  groups: { project: ContextRowVM | null; tasks: TaskVM[] }[]           // 案件ごと（案件の外は project が null で最後）
+  quickMode: boolean                                                    // 小タスクのビュー（チェックで完了できる）
+}
+export interface WeeklyVM {
+  needMilestone: { id: string; name: string; target: JumpTarget }[]
+  unknowns: { project: string | null; text: string; target: JumpTarget }[]
+  longCarry: TaskVM[]
+  unowned: UnownedFileVM[]
+}
+export type Tab = 'now' | 'board' | 'myview' | 'weekly'
+export type Depth = 'project' | 'heading' | 'group' | 'task'
+export interface ShowOptions { chips: boolean; nextMilestone: boolean; goal: boolean; hint: boolean; content: boolean }
+export interface DashboardProps {
+  tab: Tab; board: BoardVM; now: NowVM; myView: MyViewVM; weekly: WeeklyVM
+  sortMode: 'priority' | 'nextMilestone' | 'standard'
+  memory?: { get(key: string): unknown; set(key: string, value: unknown): void }
+  renderMarkdown?: (el: HTMLElement, md: string, sourcePath: string) => void
+  contextMenu?: (t: { type: 'task'; id: string } | { type: 'unknown'; target: JumpTarget }) => { label: string; run: () => void }[]
+  onTabChange?: (t: Tab) => void; onJump?: (t: JumpTarget) => void
+  onSortModeChange?: (m: DashboardProps['sortMode']) => void; onReorder?: (ids: string[]) => void
+  onAddMilestone?: (projectId: string) => void; onWriteGoal?: (projectId: string) => void
+  onCopy?: (text: string) => void; onResolveUnknown?: (t: JumpTarget) => void
+  onToggleTask?: (id: string) => void; onShowClosed?: () => void
+  onSelectView?: (name: string) => void; onReorderViews?: (names: string[]) => void
+  onConditionsChange?: (c: ConditionVM[]) => void; onSaveView?: (name: string, c: ConditionVM[]) => void
+  onPasteAsBlock?: (c: ConditionVM[]) => void; onExportReport?: () => void
+}
+```
+
+---
+
+**確かめのコマンド**（このリポジトリの直下で動かす。7 か条の 1 の形）
+
+- 単体（1 ファイル）: `timeout 300 npx vitest run <テストのファイル> > /tmp/ai-unit.log 2>&1; echo "終了コード $?"; grep -E "✓|✗|×|passed|failed|FAIL" /tmp/ai-unit.log | tail -20`
+- 単体（全件。完了の前に 1 回）: `timeout 300 npm run test:unit > /tmp/ai-unit-all.log 2>&1; echo "終了コード $?"; grep -E "passed|failed|FAIL" /tmp/ai-unit-all.log | tail -20`
+- 型: `timeout 300 npm run check > /tmp/ai-check.log 2>&1; echo "終了コード $?"; grep -E "error" /tmp/ai-check.log | head -20`
+- ビルド: `timeout 300 npm run build > /tmp/ai-build.log 2>&1; echo "終了コード $?"; tail -5 /tmp/ai-build.log`（ほかのリポジトリは `dist/` を読むので、完了の前に必ず動かす）
+- Obsidian 実機の E2E（1 ファイル）: `timeout 900 npm run test:obs -- --spec tests/obs-e2e/<ファイル> > /tmp/ai-obs.log 2>&1; echo "終了コード $?"; grep -E "passing|failing|Error" /tmp/ai-obs.log | tail -20`
+- Obsidian 実機の E2E（全件。完了の前に 1 回）: AGENTS.md のコマンド
+
+**終わり方**: 受け入れ基準を 1 つずつ確かめ、満たしたものから `backlog task edit 17 --check-ac <番号>`。全部を満たし、全件の単体テスト・型・ビルド・E2Eが通ったら、`--final-summary` を書いて `-s Implemented`（`review:unreviewed` のまま。Done にしない）。オーナーの確認の基準は、確かめ方（開くページ・URL・手順）を最終要約に書いて、チェックせずに残す。
+
+**迷ったとき**（推測で設計を決めない）:
+- 説明と受け入れ基準が食い違ったら、受け入れ基準を正とする。写しと元の doc が食い違ったら、元の doc を正とする。どちらも `## コミュニケーション` に書く。
+- 書かれていない細かいこと（変数名・小さな関数の分け方・CSS のクラス名）は、このリポジトリで前の task が作った新しいコードの書き方に合わせる（`legacy/` の古いコードには合わせない）。それもなければ、いちばん単純な形にする。画面の色・大きさ・言葉は、写しの doc と designTokens の値だけを使い、自分で足さない。
+- ほかのリポジトリの関数・型が無い・形が違うときは、そのリポジトリを直さない。`## コミュニケーション` に「何が無いか・どう仮定したか」を書き、この task の中だけで仮の実装（同じ名前・同じ形の小さな関数）を置いて進める。
+- 受け入れ基準の期待する値と、自分の計算が合わないときは、期待する値を変えずに、どちらが正しいかを `## コミュニケーション` に書く（テストを弱めない）。
+- 範囲の外に書いたことはしない。気づいた問題は最終要約の「残っていること」に書く。
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria

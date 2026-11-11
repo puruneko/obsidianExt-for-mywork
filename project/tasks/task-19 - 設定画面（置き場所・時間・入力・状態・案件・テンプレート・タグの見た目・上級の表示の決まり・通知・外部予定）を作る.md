@@ -4,6 +4,7 @@ title: 設定画面（置き場所・時間・入力・状態・案件・テン�
 status: To Do
 assignee: []
 created_date: '2026-11-09 12:26'
+updated_date: '2026-11-09 13:11'
 labels:
   - 'review:unreviewed'
   - settings
@@ -28,10 +29,99 @@ ordinal: 19000
 **今の状態**: M6 まで。
 
 **変える場所**:
-- `src/obsidian/setting-tab.ts`（新規。`PluginSettingTab`）。スニペットのフォルダは `app.vault.configDir + '/snippets'`（なければ作る）を `app.openWithDefaultApp` で開く。
+- `src/obsidian/setting-tab.ts`（新規。`PluginSettingTab`）。doc-20 の 1.2 の表の項目に加えて、次の 2 つを置く：① 通知のまとまりに「OS の通知を許可する」のボタン（押すと `Notification.requestPermission()`。結果を「許可されています／許可されていません」で横に出す）② マイビューのまとまりに「保存したビュー」の一覧（自分で足したビューの名前と「消す」ボタン。押すと TASK-17 の `removeView`）。
+- 入力の確かめ：フォルダの項目は末尾に `/` を付けてそろえる（`案件` → `案件/`）。営業時間は `HH:MM` で、始まり < 終わり（違えば欄の下に「始まりは終わりより前にしてください」を出して保存しない）。すぐ選べる日は 6 つまで。棚の目安の数は 1 以上の整数。どれも、正しくない値は保存しない（前の値のまま）。スニペットのフォルダは `app.vault.configDir + '/snippets'`（なければ作る）を `app.openWithDefaultApp` で開く。
 - テスト（新規）：`tests/obs-e2e/settings.e2e.ts`。
 
 **範囲の外**: ICS の結果の表示（TASK-22）。
+
+---
+
+**参照の節の写し**（この task だけで作れるように、説明が指している doc の節を写した。写しと元の doc が食い違ったら元の doc が正しい。食い違いは `## コミュニケーション` に書く）
+
+**写し：doc-20（spec） の「1.2 設定（`MyworkSettings`。doc-21 の 3.2）」**
+
+| まとまり | 項目 | 既定 | 元の spec |
+|---|---|---|---|
+| 置き場所 | 案件の棚のフォルダ | `案件/` | 5.1.1 |
+| 置き場所 | 案件でないもののファイル | `_その他.md` | 8 章 |
+| 置き場所 | 会議フォルダ | `会議/` | B1 の 3 |
+| 置き場所 | 週報のフォルダ | `週報/` | 8 章（週報の書き出し） |
+| 時間 | 営業時間・昼休み | 9:00〜19:00・12:00〜13:00 | A5 の 8 |
+| 時間 | 会社の休み（日付の一覧） | なし | パーサーの spec の 1.5 |
+| 時間 | 作業の長さの初期値 | 30 分 | S3 の表 |
+| 入力 | すぐ選べる日（6 つまで） | 今日・明日・5 営業日後・10 営業日後 | S3 の 4 |
+| 入力 | 日時らしい入力の候補 | ON | S3 の 13 |
+| 入力 | 作業中にしたらゴールを聞く | ON | A3 の 6 |
+| 状態 | 状態を回す順と組 | まだ → 作業中 → 待ち → 完了 → 後回し → 中止 → 計画中 | A2 |
+| 案件 | 棚の開いている案件の目安 | 10 件 | 5.1.1 |
+| 案件 | 所属の行に出さない見出し | `タスク` | S1 の 7 |
+| テンプレート | テンプレートのフォルダ | なし（空） | A3 の 10 |
+| テンプレート | 案件のテンプレートのファイル | なし（空。元の spec の A3 の形を使う） | A3 の 8 |
+| 見た目 | タグの見た目（表） | `#MTGメモ`・`#メモ` | C1 |
+| 見た目 | 上級：表示の決まり（`LayoutRules` の上書き。たたんで置く） | なし | 6.3 ⑤ |
+| 通知 | 通知（リマインド以外） | ON | A2 のリマインドの 1 |
+| 外部予定 | 取り込み方（手動／URL） | 手動 | A4 の 3 |
+| 外部予定 | ICS のフォルダ | `外部予定/` | A4 の 3 |
+| 外部予定 | URL | 空（未実装） | A4 の 4 |
+
+**写し：doc-20（spec） の「1.13 Outlook の予定の取り込み（元の spec の A4）」**
+
+- `src/ics/` は純粋な関数（ICS の文字 → 予定の一覧と読めなかったもの）だけ。Obsidian・カレンダーに依存しない（doc-21 の 3.6）。
+- 手動：設定の ICS のフォルダの `.ics` を全部読む。同じ UID の予定が 2 つのファイルにあれば、ファイルの更新の時刻が新しい方。
+- URL：切り替えと欄だけ。URL に切り替えると、欄の下に「URL からの取り込みは未実装です。手動に戻してください」と出し、何も読まない（外部に送らない）。
+- 読むとき：起動の 10 秒後・30 分ごと・カレンダーを開いたとき・「ICS を今すぐ読む」。結果を設定画面に出す：「最終取得 11:00 ・ 予定 42 件 ・ 読めなかった 0 件」と、読めなかった予定の件名と理由の一覧（10 件まで）。
+- 取り込んだ予定は、カレンダーに `block`（終日なら `band`）・会議の形・`source: 'ics'`・`readOnly` で出す。持ち時間の計算は今回は作らない（calendar の spec の 1.6）。
+- タイムゾーン：`TZID` の Windows の名前を IANA の名前に読み替える（表は doc-21 の 3.6）。予定の時刻は、PC の今のタイムゾーンの時刻に直して出す。
+
+**写し：doc-21（構成） の「3.2 settings/settings.ts」**
+
+```ts
+import type { ParserSettings, QuickDayPreset, QueryConditions } from 'mywork-md-parser'
+import type { TagStyle } from 'mywork-md-editor'
+import type { LayoutRulesPatch } from 'mywork-design-tokens'
+export interface SavedViewData { name: string; conditions: QueryConditions; builtin: boolean }
+export interface MyworkSettings {
+  parser: ParserSettings
+  weeklyReportFolder: string               // '週報/'
+  quickDays: QuickDayPreset[]; dateHintEnabled: boolean; askGoalOnStart: boolean
+  shelfOpenLimit: number                   // 10
+  templateFolder: string                   // ''
+  projectTemplateFile: string              // ''
+  tagStyles: TagStyle[]
+  layoutRules: LayoutRulesPatch            // {}
+  notifications: boolean                   // true
+  ics: { mode: 'manual' | 'url'; folder: string; url: string }   // { 'manual', '外部予定/', '' }
+  gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour' }
+  dashboard: { sortMode: 'priority' | 'nextMilestone' | 'standard'; views: SavedViewData[]; currentView: string }
+  recentShelves: string[]
+}
+export const DEFAULT_SETTINGS: Readonly<MyworkSettings>
+export function mergeSettings(saved: unknown): { settings: MyworkSettings; errors: string[] }
+//   保存された値を既定にかぶせる。型の違う項目は既定のまま（errors に入れる）。知らない項目は捨てる
+```
+
+プラグインのデータの形：`{ settings: MyworkSettings; remember: Record<string, unknown>; notified: Record<string, string> }`。
+
+---
+
+**確かめのコマンド**（このリポジトリの直下で動かす。7 か条の 1 の形）
+
+- 単体（1 ファイル）: `timeout 300 npx vitest run <テストのファイル> > /tmp/ai-unit.log 2>&1; echo "終了コード $?"; grep -E "✓|✗|×|passed|failed|FAIL" /tmp/ai-unit.log | tail -20`
+- 単体（全件。完了の前に 1 回）: `timeout 300 npm run test:unit > /tmp/ai-unit-all.log 2>&1; echo "終了コード $?"; grep -E "passed|failed|FAIL" /tmp/ai-unit-all.log | tail -20`
+- 型: `timeout 300 npm run check > /tmp/ai-check.log 2>&1; echo "終了コード $?"; grep -E "error" /tmp/ai-check.log | head -20`
+- ビルド: `timeout 300 npm run build > /tmp/ai-build.log 2>&1; echo "終了コード $?"; tail -5 /tmp/ai-build.log`（ほかのリポジトリは `dist/` を読むので、完了の前に必ず動かす）
+- Obsidian 実機の E2E（1 ファイル）: `timeout 900 npm run test:obs -- --spec tests/obs-e2e/<ファイル> > /tmp/ai-obs.log 2>&1; echo "終了コード $?"; grep -E "passing|failing|Error" /tmp/ai-obs.log | tail -20`
+- Obsidian 実機の E2E（全件。完了の前に 1 回）: AGENTS.md のコマンド
+
+**終わり方**: 受け入れ基準を 1 つずつ確かめ、満たしたものから `backlog task edit 19 --check-ac <番号>`。全部を満たし、全件の単体テスト・型・ビルド・E2Eが通ったら、`--final-summary` を書いて `-s Implemented`（`review:unreviewed` のまま。Done にしない）。オーナーの確認の基準は、確かめ方（開くページ・URL・手順）を最終要約に書いて、チェックせずに残す。
+
+**迷ったとき**（推測で設計を決めない）:
+- 説明と受け入れ基準が食い違ったら、受け入れ基準を正とする。写しと元の doc が食い違ったら、元の doc を正とする。どちらも `## コミュニケーション` に書く。
+- 書かれていない細かいこと（変数名・小さな関数の分け方・CSS のクラス名）は、このリポジトリで前の task が作った新しいコードの書き方に合わせる（`legacy/` の古いコードには合わせない）。それもなければ、いちばん単純な形にする。画面の色・大きさ・言葉は、写しの doc と designTokens の値だけを使い、自分で足さない。
+- ほかのリポジトリの関数・型が無い・形が違うときは、そのリポジトリを直さない。`## コミュニケーション` に「何が無いか・どう仮定したか」を書き、この task の中だけで仮の実装（同じ名前・同じ形の小さな関数）を置いて進める。
+- 受け入れ基準の期待する値と、自分の計算が合わないときは、期待する値を変えずに、どちらが正しいかを `## コミュニケーション` に書く（テストを弱めない）。
+- 範囲の外に書いたことはしない。気づいた問題は最終要約の「残っていること」に書く。
 <!-- SECTION:DESCRIPTION:END -->
 
 ## Acceptance Criteria
