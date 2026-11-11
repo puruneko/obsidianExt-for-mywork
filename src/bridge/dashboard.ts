@@ -14,6 +14,7 @@ import {
   statusCopyText,
   todayEntries,
   unownedTasks,
+  weeklyMaterials,
   type BoardRow,
   type Clock,
   type DueCond,
@@ -21,6 +22,7 @@ import {
   type QueryConditions,
   type TaskRef,
   type TimeValue,
+  type UnownedGroup,
   type VaultIndex,
 } from 'mywork-md-parser'
 import { buildTree, type TreeLine } from 'svelte-dashboard-lib'
@@ -138,6 +140,16 @@ function toProjectVM(index: VaultIndex, row: BoardRow, clock: Clock, settings: M
   }
 }
 
+/** 案件に属さないタスクの、ファイル 1 つぶんの VM（案件タブと週次タブで同じ形） */
+function toUnownedFileVM(g: UnownedGroup, clock: Clock, settings: MyworkSettings): UnownedFileVM {
+  return {
+    path: g.path,
+    target: target(g.path, 0),
+    tasks: g.sections.flatMap((s) => s.tasks.map((t) => toTaskVM(t, clock, settings))),
+    total: g.total,
+  }
+}
+
 /**
  * 案件ボード（案件タブ）の VM。閉じた案件は projects に入れず、closedCount に数える。
  * 並びは設定の dashboard.sortMode。案件に属さないタスクは unowned に、ファイルごとに入れる。
@@ -150,12 +162,7 @@ export function toBoardVM(index: VaultIndex, clock: Clock, settings: MyworkSetti
   const projects = rows.map((r) => toProjectVM(index, r, clock, settings))
 
   const { groups, emptyTasks } = unownedTasks(index)
-  const unowned: UnownedFileVM[] = groups.map((g) => ({
-    path: g.path,
-    target: target(g.path, 0),
-    tasks: g.sections.flatMap((s) => s.tasks.map((t) => toTaskVM(t, clock, settings))),
-    total: g.total,
-  }))
+  const unowned = groups.map((g) => toUnownedFileVM(g, clock, settings))
 
   return {
     projects,
@@ -438,6 +445,21 @@ export function emptyMyViewVM(): MyViewVM {
     candidates: { state: [], kind: [], due: [], project: [], tag: [], person: [], text: [], unknown: [] },
     groups: [],
     quickMode: false,
+  }
+}
+
+/**
+ * 週次タブ（doc-20 の dashboard の 1.6）の VM。パーサーの weeklyMaterials の 4 つの材料をそのまま VM にする：
+ * needMilestone（次の区切りが 14 日より先か、ない案件）・unknowns（案件ごとの わからない。案件の外は project が null）・
+ * longCarry（持ち越し 3 日以上。carriedDays つき）・unowned（案件に属さないタスク。案件タブと同じ形）。
+ */
+export function toWeeklyVM(index: VaultIndex, clock: Clock, settings: MyworkSettings): WeeklyVM {
+  const m = weeklyMaterials(index, clock)
+  return {
+    needMilestone: m.needMilestone.map((p) => ({ id: projectKey(p), name: p.name, target: target(p.path, p.line) })),
+    unknowns: m.unknowns.map((u) => ({ project: u.project?.name ?? null, text: u.text, target: target(u.path, u.line) })),
+    longCarry: m.longCarry.map((e) => ({ ...toTaskVM(e.ref, clock, settings), carriedDays: e.carriedDays })),
+    unowned: m.unowned.map((g) => toUnownedFileVM(g, clock, settings)),
   }
 }
 

@@ -1,10 +1,10 @@
 ---
 id: TASK-18
 title: 週次タブのデータを作り、週報を書き出す
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 15:36'
 labels:
   - 'review:unreviewed'
   - weekly
@@ -71,7 +71,61 @@ ordinal: 18000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `toWeeklyVM`（fixture・今日 11/10）が、needMilestone [勤怠システムの更新]・unknowns [新基幹システム導入 › 送料の扱い]・longCarry []・unowned（4 ファイル）を返す（単体 `tests/unit/bridge-weekly.test.ts`）
-- [ ] #2 Obsidian で「週報を書き出す」（コマンドと週次タブのボタン）を押すと、`週報/<今週の月曜> 週報.md` ができて開き、中身が markdownParser の `weeklyReport` の文字と同じ。もう一度押すと「上書きしますか」が出る（Obsidian 実機 `tests/obs-e2e/weekly.e2e.ts`）
-- [ ] #3 週次タブの「＋区切りを置く」・わからないの「解決にする」が md につながる（Obsidian 実機）
+- [x] #1 `toWeeklyVM`（fixture・今日 11/10）が、needMilestone [勤怠システムの更新]・unknowns [新基幹システム導入 › 送料の扱い]・longCarry []・unowned（4 ファイル）を返す（単体 `tests/unit/bridge-weekly.test.ts`）
+- [x] #2 Obsidian で「週報を書き出す」（コマンドと週次タブのボタン）を押すと、`週報/<今週の月曜> 週報.md` ができて開き、中身が markdownParser の `weeklyReport` の文字と同じ。もう一度押すと「上書きしますか」が出る（Obsidian 実機 `tests/obs-e2e/weekly.e2e.ts`）
+- [x] #3 週次タブの「＋区切りを置く」・わからないの「解決にする」が md につながる（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 40 分（開始 00:30）
+
+絶対守る 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけを読む。見えなかった部分を見るためにテストをもう一度動かさない。
+2. ファイルの編集は編集ツール（edit / write）だけ。python3 - <<…・sed -i・cat > ファイルで書き換えない。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。変えずに同じコマンドをもう一度動かさない。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを直接動かして確かめる。
+6. 実装を始めるとき date を確かめ、目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。会話には「したこと → 次にすること」の 1 行だけ。
+
+## 計画
+1. src/bridge/dashboard.ts：toWeeklyVM（weeklyMaterials を VM に）と tests/unit/bridge-weekly.test.ts
+2. src/features/weekly.ts（週報のパス・上書きの判定。純粋）と src/obsidian/weekly.ts（書き出す・確かめる・開く）。commands.ts のコマンド「週報を書き出す」
+3. DashboardView.ts：週次の出来事（onExportReport・contextMenu・onAddMilestone・onResolveUnknown）
+4. tests/obs-e2e/weekly.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: toWeeklyVM は、パーサーの weeklyMaterials の 4 つの材料をそのまま VM にする（needMilestone は案件の見出し 1 の行の id・飛び先／unknowns は案件名か null と飛び先／longCarry は carriedDays つきの TaskVM／unowned は案件タブと同じ形）。案件に属さないタスクのファイル 1 つぶんの VM は、toBoardVM と共通の toUnownedFileVM にした。
+- 判断: 週報のパス・今週の月曜の関数は src/features/weekly.ts（weeklyReportPath・weekMonday。純粋）、書き出す処理は src/obsidian/weekly.ts（exportWeeklyReport。コマンドと週次タブのボタンで同じ関数）。週報の文字はパーサーの weeklyReport の戻りそのまま（その週に完了がなければ空の文字のファイルになる。説明の「中身が weeklyReport の文字と同じ」のとおり）。書く前に syncOpenFiles で、開いているエディタの文字を索引に入れる。
+- 判断: 「上書きしますか」の確かめの画面は、コマンドの Enter などの続きで「上書きする」が押されないよう、100ms 待ってから開く（TASK-17 の上書きと同じ。実機で、Enter の続きでそのまま押されることを確かめた）。
+- 判断: 持ち越しの右クリック「日を選ぶ…」「予定から外す」は、カレンダーの同じ処理を src/obsidian/carry-ops.ts（pickDayFor・clearSchedules）に出して、カレンダーと週次タブで共有した。CalendarView の private の 2 つの関数は、それを呼ぶだけにした（動きは変えていない）。
+- 気づいたこと: AC3 のうち 持ち越しの右クリック（日を選ぶ・予定から外す）は、実機では確かめていない（AC3 は「＋区切りを置く」と「解決にする」。持ち越しは、カレンダーの E2E と同じ関数を使う）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/bridge/dashboard.ts：toWeeklyVM（weeklyMaterials の 4 つの材料を VM に。案件に属さないタスクの VM は案件タブと共通の toUnownedFileVM）。
+- src/features/weekly.ts（純粋）：weeklyReportPath・weekMonday。src/obsidian/weekly.ts：exportWeeklyReport（今週の月曜から weeklyReport の文字を <週報のフォルダ>/<月曜> 週報.md に書く。フォルダがなければ作る。あれば「<ファイル名> を上書きしますか」。書いたら開く）。コマンド「週報を書き出す」と週次タブのボタンで同じ。
+- DashboardView.ts：週次の出来事（onExportReport・contextMenu：わからない→解決にする／持ち越し→日を選ぶ…・予定から外す・onAddMilestone と onResolveUnknown は案件タブと同じ処理）。src/obsidian/carry-ops.ts：カレンダーと共有（pickDayFor・clearSchedules）。
+
+## 確かめ方（結果）
+- 単体 tests/unit/bridge-weekly.test.ts：7 passed（AC1 の 4 つの材料・区切りの id・持ち越し・パス・月曜）。
+- 実機 tests/obs-e2e/weekly.e2e.ts：5 passing（週次タブの 4 つのまとまり・コマンドで週報ができて開き中身が weeklyReport の文字・もう一度で上書きの確かめ（やめる／上書きする・ボタンも）・＋区切りを置く・わからないを解決にする）。
+- 全件：npm run test:unit 25 ファイル 299 passed／npm run check 終了コード 0／npm run test:obs（build を含む）22 ファイル全部通過。
+
+## 基準とテストの対応
+- AC1: bridge-weekly.test.ts ／ AC2・AC3: weekly.e2e.ts
+
+## 仕様から外れた判断
+- なし（実装メモの判断は、issue に書かれていない細部）。
+
+## 残っていること
+- 持ち越し 3 日以上の右クリック（日を選ぶ・予定から外す）の実機の確かめ（カレンダーと同じ関数を共有しており、カレンダーの E2E は通っている）。
+<!-- SECTION:FINAL_SUMMARY:END -->

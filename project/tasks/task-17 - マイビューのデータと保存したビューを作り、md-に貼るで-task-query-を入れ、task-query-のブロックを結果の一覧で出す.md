@@ -1,10 +1,10 @@
 ---
 id: TASK-17
 title: マイビューのデータと保存したビューを作り、md に貼るで task-query を入れ、task-query のブロックを結果の一覧で出す
-status: In Progress
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 15:30'
+updated_date: '2026-11-11 15:36'
 labels:
   - 'review:unreviewed'
   - myview
@@ -179,3 +179,29 @@ export interface DashboardProps {
 - 判断: 上書きの確かめの画面は、名前の入力の Enter の続きで「上書きする」がそのまま押されることが実機で分かったので、100ms 待ってから開く。
 - 気づいたこと（直していない）: 小タスクのビューの並び（今日やる → 期限が近い → 日付なし）は、単体では 今日やるの 1 件だけを確かめた（fixture に期限つきの小タスクがない）。
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/features/myview.ts（純粋）：viewsOf・saveView・removeView・reorderViews・taskQueryBlock・sortOfView。最初からある 4 つのビューは、消せない・上書きできない。ビューは 8 つまで。
+- src/bridge/dashboard.ts：toMyViewVM・conditionsToVM・conditionsFromVM・groupByProject・toTaskQueryVM。
+- src/obsidian/views/DashboardView.ts：onSelectView・onReorderViews・onConditionsChange・onSaveView（同じ名前は「上書きしますか」）・onPasteAsBlock（最後にカーソルのあった Markdown のエディタのカーソルの行に task-query の囲み。なければクリップボード）。
+- src/obsidian/task-query.ts：registerMarkdownCodeBlockProcessor('task-query')。結果は buildTree で案件ごとの一覧（所属の行＋字下げ）。読めない行は灰色で「読めない行：<行>」。索引が変わったら出し直す。styles.css に一覧の形。
+
+## 確かめ方（結果）
+- 単体 tests/unit/bridge-myview.test.ts：29 passed（AC1 の groups の順・views・往復・保存・上書き・8 つまで・消す・並べ替え・task-query の材料）。
+- 実機 tests/obs-e2e/myview.e2e.ts：8 passing（4 つのビュー・条件を足して保存→dashboard.views と data.json・最初からあるビューの名前・上書きの確かめ・Alt+← の並べ替え・md に貼る・閲覧の表示とライブプレビューの一覧と「読めない行：ほげ」・エディタがないときのコピー）。
+- 全件：npm run test:unit 25 ファイル 299 passed／npm run check 終了コード 0／npm run test:obs（build を含む）22 ファイル全部通過。
+
+## 基準とテストの対応
+- AC1・AC2: bridge-myview.test.ts ／ AC3・AC4: myview.e2e.ts
+
+## 仕様から外れた判断
+- 説明の removeView(name) は、保存した一覧を渡す純粋な関数 removeView(saved, name) にした（設定画面の「消す」は TASK-19）。
+- 実装メモの判断を参照（dashboard.views に最初からある 4 つも入れた並び順つきの一覧を保存する・md に貼るの相手は plugin.cursor・上書きの確かめは 100ms 後に開く）。
+
+## 残っていること
+- 文字の条件は、画面の「＋条件を足す」からは足せない（dashboard の部品が候補から選ぶ形のため。保存したビューと task-query の囲みの文字では使える）。
+- 小タスクのビューの並び（今日やる → 期限が近い → 日付なし）の単体は、今日やるだけ確かめた。設定画面の「保存したビュー」の消すボタンは TASK-19。
+<!-- SECTION:FINAL_SUMMARY:END -->

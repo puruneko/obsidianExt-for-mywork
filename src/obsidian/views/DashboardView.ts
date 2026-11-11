@@ -4,10 +4,12 @@ import { DashboardView, type ConditionVM, type DashboardProps, type JumpTarget, 
 import type { EditorView } from '@codemirror/view'
 import { parseDocument, renumberPriorities, resolveUnknown, setState, type QueryConditions } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
-import { conditionsFromVM, emptyWeeklyVM, projectKey, toBoardVM, toMyViewVM, toNowVM } from '../../bridge/dashboard'
+import { conditionsFromVM, projectKey, toBoardVM, toMyViewVM, toNowVM, toWeeklyVM } from '../../bridge/dashboard'
 import { planIncludeInsert } from '../../features/jump'
 import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
 import { applyToFile, readCurrentText } from '../apply'
+import { clearSchedules, pickDayFor } from '../carry-ops'
+import { exportWeeklyReport } from '../weekly'
 import { writeClipboard } from '../clipboard'
 import { ClosedProjectsModal } from '../modals/closed-projects'
 import { ConfirmModal } from '../modals/confirm'
@@ -26,7 +28,6 @@ const BOARD_MODE_KEY = 'db.mode:board'
 /**
  * ダッシュボードのビュー（Obsidian の ItemView）。svelte-dashboard-lib の DashboardView を mount する。
  * 索引が変わったら VM を作り直し、部品を作り直して渡す（部品の props は作り直しで渡す）。
- * 週次のタブは、この段階では空の VM（TASK-18 で作る）。
  */
 export class MyworkDashboardView extends ItemView {
   private instance: Record<string, unknown> | null = null
@@ -99,7 +100,7 @@ export class MyworkDashboardView extends ItemView {
       board: toBoardVM(index, clock, plugin.settings),
       now: toNowVM(index, clock, plugin.settings),
       myView: toMyViewVM(index, clock, plugin.settings, this.working),
-      weekly: emptyWeeklyVM(),
+      weekly: toWeeklyVM(index, clock, plugin.settings),
       sortMode: plugin.settings.dashboard.sortMode,
       memory: plugin.memory,
       renderMarkdown: (el: HTMLElement, md: string, sourcePath: string) => {
@@ -119,6 +120,15 @@ export class MyworkDashboardView extends ItemView {
       onResolveUnknown: (t: JumpTarget) => void this.resolveUnknownAt(t),
       onToggleTask: (id: string) => void this.toggleTask(id),
       onShowClosed: () => this.showClosed(),
+      onExportReport: () => void exportWeeklyReport(plugin),
+      // 週次タブの右クリック：わからない → 解決にする／持ち越しの行 → 日を選ぶ…・予定から外す（カレンダーと同じ処理）
+      contextMenu: (t: { type: 'task'; id: string } | { type: 'unknown'; target: JumpTarget }) =>
+        t.type === 'unknown'
+          ? [{ label: '解決にする', run: () => void this.resolveUnknownAt(t.target) }]
+          : [
+              { label: '日を選ぶ…', run: () => pickDayFor(plugin, t.id) },
+              { label: '予定から外す', run: () => void clearSchedules(plugin, [t.id]) },
+            ],
       onSelectView: (name: string) => this.selectView(name),
       onReorderViews: (names: string[]) => this.reorderMyViews(names),
       onConditionsChange: (c: ConditionVM[]) => {

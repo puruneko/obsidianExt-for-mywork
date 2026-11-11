@@ -2,12 +2,12 @@ import { ItemView, Notice, type WorkspaceLeaf } from 'obsidian'
 import { mount, unmount } from 'svelte'
 import { CalendarView, type CalendarItem, type CalendarProps, type MenuItem, type MenuTarget, type MoveTarget } from 'svelte-calendar-lib'
 import { DEFAULT_LAYOUT_RULES, mergeLayoutRules } from 'mywork-design-tokens'
-import { formatTime, itemAtLine, japaneseHolidays, setProperty, setState, todayEntries, type TextChange } from 'mywork-md-parser'
+import { formatTime, itemAtLine, japaneseHolidays, setProperty, setState, todayEntries } from 'mywork-md-parser'
 import { createMeetingNote } from '../meeting'
+import { clearSchedules, pickDayFor } from '../carry-ops'
 import { clipText, type ClipKind } from '../../bridge/clip'
 import { writeClipboard } from '../clipboard'
 import { ConfirmModal } from '../modals/confirm'
-import { PickDayModal } from '../modals/pick-day'
 import { PickTodayModal } from '../modals/pick-today'
 import {
   MSG_ICS,
@@ -217,14 +217,9 @@ export class MyworkCalendarView extends ItemView {
     }).open()
   }
 
-  /** 日を選ぶ：持ち越しのタスクの @実施日時 を、選んだ日（日付だけ）に書き換える */
+  /** 日を選ぶ：持ち越しのタスクの @実施日時 を、選んだ日（日付だけ）に書き換える（中身は週次タブと同じ carry-ops.ts） */
   private pickDay(id: string): void {
-    new PickDayModal(this.app, '日を選ぶ', this.plugin.host.getClock().today, async (date) => {
-      const found = await locateTask(this.app, this.plugin.index.index, id)
-      if (!found) return
-      const value = formatTime({ type: 'date', date, tentative: false })
-      await applyToFile(this.app, found.path, setProperty(found.doc, { item: found.item.id }, 'schedule', value))
-    }).open()
+    pickDayFor(this.plugin, id)
   }
 
   /** 持ち越しをまとめて外す：確かめの画面で「消す」を押したときだけ */
@@ -235,16 +230,8 @@ export class MyworkCalendarView extends ItemView {
   }
 
   /** タスクの @実施日時 の行を消す（タスクは残る）。ファイルごとに 1 回の変更にまとめる */
-  private async clearSchedules(ids: string[]): Promise<void> {
-    const byPath = new Map<string, TextChange[]>()
-    for (const id of ids) {
-      const found = await locateTask(this.app, this.plugin.index.index, id)
-      if (!found) continue
-      const list = byPath.get(found.path) ?? []
-      list.push(...setProperty(found.doc, { item: found.item.id }, 'schedule', null))
-      byPath.set(found.path, list)
-    }
-    for (const [path, changes] of byPath) await applyToFile(this.app, path, changes)
+  private clearSchedules(ids: string[]): Promise<void> {
+    return clearSchedules(this.plugin, ids)
   }
 
   /** 休日（日本の祝日と、設定の会社の休み）。表示の範囲の年ぶん */

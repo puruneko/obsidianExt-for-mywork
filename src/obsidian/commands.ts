@@ -15,6 +15,7 @@ import { insertTemplate, pickTemplate, runNewProject } from './templates'
 import { archiveProject, ownFile } from './shelf-ops'
 import { createMeetingNote, startMeeting } from './meeting'
 import { openProjectJump } from './jump'
+import { exportWeeklyReport } from './weekly'
 import type MyworkPlugin from '../main'
 
 /** 中身がまだない機能の返事（それぞれの task で本物にする） */
@@ -38,6 +39,7 @@ const EDITOR_PLUGIN_COMMANDS: Record<string, (plugin: MyworkPlugin, view: Editor
 const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
   'new-project': (plugin) => runNewProject(plugin),
   'start-meeting': (plugin) => startMeeting(plugin),
+  'export-weekly-report': (plugin) => void exportWeeklyReport(plugin),
   'project-jump': (plugin) => openProjectJump(plugin, 'jump'),
   // 案件ボード：案件タブで開く。前に出ているときにもう一度で、タスク ⇄ 状況
   'open-board': (plugin) => void plugin.toggleBoard(),
