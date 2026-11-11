@@ -1,10 +1,10 @@
 ---
 id: TASK-12
 title: ガントのビューを案件モードで開き、行を索引から作り、なぞる・セルの入力・期限を md につなぎ、目盛りと書く項目を覚える
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 12:36'
 labels:
   - 'review:unreviewed'
   - gantt
@@ -163,8 +163,57 @@ export interface GanttProps {
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `toGanttRows`（fixture・新基幹システム導入）が、設計フェーズ（group・isMilestone・due 11/20）と 6 つのタスクの行を、md の上からの順・depth 付きで返し、見出し「タスク」と「メモ」の行は返さない（単体 `tests/unit/bridge-gantt.test.ts`）
-- [ ] #2 `ganttSpanToChanges` が、`plan` に `{ type: 'dateRange', start: '2026-11-13', end: '2026-11-19' }` で `@想定期間: 2026-11-13/2026-11-19` を書く変更、`schedule` に `timeRange` で `@実施日時: 2026-11-10T09:30/11:00` を書く変更を返す（単体）
-- [ ] #3 Obsidian で、新基幹システム導入の中にカーソルを置いて「ガントを開く」で、その案件の行が出る。日付のない行をなぞると md に `@想定期間` が書かれる。書く項目を実施日時に変えてから閉じて開き直すと、実施日時のまま（Obsidian 実機 `tests/obs-e2e/gantt.e2e.ts`）
-- [ ] #4 行の右クリック「ここを期限にする」で、その行のタスクの `@期限` が押した日になる。「次の区切りがありません ・ 置く」で区切りを置く小さな画面が出る（Obsidian 実機）
+- [x] #1 `toGanttRows`（fixture・新基幹システム導入）が、設計フェーズ（group・isMilestone・due 11/20）と 6 つのタスクの行を、md の上からの順・depth 付きで返し、見出し「タスク」と「メモ」の行は返さない（単体 `tests/unit/bridge-gantt.test.ts`）
+- [x] #2 `ganttSpanToChanges` が、`plan` に `{ type: 'dateRange', start: '2026-11-13', end: '2026-11-19' }` で `@想定期間: 2026-11-13/2026-11-19` を書く変更、`schedule` に `timeRange` で `@実施日時: 2026-11-10T09:30/11:00` を書く変更を返す（単体）
+- [x] #3 Obsidian で、新基幹システム導入の中にカーソルを置いて「ガントを開く」で、その案件の行が出る。日付のない行をなぞると md に `@想定期間` が書かれる。書く項目を実施日時に変えてから閉じて開き直すと、実施日時のまま（Obsidian 実機 `tests/obs-e2e/gantt.e2e.ts`）
+- [x] #4 行の右クリック「ここを期限にする」で、その行のタスクの `@期限` が押した日になる。「次の区切りがありません ・ 置く」で区切りを置く小さな画面が出る（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 見出し「メモ」も、どの案件にもある見出しとして行にしない（設定の hiddenHeadings の既定は「タスク」だけだが、AC1 が「タスク」「メモ」を返さないとしている）。hiddenHeadings に「メモ」を足した集合で見出しの行を除く。
+  - 理由: AC1 を正とした。設定の hiddenHeadings を変えても「メモ」は除かれたまま。
+- 判断: 案件の中の「タスク」「メモ」以外の見出し（## 準備 など）は、まとまりの行（group）にして、その下の項目の親にする。区切り（子に @期限 を持つ項目）は group・isMilestone。チェックのない予定の行（小タスク枠など）は kind が entry。
+- 判断: dueOverdueText は、期限が過ぎていて、終わっていない行にだけ、パーサーの dueChip の文字を付ける。会議の task は lockSchedule（ライブラリが出来事を出さないので、ここでは動かさない）。
+- 判断: 棚モード（この棚の全案件）は、Obsidian の ItemView の右上のアクション（addAction。「この棚の全案件」）にした。押すたびに 案件モード ⇄ 棚の全案件。ライブラリの props に切り替えがないため。閉じた案件は出さない。
+- 判断: カーソルのある案件は、プラグインが覚えた最後のカーソルの場所（plugin.cursor。エディタの更新の見張りと active-leaf-change で更新）から決める。ガントのタブを前に出してもカーソルの場所は残る。カーソルが案件の外（棚のメモなど）なら、最後に出した案件（memory の gantt.lastProject。パスと案件名）。どちらもなければ「案件の中にカーソルを置いてから開いてください」。
+- 判断: 書く項目・目盛りを変えたら、設定の gantt に保存して、ビューを作り直す（ライブラリは props で受けるため）。
+- 判断: 区切りを置く画面（MilestoneModal）は、案件ボードと共通にするため、src/obsidian/milestone-ops.ts の openMilestoneModal に移した（DashboardView からもこれを呼ぶ）。parseTaskKey は、id を作る taskKey と同じ bridge/dashboard.ts へ移し、task-locate.ts から再公開した。
+- 注意（E2E）: Obsidian は、ガントのタブにフォーカスがあるときに Escape を押すと、ほかのタブ（md）を前に出すことがある。E2E の「ガントの操作」では Escape を使わない。ガントを閉じた直後に開くと、閉じたあとの「前のタブへ戻す」が遅れて、ガントが隠れることがあるので、openGantt は見えるまで確かめ、隠れていたらもう一度コマンドを実行する。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/bridge/gantt.ts（純粋）：toGanttRows（案件モード・棚モード）・planSpan・ganttSpanToChanges・ganttDueToChanges。src/bridge/time.ts：toGanttSpan・fromGanttSpan。
+- src/obsidian/views/GanttView.ts：ガントのビュー（カーソルのある案件／最後に出した案件・右上の「この棚の全案件」・onSetSpan・onScaleChange・onWriteTargetChange（設定の gantt に保存）・contextMenu「ここを期限にする」・onAddMilestone・parseInput）。src/main.ts：registerView・plugin.cursor（カーソルの場所の見張り）・onCursor。src/obsidian/commands.ts：コマンド「ガントを開く」。
+- src/obsidian/milestone-ops.ts：区切りを置く画面の呼び出しを案件ボードと共通にした（DashboardView も使う）。parseTaskKey を bridge/dashboard.ts へ移した。
+
+## 確かめ方（結果）
+- 単体 tests/unit/bridge-gantt.test.ts：24 passed。npm run test:unit 18 ファイル 208 passed／npm run check 終了コード 0。
+- 実機 tests/obs-e2e/gantt.e2e.ts：10 passing（案件がないときの文・案件の行の出方・棚のメモでは前の案件・カーソルの移動で案件が変わる・棚の全案件・なぞって @想定期間・書く項目を実施日時にして開き直しても保つ・@実施日時を書く・ここを期限にする・区切りを置く）。
+- 全件の E2E・build は M4 の最後（TASK-13 の後）に 1 回動かす。
+
+## 基準とテストの対応
+- AC1・AC2: bridge-gantt.test.ts ／ AC3・AC4: gantt.e2e.ts（行の出方は新基幹システム導入。なぞる・期限・区切りは、日付が PC の今日から決まるため、ガント専用の案件 案件/ガント試験.md で確かめた）
+
+## 仕様から外れた判断
+- 見出し「メモ」も行にしない（実装メモ。AC1 のとおり）。
+
+## 残っていること
+- 会議（lockSchedule）の出来事はここでは扱わない（issue のとおり）。設定画面での目盛り・書く項目の変更は TASK-19。
+<!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+### お知らせ-001 ガントでは、見出し「メモ」も「どの案件にもある見出し」として行にしません
+
+- 背景: 説明は「どの案件にもある見出しは出さない」とし、パーサーの設定 `hiddenHeadings` の既定は「タスク」だけです。一方、AC1 は「見出し『タスク』と『メモ』の行は返さない」としています。新基幹システム導入には `## メモ` があり、そのままだと「メモ」の行が出ます。
+- 仮定: AC1 を正として、設定の `hiddenHeadings` に「メモ」を足した集合の見出しを、まとまりの行にしません（設定を変えても「メモ」は除かれたままです）。「メモ」の行も出したいときはお知らせください。
+
+### お知らせ-002 「この棚の全案件」の切り替えは、ビューの右上のボタンにしました
+
+- 背景: 説明に「この棚の全案件の切り替え」とありますが、ガントのライブラリの props には切り替えがありません。
+- 仮定: Obsidian のビューの右上のアクション（アイコンのボタン「この棚の全案件」）にしました。押すたびに、案件モード ⇄ 棚の全案件になります。ガントの画面の中に置きたいときは、ライブラリ側の対応が要るため、お知らせください。

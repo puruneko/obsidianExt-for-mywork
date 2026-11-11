@@ -1,0 +1,208 @@
+// パーサーの結果 → ガント（svelte-gantt-lib）の行（doc-20 の 1.4・doc-21 の 3.4）。Obsidian に触れない。
+import { KINDS, STATES } from 'mywork-design-tokens'
+import {
+  dueChip,
+  formatTime,
+  groupsOf,
+  isOverdue,
+  itemAtLine,
+  setProperty,
+  type Clock,
+  type HeadingNode,
+  type ItemNode,
+  type MdDocument,
+  type MetaLine,
+  type ProjectNode,
+  type PropName,
+  type TextChange,
+  type TimeValue,
+  type VaultIndex,
+} from 'mywork-md-parser'
+import type { GanttRow, GanttSpan, WriteTarget } from 'svelte-gantt-lib'
+import { parseTaskKey, taskKey } from './dashboard'
+import { fromGanttSpan, toGanttSpan } from './time'
+
+/** ガントに出す範囲：1 つの案件（カーソルのある案件）か、棚のファイルの全部の案件（閉じた案件を除く） */
+export type GanttMode = { type: 'project'; project: ProjectNode } | { type: 'shelf'; path: string }
+
+type PropBag = Partial<Record<PropName, MetaLine>>
+
+/** 項目・見出しの時間のメタ行（plan・schedule・due）の値。読めない・空なら null */
+function timeOf(props: PropBag, name: 'plan' | 'schedule' | 'due'): TimeValue | null {
+  const m = props[name]
+  const v = m && m.valid && !m.empty ? m.value : null
+  return typeof v === 'object' && v !== null && !Array.isArray(v) && 'type' in v ? (v as TimeValue) : null
+}
+
+const spanOf = (v: TimeValue | null): GanttSpan | null => (v ? toGanttSpan(v) : null)
+
+/** 期限が過ぎているときの文字（パーサーの dueChip）。過ぎていなければ付けない */
+function overdueText(due: TimeValue | null, clock: Clock, closed: boolean): string | undefined {
+  if (!due || closed || !isOverdue(due, clock)) return undefined
+  return dueChip(due, clock).text
+}
+
+/** 案件 1 つの中の行（md の上からの順）。baseDepth・baseParent は、案件の行の下に入れるときの深さと親 */
+function projectRows(index: VaultIndex, p: ProjectNode, clock: Clock, baseDepth: number, baseParent: string | null): GanttRow[] {
+  const doc = index.doc(p.path)
+  if (!doc) return []
+  // どの案件にもある見出し（設定の hiddenHeadings。既定は「タスク」）と、案件の「メモ」は、まとまりの行にしない
+  const hidden = new Set([...index.settings.hiddenHeadings, 'メモ'])
+  const groups = new Map(groupsOf(doc, p).map((g) => [g.item, g]))
+
+  type Entry = { line: number; heading: HeadingNode } | { line: number; item: ItemNode }
+  const entries: Entry[] = []
+  // どの案件にもある見出し（タスク・メモ）は出さない。案件の見出し 1 自身も出さない
+  for (const h of doc.headings) {
+    if (h.level >= 2 && h.line > p.line && h.line < p.endLine && !hidden.has(h.title)) entries.push({ line: h.line, heading: h })
+  }
+  for (const item of doc.items) {
+    if (item.line <= p.line || item.line >= p.endLine) continue
+    const isTask = item.role === 'task' && !item.empty
+    const isEntry = item.role === 'item' && item.isEntry
+    if (isTask || isEntry || (item.role === 'item' && groups.has(item.id))) entries.push({ line: item.line, item })
+  }
+  entries.sort((a, b) => a.line - b.line)
+
+  const rows: GanttRow[] = []
+  const rowOfItem = new Map<number, GanttRow>()
+  const rowOfHeading = new Map<number, GanttRow>()
+
+  /** 親の行：親の項目（外側へ）→ 見出し（外側へ）→ 案件の行 */
+  const parentOfItem = (item: ItemNode): GanttRow | null => {
+    for (let a = item.parent; a !== null; a = doc.items[a].parent) {
+      const r = rowOfItem.get(a)
+      if (r) return r
+    }
+    return parentOfHeadingChain(item.heading)
+  }
+  const parentOfHeadingChain = (start: number | null): GanttRow | null => {
+    for (let h = start; h !== null; h = doc.headings[h].parent) {
+      const r = rowOfHeading.get(h)
+      if (r) return r
+    }
+    return null
+  }
+  const place = (row: Omit<GanttRow, 'parentId' | 'depth'>, parent: GanttRow | null): GanttRow => {
+    const full: GanttRow = { ...row, parentId: parent ? parent.id : baseParent, depth: parent ? parent.depth + 1 : baseDepth }
+    rows.push(full)
+    return full
+  }
+
+  for (const e of entries) {
+    if ('heading' in e) {
+      const h = e.heading
+      const due = timeOf(h.props, 'due')
+      const row = place(
+        { id: taskKey(p.path, h.line), kind: 'group', title: h.title, shape: null, state: null, plan: null, schedule: null, due: spanOf(due) },
+        parentOfHeadingChain(h.parent),
+      )
+      rowOfHeading.set(h.index, row)
+      continue
+    }
+    const item = e.item
+    const parent = parentOfItem(item)
+    const plan = timeOf(item.props, 'plan')
+    const schedule = timeOf(item.props, 'schedule')
+    const due = timeOf(item.props, 'due')
+    const group = groups.get(item.id)
+    if (item.role === 'item' && group && !item.isEntry) {
+      const text = overdueText(due, clock, false)
+      const row = place(
+        {
+          id: taskKey(p.path, item.line),
+          kind: 'group',
+          title: item.title,
+          shape: null,
+          state: null,
+          plan: null,
+          schedule: null,
+          due: spanOf(due),
+          ...(group.isMilestone ? { isMilestone: true } : {}),
+          ...(text ? { dueOverdueText: text } : {}),
+        },
+        parent,
+      )
+      rowOfItem.set(item.id, row)
+      continue
+    }
+    const isTask = item.role === 'task'
+    const people = item.props.people?.value
+    const person = (item.kind === 'request' || item.kind === 'others') && Array.isArray(people) && people.length > 0 ? String(people[0]) : undefined
+    const closed = isTask && item.state !== null && STATES[item.state].closed
+    const text = overdueText(due, clock, closed)
+    const row = place(
+      {
+        id: taskKey(p.path, item.line),
+        kind: isTask ? 'task' : 'entry',
+        title: item.title,
+        shape: KINDS[item.kind],
+        state: isTask ? item.state : null,
+        ...(person !== undefined ? { person } : {}),
+        plan: spanOf(plan),
+        schedule: spanOf(schedule),
+        due: spanOf(due),
+        // 会議は実施日時を動かさない（出席する予定のため）
+        ...(item.kind === 'meeting' ? { lockSchedule: true } : {}),
+        ...(text ? { dueOverdueText: text } : {}),
+      },
+      parent,
+    )
+    rowOfItem.set(item.id, row)
+  }
+  return rows
+}
+
+/**
+ * ガントの行。案件モードは、その案件の「タスク」の見出しの下のまとまり（区切りは isMilestone・期限つき）とタスクを、
+ * md の上からの順・depth つきで返す（どの案件にもある見出し「タスク」「メモ」の行は返さない）。
+ * 棚モードは、棚のファイルの閉じていない案件を、案件をまとまりの行にして並べる。
+ */
+export function toGanttRows(index: VaultIndex, mode: GanttMode, clock: Clock): GanttRow[] {
+  if (mode.type === 'project') return projectRows(index, mode.project, clock, 0, null)
+  const out: GanttRow[] = []
+  for (const p of index.projects().filter((x) => x.path === mode.path && !x.closed)) {
+    const id = taskKey(p.path, p.line)
+    out.push({ id, parentId: null, depth: 0, kind: 'group', title: p.name, shape: null, state: null, plan: null, schedule: null, due: spanOf(p.due) })
+    out.push(...projectRows(index, p, clock, 1, id))
+  }
+  return out
+}
+
+/** 1 つの文書の中で、line の項目（案件の見出し 1 は期限だけ）の plan・schedule・due を value に書き換える変更。書けない行は null */
+export function planSpan(doc: MdDocument, line: number, prop: 'plan' | 'schedule' | 'due', value: TimeValue): TextChange[] | null {
+  const raw = formatTime(value)
+  const item = itemAtLine(doc, line)
+  if (item && (item.role === 'task' || item.isEntry)) return setProperty(doc, { item: item.id }, prop, raw)
+  // まとまり（区切り）と案件の見出し 1 には、期限だけ書ける
+  if (prop !== 'due') return null
+  if (item && item.role === 'item') return setProperty(doc, { item: item.id }, prop, raw)
+  const heading = doc.headings.find((h) => h.line === line && h.level === 1)
+  return heading ? setProperty(doc, { heading: heading.index }, prop, raw) : null
+}
+
+/**
+ * ガントでなぞった・動かした期間を、書く項目（target：plan → @想定期間、schedule → @実施日時）に書く変更。
+ * 行が見つからない・書けない行は null。
+ */
+export function ganttSpanToChanges(
+  index: VaultIndex,
+  id: string,
+  target: WriteTarget,
+  span: GanttSpan,
+): { path: string; changes: TextChange[] } | null {
+  const key = parseTaskKey(id)
+  const doc = key ? index.doc(key.path) : null
+  if (!key || !doc) return null
+  const changes = planSpan(doc, key.line, target, fromGanttSpan(span))
+  return changes ? { path: key.path, changes } : null
+}
+
+/** 「ここを期限にする」：押した日（date）を `@期限: <date>`（時刻なし）に書く変更 */
+export function ganttDueToChanges(index: VaultIndex, id: string, date: string): { path: string; changes: TextChange[] } | null {
+  const key = parseTaskKey(id)
+  const doc = key ? index.doc(key.path) : null
+  if (!key || !doc) return null
+  const changes = planSpan(doc, key.line, 'due', { type: 'date', date, tentative: false })
+  return changes ? { path: key.path, changes } : null
+}

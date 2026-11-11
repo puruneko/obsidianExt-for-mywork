@@ -35,6 +35,14 @@ export function taskKey(path: string, line: number): string {
   return `${path}#${line}`
 }
 
+/** `<パス>#<行>` の id を、パスと行に分ける（パスに # があっても、最後の # から後ろを行とする） */
+export function parseTaskKey(id: string): { path: string; line: number } | null {
+  const i = id.lastIndexOf('#')
+  if (i <= 0) return null
+  const line = Number(id.slice(i + 1))
+  return Number.isInteger(line) && line >= 0 ? { path: id.slice(0, i), line } : null
+}
+
 /** 案件の id（案件の見出し 1 の行） */
 export function projectKey(p: ProjectNode): string {
   return taskKey(p.path, p.line)

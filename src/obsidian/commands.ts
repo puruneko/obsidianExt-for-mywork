@@ -20,6 +20,7 @@ import { planNormalizeAll } from '../features/normalize'
 import { NormalizeModal } from './modals/normalize'
 import { VIEW_TYPE_CALENDAR } from './views/CalendarView'
 import { VIEW_TYPE_KANBAN } from './views/KanbanView'
+import { VIEW_TYPE_GANTT } from './views/GanttView'
 import { menuEntriesForLine, type MenuAction, type MenuEntry } from '../bridge/menu'
 import { insertTemplate, pickTemplate, runNewProject } from './templates'
 import { archiveProject, ownFile } from './shelf-ops'
@@ -61,6 +62,7 @@ const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
   'open-dashboard': (plugin) => void plugin.openDashboard(),
   'open-calendar': (plugin) => void plugin.openViewType(VIEW_TYPE_CALENDAR),
   'open-kanban': (plugin) => void plugin.openViewType(VIEW_TYPE_KANBAN),
+  'open-gantt': (plugin) => void plugin.openViewType(VIEW_TYPE_GANTT),
   'normalize-style': (plugin) => {
     // 索引の最新の状態から、古い書き方の候補を探す。なければ画面を開かない
     const plans = planNormalizeAll(plugin.index.index)

@@ -1,6 +1,39 @@
 // 時間の値（パーサーの TimeValue）→ 各ビューの時間の形（Obsidian に触れない）。
 import { firstDate, lastDate, type TimeValue } from 'mywork-md-parser'
 import type { CalRole, CalTime, MoveTarget } from 'svelte-calendar-lib'
+import type { GanttSpan } from 'svelte-gantt-lib'
+
+/** パーサーの時間の値を、ガントの期間の値にする（仮の印 tentative は外す。形は同じ） */
+export function toGanttSpan(v: TimeValue): GanttSpan {
+  switch (v.type) {
+    case 'date':
+      return { type: 'date', date: v.date }
+    case 'instant':
+      return { type: 'instant', date: v.date, time: v.time }
+    case 'timeRange':
+      return { type: 'timeRange', date: v.date, start: v.start, end: v.end }
+    case 'dateRange':
+      return { type: 'dateRange', start: v.start, end: v.end }
+    case 'dateTimeRange':
+      return { type: 'dateTimeRange', start: { ...v.start }, end: { ...v.end } }
+  }
+}
+
+/** ガントの期間の値を、パーサーの時間の値にする（仮ではない） */
+export function fromGanttSpan(s: GanttSpan): TimeValue {
+  switch (s.type) {
+    case 'date':
+      return { type: 'date', date: s.date, tentative: false }
+    case 'instant':
+      return { type: 'instant', date: s.date, time: s.time, tentative: false }
+    case 'timeRange':
+      return { type: 'timeRange', date: s.date, start: s.start, end: s.end, tentative: false }
+    case 'dateRange':
+      return { type: 'dateRange', start: s.start, end: s.end, tentative: false }
+    case 'dateTimeRange':
+      return { type: 'dateTimeRange', start: { ...s.start }, end: { ...s.end }, tentative: false }
+  }
+}
 
 /** カレンダーの動かし先（MoveTarget）を、パーサーの時間の値にする（仮ではない） */
 export function fromMoveTarget(t: MoveTarget): TimeValue {

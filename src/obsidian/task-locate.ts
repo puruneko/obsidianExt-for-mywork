@@ -1,5 +1,6 @@
 import { Notice, type App } from 'obsidian'
 import { itemAtLine, parseDocument, type ItemNode, type MdDocument, type VaultIndex } from 'mywork-md-parser'
+import { parseTaskKey } from '../bridge/dashboard'
 import { readCurrentText } from './apply'
 
 export interface LocatedTask {
@@ -9,13 +10,8 @@ export interface LocatedTask {
   item: ItemNode
 }
 
-/** `<パス>#<行>` の id を、パスと行に分ける（パスに # があっても、最後の # から後ろを行とする） */
-export function parseTaskKey(id: string): { path: string; line: number } | null {
-  const i = id.lastIndexOf('#')
-  if (i <= 0) return null
-  const line = Number(id.slice(i + 1))
-  return Number.isInteger(line) && line >= 0 ? { path: id.slice(0, i), line } : null
-}
+// id の分け方は、id を作る側（bridge/dashboard.ts の taskKey）に置いてある
+export { parseTaskKey }
 
 /**
  * id のタスクを、いまの文字の中で探す（doc-21 の 3.4）。

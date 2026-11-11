@@ -2,13 +2,13 @@ import { ItemView, MarkdownRenderer, Notice, type WorkspaceLeaf } from 'obsidian
 import { mount, unmount } from 'svelte'
 import { DashboardView, type DashboardProps, type JumpTarget, type Tab } from 'svelte-dashboard-lib'
 import type { EditorView } from '@codemirror/view'
-import { addMilestone, listProjects, parseDateInput, parseDocument, renumberPriorities, resolveUnknown, setState } from 'mywork-md-parser'
+import { parseDocument, renumberPriorities, resolveUnknown, setState } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
 import { emptyMyViewVM, emptyNowVM, emptyWeeklyVM, projectKey, toBoardVM } from '../../bridge/dashboard'
 import { applyToFile, readCurrentText } from '../apply'
 import { writeClipboard } from '../clipboard'
 import { ClosedProjectsModal } from '../modals/closed-projects'
-import { MilestoneModal } from '../modals/milestone'
+import { openMilestoneModal } from '../milestone-ops'
 import { openAtLine } from '../navigate'
 import { locateTask } from '../task-locate'
 import type MyworkPlugin from '../../main'
@@ -134,22 +134,7 @@ export class MyworkDashboardView extends ItemView {
   /** 区切りを置く：名前と日付を聞き、案件の「## タスク」の最後に足す */
   private askMilestone(projectId: string): void {
     const project = this.plugin.index.index.projects().find((p) => projectKey(p) === projectId)
-    if (!project) return
-    new MilestoneModal(this.app, project.name, async (title, dateText) => {
-      if (title === '') return '名前を入れてください'
-      const settings = this.plugin.settings
-      const value = parseDateInput(dateText, { clock: this.plugin.host.getClock(), base: null, settings: settings.parser })
-      if (!value) return '日付を読めません'
-      if (value.type !== 'date') return '日付だけを入れてください（例：11/30）'
-      // 書き換えの位置は、いまの文字から作る（索引より新しいことがあるため）
-      const text = await readCurrentText(this.app, project.path)
-      if (text === null) return 'ファイルが見つかりません'
-      const doc = parseDocument(text, project.path)
-      const current = listProjects(doc, settings.parser).find((p) => p.name === project.name)
-      if (!current) return '案件が見つかりません'
-      await applyToFile(this.app, project.path, addMilestone(doc, current.heading, title, value.date, settings.parser))
-      return null
-    }).open()
+    if (project) openMilestoneModal(this.plugin, project)
   }
 
   /** ゴールを書く：案件の見出し 1 へ移り、プロパティパネルを開く */

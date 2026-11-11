@@ -1,6 +1,6 @@
 import { MarkdownView, Plugin, type WorkspaceLeaf } from 'obsidian'
 import { Prec } from '@codemirror/state'
-import type { EditorView } from '@codemirror/view'
+import { EditorView } from '@codemirror/view'
 import type { TextChange } from 'mywork-md-parser'
 import { myworkEditor } from 'mywork-md-editor'
 import { ObsidianEditorHost } from './obsidian/editor-host'
@@ -13,6 +13,7 @@ import { shelfNotice } from './obsidian/shelf-notice'
 import { MyworkDashboardView, VIEW_TYPE_DASHBOARD } from './obsidian/views/DashboardView'
 import { MyworkCalendarView, VIEW_TYPE_CALENDAR } from './obsidian/views/CalendarView'
 import { MyworkKanbanView, VIEW_TYPE_KANBAN } from './obsidian/views/KanbanView'
+import { MyworkGanttView, VIEW_TYPE_GANTT } from './obsidian/views/GanttView'
 import type { Tab } from 'svelte-dashboard-lib'
 import { VIEWS } from './views'
 import { mergeSettings, type MyworkSettings } from './settings/settings'
@@ -35,6 +36,9 @@ export default class MyworkPlugin extends Plugin {
   templates!: Templates
   /** カレンダーの右クリックで最後に写した md の文字（貼ったときの字下げ合わせに使う） */
   lastClip: string | null = null
+  /** 最後に Markdown のエディタでカーソルがあった場所（ガントが、カーソルのある案件を出すために使う。行は 0 始まり） */
+  cursor: { path: string; line: number } | null = null
+  private readonly cursorListeners = new Set<() => void>()
   private remember: Record<string, unknown> = {}
   private notified: Record<string, string> = {}
 
@@ -66,6 +70,8 @@ export default class MyworkPlugin extends Plugin {
     this.registerView(VIEW_TYPE_DASHBOARD, (leaf) => new MyworkDashboardView(leaf, this))
     this.registerView(VIEW_TYPE_CALENDAR, (leaf) => new MyworkCalendarView(leaf, this))
     this.registerView(VIEW_TYPE_KANBAN, (leaf) => new MyworkKanbanView(leaf, this))
+    this.registerView(VIEW_TYPE_GANTT, (leaf) => new MyworkGanttView(leaf, this))
+    this.trackCursor()
     this.templates = new Templates(this)
     registerCommands(this)
     this.templates.watch()
@@ -96,6 +102,35 @@ export default class MyworkPlugin extends Plugin {
           return cm ? [this.host.getPath(cm.state)] : []
         }),
     }
+  }
+
+  /** カーソルが動いたときの知らせを受ける。戻り値で受けるのをやめる */
+  onCursor(cb: () => void): () => void {
+    this.cursorListeners.add(cb)
+    return () => this.cursorListeners.delete(cb)
+  }
+
+  private setCursor(path: string, line: number): void {
+    if (this.cursor?.path === path && this.cursor.line === line) return
+    this.cursor = { path, line }
+    for (const cb of this.cursorListeners) cb()
+  }
+
+  /** Markdown のエディタのカーソルの場所を覚える（文字の変更・カーソルの移動・開いているタブの切り替えのとき） */
+  private trackCursor(): void {
+    this.registerEditorExtension(
+      EditorView.updateListener.of((update) => {
+        if (!update.selectionSet && !update.docChanged) return
+        const path = this.host.getPath(update.state)
+        if (path) this.setCursor(path, update.state.doc.lineAt(update.state.selection.main.head).number - 1)
+      }),
+    )
+    this.registerEvent(
+      this.app.workspace.on('active-leaf-change', (leaf) => {
+        const view = leaf?.view
+        if (view instanceof MarkdownView && view.file) this.setCursor(view.file.path, view.editor.getCursor().line)
+      }),
+    )
   }
 
   /** 知らせたリマインドの記録（id → 実施日時） */

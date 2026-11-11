@@ -1,0 +1,220 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { KINDS } from 'mywork-design-tokens'
+import { VaultIndex, applyChanges, type Clock, type ProjectNode } from 'mywork-md-parser'
+import type { GanttRow } from 'svelte-gantt-lib'
+import { ganttDueToChanges, ganttSpanToChanges, toGanttRows } from '../../src/bridge/gantt'
+import { fromGanttSpan, toGanttSpan } from '../../src/bridge/time'
+import { taskKey } from '../../src/bridge/dashboard'
+import { mergeSettings } from '../../src/settings/settings'
+
+const settings = mergeSettings(undefined).settings
+const clock: Clock = { today: '2026-11-10', now: '2026-11-10T15:10' }
+
+const vault = resolve(__dirname, '../obs-e2e/vault')
+const FILES = ['案件/社内システム.md', '_その他.md', '会議/2026-11-12 仕様すり合わせ.md', '無題.md']
+const SHELF = '案件/社内システム.md'
+
+function fixtureIndex(): VaultIndex {
+  const index = new VaultIndex(settings.parser)
+  for (const f of FILES) index.setFile(f, readFileSync(resolve(vault, f), 'utf8'))
+  return index
+}
+const index = fixtureIndex()
+const project = (name: string): ProjectNode => index.projectsByName(name)[0]
+const lineOf = (title: string): number => (index.doc(SHELF)?.items.find((i) => i.title === title)?.line ?? -1)
+const idOf = (title: string): string => taskKey(SHELF, lineOf(title))
+const summary = (rows: GanttRow[]) => rows.map((r) => [r.title, r.depth, r.kind])
+
+describe('toGanttRows：案件モード（新基幹システム導入）', () => {
+  const rows = toGanttRows(index, { type: 'project', project: project('新基幹システム導入') }, clock)
+
+  it('設計フェーズ（group・区切り・期限 11/20）と 6 つのタスクを、md の上からの順・depth つきで返し、「タスク」「メモ」の見出しの行は返さない', () => {
+    expect(summary(rows)).toEqual([
+      ['設計フェーズ', 0, 'group'],
+      ['帳票レイアウト確認', 1, 'task'],
+      ['画面一覧の作成', 1, 'task'],
+      ['Bさんに見積を依頼', 1, 'task'],
+      ['要件の確認', 1, 'task'],
+      ['Aさんにお礼を言う', 1, 'task'],
+      ['締め日を経理に確認', 1, 'task'],
+    ])
+    expect(rows.map((r) => r.title)).not.toContain('タスク')
+    expect(rows.map((r) => r.title)).not.toContain('メモ')
+  })
+
+  it('設計フェーズ：isMilestone・due は 11/20 の日付・shape と state は null', () => {
+    const g = rows[0]
+    expect(g).toMatchObject({ id: idOf('設計フェーズ'), parentId: null, isMilestone: true, due: { type: 'date', date: '2026-11-20' }, shape: null, state: null })
+  })
+
+  it('タスクの parentId は設計フェーズ。id は <パス>#<行>', () => {
+    for (const r of rows.slice(1)) expect(r.parentId).toBe(idOf('設計フェーズ'))
+    expect(rows[2].id).toBe(`${SHELF}#${lineOf('画面一覧の作成')}`)
+  })
+
+  it('画面一覧の作成：想定期間・実施日時・種類の形・状態', () => {
+    expect(rows[2]).toMatchObject({
+      kind: 'task',
+      shape: KINDS.work,
+      state: 'doing',
+      plan: { type: 'dateRange', start: '2026-11-05', end: '2026-11-12' },
+      schedule: { type: 'timeRange', date: '2026-11-10', start: '10:30', end: '12:00' },
+      due: null,
+    })
+  })
+
+  it('依頼・他人の作業は、相手の名前（person）を持つ', () => {
+    expect(rows[3]).toMatchObject({ person: 'Bさん', shape: KINDS.request, schedule: { type: 'instant', date: '2026-11-12', time: '10:00' } })
+    expect(rows[6]).toMatchObject({ person: 'Cさん', shape: KINDS.others })
+  })
+
+  it('期限が過ぎたタスクだけ dueOverdueText がある（完了したものには付けない）', () => {
+    expect(rows[1].due).toEqual({ type: 'date', date: '2026-11-06' })
+    expect(rows[1].dueOverdueText).toMatch(/超過/)
+    expect(rows[2].dueOverdueText).toBeUndefined()
+    expect(rows[4].dueOverdueText).toBeUndefined()
+  })
+
+  it('日付のない行（要件の確認の想定期間なし）は plan・schedule・due が null', () => {
+    expect(rows[5]).toMatchObject({ plan: null, schedule: { type: 'date', date: '2026-11-10' } })
+    expect(rows[4]).toMatchObject({ plan: null, schedule: null })
+  })
+})
+
+describe('toGanttRows：会議・小タスク枠・ほかの案件', () => {
+  it('勤怠システムの更新：タスクが 1 件（hidden の見出しの下。親なし・depth 0）', () => {
+    const rows = toGanttRows(index, { type: 'project', project: project('勤怠システムの更新') }, clock)
+    expect(summary(rows)).toEqual([['端末の見積を取る', 0, 'task']])
+    expect(rows[0].parentId).toBeNull()
+  })
+
+  it('会議の task は lockSchedule', () => {
+    const idx = new VaultIndex(settings.parser)
+    idx.setFile('案件/m.md', '# 案件M\n## タスク\n- [ ] 定例 ##会議\n  - @実施日時: 2026-11-12T10:00/11:00\n- [ ] 普通\n')
+    const rows = toGanttRows(idx, { type: 'project', project: idx.projectsByName('案件M')[0] }, clock)
+    expect(rows[0]).toMatchObject({ title: '定例', lockSchedule: true })
+    expect(rows[1].lockSchedule).toBeUndefined()
+  })
+
+  it('チェックのない予定の行（小タスク枠）は kind が entry で、state は null', () => {
+    const idx = new VaultIndex(settings.parser)
+    idx.setFile('案件/m.md', '# 案件M\n## タスク\n- 小タスクの実施 ##小タスク枠\n  - @実施日時: 2026-11-12T16:00/16:30\n')
+    const rows = toGanttRows(idx, { type: 'project', project: idx.projectsByName('案件M')[0] }, clock)
+    expect(rows).toHaveLength(1)
+    expect(rows[0]).toMatchObject({ kind: 'entry', state: null, schedule: { type: 'timeRange', start: '16:00', end: '16:30' } })
+  })
+
+  it('どの案件にもある見出し以外の見出し（## 準備）は、まとまりの行になり、その下の項目の親になる', () => {
+    const idx = new VaultIndex(settings.parser)
+    idx.setFile('案件/m.md', '# 案件M\n## 準備\n- [ ] a\n## タスク\n- [ ] b\n')
+    const rows = toGanttRows(idx, { type: 'project', project: idx.projectsByName('案件M')[0] }, clock)
+    expect(summary(rows)).toEqual([
+      ['準備', 0, 'group'],
+      ['a', 1, 'task'],
+      ['b', 0, 'task'],
+    ])
+    expect(rows[1].parentId).toBe(rows[0].id)
+  })
+})
+
+describe('toGanttRows：棚モード（この棚の全案件）', () => {
+  const rows = toGanttRows(index, { type: 'shelf', path: SHELF }, clock)
+
+  it('閉じていない案件をまとまりの行（depth 0）にして、その下に案件の行を入れる（古い案件は出ない）', () => {
+    expect(rows.filter((r) => r.depth === 0).map((r) => r.title)).toEqual(['新基幹システム導入', '勤怠システムの更新'])
+    expect(rows.map((r) => r.title)).not.toContain('古い案件')
+  })
+
+  it('案件の下の行は depth が 1 つ深く、案件の行が親（案件の行の due は案件の期限）', () => {
+    const p = rows[0]
+    expect(p).toMatchObject({ kind: 'group', due: { type: 'date', date: '2027-03-31' }, parentId: null })
+    expect(rows[1]).toMatchObject({ title: '設計フェーズ', depth: 1, parentId: p.id })
+    expect(rows[2]).toMatchObject({ title: '帳票レイアウト確認', depth: 2, parentId: rows[1].id })
+    const last = rows[rows.length - 1]
+    expect(last).toMatchObject({ title: '端末の見積を取る', depth: 1 })
+    expect(last.parentId).toBe(rows.find((r) => r.title === '勤怠システムの更新')?.id)
+  })
+
+  it('棚でないファイルは空', () => {
+    expect(toGanttRows(index, { type: 'shelf', path: '_その他.md' }, clock)).toEqual([])
+  })
+})
+
+describe('ganttSpanToChanges：なぞった・動かした期間を書く', () => {
+  const text = readFileSync(resolve(vault, SHELF), 'utf8')
+
+  it('plan に dateRange：@想定期間: 2026-11-13/2026-11-19 を書く（元の想定期間を置き換える）', () => {
+    const r = ganttSpanToChanges(index, idOf('画面一覧の作成'), 'plan', { type: 'dateRange', start: '2026-11-13', end: '2026-11-19' })
+    expect(r?.path).toBe(SHELF)
+    const after = applyChanges(text, r!.changes)
+    expect(after).toContain('    - @想定期間: 2026-11-13/2026-11-19\n')
+    expect(after).not.toContain('2026-11-05/2026-11-12')
+    expect(after).toContain('2026-11-10T10:30/12:00') // 実施日時はそのまま
+  })
+
+  it('schedule に timeRange：@実施日時: 2026-11-10T09:30/11:00 を書く', () => {
+    const r = ganttSpanToChanges(index, idOf('画面一覧の作成'), 'schedule', { type: 'timeRange', date: '2026-11-10', start: '09:30', end: '11:00' })
+    const after = applyChanges(text, r!.changes)
+    expect(after).toContain('    - @実施日時: 2026-11-10T09:30/11:00\n')
+    expect(after).not.toContain('2026-11-10T10:30/12:00')
+  })
+
+  it('schedule に日の範囲（dateRange）：@実施日時: 2026-11-12/2026-11-14 を書く（日の目盛りでなぞったとき）', () => {
+    const r = ganttSpanToChanges(index, idOf('要件の確認'), 'schedule', { type: 'dateRange', start: '2026-11-12', end: '2026-11-14' })
+    expect(r).not.toBeNull()
+    expect(applyChanges(text, r!.changes)).toContain('    - @実施日時: 2026-11-12/2026-11-14\n')
+  })
+
+  it('日付のない行（要件の確認）に plan を書くと、@想定期間 の行が足される', () => {
+    const r = ganttSpanToChanges(index, idOf('要件の確認'), 'plan', { type: 'dateRange', start: '2026-11-12', end: '2026-11-13' })
+    expect(applyChanges(text, r!.changes)).toContain('    - @想定期間: 2026-11-12/2026-11-13\n')
+  })
+
+  it('1 日の値（date）は @想定期間: 2026-11-12', () => {
+    const r = ganttSpanToChanges(index, idOf('要件の確認'), 'plan', { type: 'date', date: '2026-11-12' })
+    expect(applyChanges(text, r!.changes)).toContain('    - @想定期間: 2026-11-12\n')
+  })
+
+  it('行が見つからない id・まとまりの行に想定期間は null', () => {
+    expect(ganttSpanToChanges(index, 'なし.md#3', 'plan', { type: 'date', date: '2026-11-12' })).toBeNull()
+    expect(ganttSpanToChanges(index, 'ふつうの文字', 'plan', { type: 'date', date: '2026-11-12' })).toBeNull()
+    expect(ganttSpanToChanges(index, idOf('設計フェーズ'), 'plan', { type: 'date', date: '2026-11-12' })).toBeNull()
+  })
+})
+
+describe('ganttDueToChanges：ここを期限にする', () => {
+  const text = readFileSync(resolve(vault, SHELF), 'utf8')
+
+  it('タスクの @期限 を押した日（時刻なし）にする', () => {
+    const r = ganttDueToChanges(index, idOf('画面一覧の作成'), '2026-11-14')
+    expect(applyChanges(text, r!.changes)).toContain('    - @期限: 2026-11-14\n')
+  })
+
+  it('区切り（まとまり）の期限も変えられる', () => {
+    const r = ganttDueToChanges(index, idOf('設計フェーズ'), '2026-11-25')
+    const after = applyChanges(text, r!.changes)
+    expect(after).toContain('  - @期限: 2026-11-25\n')
+    expect(after).not.toContain('@期限: 2026-11-20')
+  })
+
+  it('案件の行（見出し 1）の期限も変えられる', () => {
+    const r = ganttDueToChanges(index, taskKey(SHELF, project('新基幹システム導入').line), '2027-04-30')
+    expect(applyChanges(text, r!.changes)).toContain('- @期限: 2027-04-30\n')
+  })
+})
+
+describe('toGanttSpan・fromGanttSpan', () => {
+  it('5 つの形が行き来できる（仮の印は外れる）', () => {
+    const values = [
+      { type: 'date', date: '2026-11-10', tentative: false },
+      { type: 'instant', date: '2026-11-10', time: '15:00', tentative: false },
+      { type: 'timeRange', date: '2026-11-10', start: '09:00', end: '10:00', tentative: false },
+      { type: 'dateRange', start: '2026-11-10', end: '2026-11-12', tentative: false },
+      { type: 'dateTimeRange', start: { date: '2026-11-10', time: '22:00' }, end: { date: '2026-11-11', time: '06:00' }, tentative: false },
+    ] as const
+    for (const v of values) expect(fromGanttSpan(toGanttSpan(v))).toEqual(v)
+    expect(toGanttSpan({ type: 'date', date: '2026-11-10', tentative: true })).toEqual({ type: 'date', date: '2026-11-10' })
+  })
+})
