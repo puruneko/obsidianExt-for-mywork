@@ -6,6 +6,7 @@ import { myworkEditor } from 'mywork-md-editor'
 import { ObsidianEditorHost } from './obsidian/editor-host'
 import { registerCommands, registerEditorMenu } from './obsidian/commands'
 import { registerStatusBar } from './obsidian/statusbar'
+import { registerPaste } from './obsidian/paste'
 import { MyworkDashboardView, VIEW_TYPE_DASHBOARD } from './obsidian/views/DashboardView'
 import { MyworkCalendarView, VIEW_TYPE_CALENDAR } from './obsidian/views/CalendarView'
 import { MyworkKanbanView, VIEW_TYPE_KANBAN } from './obsidian/views/KanbanView'
@@ -27,6 +28,8 @@ export default class MyworkPlugin extends Plugin {
   index!: IndexService
   memory!: Memory
   host!: ObsidianEditorHost
+  /** カレンダーの右クリックで最後に写した md の文字（貼ったときの字下げ合わせに使う） */
+  lastClip: string | null = null
   private remember: Record<string, unknown> = {}
   private notified: Record<string, string> = {}
 
@@ -59,6 +62,7 @@ export default class MyworkPlugin extends Plugin {
     registerCommands(this)
     registerEditorMenu(this)
     registerStatusBar(this)
+    registerPaste(this)
     this.exposeTestHooks()
 
     console.log('mywork: loaded')

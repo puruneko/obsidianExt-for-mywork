@@ -1,8 +1,13 @@
 import { ItemView, Notice, type WorkspaceLeaf } from 'obsidian'
 import { mount, unmount } from 'svelte'
-import { CalendarView, type CalendarProps, type MoveTarget } from 'svelte-calendar-lib'
+import { CalendarView, type CalendarItem, type CalendarProps, type MenuItem, type MenuTarget, type MoveTarget } from 'svelte-calendar-lib'
 import { DEFAULT_LAYOUT_RULES, mergeLayoutRules } from 'mywork-design-tokens'
-import { japaneseHolidays, setState } from 'mywork-md-parser'
+import { formatTime, japaneseHolidays, setProperty, setState, todayEntries, type TextChange } from 'mywork-md-parser'
+import { clipText, type ClipKind } from '../../bridge/clip'
+import { writeClipboard } from '../clipboard'
+import { ConfirmModal } from '../modals/confirm'
+import { PickDayModal } from '../modals/pick-day'
+import { PickTodayModal } from '../modals/pick-today'
 import {
   MSG_ICS,
   MSG_NOT_FOUND,
@@ -34,6 +39,8 @@ export class MyworkCalendarView extends ItemView {
   private stopWatching: (() => void) | null = null
   private view: CalendarProps['view']
   private anchorDate: string
+  /** いま出している予定（右クリックで、id から予定を引く） */
+  private items: CalendarItem[] = []
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -78,8 +85,10 @@ export class MyworkCalendarView extends ItemView {
     const clock = plugin.host.getClock()
     const range = calendarRange(this.view, this.anchorDate)
     const settings = plugin.settings
+    this.items = toCalendarItems(plugin.index.index, range, clock, [], settings)
     const props = {
-      items: toCalendarItems(plugin.index.index, range, clock, [], settings),
+      items: this.items,
+      contextMenu: (t: MenuTarget) => this.menuItems(t),
       view: this.view,
       anchorDate: this.anchorDate,
       today: clock.today,
@@ -132,6 +141,102 @@ export class MyworkCalendarView extends ItemView {
     if (!found) return
     const next = found.item.state === 'done' ? 'todo' : 'done'
     await applyToFile(this.app, found.path, setState(found.doc, found.item.id, next, this.plugin.host.getClock()))
+  }
+
+  // ---- 右クリックのメニュー（doc-20 の 1.6）----
+
+  /** 右クリックの項目：空いた時間（写す 5 つ＋今日やるから選ぶ）・予定・今日やるの見出し */
+  private menuItems(target: MenuTarget): MenuItem[] {
+    switch (target.type) {
+      case 'slot': {
+        const slot = { date: target.date, start: target.start, end: target.end }
+        const copy = (label: string, kind: ClipKind): MenuItem => ({ label, run: () => void this.copyClip(kind, slot) })
+        return [
+          copy('作業の行を写す', 'work'),
+          copy('会議の行を写す', 'meeting'),
+          copy('枠の行を写す', 'block'),
+          copy('リマインドの行を写す', 'remind'),
+          copy('小タスク枠の行を写す', 'quickSlot'),
+          { label: '今日やるから選んで入れる…', run: () => this.pickToday(slot), separatorBefore: true },
+        ]
+      }
+      case 'item': {
+        const item = this.items.find((i) => i.id === target.id)
+        if (!item) return []
+        const out: MenuItem[] = []
+        if (item.shape.kind === 'meeting' || item.source === 'ics') {
+          out.push({ label: '会議メモを作る', run: () => void new Notice('準備中です') }) // TASK-14
+        }
+        if (item.role === 'todo' && (item.carriedDays ?? 0) >= 1) {
+          out.push({ label: '日を選ぶ…', run: () => this.pickDay(item.id) })
+          out.push({ label: '予定から外す', run: () => void this.clearSchedules([item.id]) })
+        }
+        return out
+      }
+      case 'todoHeader':
+        return [{ label: '持ち越しをまとめて外す', run: () => this.askClearCarried(), disabled: this.carriedEntries().length === 0 }]
+      default:
+        return []
+    }
+  }
+
+  /** 選んだ時間を @実施日時 にした md の文字を写す。貼ったときの字下げ合わせのために覚えておく */
+  private async copyClip(kind: ClipKind, slot: { date: string; start: string; end: string }): Promise<void> {
+    const text = clipText(kind, slot)
+    this.plugin.lastClip = text
+    await writeClipboard(text)
+    new Notice('写しました。貼りたい md の場所で Ctrl+V', 3000)
+  }
+
+  /** 今日の持ち越し（carriedDays が 1 以上の今日やる）。タスクの id（パス＋行）の一覧 */
+  private carriedEntries(): string[] {
+    const clock = this.plugin.host.getClock()
+    return todayEntries(this.plugin.index.index, clock.today, clock)
+      .filter((e) => e.carriedDays >= 1)
+      .map((e) => taskKey(e.ref.path, e.ref.item.line))
+  }
+
+  /** 今日やるから選んで入れる：選んだタスクの @実施日時 を、その時間に書き換える */
+  private pickToday(slot: { date: string; start: string; end: string }): void {
+    const clock = this.plugin.host.getClock()
+    const entries = todayEntries(this.plugin.index.index, clock.today, clock)
+    const choices = entries.map((e) => ({ id: taskKey(e.ref.path, e.ref.item.line), title: e.ref.item.title, carriedDays: e.carriedDays }))
+    new PickTodayModal(this.app, choices, async (id) => {
+      const found = await locateTask(this.app, this.plugin.index.index, id)
+      if (!found) return
+      const value = formatTime({ type: 'timeRange', date: slot.date, start: slot.start, end: slot.end, tentative: false })
+      await applyToFile(this.app, found.path, setProperty(found.doc, { item: found.item.id }, 'schedule', value))
+    }).open()
+  }
+
+  /** 日を選ぶ：持ち越しのタスクの @実施日時 を、選んだ日（日付だけ）に書き換える */
+  private pickDay(id: string): void {
+    new PickDayModal(this.app, '日を選ぶ', this.plugin.host.getClock().today, async (date) => {
+      const found = await locateTask(this.app, this.plugin.index.index, id)
+      if (!found) return
+      const value = formatTime({ type: 'date', date, tentative: false })
+      await applyToFile(this.app, found.path, setProperty(found.doc, { item: found.item.id }, 'schedule', value))
+    }).open()
+  }
+
+  /** 持ち越しをまとめて外す：確かめの画面で「消す」を押したときだけ */
+  private askClearCarried(): void {
+    const ids = this.carriedEntries()
+    if (ids.length === 0) return
+    new ConfirmModal(this.app, `持ち越し ${ids.length} 件の実施日時を消します（タスクは残ります）`, '消す', () => this.clearSchedules(ids)).open()
+  }
+
+  /** タスクの @実施日時 の行を消す（タスクは残る）。ファイルごとに 1 回の変更にまとめる */
+  private async clearSchedules(ids: string[]): Promise<void> {
+    const byPath = new Map<string, TextChange[]>()
+    for (const id of ids) {
+      const found = await locateTask(this.app, this.plugin.index.index, id)
+      if (!found) continue
+      const list = byPath.get(found.path) ?? []
+      list.push(...setProperty(found.doc, { item: found.item.id }, 'schedule', null))
+      byPath.set(found.path, list)
+    }
+    for (const [path, changes] of byPath) await applyToFile(this.app, path, changes)
   }
 
   /** 休日（日本の祝日と、設定の会社の休み）。表示の範囲の年ぶん */

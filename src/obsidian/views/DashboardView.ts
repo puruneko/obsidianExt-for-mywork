@@ -6,6 +6,7 @@ import { addMilestone, listProjects, parseDateInput, parseDocument, renumberPrio
 import { openPropertyPanel } from 'mywork-md-editor'
 import { emptyMyViewVM, emptyNowVM, emptyWeeklyVM, projectKey, toBoardVM } from '../../bridge/dashboard'
 import { applyToFile, readCurrentText } from '../apply'
+import { writeClipboard } from '../clipboard'
 import { ClosedProjectsModal } from '../modals/closed-projects'
 import { MilestoneModal } from '../modals/milestone'
 import { openAtLine } from '../navigate'
@@ -18,16 +19,6 @@ export const VIEW_TYPE_DASHBOARD = 'mywork-dashboard'
 const TAB_KEY = 'db.tab'
 /** 案件タブの表示（'task' か 'status'）を覚えておく鍵（svelte-dashboard-lib の BoardTab が読む） */
 const BOARD_MODE_KEY = 'db.mode:board'
-
-/** クリップボードへ書く（Obsidian の画面で使える方法を順に試す） */
-async function writeClipboard(text: string): Promise<void> {
-  try {
-    await navigator.clipboard.writeText(text)
-  } catch {
-    const electron = (window as unknown as { require?: (m: string) => { clipboard?: { writeText(t: string): void } } }).require?.('electron')
-    electron?.clipboard?.writeText(text)
-  }
-}
 
 /**
  * ダッシュボードのビュー（Obsidian の ItemView）。svelte-dashboard-lib の DashboardView を mount する。
