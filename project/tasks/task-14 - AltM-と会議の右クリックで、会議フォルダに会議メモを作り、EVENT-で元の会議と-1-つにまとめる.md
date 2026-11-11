@@ -1,10 +1,10 @@
 ---
 id: TASK-14
 title: Alt+M と会議の右クリックで、会議フォルダに会議メモを作り、@EVENT で元の会議と 1 つにまとめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 12:53'
 labels:
   - 'review:unreviewed'
   - meeting
@@ -120,9 +120,64 @@ export function planIncludeRename(index: VaultIndex, from: string, to: string): 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `meetingNoteText({ title: '仕様すり合わせ', schedule: '2026-11-12T10:00/11:30', people: ['部長','Bさん','Cさん'], event: 'abc', projectLink: '[[社内システム#新基幹システム導入|新基幹システム導入]]' })`（純粋。`src/features/meeting.ts`）が、doc-20 の 1.10 のテンプレートの形の文字（1 行目 `# 11/12 仕様すり合わせ ##会議`）を返す（単体 `tests/unit/meeting.test.ts`）
-- [ ] #2 `newEventId(now, rand)` が `md-202611121000-` で始まる 4 けたの英数字の ID を返す（乱数は引数で渡す。単体）
-- [ ] #3 Obsidian で Alt+M を押し、件名に「定例」と打つと、`会議/<今日> 定例.md` ができて開き、`@EVENT` の行がない（Obsidian 実機 `tests/obs-e2e/meeting.e2e.ts`）
-- [ ] #4 エディタの `- [ ] 社外との打合せ ##会議` の行（`@実施日時` つき）の右クリック「会議メモを作る」で、会議メモができ、会議の行とメモの両方に同じ `@EVENT: md-…` が書かれ、メモの `- 案件：` にその行の案件へのリンクが入る（Obsidian 実機）
-- [ ] #5 そのあと、カレンダーのその時間には会議メモの予定だけが出て、元の会議の行は出ない（`toCalendarItems` の単体と、Obsidian 実機の両方）
+- [x] #1 `meetingNoteText({ title: '仕様すり合わせ', schedule: '2026-11-12T10:00/11:30', people: ['部長','Bさん','Cさん'], event: 'abc', projectLink: '[[社内システム#新基幹システム導入|新基幹システム導入]]' })`（純粋。`src/features/meeting.ts`）が、doc-20 の 1.10 のテンプレートの形の文字（1 行目 `# 11/12 仕様すり合わせ ##会議`）を返す（単体 `tests/unit/meeting.test.ts`）
+- [x] #2 `newEventId(now, rand)` が `md-202611121000-` で始まる 4 けたの英数字の ID を返す（乱数は引数で渡す。単体）
+- [x] #3 Obsidian で Alt+M を押し、件名に「定例」と打つと、`会議/<今日> 定例.md` ができて開き、`@EVENT` の行がない（Obsidian 実機 `tests/obs-e2e/meeting.e2e.ts`）
+- [x] #4 エディタの `- [ ] 社外との打合せ ##会議` の行（`@実施日時` つき）の右クリック「会議メモを作る」で、会議メモができ、会議の行とメモの両方に同じ `@EVENT: md-…` が書かれ、メモの `- 案件：` にその行の案件へのリンクが入る（Obsidian 実機）
+- [x] #5 そのあと、カレンダーのその時間には会議メモの予定だけが出て、元の会議の行は出ない（`toCalendarItems` の単体と、Obsidian 実機の両方）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 90 分（開始 21:48）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画
+1. src/features/meeting.ts（meetingNoteText・newEventId・meetingFileName・defaultMeetingSchedule）と tests/unit/meeting.test.ts（済）
+2. src/bridge/calendar.ts：同じ @EVENT の元の会議を出さない（済）
+3. src/obsidian/meeting.ts（Alt+M の件名の画面・md の会議の行から作る）と modals/prompt.ts、commands.ts・CalendarView.ts のつなぎ
+4. tests/obs-e2e/meeting.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 会議メモの `@実施日時` は、md の会議の行にあればその値をそのまま（formatTime）、なければ Alt+M と同じ値。ファイルの名前と見出しの日付は、その値の始まりの日（Alt+M はいまの日付と同じ）。件名は行の題（種類のタグを除いたもの）。
+- 判断: `- 案件：` は、md の会議の行から作るとき、その行のある案件へのリンク `[[<棚のファイルの名前>#<案件名>|<案件名>]]`。案件の外の行・Alt+M は `- 案件：` だけ。
+- 判断: 会議の行に `@EVENT` を書くのは、メモのファイルを作ってから、メモを開く前（メモが元のタブを置き換えても、書き込みは元のファイルへ）。書く位置は、いまの文字から作り直す。すでに `@EVENT` があれば、行は変えず、その値をメモに使う。
+- 判断: `@EVENT` による「1 つにまとめる」は、Vault 全体の会議メモ（見出し 1 が ##会議）の `@EVENT` の集まりを作り、同じ値の md の会議の行・ICS の予定（UID）を出さない（bridge/calendar.ts の meetingMemoEvents）。会議メモが表示の範囲の外でも、元の会議は出さない。
+- 判断: カレンダーの右クリック「会議メモを作る」は、md の会議の行（タスク）の予定にだけ出す。会議メモ自身・繰り返しの回・期限の予定には出さない。ICS の予定の「会議メモを作る」は TASK-22 まで「準備中です」のまま。
+- 注意（E2E）: カレンダーのブロックの文字は、幅が狭いと省かれる（「11/11…」）ので、予定の確かめは data-id で行った。同じ時間の会議メモが 2 つあるときは、重なって一方が見えない。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/features/meeting.ts（純粋）：meetingNoteText・newEventId・meetingFileName・defaultMeetingSchedule・projectLinkOf ほか。
+- src/bridge/calendar.ts：会議メモの @EVENT と同じ @EVENT の元の会議（md の行・ICS の予定）を出さない（meetingMemoEvents）。
+- src/obsidian/meeting.ts：startMeeting（Alt+M。件名を聞く）・createMeetingNote（md の会議の行から。会議の行にも @EVENT を書く）。modals/prompt.ts（1 行を聞く画面）。commands.ts：コマンド「会議を始める」・右クリックの「会議メモを作る」。CalendarView.ts：md の会議の予定の右クリック「会議メモを作る」。
+
+## 確かめ方（結果）
+- 単体 tests/unit/meeting.test.ts：19 passed（テンプレート・ID・ファイルの名前・日時・カレンダーの 1 つにまとめる）。npm run test:unit 20 ファイル 236 passed／npm run check 終了コード 0。
+- 実機 tests/obs-e2e/meeting.e2e.ts：5 passing（Alt+M・` (2)`・空の件名・右クリックで作る・2 回目は同じ ID・カレンダーに元の会議が出ない）。
+- 全件の E2E・build は M5 の最後（TASK-16 の後）に 1 回動かす。
+
+## 基準とテストの対応
+- AC1・AC2: meeting.test.ts ／ AC3・AC4: meeting.e2e.ts ／ AC5: meeting.test.ts（toCalendarItems）と meeting.e2e.ts（カレンダー）
+
+## 仕様から外れた判断
+- なし（実装メモの判断は、issue に書かれていない細部）。
+
+## 残っていること
+- ICS の予定から会議メモを作る（TASK-22）。聞くことの候補（markdownEditor の TASK-17）。
+<!-- SECTION:FINAL_SUMMARY:END -->

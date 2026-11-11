@@ -2,7 +2,8 @@ import { ItemView, Notice, type WorkspaceLeaf } from 'obsidian'
 import { mount, unmount } from 'svelte'
 import { CalendarView, type CalendarItem, type CalendarProps, type MenuItem, type MenuTarget, type MoveTarget } from 'svelte-calendar-lib'
 import { DEFAULT_LAYOUT_RULES, mergeLayoutRules } from 'mywork-design-tokens'
-import { formatTime, japaneseHolidays, setProperty, setState, todayEntries, type TextChange } from 'mywork-md-parser'
+import { formatTime, itemAtLine, japaneseHolidays, setProperty, setState, todayEntries, type TextChange } from 'mywork-md-parser'
+import { createMeetingNote } from '../meeting'
 import { clipText, type ClipKind } from '../../bridge/clip'
 import { writeClipboard } from '../clipboard'
 import { ConfirmModal } from '../modals/confirm'
@@ -164,8 +165,15 @@ export class MyworkCalendarView extends ItemView {
         const item = this.items.find((i) => i.id === target.id)
         if (!item) return []
         const out: MenuItem[] = []
-        if (item.shape.kind === 'meeting' || item.source === 'ics') {
-          out.push({ label: '会議メモを作る', run: () => void new Notice('準備中です') }) // TASK-14
+        if (item.source === 'ics') {
+          out.push({ label: '会議メモを作る', run: () => void new Notice('準備中です') }) // ICS の予定から作るのは TASK-22
+        } else if (item.shape.kind === 'meeting') {
+          // md の会議の行（##会議 のタスク）だけ。会議メモ自身（見出し 1）・繰り返しの回・期限の予定には出さない
+          const key = parseCalendarId(item.id)
+          const doc = key ? this.plugin.index.index.doc(key.path) : null
+          if (key && key.suffix === null && doc && itemAtLine(doc, key.line)?.role === 'task') {
+            out.push({ label: '会議メモを作る', run: () => void createMeetingNote(this.plugin, key.path, key.line) })
+          }
         }
         if (item.role === 'todo' && (item.carriedDays ?? 0) >= 1) {
           out.push({ label: '日を選ぶ…', run: () => this.pickDay(item.id) })

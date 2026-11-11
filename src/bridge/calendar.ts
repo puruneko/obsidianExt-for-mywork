@@ -76,7 +76,7 @@ function scheduleRole(v: TimeValue, kind: string, quickSlot: boolean): CalRole {
  * - 持ち越し：今日の todayEntries の carriedDays を todo に付け、元の時刻の block／line を ghost で足す
  * - 繰り返し：範囲で expandOccurrences し、各回を `<id>#<日付>` で出す（持ち越さない）
  * - ICS の予定：読み取り専用の会議として出す（TASK-22 で細かくする）
- * 同じ会議を @EVENT で 1 つにまとめるのは TASK-14。
+ * - 同じ会議を 1 つにまとめる：会議メモと同じ @EVENT の元の会議（md の行・ICS の予定）は出さない
  */
 export function toCalendarItems(
   index: VaultIndex,
@@ -100,9 +100,15 @@ export function toCalendarItems(
 
   const durationOf = (kind: string): number => (kind === 'quick' ? 15 : settings.parser.defaultDurationMin)
 
+  // 同じ会議を 1 つにまとめる：会議メモ（見出し 1 の ##会議）の @EVENT と同じ @EVENT の元の会議
+  // （md の会議の行・ICS の予定）は出さず、会議メモの方を出す
+  const memoEvents = meetingMemoEvents(index)
+
   for (const ref of index.entries()) {
     const item = ref.item
     if (item.empty || item.kind === 'others') continue // 空のタスク・他人の作業は出さない
+    const eventId = stringValue(item.props.event)
+    if (eventId !== null && memoEvents.has(eventId)) continue
     const id = taskKey(ref.path, item.line)
     // 小タスク枠（##小タスク枠）の項目は、パーサーでは種類が作業のままだが、見た目・長さは小タスクにする
     const kind = item.quickSlot ? 'quick' : item.kind
@@ -183,10 +189,29 @@ export function toCalendarItems(
   }
 
   for (const ev of ics) {
+    if (memoEvents.has(ev.uid)) continue
     const item = icsToItem(ev, range)
     if (item) items.push(item)
   }
   return items
+}
+
+/** @EVENT のメタ行の値（文字）。なければ・読めなければ・空なら null */
+function stringValue(meta: { valid: boolean; empty: boolean; value: unknown } | undefined): string | null {
+  return meta && meta.valid && !meta.empty && typeof meta.value === 'string' ? meta.value : null
+}
+
+/** 会議メモ（見出し 1 の ##会議）が持つ @EVENT の集まり（Vault 全体） */
+export function meetingMemoEvents(index: VaultIndex): Set<string> {
+  const ids = new Set<string>()
+  for (const path of index.paths()) {
+    for (const h of index.doc(path)?.headings ?? []) {
+      if (h.level !== 1 || h.kind !== 'meeting') continue
+      const id = stringValue(h.props.event)
+      if (id !== null) ids.add(id)
+    }
+  }
+  return ids
 }
 
 /** ICS の予定 → 読み取り専用の会議の予定（範囲の外なら null）。終日は band、時刻つきは block */
