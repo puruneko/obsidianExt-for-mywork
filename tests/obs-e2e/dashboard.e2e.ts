@@ -1,0 +1,230 @@
+import { browser, $, expect } from '@wdio/globals'
+import { deleteVaultFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
+
+const SHELF = '案件/社内システム.md'
+
+/** ダッシュボードを開く（開いていれば、そのタブを前に出す）。案件の行が出るまで待つ */
+async function openDashboard(): Promise<void> {
+  await browser.execute(() => {
+    ;(window as any).app.commands.executeCommandById('mywork:open-dashboard')
+    return null
+  })
+  await browser.waitUntil(
+    async () => browser.execute(() => document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"]').length >= 2),
+    { timeout: 5000, interval: 100, timeoutMsg: 'ダッシュボードの案件の行が出ない' },
+  )
+}
+
+/** 案件の名前 → 案件の行（data-id）。ダッシュボードのタブの中だけ見る */
+async function projectId(name: string): Promise<string> {
+  return browser.execute((n: string) => {
+    const rows = Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"]'))
+    const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === n)
+    return row?.getAttribute('data-id') ?? ''
+  }, name)
+}
+
+/** 案件の行の中の要素（CSS セレクタ）を、クリックする */
+async function clickIn(name: string, selector: string): Promise<void> {
+  await browser.execute(
+    (n: string, sel: string) => {
+      const rows = Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"]'))
+      const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === n)!
+      ;(row.querySelector(sel) as HTMLElement).click()
+      return null
+    },
+    name,
+    selector,
+  )
+}
+
+/** 案件の並び（上から）の名前 */
+async function projectNames(): Promise<string[]> {
+  return browser.execute(() =>
+    Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"] .db-project-name')).map((e) =>
+      (e.textContent ?? '').trim(),
+    ),
+  )
+}
+
+async function activeCursor(): Promise<{ path: string | null; line: number }> {
+  return browser.execute(() => {
+    const app = (window as any).app
+    return { path: app.workspace.getActiveFile()?.path ?? null, line: app.workspace.activeEditor.editor.getCursor().line as number }
+  })
+}
+
+describe('ダッシュボード（案件タブ）', () => {
+  before(async () => {
+    await browser.waitUntil(
+      async () => browser.execute(() => (window as any).app.plugins.plugins['mywork'].index.index.projects().length >= 3),
+      { timeout: 5000, interval: 100 },
+    )
+    await openDashboard()
+  })
+
+  it('案件タブが出て、開いている案件（新基幹システム導入・勤怠システムの更新）が並ぶ。閉じた案件は件数だけ', async () => {
+    expect((await projectNames()).sort()).toEqual(['勤怠システムの更新', '新基幹システム導入'])
+    const closed = await browser.execute(() => document.querySelector('[data-testid="db-closed"]')?.textContent ?? '')
+    expect(closed).toContain('閉じた案件 1 件')
+  })
+
+  it('案件名を押すと、その案件の見出し 1 の行にカーソルが移る', async () => {
+    await clickIn('勤怠システムの更新', '.db-project-name')
+    await browser.waitUntil(async () => (await activeCursor()).path === SHELF, { timeout: 5000, interval: 100 })
+    const text = (await readVaultFile(SHELF)) as string
+    const heading = text.split('\n').findIndex((l) => l.startsWith('# 勤怠システムの更新'))
+    expect((await activeCursor()).line).toBe(heading)
+  })
+
+  it('勤怠システムの更新の取っ手を新基幹システム導入の上へドラッグすると、優先度が書き換わる', async () => {
+    await openDashboard()
+    // 並びを「優先度」にする（取っ手は優先度のときだけ動く）
+    await browser.execute(() => {
+      ;(document.querySelector('.workspace-leaf.mod-active [data-testid="db-sort"]') as HTMLElement).click()
+      return null
+    })
+    await browser.execute(() => {
+      ;(document.querySelector('.workspace-leaf.mod-active [data-testid="db-sort-option"][data-mode="priority"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(async () => (await projectNames())[0] === '新基幹システム導入', { timeout: 3000, interval: 100 })
+
+    const idKintai = await projectId('勤怠システムの更新')
+    const idMain = await projectId('新基幹システム導入')
+    const pos = await browser.execute(
+      (a: string, b: string) => {
+        const handle = document.querySelector(`[data-testid="db-project"][data-id="${a}"] [data-testid="db-handle"]`) as HTMLElement
+        const target = document.querySelector(`[data-testid="db-project"][data-id="${b}"]`) as HTMLElement
+        const h = handle.getBoundingClientRect()
+        const t = target.getBoundingClientRect()
+        return { fromX: h.left + h.width / 2, fromY: h.top + h.height / 2, toY: t.top + 2 }
+      },
+      idKintai,
+      idMain,
+    )
+    await browser
+      .action('pointer', { parameters: { pointerType: 'mouse' } })
+      .move({ x: Math.round(pos.fromX), y: Math.round(pos.fromY) })
+      .down()
+      .move({ x: Math.round(pos.fromX), y: Math.round((pos.fromY + pos.toY) / 2) })
+      .move({ x: Math.round(pos.fromX), y: Math.round(pos.toY) })
+      .up()
+      .perform()
+
+    await browser.waitUntil(
+      async () => {
+        const text = (await readVaultFile(SHELF)) as string
+        const kintai = text.slice(text.indexOf('# 勤怠システムの更新'))
+        return kintai.includes('@優先度: 1')
+      },
+      { timeout: 5000, interval: 200, timeoutMsg: '勤怠システムの更新に @優先度: 1 が書かれない' },
+    )
+    const text = (await readVaultFile(SHELF)) as string
+    const mainPart = text.slice(text.indexOf('# 新基幹システム導入'), text.indexOf('# 勤怠システムの更新'))
+    const kintaiPart = text.slice(text.indexOf('# 勤怠システムの更新'), text.indexOf('# 古い案件'))
+    expect(mainPart).toContain('@優先度: 2')
+    expect(kintaiPart).toContain('@優先度: 1')
+    // 並びも入れ替わる
+    await browser.waitUntil(async () => (await projectNames())[0] === '勤怠システムの更新', { timeout: 3000, interval: 100 })
+  })
+
+  it('「＋区切りを置く」で名前と日付を聞き、「設計」「11/30」で案件の「## タスク」の最後に入る', async () => {
+    await openDashboard()
+    // 次の区切りのない案件の「＋区切りを置く」を探す
+    const target = await browser.execute(() => {
+      const rows = Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"]'))
+      const row = rows.find((r) => r.querySelector('.db-add-milestone'))
+      return row ? (row.querySelector('.db-project-name')?.textContent ?? '').trim() : null
+    })
+    expect(target).not.toBeNull()
+    const before = (await readVaultFile(SHELF)) as string
+    await clickIn(target as string, '.db-add-milestone')
+    await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('[data-testid="mw-milestone-name"]')), { timeout: 3000, interval: 100 })
+
+    // 日付が読めなければ、画面に出る
+    await browser.execute(() => {
+      const n = document.querySelector('[data-testid="mw-milestone-name"]') as HTMLInputElement
+      const d = document.querySelector('[data-testid="mw-milestone-date"]') as HTMLInputElement
+      n.value = '設計'
+      d.value = 'あした以外の謎の日'
+      ;(document.querySelector('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(
+      async () => browser.execute(() => (document.querySelector('[data-testid="mw-milestone-error"]')?.textContent ?? '').includes('日付を読めません')),
+      { timeout: 3000, interval: 100 },
+    )
+    expect(await readVaultFile(SHELF)).toBe(before)
+
+    await browser.execute(() => {
+      const d = document.querySelector('[data-testid="mw-milestone-date"]') as HTMLInputElement
+      d.value = '11/30'
+      ;(document.querySelector('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(async () => ((await readVaultFile(SHELF)) as string).includes('- 設計\n  - @期限: 2026-11-30'), {
+      timeout: 5000,
+      interval: 200,
+      timeoutMsg: '区切りが書かれない',
+    })
+  })
+
+  it('「ゴール ・ 書く」で、案件の見出しにカーソルが移り、プロパティパネルが開く', async () => {
+    // テスト用の Vault の案件はどれもゴールがあるので、ゴールのない案件を作る
+    const NEW = '案件/ゴールなし.md'
+    await writeVaultFile(NEW, '# ゴールなし案件\n## タスク\n- [ ] 最初のタスク\n')
+    await openDashboard()
+    await browser.waitUntil(async () => (await projectNames()).includes('ゴールなし案件'), { timeout: 5000, interval: 100 })
+    // 案件の行は、初めは閉じている。ゴールの行は開いたときだけ出る
+    await clickIn('ゴールなし案件', '.db-toggle')
+    await browser.waitUntil(
+      async () =>
+        browser.execute(() => {
+          const rows = Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"]'))
+          const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === 'ゴールなし案件')
+          return (row?.querySelector('[data-testid="db-goal"]')?.textContent ?? '').includes('まだ空です')
+        }),
+      { timeout: 3000, interval: 100, timeoutMsg: 'ゴールの行「まだ空です」が出ない' },
+    )
+    await clickIn('ゴールなし案件', '[data-testid="db-goal"] .db-link')
+    await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('.mw-panel').length > 0), { timeout: 5000, interval: 100 })
+    expect(await activeCursor()).toEqual({ path: NEW, line: 0 })
+    await deleteVaultFile(NEW)
+  })
+
+  it('「コピー」で、クリップボードに状況の文字が入る', async () => {
+    await openDashboard()
+    await browser.execute(() => {
+      const w = window as any
+      w.__copied = null
+      w.require('electron').clipboard.writeText('')
+      return null
+    })
+    // 案件ごとのコピーは「状況」の表示のときの行にある。全部コピーは、案件タブの上にある
+    await browser.execute(() => {
+      ;(document.querySelector('.workspace-leaf.mod-active [data-testid="db-copy"][data-scope="all"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(
+      async () => browser.execute(() => ((window as any).require('electron').clipboard.readText() as string).includes('新基幹システム導入')),
+      { timeout: 3000, interval: 100, timeoutMsg: 'クリップボードに入らない' },
+    )
+    const notice = await browser.execute(() =>
+      Array.from(document.querySelectorAll('.notice')).some((n) => (n.textContent ?? '').includes('コピーしました')),
+    )
+    expect(notice).toBe(true)
+  })
+
+  it('「閉じた案件 1 件」を押すと、閉じた案件の一覧が出る', async () => {
+    await openDashboard()
+    await browser.execute(() => {
+      ;(document.querySelector('.workspace-leaf.mod-active [data-testid="db-closed"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(
+      async () => browser.execute(() => Array.from(document.querySelectorAll('.suggestion-item')).some((e) => (e.textContent ?? '').includes('古い案件'))),
+      { timeout: 3000, interval: 100 },
+    )
+  })
+})

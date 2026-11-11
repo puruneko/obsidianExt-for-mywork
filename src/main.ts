@@ -5,6 +5,8 @@ import type { TextChange } from 'mywork-md-parser'
 import { myworkEditor } from 'mywork-md-editor'
 import { ObsidianEditorHost } from './obsidian/editor-host'
 import { registerCommands, registerEditorMenu } from './obsidian/commands'
+import { MyworkDashboardView, VIEW_TYPE_DASHBOARD } from './obsidian/views/DashboardView'
+import type { Tab } from 'svelte-dashboard-lib'
 import { VIEWS } from './views'
 import { mergeSettings, type MyworkSettings } from './settings/settings'
 import { Memory } from './settings/memory'
@@ -48,6 +50,7 @@ export default class MyworkPlugin extends Plugin {
     // 優先（Prec）ではなく、箱を [c] の置き換えにしない部品の作り（markdownEditor の TASK-26）による。
     // Obsidian のチェックボックスは src/styles.css で隠す。
     this.registerEditorExtension(Prec.highest(myworkEditor(this.host)))
+    this.registerView(VIEW_TYPE_DASHBOARD, (leaf) => new MyworkDashboardView(leaf, this))
     registerCommands(this)
     registerEditorMenu(this)
     this.exposeTestHooks()
@@ -79,6 +82,16 @@ export default class MyworkPlugin extends Plugin {
   async saveAll(): Promise<void> {
     const data: PluginData = { settings: this.settings, remember: this.remember, notified: this.notified }
     await this.saveData(data)
+  }
+
+  /** ダッシュボードを開く（開いていればそのタブへ）。tab を渡すと、そのタブにする */
+  async openDashboard(tab?: Tab): Promise<void> {
+    const existing = this.app.workspace.getLeavesOfType(VIEW_TYPE_DASHBOARD)[0]
+    const leaf = existing ?? this.app.workspace.getLeaf('tab')
+    if (!existing) await leaf.setViewState({ type: VIEW_TYPE_DASHBOARD, active: true })
+    if (tab && leaf.view instanceof MyworkDashboardView) leaf.view.showTab(tab)
+    await this.app.workspace.revealLeaf(leaf)
+    this.app.workspace.setActiveLeaf(leaf, { focus: true })
   }
 
   /** md への書き換えの入口（開いていればエディタに当てて Ctrl+Z で戻せる） */

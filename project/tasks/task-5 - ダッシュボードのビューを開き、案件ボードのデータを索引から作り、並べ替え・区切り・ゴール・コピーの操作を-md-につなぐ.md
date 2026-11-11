@@ -1,10 +1,10 @@
 ---
 id: TASK-5
 title: ダッシュボードのビューを開き、案件ボードのデータを索引から作り、並べ替え・区切り・ゴール・コピーの操作を md につなぐ
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 08:09'
+updated_date: '2026-11-11 10:09'
 labels:
   - 'review:unreviewed'
   - dashboard
@@ -176,9 +176,64 @@ export interface DashboardProps {
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `toBoardVM`（fixture の 4 つの索引・今日 11/10）が、新基幹システム導入の chips・nextMilestone・tasks（3 件・context [設計フェーズ]）・moreCount（2）・status を markdownParser の `boardRow`・`projectStatus` と同じ値で返し、閉じた案件（古い案件）を projects に入れず closedCount 1 にする（単体 `tests/unit/bridge-dashboard.test.ts`）
-- [ ] #2 unowned が `_その他.md`・`会議/2026-11-12 仕様すり合わせ.md`・`案件/社内システム.md`（棚のメモ）・`無題.md` の 4 ファイルで、emptyTasks の count が 1（単体）
-- [ ] #3 Obsidian で「ダッシュボードを開く」で案件タブが出て、案件名を押すとその案件の見出し 1 の行にカーソルが移る（Obsidian 実機 `tests/obs-e2e/dashboard.e2e.ts`）
-- [ ] #4 勤怠システムの更新の取っ手を新基幹システム導入の上へドラッグすると、md の勤怠システムの更新に `@優先度: 1`、新基幹システム導入に `@優先度: 2` が書かれる（Obsidian 実機）
-- [ ] #5 「＋区切りを置く」で名前と日付を聞く小さな画面が出て、「設計」「11/30」で、その案件の `## タスク` の最後に `- 設計` と `  - @期限: 2026-11-30` が入る。「ゴール ・ 書く」で、案件の見出しにカーソルが移り、プロパティパネルが開く。「コピー」でクリップボードに状況の文字が入る（Obsidian 実機）
+- [x] #1 `toBoardVM`（fixture の 4 つの索引・今日 11/10）が、新基幹システム導入の chips・nextMilestone・tasks（3 件・context [設計フェーズ]）・moreCount（2）・status を markdownParser の `boardRow`・`projectStatus` と同じ値で返し、閉じた案件（古い案件）を projects に入れず closedCount 1 にする（単体 `tests/unit/bridge-dashboard.test.ts`）
+- [x] #2 unowned が `_その他.md`・`会議/2026-11-12 仕様すり合わせ.md`・`案件/社内システム.md`（棚のメモ）・`無題.md` の 4 ファイルで、emptyTasks の count が 1（単体）
+- [x] #3 Obsidian で「ダッシュボードを開く」で案件タブが出て、案件名を押すとその案件の見出し 1 の行にカーソルが移る（Obsidian 実機 `tests/obs-e2e/dashboard.e2e.ts`）
+- [x] #4 勤怠システムの更新の取っ手を新基幹システム導入の上へドラッグすると、md の勤怠システムの更新に `@優先度: 1`、新基幹システム導入に `@優先度: 2` が書かれる（Obsidian 実機）
+- [x] #5 「＋区切りを置く」で名前と日付を聞く小さな画面が出て、「設計」「11/30」で、その案件の `## タスク` の最後に `- 設計` と `  - @期限: 2026-11-30` が入る。「ゴール ・ 書く」で、案件の見出しにカーソルが移り、プロパティパネルが開く。「コピー」でクリップボードに状況の文字が入る（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 120 分（開始 19:05）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。見えなかった部分はログを読む。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画（実施済みの記録）
+1. src/bridge/dashboard.ts（toBoardVM・taskKey・空の VM）と単体テスト
+2. navigate・task-locate・milestone・closed-projects の小さな部品
+3. src/obsidian/views/DashboardView.ts（ItemView + mount）と main.ts・commands の登録
+4. tests/obs-e2e/dashboard.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 部品（DashboardView）の props は Svelte 5 の mount では更新できないので、索引が変わるたびに unmount → mount し直す（今のタブ・並びの設定・開閉は memory/settings に残るので見た目は保たれる）。
+- 判断: ダッシュボードからの移動（案件名・ゴール・閉じた案件）は src/obsidian/navigate.ts の openAtLine。ビューの中から workspace.openLinkText を使うとダッシュボード自身のタブが置き換わるため、開いている md のタブがあればそこ、なければ新しいタブに開く。
+- 判断: 書き換えの位置は、書き換える直前の「いまの文字」から作り直す（区切りを置く・チェック・解決にする。readCurrentText／locateTask）。並べ替え（renumberPriorities）は索引から作る（索引の複数ファイルにまたがるため。保存前のエディタの編集があるとずれる恐れは TASK-2 のお知らせ-001 のとおり）。
+- 判断: ProjectVM.sortable は、閉じていない案件すべて true（取っ手が動くかは、部品が sortMode が priority のときだけ見る）。
+- 判断: 「案件ボードを開く」「ダッシュボードを開く」は、どちらも案件タブで開く（Alt+B のもう一度で状況は TASK-6）。
+- 確かめられないこと: onToggleTask（チェックで完了）は、案件ボードのタスクにチェックの箱がない（dashboard の TaskRow の checkable は いま タブ用）ので、実機で押して確かめられない。TASK-13 で確かめる。
+- テスト用 Vault の案件はどれもゴールがあるので、「ゴール・書く」の E2E は、テストの中でゴールのない案件ファイルを作って確かめた（終わりに消す）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/bridge/dashboard.ts：toBoardVM（案件・閉じた案件の数・案件に属さないタスク・空のタスク・全部のコピーの文字）・toTaskVM・taskKey・projectKey・空の VM（いま・マイビュー・週次）。
+- src/obsidian/views/DashboardView.ts：MyworkDashboardView（ItemView。mywork-dashboard）。renderMarkdown・memory・タブ・並び・ジャンプ・並べ替え・区切り・ゴール・コピー・解決にする・チェック・閉じた案件の出来事。
+- src/obsidian/navigate.ts・task-locate.ts・modals/milestone.ts・modals/closed-projects.ts。src/main.ts：registerView・openDashboard。src/obsidian/commands.ts：「ダッシュボードを開く」「案件ボードを開く」。
+
+## 確かめ方（結果）
+- 単体 tests/unit/bridge-dashboard.test.ts：9 passed（boardRow・projectStatus と同じ値・閉じた案件 1・unowned 4 ファイル・emptyTasks 1）。npm run test:unit 9 ファイル 61 passed／check 終了コード 0／build 終了コード 0
+- 実機 tests/obs-e2e/dashboard.e2e.ts：7 passing（案件タブ・案件名でカーソル移動・ドラッグで優先度 1/2・区切り「設計」「11/30」と日付エラー・ゴール 書く でパネル・コピーでクリップボード・閉じた案件の一覧）。npm run test:obs 全件 終了コード 0
+
+## 基準とテストの対応
+- AC1・2: bridge-dashboard.test.ts ／ AC3: dashboard.e2e.ts（案件名）／ AC4: dashboard.e2e.ts（ドラッグ）／ AC5: dashboard.e2e.ts（区切り・ゴール・コピー）
+
+## 仕様から外れた判断
+- 「ゴール・書く」の確かめに、ゴールのない案件をテストの中で作った（実装メモ）。
+
+## 残っていること
+- onToggleTask の実機の確かめ（TASK-13）。
+<!-- SECTION:FINAL_SUMMARY:END -->
