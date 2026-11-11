@@ -1,10 +1,10 @@
 ---
 id: TASK-1
 title: Obsidian のプラグインの土台と、Obsidian 実機の E2E とテスト用の Vault を作る
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 08:44'
 labels:
   - 'review:unreviewed'
   - setup
@@ -120,9 +120,64 @@ tests/
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `npm run build` が終了コード 0 で終わり、`main.js`・`manifest.json`（`id` が `mywork`）・`styles.css` ができる。`styles.css` の先頭に designTokens の `tokens.css` の中身（`--mw-bg`）がある（単体 `tests/unit/build.test.ts` でファイルを読んで確かめる）
-- [ ] #2 `npm run test:unit`（1 件）と `npm run check` が終了コード 0 で終わる
-- [ ] #3 AGENTS.md の「Obsidian 実機の E2E（1 ファイル）」のコマンドで `tests/obs-e2e/smoke.e2e.ts` が通る（Obsidian が起動し、プラグイン `mywork` が有効になり、`console` に `mywork: loaded` が出る。Obsidian 実機）
-- [ ] #4 `tests/obs-e2e/vault/` に doc-21 の 3.7 の 4 つの md があり、markdownParser の fixture と 1 文字も違わない（単体）
-- [ ] #5 `main.js` に `@codemirror/` のコードが入っていない（`main.js` の中に `@codemirror/view` の実装の文字 `class EditorView` がない。単体）
+- [x] #1 `npm run build` が終了コード 0 で終わり、`main.js`・`manifest.json`（`id` が `mywork`）・`styles.css` ができる。`styles.css` の先頭に designTokens の `tokens.css` の中身（`--mw-bg`）がある（単体 `tests/unit/build.test.ts` でファイルを読んで確かめる）
+- [x] #2 `npm run test:unit`（1 件）と `npm run check` が終了コード 0 で終わる
+- [x] #3 AGENTS.md の「Obsidian 実機の E2E（1 ファイル）」のコマンドで `tests/obs-e2e/smoke.e2e.ts` が通る（Obsidian が起動し、プラグイン `mywork` が有効になり、`console` に `mywork: loaded` が出る。Obsidian 実機）
+- [x] #4 `tests/obs-e2e/vault/` に doc-21 の 3.7 の 4 つの md があり、markdownParser の fixture と 1 文字も違わない（単体）
+- [x] #5 `main.js` に `@codemirror/` のコードが入っていない（`main.js` の中に `@codemirror/view` の実装の文字 `class EditorView` がない。単体）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 60 分（開始 17:40）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。見えなかった部分は、ログのファイルを読む（再実行しない）。
+2. ファイルの編集は編集ツール（edit / write）だけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、最初のエラー行から原因を 1 行で書いて直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 開始時に date を確かめ、目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画
+1. package.json・tsconfig.json・vitest.config.ts・manifest.json・esbuild.config.mjs・scripts/build-styles.mjs・wdio.conf.mts・src/main.ts・src/styles.css を作る（legacy を元にする）
+2. npm install（dependencies の file: 6 つ + svelte、devDependencies。版は legacy/package.json.old）
+3. tests/obs-e2e/vault/ に fixture 4 つを cp、helpers を legacy から写す
+4. tests/unit/build.test.ts（AC1・4・5）、tests/obs-e2e/smoke.e2e.ts（AC3）
+5. build → 単体 → check → smoke E2E → 全件 → AC チェック・final-summary
+<!-- SECTION:PLAN:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- package.json・tsconfig.json・vitest.config.ts・manifest.json（id: mywork）・esbuild.config.mjs・scripts/build-styles.mjs・wdio.conf.mts・src/main.ts・src/styles.css を作った。npm install 済み（file: 6 つ + svelte 5.57.3）。
+- tests/obs-e2e/vault/ に fixture 4 つを cp、helpers（obsidian-helpers.ts・console-guard.ts）を legacy から写した。
+- tests/unit/build.test.ts（8 件）・tests/obs-e2e/smoke.e2e.ts（2 件）を作った。
+
+## 確かめ方（結果）
+- npm run build: 終了コード 0（main.js・manifest.json・styles.css ができた）
+- npx vitest run tests/unit/build.test.ts / npm run test:unit: 8 passed、終了コード 0
+- npm run check: 終了コード 0（エラー 0。svelte 入力ファイルがない警告のみ）
+- npm run test:obs -- --spec tests/obs-e2e/smoke.e2e.ts: 2 passing、終了コード 0（E2E は smoke の 1 ファイルだけなので全件も同じ）
+
+## 基準とテストの対応
+- AC1・4・5: tests/unit/build.test.ts ／ AC2: test:unit・check ／ AC3: smoke.e2e.ts
+
+## 判断
+- console.log は INFO で getLogs に載らないため、smoke では console.log を差し込んで集めた（wdio.conf の loggingPrefs は変えていない）。
+- wdio.conf.mts の afterTest のコンソールエラー検査は、legacy の Calendar 用の語を含むので写さず、失敗時のスクリーンショットだけ残した。console-guard.ts は helpers に写してあり、必要な task で使う。
+- tsconfig の types に wdio の型を足した（check のため）。
+
+## 残っていること
+- 外部予定/sample.ics は M8 の task で作る（この task の範囲の外）。
+- npm install で esbuild の postinstall が allow-scripts で保留と警告されたが、build は通っている。
+<!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+### お知らせ-001 M0 の指示を、マイルストーン m-0（M1 立ち上げ）として実装しました
+
+- 背景: 指示は「対象マイルストン: M0」でしたが、plan の M0 はなく、backlog の `m-0` が「M1 立ち上げ」です。M1 として TASK-1 から着手しました。

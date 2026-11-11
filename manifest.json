@@ -1,0 +1,10 @@
+{
+  "id": "mywork",
+  "name": "mywork",
+  "version": "0.1.0",
+  "minAppVersion": "1.5.0",
+  "description": "Markdown のタスク・案件・会議を、カレンダー・ガント・かんばん・ダッシュボードで扱う。",
+  "author": "",
+  "authorUrl": "",
+  "isDesktopOnly": true
+}
