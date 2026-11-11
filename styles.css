@@ -224,3 +224,39 @@
 .mw-choice-message {
   margin-bottom: 8px;
 }
+
+/* 棚を分ける画面と、棚の最初の行の上の知らせ */
+.mw-split-hint {
+  margin-bottom: 8px;
+  color: var(--mw-ink-2);
+}
+.mw-split-list {
+  max-height: 40vh;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.mw-split-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.mw-split-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mw-split-name-row input {
+  flex: 1;
+}
+.mw-shelf-notice {
+  padding: 2px 0 6px;
+  color: var(--mw-ink-3);
+  font-size: 12px;
+}
+.mw-shelf-split {
+  text-decoration: underline;
+  cursor: pointer;
+}

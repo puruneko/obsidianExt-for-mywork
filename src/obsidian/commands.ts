@@ -22,6 +22,7 @@ import { VIEW_TYPE_CALENDAR } from './views/CalendarView'
 import { VIEW_TYPE_KANBAN } from './views/KanbanView'
 import { menuEntriesForLine, type MenuAction, type MenuEntry } from '../bridge/menu'
 import { insertTemplate, pickTemplate, runNewProject } from './templates'
+import { archiveProject, ownFile } from './shelf-ops'
 import type MyworkPlugin from '../main'
 
 /** 中身がまだない機能の返事（それぞれの task で本物にする） */
@@ -167,8 +168,14 @@ function runMenuAction(plugin: MyworkPlugin, action: MenuAction, cm: EditorView,
       if (entry) void insertTemplate(plugin, cm, entry)
       break
     }
+    case 'closeProject':
+      void archiveProject(plugin, plugin.host.getPath(cm.state), line)
+      break
+    case 'ownFile':
+      void ownFile(plugin, plugin.host.getPath(cm.state), line)
+      break
     default:
-      // 会議メモを作る・しまう・自分のファイルにする は、それぞれの task で作る
+      // 会議メモを作る は、TASK-14 で作る
       notReady()
   }
 }

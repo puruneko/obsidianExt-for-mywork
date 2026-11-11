@@ -9,6 +9,7 @@ import { registerStatusBar } from './obsidian/statusbar'
 import { registerPaste } from './obsidian/paste'
 import { registerNotifier } from './obsidian/notifier'
 import { Templates } from './obsidian/templates'
+import { shelfNotice } from './obsidian/shelf-notice'
 import { MyworkDashboardView, VIEW_TYPE_DASHBOARD } from './obsidian/views/DashboardView'
 import { MyworkCalendarView, VIEW_TYPE_CALENDAR } from './obsidian/views/CalendarView'
 import { MyworkKanbanView, VIEW_TYPE_KANBAN } from './obsidian/views/KanbanView'
@@ -60,6 +61,8 @@ export default class MyworkPlugin extends Plugin {
     // 優先（Prec）ではなく、箱を [c] の置き換えにしない部品の作り（markdownEditor の TASK-26）による。
     // Obsidian のチェックボックスは src/styles.css で隠す。
     this.registerEditorExtension(Prec.highest(myworkEditor(this.host)))
+    // 棚の最初の行の上の「開いている案件 n 件 ・ 分ける」（docField を読むので、上の部品より後に登録する）
+    this.registerEditorExtension(shelfNotice(this))
     this.registerView(VIEW_TYPE_DASHBOARD, (leaf) => new MyworkDashboardView(leaf, this))
     this.registerView(VIEW_TYPE_CALENDAR, (leaf) => new MyworkCalendarView(leaf, this))
     this.registerView(VIEW_TYPE_KANBAN, (leaf) => new MyworkKanbanView(leaf, this))

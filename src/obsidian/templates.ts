@@ -28,7 +28,7 @@ async function readProjectTemplateFile(plugin: MyworkPlugin): Promise<string | u
 }
 
 /** 棚のパスの上のフォルダを、なければ作る（`案件/部署/イベント.md` なら `案件`・`案件/部署`） */
-async function ensureFolders(app: App, path: string): Promise<void> {
+export async function ensureFolders(app: App, path: string): Promise<void> {
   const parts = path.split('/').slice(0, -1)
   let acc = ''
   for (const p of parts) {
