@@ -1,10 +1,10 @@
 ---
 id: TASK-2
 title: 設定と覚えておく値、Vault の索引を保つ仕組み、md の書き換えを 1 か所で当てる関数を作る
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-11 08:50'
 labels:
   - 'review:unreviewed'
   - core
@@ -148,8 +148,67 @@ export class ObsidianEditorHost implements EditorHost {
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `mergeSettings(undefined)` が `DEFAULT_SETTINGS` と同じ値、`mergeSettings({ parser: { projectFolder: 3 } })` が既定の `案件/` と errors 1 件、`mergeSettings({ foo: 1 })` が既定と errors 0 件を返す（単体 `tests/unit/settings.test.ts`）
-- [ ] #2 Obsidian でプラグインを読むと、テスト用の Vault の 4 つの md が索引に入り、`plugin.index.index.projects().length` が 3 になる。テストの中で `案件/新しい棚.md` を中身 `# 新しい案件\n## タスク\n- [ ] 最初のタスク\n` で作ると、1 秒以内に案件が 4 つになり、消すと 3 に戻る（Obsidian 実機 `tests/obs-e2e/index.e2e.ts`。200ms のまとめと Vault の知らせの遅れがあるので、100ms ごとに最大 1 秒まで見る）
-- [ ] #3 `applyToFile` で、開いていないファイル（`_その他.md`）に `setState` の変更を当てると、ファイルの `[ ]` が `[x]` になる。開いているファイル（`案件/社内システム.md`）に当てると、エディタの文字が変わり、Ctrl+Z 1 回で戻る（Obsidian 実機 `tests/obs-e2e/apply.e2e.ts`）
-- [ ] #4 設定を変えて保存し、プラグインを読み直すと、変えた値が残っている（Obsidian 実機）
+- [x] #1 `mergeSettings(undefined)` が `DEFAULT_SETTINGS` と同じ値、`mergeSettings({ parser: { projectFolder: 3 } })` が既定の `案件/` と errors 1 件、`mergeSettings({ foo: 1 })` が既定と errors 0 件を返す（単体 `tests/unit/settings.test.ts`）
+- [x] #2 Obsidian でプラグインを読むと、テスト用の Vault の 4 つの md が索引に入り、`plugin.index.index.projects().length` が 3 になる。テストの中で `案件/新しい棚.md` を中身 `# 新しい案件\n## タスク\n- [ ] 最初のタスク\n` で作ると、1 秒以内に案件が 4 つになり、消すと 3 に戻る（Obsidian 実機 `tests/obs-e2e/index.e2e.ts`。200ms のまとめと Vault の知らせの遅れがあるので、100ms ごとに最大 1 秒まで見る）
+- [x] #3 `applyToFile` で、開いていないファイル（`_その他.md`）に `setState` の変更を当てると、ファイルの `[ ]` が `[x]` になる。開いているファイル（`案件/社内システム.md`）に当てると、エディタの文字が変わり、Ctrl+Z 1 回で戻る（Obsidian 実機 `tests/obs-e2e/apply.e2e.ts`）
+- [x] #4 設定を変えて保存し、プラグインを読み直すと、変えた値が残っている（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 90 分（開始 17:47）
+
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。見えなかった部分はログを読む（再実行しない）。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、最初のエラー行から原因を 1 行で書いて直す。3 周で止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+## 計画
+1. markdownParser・markdownEditor・designTokens の公開 API（ParserSettings・DEFAULT_SETTINGS・VaultIndex・TextChange・setState・TagStyle・LayoutRulesPatch）を dist/*.d.ts で確かめる
+2. src/settings/settings.ts（DEFAULT_SETTINGS・mergeSettings）と tests/unit/settings.test.ts（AC1）
+3. src/settings/memory.ts
+4. src/obsidian/index-service.ts と tests/obs-e2e/index.e2e.ts（AC2）
+5. src/obsidian/apply.ts と tests/obs-e2e/apply.e2e.ts（AC3）
+6. src/main.ts（loadData → mergeSettings → loadAll、plugin.index・settings・saveAll）と保存の確かめ（AC4）
+7. 全件 → AC・final-summary
+<!-- SECTION:PLAN:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/settings/settings.ts：MyworkSettings・DEFAULT_SETTINGS（parser は markdownParser の既定。quickDays・tagStyles などは markdownEditor の DEFAULT_EDITOR_SETTINGS の値）・mergeSettings（型違いは既定のまま errors・知らない項目は捨てる・決まった値だけの項目と配列の中身も検証）。
+- src/settings/memory.ts：Memory（get/set。変えたら保存を呼ぶ）。src/types.ts：PluginData。
+- src/obsidian/index-service.ts：IndexService（loadAll・200ms にまとめる onChange・create/modify/delete/rename の見張り・parser の設定が変わったら作り直す applySettingsChange）。
+- src/obsidian/apply.ts：applyToFile（開いていれば editor.cm に 1 回の dispatch、なければ vault.process。無いファイルは false）。
+- src/main.ts：loadData → mergeSettings → IndexService.loadAll → watch。plugin.settings・plugin.index・plugin.memory・plugin.saveAll()・plugin.applyToFile()。
+
+## 確かめ方（結果）
+- tests/unit/settings.test.ts：8 passed
+- Obsidian 実機：index.e2e.ts 2 passing（案件 3 → 作ると 4 → 消すと 3。1 秒以内）／apply.e2e.ts 3 passing（開いていない _その他.md が [x]・開いている 案件/社内システム.md が [x] になり editor.undo() 1 回で元に戻る・無いファイルは false）／settings.e2e.ts 2 passing（設定と memory を保存し、プラグインを入れ直しても残る）
+- 全件：npm run test:unit 4 ファイル 28 passed／npm run check 終了コード 0（エラー 0）／npm run build 終了コード 0／npm run test:obs 全件 終了コード 0（smoke 2・index 2・apply 3・settings 2）。テスト用 Vault の 4 つの md は E2E のあとも git の差分なし。
+
+## 基準とテストの対応
+- AC1: settings.test.ts ／ AC2: index.e2e.ts ／ AC3: apply.e2e.ts ／ AC4: settings.e2e.ts
+
+## 判断
+- IndexService.index は読み取り専用の getter にし、設定の parser が変わったときの作り直しで別の VaultIndex に差し替える（使う側は持ち続けずに plugin.index.index から読む）。
+- apply.e2e.ts は、パーサーの parseDocument・setState をテストの側（Node）で動かして TextChange[] を作り、プラグインの applyToFile に渡す。
+- Obsidian の Plugin 型が settings を持つので、main.ts は declare settings で型を付けた。
+
+## 残っていること
+- applyToFile は、索引（保存済みの文字）から作った TextChange の位置を、開いているエディタにそのまま当てる。エディタに未保存の編集があると位置がずれる恐れがある（保存は Obsidian が約 2 秒ごと）。位置のずれの確認は、状態を変える操作の task（TASK-8 など）で必要なら足す。
+- 設定画面（TASK-19）・ObsidianEditorHost（TASK-3）は範囲の外。
+<!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+### お知らせ-001 開いているファイルへの書き換えは、エディタの未保存の編集があると位置がずれる恐れがあります
+
+- 背景: `applyToFile` は、索引（保存済みの文字）から作った変更の位置を、開いているエディタにそのまま当てます。エディタに保存前の編集があるあいだ（Obsidian の保存は約 2 秒ごと）に当てると、位置がずれる恐れがあります。`推測:` 通常の操作では、書き換えの直前に索引が更新されているので起きにくいと考えています。確かめるのは、状態を変える操作の task（TASK-8 など）です。
+- 仮定: この task では何も足していません。TASK-8 以降で、ずれが確かめられたら対処を足します。

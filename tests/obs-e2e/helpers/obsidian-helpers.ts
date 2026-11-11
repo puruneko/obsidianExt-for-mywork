@@ -67,3 +67,13 @@ export async function waitForFileContentChange(
   )
   return latest
 }
+
+/** Vault 内ファイルを削除する（無ければ何もしない）。 */
+export async function deleteVaultFile(path: string): Promise<void> {
+  await browser.execute(async (filePath: string) => {
+    const app = (window as any).app
+    const file = app.vault.getAbstractFileByPath(filePath)
+    if (file) await app.vault.delete(file)
+    return null
+  }, path)
+}
