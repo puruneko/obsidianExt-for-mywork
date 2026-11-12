@@ -4,7 +4,7 @@ title: ICS の文字を予定の一覧にする純粋なモジュール（タイ
 status: To Do
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-12 02:03'
 labels:
   - 'review:unreviewed'
   - ics
@@ -144,3 +144,23 @@ export const WINDOWS_TO_IANA: Readonly<Record<string, string>>
 - [ ] #5 `mergeIcs` で、同じ uid と start の予定が 2 つのファイルにあると、sourceTime の新しい方だけが残る（単体）
 - [ ] #6 `normalizeRRule('FREQ=WEEKLY;BYDAY=TU;UNTIL=20261124T235959Z;WKST=SU', 'Asia/Tokyo')` が `FREQ=WEEKLY;BYDAY=TU;UNTIL=20261125` を返し、その結果を markdownParser の `parseRRule` が読める（null でない）。`FREQ=HOURLY` の予定は problems に入る（単体）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 50 分（開始 10:56）
+
+絶対守る 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけを読む。見えなかった部分を見るためにテストをもう一度動かさない。
+2. ファイルの編集は編集ツール（edit / write）だけ。python3 - <<…・sed -i・cat > ファイル・printf >> で書き換えない。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。変えずに同じコマンドをもう一度動かさない。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを直接動かして確かめる。
+6. 実装を始めるとき date を確かめ、目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。会話には「したこと → 次にすること」の 1 行だけ。
+
+## 計画
+1. src/ics/timezones.ts（WINDOWS_TO_IANA・Intl での時刻変換）と src/ics/parse.ts（行の折り返し・TEXT のエスケープ・VEVENT の取り出し）
+2. src/ics/expand.ts（normalizeRRule・parseRRule/expandOccurrences での展開・EXDATE・RECURRENCE-ID・CANCELLED）と src/ics/index.ts（parseIcs・mergeIcs）
+3. tests/fixtures/sample.ics と tests/obs-e2e/vault/外部予定/sample.ics（同じ文字・改行 CRLF）、tests/unit/ics.test.ts（AC1〜6）
+<!-- SECTION:PLAN:END -->
