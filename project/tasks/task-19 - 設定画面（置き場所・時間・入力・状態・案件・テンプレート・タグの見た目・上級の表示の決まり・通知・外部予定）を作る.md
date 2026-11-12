@@ -1,10 +1,10 @@
 ---
 id: TASK-19
 title: 設定画面（置き場所・時間・入力・状態・案件・テンプレート・タグの見た目・上級の表示の決まり・通知・外部予定）を作る
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-09 13:11'
+updated_date: '2026-11-12 01:19'
 labels:
   - 'review:unreviewed'
   - settings
@@ -131,3 +131,25 @@ export function mergeSettings(saved: unknown): { settings: MyworkSettings; error
 - [ ] #3 「上級：表示の決まり」はたたんであり、開くと `LayoutRules` の項目が出る。正しくない値を入れると、その欄の下に `mergeLayoutRules` の文が出て、保存しない。「既定に戻す」で既定に戻る（Obsidian 実機）
 - [ ] #4 外部予定の「取り込み方」を URL にすると、欄の下に「URL からの取り込みは未実装です。手動に戻してください」が出る（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 90 分（開始 10:25）
+
+絶対守る 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけを読む。見えなかった部分を見るためにテストをもう一度動かさない。
+2. ファイルの編集は編集ツール（edit / write）だけ。python3 - <<…・sed -i・cat > ファイルで書き換えない。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。変えずに同じコマンドをもう一度動かさない。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを直接動かして確かめる。
+6. 実装を始めるとき date を確かめ、目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。会話には「したこと → 次にすること」の 1 行だけ。
+
+## 計画
+1. src/features/settings-input.ts（純粋）：フォルダの末尾 /・HH:MM と始まり<終わり・すぐ選べる日 6 つまで・棚の目安（1 以上の整数）・上級の表示の決まりの 1 欄の確かめ（mergeLayoutRules）・タグの見た目の行の足し方・見本の 1 行。tests/unit/settings-input.test.ts
+2. src/obsidian/setting-tab.ts：PluginSettingTab。まとまりの順（置き場所・時間・入力・状態・案件・テンプレート・見た目・通知・外部予定・マイビュー）。ON/OFF は「言葉→スイッチ→ON/OFF の文字」。正しくない値は欄の下に文を出して保存しない。main.ts で addSettingTab
+3. 保存後の反映：parser の置き場所・時間は index.applySettingsChange、テンプレートは templates.reload、タグの見た目はエディタの部品を作り直して workspace.updateOptions
+4. 上級の表示の決まり（たたむ・mergeLayoutRules の文・既定に戻す）、スニペットのフォルダを開く、OS の通知を許可するボタン、保存したビューの消すボタン（removeView）、外部予定（URL で未実装の文）
+5. tests/obs-e2e/settings.e2e.ts に 4 つの受け入れ基準の確かめを足す（既存の保存の確かめは残す）
+<!-- SECTION:PLAN:END -->

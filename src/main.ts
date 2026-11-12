@@ -1,5 +1,5 @@
 import { MarkdownView, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from 'obsidian'
-import { Prec } from '@codemirror/state'
+import { Prec, Transaction } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import type { TextChange } from 'mywork-md-parser'
 import { myworkEditor, nestedEditorExtensions } from 'mywork-md-editor'
@@ -12,6 +12,7 @@ import { registerStatusBar } from './obsidian/statusbar'
 import { registerPaste } from './obsidian/paste'
 import { registerNotifier } from './obsidian/notifier'
 import { registerTaskQuery } from './obsidian/task-query'
+import { MyworkSettingTab } from './obsidian/setting-tab'
 import { Templates } from './obsidian/templates'
 import { shelfNotice } from './obsidian/shelf-notice'
 import { MyworkDashboardView, VIEW_TYPE_DASHBOARD } from './obsidian/views/DashboardView'
@@ -88,6 +89,7 @@ export default class MyworkPlugin extends Plugin {
     registerPaste(this)
     registerNotifier(this)
     registerTaskQuery(this)
+    this.addSettingTab(new MyworkSettingTab(this.app, this))
     this.exposeTestHooks()
 
     console.log('mywork: loaded')
@@ -189,6 +191,40 @@ export default class MyworkPlugin extends Plugin {
   async saveAll(): Promise<void> {
     const data: PluginData = { settings: this.settings, remember: this.remember, notified: this.notified }
     await this.saveData(data)
+  }
+
+  /**
+   * 設定画面で値を変えたあと：保存し、設定を読む部品に知らせる。
+   * parser の設定が変わっていれば索引を作り直し、テンプレートを読み直し、開いている 4 つのビューを描き直す。
+   * editor が true なら、エディタの部品を作り直す（タグの見た目はエディタが文書の変更のときにしか読まないため）。
+   */
+  async applySettings(opts: { editor?: boolean } = {}): Promise<void> {
+    await this.saveAll()
+    await this.index.applySettingsChange()
+    void this.templates.reload()
+    if (opts.editor) this.refreshEditors()
+    for (const type of [VIEW_TYPE_DASHBOARD, VIEW_TYPE_CALENDAR, VIEW_TYPE_KANBAN, VIEW_TYPE_GANTT]) {
+      for (const leaf of this.app.workspace.getLeavesOfType(type)) {
+        const view = leaf.view as { render?: () => void }
+        view.render?.()
+      }
+    }
+  }
+
+  /**
+   * 開いている Markdown のエディタに、タグの見た目の変更を反映させる。
+   * markdownEditor のタグの範囲（tagScope）は文書が変わったときにしか作り直されず、設定だけ変わっても再計算を頼む口がない
+   * （registerEditorExtension を作り直して updateOptions しても、tagScope は部品の中の 1 つの定義なので入れ替わらない）。
+   * そのため、文書の先頭の 1 文字を同じ文字で置き換える変更を入れる（文字は変わらない・元に戻す履歴には積まない）。
+   */
+  private refreshEditors(): void {
+    for (const leaf of this.app.workspace.getLeavesOfType('markdown')) {
+      const view = leaf.view
+      const cm = view instanceof MarkdownView ? (view.editor as unknown as { cm?: EditorView }).cm : undefined
+      if (!cm || cm.state.doc.length === 0) continue
+      const first = cm.state.doc.sliceString(0, 1)
+      cm.dispatch({ changes: { from: 0, to: 1, insert: first }, annotations: Transaction.addToHistory.of(false) })
+    }
   }
 
   /** ダッシュボードを開く（開いていればそのタブへ）。tab を渡すと、そのタブにする */

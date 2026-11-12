@@ -213,3 +213,107 @@
   color: var(--mw-ink-3);
   font-size: 12px;
 }
+
+/* 設定画面（TASK-19）。色は --mw- の変数だけ */
+.mw-settings .mw-onoff {
+  margin-left: 8px;
+  min-width: 2.5em;
+  color: var(--mw-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mw-settings .mw-setting-error {
+  display: none;
+  flex-basis: 100%;
+  margin-top: 4px;
+  color: var(--mw-due);
+  font-size: 12px;
+}
+.mw-settings .mw-setting-error.is-shown {
+  display: block;
+}
+.mw-settings .mw-subheading {
+  margin: 12px 0 4px;
+  font-weight: 600;
+}
+.mw-settings .mw-time-input {
+  width: 6em;
+}
+.mw-settings .mw-range-sep {
+  margin: 0 4px;
+  color: var(--mw-ink-3);
+}
+.mw-settings .mw-quick-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: flex-end;
+}
+.mw-settings .mw-quick-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.mw-settings .mw-tag-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.mw-settings .mw-tag-table th,
+.mw-settings .mw-tag-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--mw-line);
+  text-align: left;
+  font-size: 13px;
+}
+.mw-settings .mw-cell-switch {
+  display: inline-flex;
+  align-items: center;
+}
+.mw-settings .mw-tag-color {
+  white-space: nowrap;
+}
+.mw-settings .mw-tag-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+.mw-settings .mw-css-help {
+  margin: 8px 0 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--mw-line);
+  font-size: 12px;
+  color: var(--mw-ink-2);
+}
+.mw-settings .mw-css-link {
+  font-weight: 600;
+}
+.mw-settings .mw-css-attrs,
+.mw-settings .mw-css-sample-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.mw-settings .mw-css-attr,
+.mw-settings .mw-css-sample {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--mw-surface-2);
+}
+.mw-settings .mw-advanced {
+  margin: 8px 0;
+}
+.mw-settings .mw-advanced summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.mw-settings .mw-os-permission {
+  margin-right: 8px;
+  color: var(--mw-ink-2);
+  font-size: 12px;
+}
