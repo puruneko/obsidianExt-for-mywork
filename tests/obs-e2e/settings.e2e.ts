@@ -260,6 +260,10 @@ describe('設定画面（TASK-19）', () => {
     await browser.waitUntil(async () => (await labelCount()) === 1, { timeout: 5000, interval: 200, timeoutMsg: 'エディタにラベルが出ない' })
     const lines = await browser.execute(() => document.querySelectorAll('.workspace-leaf.mod-active .cm-line.mw-tag-scope').length)
     expect(lines).toBeGreaterThanOrEqual(2)
+    // 反映のために入れた「同じ文字での置き換え」で、エディタの文字もファイルの文字も変わらない。
+    // Obsidian の保存は少し遅れる（2 秒ほど）ので、待ってから、エディタとファイルの両方を見る
+    await browser.pause(2500)
+    expect(await browser.execute(() => (window as any).app.workspace.activeEditor.editor.getValue())).toBe(body)
     expect(await readText(TAG_FILE)).toBe(body)
   })
 

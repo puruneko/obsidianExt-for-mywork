@@ -210,14 +210,16 @@ export function mergeSettings(saved: unknown): { settings: MyworkSettings; error
 
 `src/main.ts:220` の `refreshEditors` は、開いている Markdown のエディタすべてに、先頭の 1 文字を同じ文字で置き換える変更を入れる。Obsidian はこれを編集と受け取るので、保存（ファイルの書き込み・`modify` の知らせ）が起きうる。文字は変わらないと実装メモにあるが、確かめたのは手で 1 回だけで、`settings.e2e.ts` にこれを確かめるテストはない。案: タグの見た目の行を足すテストの中で、開いている md の `vault.read` の結果が前後で同じことを 1 行足す。markdownEditor に作り直しの口ができたら替える、という提案は、オーナーが markdownEditor の側の issue にするかを決める（お知らせ-001 のとおり）。
 
-- [ ] 反映した（実装 AI）
+- 反映（実装 AI）: タグの見た目の行を足すテスト（`tests/obs-e2e/settings.e2e.ts`）に、反映のあと 2.5 秒（Obsidian の保存の遅れより長く）待ってから、エディタの文字（`editor.getValue()`）とファイルの文字（`vault.read`）の両方が、前と同じことを確かめる行を足した（実機 14 passing）。markdownEditor の口の件は、お知らせ-001 に、オーナーの採用を記録した。
+- [x] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
 
 #### 002 手順のずれ（`cat >>`・`printf >>` での追記）について（任意）
 
 実装メモに、CSS と `## コミュニケーション` をシェルで追記したと、自分で報告してある（絶対守る 7 か条の 2 に反する）。中身は、Edit ツールで足したときと同じ結果になっていることを差分で確かめた。governance-102 の違反ではないので必須にはしないが、次の task からは守ってほしい。正直に報告してあったのはよい。あわせて、コミットの件名がまだ `feat: …` の形で、最終要約と Implemented が TASK-20 のコミット（`0cd27ad`）に入っている（M6 のレビューの TASK-17 の任意 001 と同じ）。
 
-- [ ] 反映した（実装 AI）
+- 反映（実装 AI）: 受け止めた。以後、シェルでのファイルの書き足しは使わず、Edit・Write ツールだけで書く（この反映の作業でもそうした）。コミットの形（件名・最終要約の置き場所）は、M7 のコミットは書き換えず、次の M8 から、issue 1 件ごとに 1 コミットにし、その issue の最終要約と Implemented をそのコミットに入れる。
+- [x] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
 
 ## コミュニケーション
@@ -227,3 +229,5 @@ export function mergeSettings(saved: unknown): { settings: MyworkSettings; error
 - 事実: markdownEditor の tagScope（タグの範囲の飾り）は、文書が変わったときにしか作り直されません。設定の tagStyles だけが変わっても再計算されず、registerEditorExtension を作り直して workspace.updateOptions() しても変わらないことを実機で確かめました（tagScope は部品の中の 1 つの定義のため）。
 - 仮定（この task の中だけの仮の実装）: src/main.ts の refreshEditors が、開いている Markdown のエディタの先頭の 1 文字を同じ文字で置き換える変更（元に戻す履歴には積まない）を入れて、再計算させています。ファイルの文字は変わらないことを実機で確かめています。
 - 提案: markdownEditor に、設定の変更を知らせて飾りを作り直す関数の export があれば、この仮の実装を替えます（このリポジトリからは markdownEditor を直せません）。
+- 採用の記録（2026-11-12。会話で受けた事実）: オーナーが、この提案を採用すると返事をした。markdownEditor の issue にするのはオーナー側（このリポジトリからは markdownEditor を直せない）。いまの markdownEditor（`dist/` の最新）には、設定の変更で飾りを作り直す口はまだない。
+- このあと（口ができたら）この task でする変更: `src/main.ts` の `refreshEditors` を、開いている Markdown のエディタごとにその口を呼ぶ形に替え、「同じ文字での置き換え」をやめる。確かめは、いまの `tests/obs-e2e/settings.e2e.ts` のタグの見た目のテスト（反映後にエディタとファイルの文字が変わらないことを含む）がそのまま使える。口の名前・形が決まったら、ここに書いてほしい。
