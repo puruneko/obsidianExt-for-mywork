@@ -1,13 +1,13 @@
 ---
 id: TASK-18
 title: 週次タブのデータを作り、週報を書き出す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 15:36'
+updated_date: '2026-11-12 01:17'
 labels:
-  - 'review:unreviewed'
   - weekly
+  - 'review:approved'
 milestone: m-5
 dependencies:
   - TASK-17
@@ -129,3 +129,18 @@ ordinal: 18000
 ## 残っていること
 - 持ち越し 3 日以上の右クリック（日を選ぶ・予定から外す）の実機の確かめ（カレンダーと同じ関数を共有しており、カレンダーの E2E は通っている）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-12 10:16・M6）
+
+- 判定: 合格（必須 0 件・任意 1 件）
+- 見たもの: 最終要約まで。`git diff 7cc3d52..4be857a`。読んだファイル: `src/bridge/dashboard.ts`（toWeeklyVM・toUnownedFileVM）・`src/features/weekly.ts`・`src/obsidian/weekly.ts`・`src/obsidian/carry-ops.ts`・`src/obsidian/views/CalendarView.ts`（carry-ops を呼ぶだけにした部分）・`src/obsidian/views/DashboardView.ts`（週次の出来事・contextMenu）・`src/obsidian/commands.ts`。単体の `bridge-weekly.test.ts` は TASK-17 と一緒に動かし、36 passed。`npm run test:obs -- --spec tests/obs-e2e/weekly.e2e.ts` → 5 passing。カレンダーの処理を移したので、`calendar-menu.e2e.ts` → 8 passing、`calendar-ops.e2e.ts` → 6 passing も確かめた。E2E のあと、テスト用 Vault に差分はない。
+- まとめ: AC1〜AC3 を満たす。週報は `weeklyReport` の戻りそのままを `<週報のフォルダ>/<月曜> 週報.md` に書き、なければフォルダを作り、あれば「<ファイル名> を上書きしますか」を出す。コマンドとボタンは同じ `exportWeeklyReport` を使う。`contextMenu` の `type: 'task'` は dashboard の部品では週次タブの持ち越しの行からしか呼ばれないので、ほかのタブに「日を選ぶ…」が出ることはない（dashboard の `WeeklyTab.svelte` と `StatusRows.svelte` で確かめた）。カレンダーの 2 つの処理を `carry-ops.ts` に出した変更は、中身がそのままで、カレンダーの E2E も通る。任意の指摘を 001 に 1 件書いた。
+
+#### 001 週次タブの持ち越しの右クリックの実機の確かめがないことについて（任意）
+
+説明の「変える場所」に、持ち越しの行の `contextMenu`（「日を選ぶ…」「予定から外す」）がある。実装メモと最終要約に書いてあるとおり、実機の確かめはない。中身の関数はカレンダーと共有していて、カレンダーの E2E は通る。なので、残るのは週次タブの行から `contextMenu` に id が正しく渡ることだけで、危険は小さい。AC に入っていないので、この issue では足さなくてよい。M7 以降で週次タブを触るときに、`weekly.e2e.ts` に 1 件（fixture に 3 日以上の持ち越しを 1 つ作り、「予定から外す」で `@実施日時` の行が消える）を足すとよい。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）

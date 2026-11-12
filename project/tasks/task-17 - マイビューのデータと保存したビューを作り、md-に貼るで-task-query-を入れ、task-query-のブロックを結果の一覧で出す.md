@@ -1,13 +1,13 @@
 ---
 id: TASK-17
 title: マイビューのデータと保存したビューを作り、md に貼るで task-query を入れ、task-query のブロックを結果の一覧で出す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 15:36'
+updated_date: '2026-11-12 01:17'
 labels:
-  - 'review:unreviewed'
   - myview
+  - 'review:approved'
 milestone: m-5
 dependencies:
   - TASK-16
@@ -205,3 +205,18 @@ export interface DashboardProps {
 - 文字の条件は、画面の「＋条件を足す」からは足せない（dashboard の部品が候補から選ぶ形のため。保存したビューと task-query の囲みの文字では使える）。
 - 小タスクのビューの並び（今日やる → 期限が近い → 日付なし）の単体は、今日やるだけ確かめた。設定画面の「保存したビュー」の消すボタンは TASK-19。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-12 10:16・M6）
+
+- 判定: 合格（必須 0 件・任意 1 件）
+- 見たもの: 最終要約まで。`git diff 4ccbfcf..4be857a`。読んだファイル: `src/features/myview.ts`・`src/bridge/dashboard.ts`（toMyViewVM・conditionsToVM・conditionsFromVM・groupByProject）・`src/obsidian/views/DashboardView.ts`（マイビューの出来事）・`src/obsidian/task-query.ts`・`src/main.ts`。`npm run build` → 終了コード 0。`npm run check` → 終了コード 0。`npx vitest run tests/unit/bridge-myview.test.ts tests/unit/bridge-weekly.test.ts` → 36 passed。`npm run test:obs -- --spec tests/obs-e2e/myview.e2e.ts` → 8 passing。E2E のあと、テスト用 Vault に差分はない。
+- まとめ: AC1〜AC4 を満たす。plan の「レビューで見ること」（最初からあるビューが消せないか）も確かめた。`removeView` は builtin を除かない。`viewsOf` は、保存した一覧から最初からあるビューが抜けていても足し直し、条件も組み込みのものにそろえる。最初からあるビューの名前では保存できない（単体と実機で確かめてある）。保存したビューは設定の `dashboard.views` だけに置いている（plan の実装の注意のとおり）。最初からある 4 つも並び順つきで保存する判断と、上書きの確かめを 100ms 後に開く判断は、理由が実装メモにあり妥当。task-query の行を押すと `openAtLine` でその行へ移り、0 件のときの文言も説明のとおり。任意の指摘を 001 に 1 件書いた。
+
+#### 001 この issue の最終要約と Implemented が、TASK-18 のコミットに入っていることについて（任意）
+
+この issue のコミット `7cc3d52` の後に、最終要約と `status: Implemented` への変更が、TASK-18 のコミット `4be857a`（件名「…（TASK-18・TASK-17）」）に入っている。governance-102 の 13 章は「issue 1 件ごとに 1 コミット」と決めている。また、件名が `feat: …` の形のまま（M1 のレビューの TASK-1 の任意 001 と同じ）。履歴は書き換えない決まりなので、今のコミットは直さなくてよい。次からは、issue ごとに最終要約まで含めてコミットし、件名を `TASK-n: …` の形にしてほしい。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
