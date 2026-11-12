@@ -1,13 +1,13 @@
 ---
 id: TASK-19
 title: 設定画面（置き場所・時間・入力・状態・案件・テンプレート・タグの見た目・上級の表示の決まり・通知・外部予定）を作る
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-12 01:33'
+updated_date: '2026-11-12 01:37'
 labels:
-  - 'review:unreviewed'
   - settings
+  - 'review:approved'
 milestone: m-6
 dependencies:
   - TASK-18
@@ -197,6 +197,28 @@ export function mergeSettings(saved: unknown): { settings: MyworkSettings; error
 - 「OS の通知を許可する」を押したときの Electron の許可の動きは、実機では確かめていない（状態の文字だけ）。
 - ICS の結果の表示は TASK-22。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-12 10:37・M7）
+
+- 判定: 合格（必須 0 件・任意 2 件）
+- 見たもの: 実装メモ（手順のずれの報告）・最終要約・お知らせ-001 まで。`git diff 386bead..d5071a9`。読んだファイル: `src/obsidian/setting-tab.ts`（まとまりの順・`switchRow`・`textRow`）・`src/features/settings-input.ts`・`src/main.ts`（`applySettings`・`refreshEditors`）。markdownEditor の `src/decorate/tag-scope.ts` も読んだ（`update` は `tr.docChanged` のときだけ作り直す）。`npm run build` → 終了コード 0。`npm run check` → 終了コード 0。`npx vitest run tests/unit/settings-input.test.ts tests/unit/capture.test.ts` → 30 passed。`npm run test:obs -- --spec tests/obs-e2e/settings.e2e.ts` → 14 passing。E2E のあと、テスト用 Vault に差分はない。
+- まとめ: AC1〜AC4 を満たす。まとまりの順は doc-20 の 1.2 の表と同じ（置き場所 → 時間 → 入力 → 状態 → 案件 → テンプレート → 見た目 → 通知 → 外部予定。そのあとに説明の ② のマイビュー）。plan の「レビューで見ること」の ON／OFF の並びは、`switchRow` が名前 → スイッチ → ON／OFF の文字の順に作る。表の中の `inlineSwitch` と状態の組の行も、スイッチ → 文字の順。実機でも `settings.e2e.ts` の 161 行目で DOM の前後を確かめている。正しくない値は欄の下に文を出し、設定に入れない。タグの見た目の仮の実装は、markdownEditor の `tagScope` が文書の変更でしか作り直されないことをコードで確かめた。お知らせ-001 も書いてあるので、妥当な仮定と認める。任意の指摘を 001・002 に書いた。
+
+#### 001 タグの見た目の反映の仮の実装で、ファイルが変わらないことのテストがないことについて（任意）
+
+`src/main.ts:220` の `refreshEditors` は、開いている Markdown のエディタすべてに、先頭の 1 文字を同じ文字で置き換える変更を入れる。Obsidian はこれを編集と受け取るので、保存（ファイルの書き込み・`modify` の知らせ）が起きうる。文字は変わらないと実装メモにあるが、確かめたのは手で 1 回だけで、`settings.e2e.ts` にこれを確かめるテストはない。案: タグの見た目の行を足すテストの中で、開いている md の `vault.read` の結果が前後で同じことを 1 行足す。markdownEditor に作り直しの口ができたら替える、という提案は、オーナーが markdownEditor の側の issue にするかを決める（お知らせ-001 のとおり）。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
+#### 002 手順のずれ（`cat >>`・`printf >>` での追記）について（任意）
+
+実装メモに、CSS と `## コミュニケーション` をシェルで追記したと、自分で報告してある（絶対守る 7 か条の 2 に反する）。中身は、Edit ツールで足したときと同じ結果になっていることを差分で確かめた。governance-102 の違反ではないので必須にはしないが、次の task からは守ってほしい。正直に報告してあったのはよい。あわせて、コミットの件名がまだ `feat: …` の形で、最終要約と Implemented が TASK-20 のコミット（`0cd27ad`）に入っている（M6 のレビューの TASK-17 の任意 001 と同じ）。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 

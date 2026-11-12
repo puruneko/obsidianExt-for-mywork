@@ -1,13 +1,13 @@
 ---
 id: TASK-20
 title: すばやく書き留める・メモ帳を入れる・小タスク一覧を開く、を作る
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-12 01:33'
+updated_date: '2026-11-12 01:37'
 labels:
-  - 'review:unreviewed'
   - commands
+  - 'review:approved'
 milestone: m-6
 dependencies:
   - TASK-19
@@ -129,3 +129,11 @@ ordinal: 20000
 ## 残っていること
 - 日本語入力の変換中の Enter の実機の確かめ（PromptModal は isComposing を見ている）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-12 10:37・M7）
+
+- 判定: 合格（必須 0 件・任意 0 件）
+- 見たもの: 最終要約まで。`git diff d5071a9..0cd27ad`。読んだファイル: `src/features/capture.ts`・`src/obsidian/modals/capture.ts`・`src/obsidian/commands.ts`（`insert-memo`・`quick-capture`）・`src/obsidian/views/CalendarView.ts`（`onOpenQuickSlot`）・`src/obsidian/views/DashboardView.ts`（`showMyView`）。単体の `capture.test.ts` は TASK-19 と一緒に動かし、30 passed。`npm run test:obs -- --spec tests/obs-e2e/capture.e2e.ts` → 6 passing。変更した `commands.e2e.ts` → 10 passing。E2E のあと、テスト用 Vault に差分はない。
+- まとめ: AC1〜AC3 を満たす。plan の実装の注意（すばやく書き留めるは `_その他.md` の最後に足すだけで、ファイルを開かない）のとおり。開いていればエディタの今の文字の末尾に `applyToFile` で足し、なければ作る。いつもファイルの最後に足し、空の文は何もしない。メモ帳は、カーソルの行が空ならその行を、空でなければ次の行に 3 行を入れ、カーソルを中の空行に置く（説明の場合分けのとおり）。小タスク枠は `openMyView('小タスク')` で、ダッシュボードのマイビューの小タスクを選ぶ。`commands.e2e.ts` の「準備中です」の確かめを、中身がまだないコマンド（ICS を今すぐ読む）に替えたのは、コマンドが本物になったための置き換えで、テストを弱めていない。指摘はない。
