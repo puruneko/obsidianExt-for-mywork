@@ -233,6 +233,12 @@ export default class MyworkPlugin extends Plugin {
     if (tab && leaf.view instanceof MyworkDashboardView) leaf.view.showTab(tab)
   }
 
+  /** ダッシュボードのマイビューを、名前のビュー（「小タスク」など）で開く */
+  async openMyView(name: string): Promise<void> {
+    const leaf = await this.openViewType(VIEW_TYPE_DASHBOARD)
+    if (leaf.view instanceof MyworkDashboardView) leaf.view.showMyView(name)
+  }
+
   /** 見るためのビューを開く（開いていれば、そのタブを前に出す）。なければ新しいタブに開く */
   async openViewType(type: string): Promise<WorkspaceLeaf> {
     const existing = this.app.workspace.getLeavesOfType(type)[0]

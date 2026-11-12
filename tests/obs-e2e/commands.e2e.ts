@@ -80,9 +80,9 @@ describe('コマンドの一覧', () => {
     }
   })
 
-  it('中身のないコマンド（すばやく書き留める）は「準備中です」を出す', async () => {
+  it('中身のないコマンド（ICS を今すぐ読む。TASK-22 で作る）は「準備中です」を出す', async () => {
     await browser.execute(() => {
-      ;(window as any).app.commands.executeCommandById('mywork:quick-capture')
+      ;(window as any).app.commands.executeCommandById('mywork:import-ics-now')
       return null
     })
     await browser.waitUntil(

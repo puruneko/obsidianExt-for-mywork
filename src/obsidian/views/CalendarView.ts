@@ -104,6 +104,8 @@ export class MyworkCalendarView extends ItemView {
         const key = parseCalendarId(id)
         if (key) void openAtLine(this.app, key.path, key.line)
       },
+      // 小タスク枠を押したら、ダッシュボードのマイビューの「小タスク」を開く
+      onOpenQuickSlot: () => void plugin.openMyView('小タスク'),
       onNavigate: (view: CalendarProps['view'], anchorDate: string) => {
         this.view = view
         this.anchorDate = anchorDate

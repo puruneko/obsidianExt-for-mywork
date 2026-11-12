@@ -141,6 +141,12 @@ export class MyworkDashboardView extends ItemView {
     this.instance = mount(DashboardView as never, { target: this.contentEl, props }) as Record<string, unknown>
   }
 
+  /** マイビューのタブを開き、名前のビューを選ぶ（カレンダーの小タスク枠から「小タスク」を開くときなど） */
+  showMyView(name: string): void {
+    this.plugin.memory.set(TAB_KEY, 'myview')
+    this.selectView(name)
+  }
+
   /** マイビューのビューを選ぶ（まだ保存していない条件の変更は捨てる） */
   private selectView(name: string): void {
     this.plugin.settings.dashboard.currentView = name

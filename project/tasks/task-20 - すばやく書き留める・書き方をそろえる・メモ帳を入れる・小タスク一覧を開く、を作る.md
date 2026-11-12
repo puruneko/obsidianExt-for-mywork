@@ -1,10 +1,10 @@
 ---
 id: TASK-20
 title: すばやく書き留める・メモ帳を入れる・小タスク一覧を開く、を作る
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-11 08:09'
+updated_date: '2026-11-12 01:33'
 labels:
   - 'review:unreviewed'
   - commands
@@ -69,7 +69,63 @@ ordinal: 20000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Obsidian で「すばやく書き留める」→「牛乳を買う」→ Enter で、`_その他.md` の末尾に `- [ ] 牛乳を買う` が入り、ファイルは開かない。`_その他.md` がなければ作る（Obsidian 実機 `tests/obs-e2e/capture.e2e.ts`）
-- [ ] #2 「メモ帳を入れる」で、カーソルの行に ```` ```memo ```` の囲みが入り、カーソルが囲みの中に来る（Obsidian 実機）
-- [ ] #3 カレンダーの小タスク枠を押すと、ダッシュボードのマイビューの小タスクのビューが開く（Obsidian 実機）
+- [x] #1 Obsidian で「すばやく書き留める」→「牛乳を買う」→ Enter で、`_その他.md` の末尾に `- [ ] 牛乳を買う` が入り、ファイルは開かない。`_その他.md` がなければ作る（Obsidian 実機 `tests/obs-e2e/capture.e2e.ts`）
+- [x] #2 「メモ帳を入れる」で、カーソルの行に ```` ```memo ```` の囲みが入り、カーソルが囲みの中に来る（Obsidian 実機）
+- [x] #3 カレンダーの小タスク枠を押すと、ダッシュボードのマイビューの小タスクのビューが開く（Obsidian 実機）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 45 分（開始 10:30）
+
+絶対守る 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て、要約の行だけを読む。見えなかった部分を見るためにテストをもう一度動かさない。
+2. ファイルの編集は編集ツール（edit / write）だけ。python3 - <<…・sed -i・cat > ファイルで書き換えない。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。変えずに同じコマンドをもう一度動かさない。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを直接動かして確かめる。
+6. 実装を始めるとき date を確かめ、目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。会話には「したこと → 次にすること」の 1 行だけ。
+
+## 計画
+1. src/features/capture.ts（_その他.md の末尾に足す変更・ファイルがないとき）と src/features/memo.ts（メモ帳の 3 行を入れる位置とカーソル）：純粋。tests/unit/capture.test.ts
+2. src/obsidian/modals/capture.ts：1 行の入力の画面（PromptModal を使う）。Enter で _その他.md の最後に足し、ファイルは開かない。空なら何もしない。「書き留めました」を 2 秒。commands.ts に quick-capture・insert-memo をつなぐ
+3. CalendarView の onOpenQuickSlot → ダッシュボードのマイビューの「小タスク」を開く（main.openDashboard に view の引数・DashboardView に showMyView）
+4. tests/obs-e2e/capture.e2e.ts（3 つの受け入れ基準）
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 純粋な部分は src/features/capture.ts（captureText・captureChange：_その他.md の最後に足す変更／planMemo：メモ帳の 3 行を入れる位置とカーソル）。単体テスト tests/unit/capture.test.ts（9 件）。
+- 判断: すばやく書き留めるの画面は、既存の PromptModal（1 行の入力）を使う（src/obsidian/modals/capture.ts）。書き込みは、エディタで開いていればエディタの文字から位置を決めて applyToFile で当て、開いていなければ vault.process（ファイルを開かない）。ファイルがなければ ensureFolders のあと create する。文の中の改行は空白 1 つにして 1 行にする。
+- 判断: 足す行のあとに改行は付けない（説明の「最後の文字が改行でなければ改行を足してから - [ ] <文> を足す」のとおり）。そのため、続けて書き留めると、前の行のあとに改行が足される。
+- 判断: メモ帳を入れるは、commands.ts の EDITOR_PLUGIN_COMMANDS に置き、カーソルの行（空白だけも空とみなす）が空ならその行を置き換え、空でなければ次の行に挿入する。カーソルは transaction の selection で中の空行に置く。
+- 判断: 小タスク枠は、カレンダーの onOpenQuickSlot から plugin.openMyView('小タスク')（ダッシュボードを開き、マイビューのタブで小タスクのビューを選ぶ。DashboardView.showMyView）。
+- 判断: commands.e2e.ts の「準備中です」の確かめは、中身のないコマンドが ICS を今すぐ読む（TASK-22）だけになったので、それに替えた。
+- 実機で確かめていないこと: 「すばやく書き留める」のキー操作（Enter は keydown の合成で押した）・日本語入力の変換中の Enter。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/features/capture.ts（純粋）：captureText・captureChange・planMemo。src/obsidian/modals/capture.ts：すばやく書き留める（1 行の入力。Enter で _その他.md の最後に - [ ] <文> を足す。開かない。なければ作る。空なら何もしない。「書き留めました」2 秒）。
+- commands.ts：quick-capture・insert-memo（カーソルの行が空ならその行に、空でなければ次の行に ```memo の囲み。カーソルは中の空行）。
+- 小タスク枠 → plugin.openMyView('小タスク')（CalendarView の onOpenQuickSlot・DashboardView.showMyView）。commands.e2e.ts の「準備中です」の確かめを ICS を今すぐ読む（TASK-22）に替えた。
+
+## 確かめ方（結果）
+- 単体 tests/unit/capture.test.ts：9 passed。
+- 実機 tests/obs-e2e/capture.e2e.ts：6 passing（AC1〜3・続けて書き留める・空のまま Enter・ファイルがないとき・空行へのメモ帳）。
+- 全件：npm run test:unit 27 ファイル 329 passed／npm run check 終了コード 0／npm run test:obs（build を含む）23 ファイル全部通過。
+
+## 基準とテストの対応
+- AC1: capture.e2e.ts（書き留める 3 件）／AC2: capture.e2e.ts（メモ帳 2 件）／AC3: capture.e2e.ts（小タスク枠）
+
+## 仕様から外れた判断
+- なし（実装メモの判断は、issue に書かれていない細部）。
+
+## 残っていること
+- 日本語入力の変換中の Enter の実機の確かめ（PromptModal は isComposing を見ている）。
+<!-- SECTION:FINAL_SUMMARY:END -->

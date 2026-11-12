@@ -1,10 +1,10 @@
 ---
 id: TASK-19
 title: 設定画面（置き場所・時間・入力・状態・案件・テンプレート・タグの見た目・上級の表示の決まり・通知・外部予定）を作る
-status: In Progress
+status: Implemented
 assignee: []
 created_date: '2026-11-09 12:26'
-updated_date: '2026-11-12 01:19'
+updated_date: '2026-11-12 01:33'
 labels:
   - 'review:unreviewed'
   - settings
@@ -126,10 +126,10 @@ export function mergeSettings(saved: unknown): { settings: MyworkSettings; error
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 Obsidian の設定のこのプラグインの画面に、doc-20 の 1.2 の表のまとまりの順に、すべての項目が出る。ON／OFF は「言葉 → スイッチ → ON／OFF の文字」の順（元の spec の 2 章）（Obsidian 実機 `tests/obs-e2e/settings.e2e.ts`）
-- [ ] #2 タグの見た目の表（タグ名・配下にも・線の色（種類の 6 色）・背景・たたむ）で行を足して保存すると、エディタの見た目がすぐ変わる。表の下に「CSS で細かく決める（スニペットのフォルダを開く）」のリンクと、使える属性（`data-md-tags`・`data-md-scope`・`data-md-kind`）と見本の 1 行（コピーできる）が出る（Obsidian 実機）
-- [ ] #3 「上級：表示の決まり」はたたんであり、開くと `LayoutRules` の項目が出る。正しくない値を入れると、その欄の下に `mergeLayoutRules` の文が出て、保存しない。「既定に戻す」で既定に戻る（Obsidian 実機）
-- [ ] #4 外部予定の「取り込み方」を URL にすると、欄の下に「URL からの取り込みは未実装です。手動に戻してください」が出る（Obsidian 実機）
+- [x] #1 Obsidian の設定のこのプラグインの画面に、doc-20 の 1.2 の表のまとまりの順に、すべての項目が出る。ON／OFF は「言葉 → スイッチ → ON／OFF の文字」の順（元の spec の 2 章）（Obsidian 実機 `tests/obs-e2e/settings.e2e.ts`）
+- [x] #2 タグの見た目の表（タグ名・配下にも・線の色（種類の 6 色）・背景・たたむ）で行を足して保存すると、エディタの見た目がすぐ変わる。表の下に「CSS で細かく決める（スニペットのフォルダを開く）」のリンクと、使える属性（`data-md-tags`・`data-md-scope`・`data-md-kind`）と見本の 1 行（コピーできる）が出る（Obsidian 実機）
+- [x] #3 「上級：表示の決まり」はたたんであり、開くと `LayoutRules` の項目が出る。正しくない値を入れると、その欄の下に `mergeLayoutRules` の文が出て、保存しない。「既定に戻す」で既定に戻る（Obsidian 実機）
+- [x] #4 外部予定の「取り込み方」を URL にすると、欄の下に「URL からの取り込みは未実装です。手動に戻してください」が出る（Obsidian 実機）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -153,3 +153,55 @@ export function mergeSettings(saved: unknown): { settings: MyworkSettings; error
 4. 上級の表示の決まり（たたむ・mergeLayoutRules の文・既定に戻す）、スニペットのフォルダを開く、OS の通知を許可するボタン、保存したビューの消すボタン（removeView）、外部予定（URL で未実装の文）
 5. tests/obs-e2e/settings.e2e.ts に 4 つの受け入れ基準の確かめを足す（既存の保存の確かめは残す）
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 設定画面は PluginSettingTab（src/obsidian/setting-tab.ts）。入力の確かめは Obsidian に触れない純粋な関数（src/features/settings-input.ts）にして単体テストで確かめた。文字の欄は、打つたびではなく「入力が終わったとき（Enter・欄を出たとき）」に確かめ、正しいときだけ保存する。正しくないときは欄の下に文を出し、設定は前の値のまま。
+- 判断: 状態の「組」は、「回す順に入れる（ON）／入れない（OFF）」と「回す順の並び（前へ・後ろへ）」と読んだ。回す順は 2 つ以上（それ未満になる OFF は受けない）。
+- 判断: 昼休みは、設定が null（昼休みなし）を許すので、「昼休みを使う」の ON／OFF を足した（OFF でも前の時刻は欄に残る）。
+- 判断: 空を許さない欄は、案件の棚のフォルダ・会議フォルダ・ICS のフォルダ・案件でないもののファイル（空だと Vault 全体が棚になるなど意味が変わるため）。週報のフォルダ・テンプレートのフォルダ・案件のテンプレートのファイルは、空を許す（Vault の直下・なし）。
+- 判断: すぐ選べる日の候補は、パーサーの QuickDayPreset の型から 8 つ（今日・明日・5 営業日後・10 営業日後・今週の金曜・次の月曜・7 日後・今月末）にした。設定にだけある値（bd+3 など）も、そのまま出して残す。
+- 判断: 保存後は plugin.applySettings（main.ts）で、保存・索引の作り直し（parser の設定が変わったときだけ）・テンプレートの読み直し・開いている 4 つのビューの描き直しをする。
+- 気づいたこと（markdownEditor）: タグの見た目（tagStyles）は、markdownEditor の tagScope が「文書が変わったとき」にしか作り直されない。registerEditorExtension を作り直して workspace.updateOptions() しても、tagScope は部品の中の 1 つの定義なので入れ替わらず、実機で変わらないことを確かめた。そのため、開いている Markdown のエディタの先頭の 1 文字を「同じ文字で置き換える」変更を入れて再計算させている（文字は変わらない・元に戻す履歴には積まない・実機でファイルの文字が変わらないことを確かめた）。markdownEditor に設定の変更を知らせる口があれば、そちらに替えたい（## コミュニケーション のお知らせ-001）。
+- 気づいたこと（E2E）: Obsidian 実機では、設定画面の中身がテストの document とは別の Document にあり、document.querySelector では見つからない。tests/obs-e2e/settings.e2e.ts は、app.setting.activeTab.containerEl の中から探す。
+- 実機で確かめていないこと: 「OS の通知を許可する」を押したときの Electron の許可の動き（状態の文字の出方だけ確かめた）。スニペットのフォルダは、openWithDefaultApp を差し替えて「渡したパス」と「フォルダができたこと」だけを確かめた（OS のファイルの画面は開いていない）。
+- 範囲の外：ICS の結果の表示（TASK-22）。外部予定のまとまりには、結果の欄はまだない。
+- 手順のずれ（報告）：実装中に、何も書かない python3 の heredoc を 1 回動かし、CSS を cat >> で追記した（7 か条の 2 に反する）。CSS の追記は Edit ツールで同じ結果になるものだった。以後は使っていない。
+
+- 手順のずれ（追加の報告）：## コミュニケーション の節も、printf >> で追記してしまった（7 か条の 2 に反する。内容は Edit ツールで足すのと同じ）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## したこと
+- src/obsidian/setting-tab.ts：Obsidian の設定のこのプラグインの画面。まとまりは 置き場所・時間・入力・状態・案件・テンプレート・見た目・通知・外部予定（・マイビュー）の順。ON／OFF は「言葉 → スイッチ → ON／OFF の文字」。正しくない値は欄の下に文を出して保存しない（前の値のまま）。
+- src/features/settings-input.ts（純粋）：フォルダの末尾 /・HH:MM と始まり<終わり・1 以上の整数・会社の休み・すぐ選べる日（6 つまで）・状態を回す順・タグの見た目の行・上級の欄（mergeLayoutRules の文）・CSS の見本・スニペットのフォルダ。
+- タグの見た目の表（タグ・配下にも・線の色・背景・たたむ・消す・足す）、「CSS で細かく決める」のリンク（スニペットのフォルダを作って開く）・使える属性・見本の 1 行（コピー）、「上級：表示の決まり」（たたんである・既定に戻す）、OS の通知を許可するボタンと状態、外部予定（URL にすると未実装の文）、保存したビューの「消す」（removeView）。
+- src/main.ts：applySettings（保存・索引の作り直し・テンプレートの読み直し・4 つのビューの描き直し・タグの見た目のエディタへの反映）と設定画面の登録。
+
+## 確かめ方（結果）
+- 単体 tests/unit/settings-input.test.ts：21 passed。
+- 実機 tests/obs-e2e/settings.e2e.ts：14 passing（既存の保存の 2 件を含む。AC1〜4・フォルダの /・営業時間・棚の目安・すぐ選べる日 6 つ・状態の順・CSS のリンク・保存したビューを消す）。
+- 全件：npm run test:unit 27 ファイル 329 passed／npm run check 終了コード 0／npm run test:obs（build を含む）23 ファイル全部通過。
+
+## 基準とテストの対応
+- AC1〜4: settings.e2e.ts
+
+## 仕様から外れた判断
+- タグの見た目のエディタへの反映は、markdownEditor に口がないため、開いているエディタの先頭の 1 文字を同じ文字で置き換えて再計算させている（お知らせ-001）。
+- 状態の組・昼休みの ON／OFF・すぐ選べる日の候補 8 つ・空を許さない欄は、説明に細部がないため決めた（実装メモ）。
+
+## 残っていること
+- 「OS の通知を許可する」を押したときの Electron の許可の動きは、実機では確かめていない（状態の文字だけ）。
+- ICS の結果の表示は TASK-22。
+<!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+### お知らせ-001 タグの見た目の反映のため、開いているエディタの先頭の 1 文字を「同じ文字で置き換える」変更を入れています（markdownEditor に口があれば替えたい）
+
+- 事実: markdownEditor の tagScope（タグの範囲の飾り）は、文書が変わったときにしか作り直されません。設定の tagStyles だけが変わっても再計算されず、registerEditorExtension を作り直して workspace.updateOptions() しても変わらないことを実機で確かめました（tagScope は部品の中の 1 つの定義のため）。
+- 仮定（この task の中だけの仮の実装）: src/main.ts の refreshEditors が、開いている Markdown のエディタの先頭の 1 文字を同じ文字で置き換える変更（元に戻す履歴には積まない）を入れて、再計算させています。ファイルの文字は変わらないことを実機で確かめています。
+- 提案: markdownEditor に、設定の変更を知らせて飾りを作り直す関数の export があれば、この仮の実装を替えます（このリポジトリからは markdownEditor を直せません）。

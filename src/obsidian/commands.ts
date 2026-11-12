@@ -6,6 +6,8 @@ import { EDITOR_COMMANDS } from './editor-commands'
 import { commandTarget } from './nested-keys'
 import { COMMAND_DEFS } from '../bridge/commands'
 import { planNormalizeAll } from '../features/normalize'
+import { planMemo } from '../features/capture'
+import { openCapture } from './modals/capture'
 import { NormalizeModal } from './modals/normalize'
 import { VIEW_TYPE_CALENDAR } from './views/CalendarView'
 import { VIEW_TYPE_KANBAN } from './views/KanbanView'
@@ -33,12 +35,19 @@ const EDITOR_PLUGIN_COMMANDS: Record<string, (plugin: MyworkPlugin, view: Editor
   'insert-template': (plugin, view) => pickTemplate(plugin, view),
   // 案件を選び、見出しを選んで、カーソルの行に差し込みの囲みを入れる
   'insert-include': (plugin) => openProjectJump(plugin, 'insert'),
+  // カーソルの行（空でなければ次の行）に ```memo の囲みを入れ、カーソルを中の空行に置く
+  'insert-memo': (_plugin, view) => {
+    const line = view.state.doc.lineAt(view.state.selection.main.head)
+    const { change, cursor } = planMemo(line.from, line.text)
+    view.dispatch({ changes: change, selection: { anchor: cursor }, scrollIntoView: true, userEvent: 'input.mywork.memo' })
+  },
 }
 
 /** エディタに依らないコマンドのうち、中身があるもの */
 const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
   'new-project': (plugin) => runNewProject(plugin),
   'start-meeting': (plugin) => startMeeting(plugin),
+  'quick-capture': (plugin) => openCapture(plugin),
   'export-weekly-report': (plugin) => void exportWeeklyReport(plugin),
   'project-jump': (plugin) => openProjectJump(plugin, 'jump'),
   // 案件ボード：案件タブで開く。前に出ているときにもう一度で、タスク ⇄ 状況
