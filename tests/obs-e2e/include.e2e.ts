@@ -1,5 +1,10 @@
 import { browser, expect } from '@wdio/globals'
 import { openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+before(async () => {
+  await installShadowQuery()
+})
 
 const SOURCE = '案件/差し込み元.md'
 const MEMO = '会議/差し込み試験.md'
@@ -98,7 +103,8 @@ describe('差し込みの読み書きと追従', () => {
   it('枠の中のタスクの行で Alt+P を押すとプロパティパネルが開く', async () => {
     await clickInFrame('元のタスクX')
     await browser.keys(['Alt', 'p'])
-    await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('.mw-panel').length > 0), { timeout: 4000, interval: 100, timeoutMsg: 'パネルが開かない' })
+    // パネルは markdownEditor の M12（TASK-27）から .mw-overlay の Shadow DOM の中に描かれる。mwqa で中まで探す
+    await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('.mw-panel').length > 0), { timeout: 4000, interval: 100, timeoutMsg: 'パネルが開かない' })
     // パネルは、外のタブへ移ると閉じる（次の確かめのため、会議メモのタブの外のクリックで閉じておく）
     await browser.execute(() => {
       document.body.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))

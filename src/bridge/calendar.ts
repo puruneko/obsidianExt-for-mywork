@@ -2,10 +2,12 @@
 import { KINDS } from 'mywork-design-tokens'
 import {
   addDays,
+  diffDays,
   endOfWeek,
   expandOccurrences,
   firstDate,
   formatTime,
+  isEventLocked,
   itemAtLine,
   setProperty,
   type MdDocument,
@@ -46,6 +48,14 @@ const isRRule = (v: unknown): v is RRule => typeof v === 'object' && v !== null 
 function metaValue(ref: TaskRef, prop: 'schedule' | 'plan' | 'due' | 'repeat'): unknown {
   const m = ref.item.props[prop]
   return m && m.valid && !m.empty ? m.value : null
+}
+
+/**
+ * md の行（項目・会議メモの見出し）の、予定の場所（吹き出しに出す文字・行は 1 始まり）と、ロック（TASK-30）。
+ * ロックは @EVENT_LOCK の行があるとき（値は見ない）。期限・影・繰り返しの回も、元の行のロックを使う
+ */
+function placeOf(path: string, line: number, node: Parameters<typeof isEventLocked>[0]): Pick<CalendarItem, 'where' | 'lock'> {
+  return { where: `${path} ・ ${line + 1} 行目`, ...(isEventLocked(node) ? { lock: 'user' as const } : {}) }
 }
 
 /** 値が表示の範囲（両端を含む）にかかるか */
@@ -120,6 +130,7 @@ export function toCalendarItems(
       ...(kind === 'request' && Array.isArray(people) && people.length > 0 ? { person: people[0] } : {}),
       ...(ref.project ? { project: ref.project.name } : {}),
       durationMin: durationOf(kind),
+      ...placeOf(ref.path, item.line, item),
     }
     const make = (itemId: string, role: CalRole, v: TimeValue, extra: Partial<CalendarItem> = {}): CalendarItem => ({
       ...base,
@@ -141,7 +152,7 @@ export function toCalendarItems(
       if (isRRule(repeat)) {
         // 繰り返し：範囲の中の各回を別の id で出す
         for (const occ of expandOccurrences(schedule, repeat, range)) {
-          items.push(make(`${id}#${firstDate(occ)}`, scheduleRole(occ, kind, item.quickSlot), occ))
+          items.push(make(`${id}#${firstDate(occ)}`, scheduleRole(occ, kind, item.quickSlot), occ, { immovable: 'repeat' }))
         }
       } else if (carried.has(id)) {
         // 持ち越し：今日に todo として出し、時刻のあった予定は元の時刻に ghost で残す
@@ -154,8 +165,9 @@ export function toCalendarItems(
         items.push(make(id, scheduleRole(schedule, kind, item.quickSlot), schedule))
       }
     } else if (isTimeValue(plan) && plan.type === 'dateRange' && overlaps(plan, range)) {
-      // 想定期間（実施日時がないとき）：日の範囲だけ band。時刻の範囲はガントの仕事
-      items.push(make(id, 'band', plan))
+      // 想定期間（実施日時がないとき）：日の範囲だけ band。時刻の範囲はガントの仕事。
+      // id は #plan（動かしたら @想定期間 に書く。行の id のままだと @実施日時 に書いてしまう。TASK-35）
+      items.push(make(`${id}#plan`, 'band', plan))
     }
 
     if (isTimeValue(due) && overlaps(due, range)) {
@@ -184,6 +196,7 @@ export function toCalendarItems(
         state: 'todo',
         durationMin: durationOf('meeting'),
         ...(v.tentative ? { tentative: true } : {}),
+        ...placeOf(path, h.line, h),
       })
     }
   }
@@ -227,6 +240,7 @@ function icsToItem(ev: IcsEvent, range: Range): CalendarItem | null {
     state: 'todo' as const,
     readOnly: true,
     source: 'ics' as const,
+    lock: 'ics' as const, // 取り込んだ予定は、ロックとして灰色にする（場所の文字は付けない）
   }
   if (ev.allDay) {
     return { ...base, role: 'band', time: startDate === endDate ? { type: 'date', date: startDate } : { type: 'dateRange', start: startDate, end: endDate } }
@@ -253,19 +267,50 @@ export function parseCalendarId(id: string): { path: string; line: number; suffi
   return m ? { path: m[1], line: Number(m[2]), suffix: m[3] ?? null } : null
 }
 
-export type MoveResult = { ok: true; path: string; changes: TextChange[] } | { ok: false; message: string }
+/** 動かせる id の後ろの印。なし（@実施日時）・'due'（@期限）・'plan'（@想定期間の帯） */
+export type MoveSuffix = 'due' | 'plan' | null
+
+/** 動かせる印か（繰り返しの回の日付・#ghost などは動かさない） */
+export function isMovableSuffix(suffix: string | null): suffix is MoveSuffix {
+  return suffix === null || suffix === 'due' || suffix === 'plan'
+}
+
+/**
+ * 動かした先の値を、元の値の形に合わせる（TASK-35）。
+ * - 日をまたぐ時刻の範囲（dateTimeRange）の帯を日の範囲（dateRange）へ動かしたら、時刻は元のまま、日だけを同じ日数ずらす
+ * - 元の値が仮（tentative）なら、仮のまま
+ */
+export function keepShape(current: TimeValue | null, moved: TimeValue): TimeValue {
+  let v: TimeValue = moved
+  if (current?.type === 'dateTimeRange' && moved.type === 'dateRange') {
+    const days = diffDays(moved.start, current.start.date)
+    v = {
+      type: 'dateTimeRange',
+      start: { date: addDays(current.start.date, days), time: current.start.time },
+      end: { date: addDays(current.end.date, days), time: current.end.time },
+      tentative: false,
+    }
+  }
+  return current?.tentative ? { ...v, tentative: true } : v
+}
+
+export type MoveResult ={ ok: true; path: string; changes: TextChange[] } | { ok: false; message: string }
 
 /**
  * 1 つの文書の中で、line の項目（または会議メモの見出し 1）の時間を to に書き換える変更を作る。
- * suffix が 'due' なら @期限、なければ @実施日時。見出し 1 なら、見出しの直下の @実施日時（setProperty の heading）。
+ * suffix が 'due' なら @期限、'plan' なら @想定期間（想定期間の帯。TASK-35）、なければ @実施日時。
+ * 見出し 1 なら、見出しの直下の @実施日時（setProperty の heading）。
  */
-export function planMove(doc: MdDocument, line: number, suffix: 'due' | null, to: MoveTarget): TextChange[] | null {
+export function planMove(doc: MdDocument, line: number, suffix: MoveSuffix, to: MoveTarget): TextChange[] | null {
   // 期限は一瞬か日付だけ。時刻の範囲を渡されたら、始まりの時刻の一瞬にする
-  const value = suffix === 'due' && to.type === 'range' ? fromMoveTarget({ type: 'instant', date: to.date, time: to.start }) : fromMoveTarget(to)
-  const raw = formatTime(value)
-  const prop = suffix === 'due' ? 'due' : 'schedule'
+  const moved = suffix === 'due' && to.type === 'range' ? fromMoveTarget({ type: 'instant', date: to.date, time: to.start }) : fromMoveTarget(to)
+  const prop = suffix === 'due' ? 'due' : suffix === 'plan' ? 'plan' : 'schedule'
   const item = itemAtLine(doc, line)
+  const m = item?.props[prop]
+  const current = m && m.valid && !m.empty && isTimeValue(m.value) ? m.value : null
+  const raw = formatTime(keepShape(current, moved))
   if (item && (item.role === 'task' || item.isEntry)) return setProperty(doc, { item: item.id }, prop, raw)
+  if (suffix === 'plan') return null // 想定期間は項目にだけ書く
   const heading = doc.headings.find((h) => h.line === line && h.level === 1 && h.kind === 'meeting')
   if (heading && prop === 'schedule') return setProperty(doc, { heading: heading.index }, prop, raw)
   return null
@@ -276,12 +321,21 @@ export function resolveMove(index: VaultIndex, id: string, to: MoveTarget): Move
   if (id.startsWith('ics:')) return { ok: false, message: MSG_ICS }
   const key = parseCalendarId(id)
   if (!key) return { ok: false, message: MSG_NOT_FOUND }
-  if (key.suffix !== null && key.suffix !== 'due') {
-    return { ok: false, message: /^\d{4}-\d{2}-\d{2}$/.test(key.suffix) ? MSG_RECURRING : MSG_NOT_FOUND }
+  if (!isMovableSuffix(key.suffix)) {
+    return { ok: false, message: /^\d{4}-\d{2}-\d{2}$/.test(key.suffix ?? '') ? MSG_RECURRING : MSG_NOT_FOUND }
   }
   const doc = index.doc(key.path)
-  const changes = doc ? planMove(doc, key.line, key.suffix as 'due' | null, to) : null
+  const changes = doc ? planMove(doc, key.line, key.suffix, to) : null
   return changes ? { ok: true, path: key.path, changes } : { ok: false, message: MSG_NOT_FOUND }
+}
+
+/**
+ * まとめて動かしたあとの知らせ（TASK-34）。動かした数と、動かせなかった数から文を作る。
+ * 0 件（moves が空）のときは知らせない（null）
+ */
+export function moveManyMessage(moved: number, failed: number): string | null {
+  if (moved + failed === 0) return null
+  return failed === 0 ? `${moved} 件を動かしました` : `${moved} 件を動かしました（${failed} 件は動かせませんでした）`
 }
 
 /** doc-21 の 3.4 の形：動かせないときは null（知らせの文は resolveMove） */

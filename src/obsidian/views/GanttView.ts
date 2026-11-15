@@ -1,13 +1,16 @@
 import { ItemView, Notice, type WorkspaceLeaf } from 'obsidian'
-import { mount, unmount } from 'svelte'
-import { GanttView, type GanttMenuTarget, type GanttProps, type GanttRow, type GanttScale, type GanttSpan, type WriteTarget } from 'svelte-gantt-lib'
+import { unmount } from 'svelte'
+import { GanttView, cssText, type GanttField, type GanttMenuTarget, type GanttProps, type GanttRow, type GanttScale, type GanttSpan } from 'svelte-gantt-lib'
+import { mountInShadow } from '../shadow-mount'
 import { DEFAULT_LAYOUT_RULES, mergeLayoutRules } from 'mywork-design-tokens'
 import { japaneseHolidays, parseDateInput, type MdDocument, type ProjectNode, type TextChange } from 'mywork-md-parser'
 import { MSG_NOT_FOUND } from '../../bridge/calendar'
 import { parseTaskKey } from '../../bridge/dashboard'
+import { MSG_LOCKED, lockedAt } from '../../bridge/lock'
 import { planSpan, toGanttRows, type GanttMode } from '../../bridge/gantt'
 import { fromGanttSpan, toGanttSpan } from '../../bridge/time'
 import { applyToFile } from '../apply'
+import { setLockAt } from '../lock-ops'
 import { openMilestoneModal } from '../milestone-ops'
 import { openAtLine } from '../navigate'
 import { locateLine } from '../task-locate'
@@ -128,7 +131,6 @@ export class MyworkGanttView extends ItemView {
     const props = {
       rows,
       scale: settings.gantt.scale,
-      writeTarget: settings.gantt.writeTarget,
       today: clock.today,
       now: clock.now.slice(11, 16),
       rules: mergeLayoutRules(DEFAULT_LAYOUT_RULES, settings.layoutRules).rules,
@@ -140,17 +142,25 @@ export class MyworkGanttView extends ItemView {
         const v = parseDateInput(text, { clock, base: base ? fromGanttSpan(base) : null, settings: settings.parser })
         return v ? toGanttSpan(v) : null
       },
-      contextMenu: (t: GanttMenuTarget) =>
-        t.type === 'row' ? [{ label: 'ここを期限にする', run: () => void this.setDue(t.id, t.date) }] : [],
-      onSetSpan: (id: string, target: WriteTarget, span: GanttSpan) => void this.setSpan(id, target, span),
-      // 目盛り・書く項目は拡張全体で 1 つ（設定の gantt）。部品は props で受けるので、変えたら作り直して反映する
+      contextMenu: (t: GanttMenuTarget) => {
+        if (t.type !== 'row') return []
+        const items: { label: string; run: () => void }[] = [{ label: 'ここを期限にする', run: () => void this.setDue(t.id, t.date) }]
+        // md の行だけ、ロックを付け外せる（案件の見出しは対象外）（TASK-33）
+        const key = parseTaskKey(t.id)
+        const locked = rows.find((r) => r.id === t.id)?.locked === true
+        if (key) {
+          items.push({
+            label: locked ? 'ロックを外す' : 'ロックする',
+            run: () => void setLockAt(this.app, plugin.index.index, key.path, key.line, !locked),
+          })
+        }
+        return items
+      },
+      // 書く項目は、つかんだ形（想定期間の枠・実施日時のバー・期限の ◆）で決まる（ganttchart の TASK-14・15 で書く項目の切り替えはなくなった）
+      onSetSpan: (id: string, field: GanttField, span: GanttSpan) => void this.setSpan(id, field, span),
+      // 目盛りは拡張全体で 1 つ（設定の gantt）。部品は props で受けるので、変えたら作り直して反映する
       onScaleChange: (s: GanttScale) => {
         settings.gantt.scale = s
-        void plugin.saveAll()
-        this.render()
-      },
-      onWriteTargetChange: (t: WriteTarget) => {
-        settings.gantt.writeTarget = t
         void plugin.saveAll()
         this.render()
       },
@@ -160,7 +170,8 @@ export class MyworkGanttView extends ItemView {
       },
       onAddMilestone: () => openMilestoneModal(plugin, project),
     } satisfies GanttProps
-    this.instance = mount(GanttView as never, { target: this.contentEl, props }) as Record<string, unknown>
+    // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-33）
+    this.instance = mountInShadow(this.contentEl, GanttView, props, cssText)
   }
 
   /** 祝日（今年の前後）。設定の追加の休日も入れる */
@@ -172,11 +183,11 @@ export class MyworkGanttView extends ItemView {
   }
 
   /**
-   * なぞった・動かした期間を、書く項目（@想定期間か @実施日時）に書く。
+   * 置いた・動かした期間を、その項目（plan → @想定期間、schedule → @実施日時、due → @期限）に書く。
    * 位置は、いまの文字（開いていればエディタの文字）から作る。行が見つからないときは Notice を出して何もしない。
    */
-  private async setSpan(id: string, target: WriteTarget, span: GanttSpan): Promise<void> {
-    await this.write(id, (doc, line) => planSpan(doc, line, target, fromGanttSpan(span)))
+  private async setSpan(id: string, field: GanttField, span: GanttSpan): Promise<void> {
+    await this.write(id, (doc, line) => planSpan(doc, line, field, fromGanttSpan(span)))
   }
 
   /** 「ここを期限にする」：押した日を @期限（時刻なし）にする */
@@ -187,6 +198,7 @@ export class MyworkGanttView extends ItemView {
   private async write(id: string, plan: (doc: MdDocument, line: number) => TextChange[] | null): Promise<void> {
     const key = parseTaskKey(id)
     const found = key ? await locateLine(this.app, this.plugin.index.index, key.path, key.line) : null
+    if (found && lockedAt(found.doc, found.line)) return void new Notice(MSG_LOCKED) // ロックの予定は書き換えない（TASK-31）
     const changes = found ? plan(found.doc, found.line) : null
     if (!key || !changes) return void new Notice(MSG_NOT_FOUND)
     await applyToFile(this.app, key.path, changes)

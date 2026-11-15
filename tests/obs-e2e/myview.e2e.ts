@@ -1,5 +1,11 @@
 import { $, browser, expect } from '@wdio/globals'
 import { openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+// マイビュー（ダッシュボード）は Shadow DOM の中に描く（TASK-33）。探すのは window.mwq・mwqa
+before(async () => {
+  await installShadowQuery()
+})
 
 const PROJECT = '案件/マイビュー試験.md'
 const MEMO = 'マイビューのメモ.md'
@@ -28,26 +34,26 @@ async function openMyView(): Promise<void> {
     void (window as any).app.plugins.plugins['mywork'].openDashboard('myview')
     return null
   })
-  await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('.db-myview')), { timeout: 5000, interval: 100, timeoutMsg: 'マイビューのタブが出ない' })
+  await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('.db-myview')), { timeout: 5000, interval: 100, timeoutMsg: 'マイビューのタブが出ない' })
 }
 
 async function viewNames(): Promise<string[]> {
-  return browser.execute(() => Array.from(document.querySelectorAll('[data-testid="db-view"]')).map((e) => (e as HTMLElement).dataset.name as string))
+  return browser.execute(() => ((window as unknown as MwWin).mwqa('[data-testid="db-view"]')).map((e) => (e as HTMLElement).dataset.name as string))
 }
 
 async function resultTitles(): Promise<string[]> {
-  return browser.execute(() => Array.from(document.querySelectorAll('.db-myview-results .db-task-title')).map((e) => (e.textContent ?? '').trim()))
+  return browser.execute(() => ((window as unknown as MwWin).mwqa('.db-myview-results .db-task-title')).map((e) => (e.textContent ?? '').trim()))
 }
 
 async function click(selector: string): Promise<void> {
   await browser.execute((s: string) => {
-    ;(document.querySelector(s) as HTMLElement).click()
+    ;((window as unknown as MwWin).mwq(s) as HTMLElement).click()
     return null
   }, selector)
 }
 
 async function noticeTexts(): Promise<string[]> {
-  return browser.execute(() => Array.from(document.querySelectorAll('.notice')).map((n) => n.textContent ?? ''))
+  return browser.execute(() => ((window as unknown as MwWin).mwqa('.notice')).map((n) => n.textContent ?? ''))
 }
 
 describe('ダッシュボードのマイビュー', () => {
@@ -64,8 +70,8 @@ describe('ダッシュボードのマイビュー', () => {
     expect(await viewNames()).toEqual(['期限が近い', '相手待ち', 'わからない', '小タスク'])
     await click('[data-testid="db-view"][data-name="相手待ち"]')
     // 相手待ち は 状態：待ち と 種類：依頼 の 2 つのチップ
-    await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('[data-testid="db-cond"]').length === 2), { timeout: 3000, interval: 100 })
-    const chips = await browser.execute(() => Array.from(document.querySelectorAll('[data-testid="db-cond"] .db-cond-text')).map((e) => (e.textContent ?? '').trim()))
+    await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('[data-testid="db-cond"]').length === 2), { timeout: 3000, interval: 100 })
+    const chips = await browser.execute(() => ((window as unknown as MwWin).mwqa('[data-testid="db-cond"] .db-cond-text')).map((e) => (e.textContent ?? '').trim()))
     expect(chips.some((c) => c.startsWith('状態：'))).toBe(true)
     expect(chips.some((c) => c.startsWith('種類：'))).toBe(true)
   })
@@ -73,9 +79,9 @@ describe('ダッシュボードのマイビュー', () => {
   it('条件を足して保存すると、プラグインのデータの dashboard.views に残り、開き直しても出る', async () => {
     await click('[data-testid="db-view"][data-name="わからない"]')
     // わからない のチップを外し、状態：作業中 を足す
-    await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('[data-testid="db-cond"]').length === 1), { timeout: 3000, interval: 100 })
+    await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('[data-testid="db-cond"]').length === 1), { timeout: 3000, interval: 100 })
     await click('.db-cond-remove')
-    await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('[data-testid="db-cond"]').length === 0), { timeout: 3000, interval: 100 })
+    await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('[data-testid="db-cond"]').length === 0), { timeout: 3000, interval: 100 })
     await click('[data-testid="db-cond-add"]')
     await click('[data-testid="db-cond-key"][data-key="state"]')
     await click('[data-testid="db-cond-value"][data-value="doing"]')
@@ -83,7 +89,7 @@ describe('ダッシュボードのマイビュー', () => {
     expect(await resultTitles()).not.toContain('マイビュー待機')
 
     await click('[data-testid="db-save"]')
-    const input = await $('[data-testid="db-save-name"]')
+    const input = await $('>>>[data-testid="db-save-name"]')
     await input.setValue('作業中だけ')
     await browser.keys(['Enter'])
     await browser.waitUntil(async () => (await viewNames()).includes('作業中だけ'), { timeout: 3000, interval: 100, timeoutMsg: '保存したビューのボタンが出ない' })
@@ -105,21 +111,21 @@ describe('ダッシュボードのマイビュー', () => {
 
   it('最初からあるビューの名前では保存できない。同じ名前は上書きするか聞く', async () => {
     await click('[data-testid="db-save"]')
-    await (await $('[data-testid="db-save-name"]')).setValue('相手待ち')
+    await (await $('>>>[data-testid="db-save-name"]')).setValue('相手待ち')
     await browser.keys(['Enter'])
     await browser.waitUntil(async () => (await noticeTexts()).some((t) => t.includes('最初からあるビューの名前です')), { timeout: 3000, interval: 100 })
     expect(await viewNames()).toEqual(['期限が近い', '相手待ち', 'わからない', '小タスク', '作業中だけ'])
 
     await click('[data-testid="db-save"]')
-    await (await $('[data-testid="db-save-name"]')).setValue('作業中だけ')
+    await (await $('>>>[data-testid="db-save-name"]')).setValue('作業中だけ')
     await browser.keys(['Enter'])
-    await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('[data-testid="mw-confirm-message"]')), { timeout: 3000, interval: 100, timeoutMsg: '上書きの確かめが出ない' })
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-confirm-message"]')), { timeout: 3000, interval: 100, timeoutMsg: '上書きの確かめが出ない' })
     // Enter で開いた確かめが、そのまま「上書きする」にならない（まだ上書きされていない）
     await browser.pause(300)
-    expect(await browser.execute(() => !!document.querySelector('[data-testid="mw-confirm-message"]'))).toBe(true)
-    expect(await browser.execute(() => document.querySelector('[data-testid="mw-confirm-message"]')?.textContent)).toContain('同じ名前のビューがあります（上書きしますか）')
+    expect(await browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-confirm-message"]'))).toBe(true)
+    expect(await browser.execute(() => (window as unknown as MwWin).mwq('[data-testid="mw-confirm-message"]')?.textContent)).toContain('同じ名前のビューがあります（上書きしますか）')
     await click('[data-testid="mw-confirm-ok"]')
-    await browser.waitUntil(async () => browser.execute(() => !document.querySelector('[data-testid="mw-confirm-message"]')), { timeout: 3000, interval: 100 })
+    await browser.waitUntil(async () => browser.execute(() => !(window as unknown as MwWin).mwq('[data-testid="mw-confirm-message"]')), { timeout: 3000, interval: 100 })
     expect((await viewNames()).filter((n) => n === '作業中だけ')).toHaveLength(1)
   })
 
@@ -127,7 +133,7 @@ describe('ダッシュボードのマイビュー', () => {
     // ボタンの Alt+← で 1 つずつ左へ（ドラッグと同じ onReorderViews。押すたびに描き直されるので、そのつど探す）
     for (let i = 0; i < 4; i++) {
       await browser.execute(() => {
-        const b = document.querySelector('[data-testid="db-view"][data-name="作業中だけ"]') as HTMLElement
+        const b = (window as unknown as MwWin).mwq('[data-testid="db-view"][data-name="作業中だけ"]') as HTMLElement
         b.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', altKey: true, bubbles: true, cancelable: true }))
         return null
       })
@@ -169,9 +175,9 @@ describe('ダッシュボードのマイビュー', () => {
       await leaf.setViewState({ ...state, state: { ...state.state, mode: 'preview' } })
       return null
     })
-    await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('.workspace-leaf.mod-active .mw-task-query')), { timeout: 8000, interval: 200, timeoutMsg: '一覧が出ない（閲覧の表示）' })
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('.workspace-leaf.mod-active .mw-task-query')), { timeout: 8000, interval: 200, timeoutMsg: '一覧が出ない（閲覧の表示）' })
     const shown = await browser.execute(() => {
-      const root = document.querySelector('.workspace-leaf.mod-active .mw-task-query') as HTMLElement
+      const root = (window as unknown as MwWin).mwq('.workspace-leaf.mod-active .mw-task-query') as HTMLElement
       // （error という名前のキーは、WebDriver に失敗の返事と見られるので使わない）
       return {
         unreadable: root.querySelector('.mw-task-query-error')?.textContent,
@@ -189,7 +195,7 @@ describe('ダッシュボードのマイビュー', () => {
     expect(Math.max(...shown.depths)).toBeGreaterThan(1)
 
     await browser.execute(() => {
-      const link = Array.from(document.querySelectorAll('.workspace-leaf.mod-active .mw-task-query [data-type="task"] a')).find((a) => (a.textContent ?? '').includes('マイビュー作業中')) as HTMLElement
+      const link = ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active .mw-task-query [data-type="task"] a')).find((a) => (a.textContent ?? '').includes('マイビュー作業中')) as HTMLElement
       link.click()
       return null
     })
@@ -205,8 +211,8 @@ describe('ダッシュボードのマイビュー', () => {
       leaf.view.editor.setCursor({ line: 0, ch: 0 })
       return null
     })
-    await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('.workspace-leaf.mod-active .markdown-source-view .mw-task-query')), { timeout: 8000, interval: 200, timeoutMsg: '一覧が出ない（ライブプレビュー）' })
-    expect(await browser.execute(() => document.querySelector('.workspace-leaf.mod-active .markdown-source-view .mw-task-query .mw-task-query-error')?.textContent)).toBe('読めない行：ほげ')
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('.workspace-leaf.mod-active .markdown-source-view .mw-task-query')), { timeout: 8000, interval: 200, timeoutMsg: '一覧が出ない（ライブプレビュー）' })
+    expect(await browser.execute(() => (window as unknown as MwWin).mwq('.workspace-leaf.mod-active .markdown-source-view .mw-task-query .mw-task-query-error')?.textContent)).toBe('読めない行：ほげ')
   })
 
   it('エディタが 1 つもないときは、クリップボードに写して知らせる', async () => {

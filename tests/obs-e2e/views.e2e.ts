@@ -1,5 +1,11 @@
 import { browser, expect } from '@wdio/globals'
 import { readVaultFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+// カレンダーは Shadow DOM の中に描く（TASK-32）。探すのは window.mwq・mwqa
+before(async () => {
+  await installShadowQuery()
+})
 
 const SHELF = '案件/社内システム.md'
 
@@ -13,7 +19,7 @@ async function runCommand(id: string): Promise<void> {
 /** アクティブなタブの中に、条件に合う要素が出るのを待つ */
 async function waitFor(selector: string, count = 1): Promise<void> {
   await browser.waitUntil(
-    async () => browser.execute((s: string, n: number) => document.querySelectorAll(`.workspace-leaf.mod-active ${s}`).length >= n, selector, count),
+    async () => browser.execute((s: string, n: number) => (window as unknown as MwWin).mwqa(`.workspace-leaf.mod-active ${s}`).length >= n, selector, count),
     { timeout: 5000, interval: 100, timeoutMsg: `${selector} が ${count} 個以上出ない` },
   )
 }
@@ -29,7 +35,7 @@ describe('カレンダー', () => {
   it('「カレンダーを開く」で週の表示が出る（日の列が 7 つ）', async () => {
     await runCommand('mywork:open-calendar')
     await waitFor('[data-testid="cal-day"]', 7)
-    const count = await browser.execute(() => document.querySelectorAll('.workspace-leaf.mod-active [data-testid="cal-day"]').length)
+    const count = await browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="cal-day"]').length)
     expect(count).toBe(7)
   })
 
@@ -39,7 +45,7 @@ describe('カレンダー', () => {
     await browser.waitUntil(
       async () =>
         browser.execute(() =>
-          Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="cal-todo"]')).some((e) => (e.textContent ?? '').includes('Aさんにお礼を言う')),
+          ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="cal-todo"]')).some((e) => (e.textContent ?? '').includes('Aさんにお礼を言う')),
         ),
       { timeout: 5000, interval: 100, timeoutMsg: '今日やるに「Aさんにお礼を言う」が出ない' },
     )
@@ -51,7 +57,7 @@ describe('かんばん', () => {
     await runCommand('mywork:open-kanban')
     await waitFor('[data-testid="kanban-lane"]', 4)
     const states = await browser.execute(() =>
-      Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="kanban-lane"]')).map((e) => e.getAttribute('data-state')),
+      ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="kanban-lane"]')).map((e) => e.getAttribute('data-state')),
     )
     expect(states).toContain('todo')
     expect(states).toContain('doing')
@@ -62,11 +68,14 @@ describe('かんばん', () => {
     expect(((await readVaultFile(SHELF)) as string).split('\n')[26]).toContain('- [ ] Aさんにお礼を言う')
     await waitFor(`[data-testid="kanban-card"][data-id="${id}"]`)
     const pos = await browser.execute((cardId: string) => {
-      const card = document.querySelector(`.workspace-leaf.mod-active [data-testid="kanban-card"][data-id="${cardId}"]`) as HTMLElement
-      const lane = document.querySelector('.workspace-leaf.mod-active [data-testid="kanban-lane"][data-state="doing"]') as HTMLElement
+      const card = (window as unknown as MwWin).mwq(`.workspace-leaf.mod-active [data-testid="kanban-card"][data-id="${cardId}"]`) as HTMLElement
+      const lane = (window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="kanban-lane"][data-state="doing"]') as HTMLElement
+      // カードが窓の下の外にあることがある（窓は 800px）。見える位置にスクロールしてから測る
+      card.scrollIntoView({ block: 'center' })
       const c = card.getBoundingClientRect()
       const l = lane.getBoundingClientRect()
-      return { x: c.left + c.width / 2, y: c.top + c.height / 2, tx: l.left + l.width / 2, ty: l.top + Math.min(l.height / 2, 120) }
+      // 置く先は、作業中のレーンの、カードと同じ高さ（レーンは縦に長いので、その高さもレーンの中）
+      return { x: c.left + c.width / 2, y: c.top + c.height / 2, tx: l.left + l.width / 2, ty: c.top + c.height / 2 }
     }, id)
     await browser
       .action('pointer', { parameters: { pointerType: 'mouse' } })

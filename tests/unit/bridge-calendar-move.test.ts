@@ -3,9 +3,11 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, applyChanges } from 'mywork-md-parser'
 import type { MoveTarget } from 'svelte-calendar-lib'
-import { calendarMoveToChanges, resolveMove, parseCalendarId, MSG_NOT_FOUND, MSG_RECURRING, MSG_ICS } from '../../src/bridge/calendar'
+import { calendarMoveToChanges, moveManyMessage, resolveMove, parseCalendarId, MSG_NOT_FOUND, MSG_RECURRING, MSG_ICS } from '../../src/bridge/calendar'
 import { fromMoveTarget } from '../../src/bridge/time'
 import { mergeSettings } from '../../src/settings/settings'
+
+// ---- 既存の移動のテスト（TASK-8 から。TASK-34 で上書きして消してしまったものを戻した。期待は変えていない） ----
 
 const settings = mergeSettings(undefined).settings
 const vault = resolve(__dirname, '../obs-e2e/vault')
@@ -99,5 +101,67 @@ describe('その他の動かし方', () => {
 
   it('fromMoveTarget', () => {
     expect(fromMoveTarget({ type: 'range', date: '2026-11-10', start: '15:00', end: '15:15' })).toEqual({ type: 'timeRange', date: '2026-11-10', start: '15:00', end: '15:15', tentative: false })
+  })
+})
+
+// ---- ここから TASK-34・35 で足したもの ----
+
+/** 1 つの md（a.md）の id の予定を to へ動かした後の文字（動かせなければ null） */
+function moved(text: string, id: string, to: MoveTarget): string | null {
+  const idx = new VaultIndex()
+  idx.setFile('a.md', text)
+  const r = resolveMove(idx, id, to)
+  return r.ok ? applyChanges(text, r.changes) : null
+}
+
+// 帯の移動（TASK-35）。説明の表の 4 行
+describe('planMove：帯を動かしたときに書く値', () => {
+  const to = { type: 'dateRange', start: '2026-11-11', end: '2026-11-13' } as MoveTarget
+
+  it('AC1: @実施日時 の日の範囲を動かすと、@実施日時 が動かした先の日の範囲になる', () => {
+    expect(moved('- [ ] 帯\n  - @実施日時: 2026-11-10/2026-11-12\n', 'a.md#0', to)).toBe('- [ ] 帯\n  - @実施日時: 2026-11-11/2026-11-13\n')
+  })
+
+  it('AC1・AC3: 想定期間の帯（#plan）を動かすと @想定期間 が書き換わり、@実施日時 は足されない', () => {
+    const text = '- [ ] 想定\n  - @想定期間: 2026-11-10/2026-11-12\n'
+    const out = moved(text, 'a.md#0#plan', to)
+    expect(out).toBe('- [ ] 想定\n  - @想定期間: 2026-11-11/2026-11-13\n')
+    expect(out).not.toContain('@実施日時')
+  })
+
+  it('AC1: 日をまたぐ時刻の範囲の帯を動かすと、時刻はそのまま、日だけが同じ日数ずれる', () => {
+    expect(moved('- [ ] 日またぎ\n  - @実施日時: 2026-11-10T09:00/2026-11-12T18:00\n', 'a.md#0', to)).toBe(
+      '- [ ] 日またぎ\n  - @実施日時: 2026-11-11T09:00/2026-11-13T18:00\n',
+    )
+  })
+
+  it('AC1: 日付だけの会議を動かすと、@実施日時 がその日になる', () => {
+    expect(moved('- [ ] 定例 ##会議\n  - @実施日時: 2026-11-10\n', 'a.md#0', { type: 'date', date: '2026-11-11' })).toBe(
+      '- [ ] 定例 ##会議\n  - @実施日時: 2026-11-11\n',
+    )
+  })
+
+  it('仮（tentative）の値は、動かしても仮のまま', () => {
+    // 仮は値の最後の ?（markdownParser の formatTime）
+    expect(moved('- [ ] 仮\n  - @実施日時: 2026-11-10/2026-11-12?\n', 'a.md#0', to)).toBe('- [ ] 仮\n  - @実施日時: 2026-11-11/2026-11-13?\n')
+  })
+})
+
+// まとめて動かしたあとの知らせ（TASK-34）
+describe('moveManyMessage：まとめて動かしたあとの知らせ', () => {
+  it('AC4: moves が 0 件（動かした 0・動かせない 0）なら知らせない', () => {
+    expect(moveManyMessage(0, 0)).toBeNull()
+  })
+
+  it('AC3: 全部動かせたら「n 件を動かしました」', () => {
+    expect(moveManyMessage(3, 0)).toBe('3 件を動かしました')
+  })
+
+  it('AC3: 動かせなかったものがあると「n 件を動かしました（m 件は動かせませんでした）」', () => {
+    expect(moveManyMessage(2, 1)).toBe('2 件を動かしました（1 件は動かせませんでした）')
+  })
+
+  it('AC3: 動かせたものが 0 件でも、動かせなかったものがあれば知らせる', () => {
+    expect(moveManyMessage(0, 2)).toBe('0 件を動かしました（2 件は動かせませんでした）')
   })
 })

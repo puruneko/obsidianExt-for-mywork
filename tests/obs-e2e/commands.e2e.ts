@@ -1,6 +1,11 @@
 import { browser, expect } from '@wdio/globals'
 import { COMMAND_DEFS, hotkeyId } from '../../src/bridge/commands'
 import { openFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+before(async () => {
+  await installShadowQuery()
+})
 
 /** アクティブなエディタで、text を含む行にカーソルを置き、エディタにフォーカスする（行の番号を返す） */
 async function cursorTo(text: string): Promise<number> {
@@ -118,7 +123,8 @@ describe('キー（既定のキーで押す）', () => {
   it('Alt+P でプロパティパネル（mw-panel）が出る', async () => {
     await cursorTo('Bさんに見積を依頼')
     await browser.keys(['Alt', 'p'])
-    await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('.mw-panel').length > 0), {
+    // パネルは markdownEditor の M12（TASK-27）から .mw-overlay の Shadow DOM の中に描かれる。mwqa で中まで探す
+    await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('.mw-panel').length > 0), {
       timeout: 3000,
       interval: 100,
     })

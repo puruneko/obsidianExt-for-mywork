@@ -174,6 +174,13 @@ describe('toCalendarItems：持ち越し・想定期間・ICS（形の確かめ�
     expect(items[0].time).toEqual({ type: 'dateRange', start: '2026-11-11', end: '2026-11-13' })
   })
 
+  it('TASK-35 AC2: 想定期間から作った帯の id は #plan で終わる（動かしたら @想定期間 に書くため）', () => {
+    const idx = new VaultIndex()
+    idx.setFile('a.md', '- [ ] 想定\n  - @想定期間: 2026-11-11/2026-11-13\n')
+    const items = toCalendarItems(idx, range, clock, [], settings)
+    expect(items.map((i) => i.id)).toEqual(['a.md#0#plan'])
+  })
+
   it('ICS の予定：読み取り専用の会議として出る（終日は band、時刻つきは block）', () => {
     const ev = (o: Partial<Parameters<typeof toCalendarItems>[3][0]>) => ({
       uid: 'u1', title: '外部の会議', start: '2026-11-11T13:00', end: '2026-11-11T14:00', allDay: false,
@@ -214,5 +221,74 @@ describe('toCalTime', () => {
   })
   it('一瞬の block は、始まりと終わりが同じ range', () => {
     expect(toCalTime({ type: 'instant', date: '2026-11-10', time: '15:00', tentative: false }, 'block')).toEqual({ type: 'range', date: '2026-11-10', start: '15:00', end: '15:00' })
+  })
+})
+
+// ロック（TASK-30）：@EVENT_LOCK の行は lock: 'user'。繰り返しの回は immovable。取り込んだ予定は lock: 'ics'
+const LOCK_FILE = 'ロック/確かめ.md'
+const LOCK_MD = [
+  '# ロックの確かめ', // 0
+  '## タスク', // 1
+  '- [ ] 顧客へのデモ', // 2
+  '  - @実施日時: 2026-11-10T10:00/11:00', // 3
+  '  - @期限: 2026-11-12', // 4
+  '  - @EVENT_LOCK:', // 5
+  '- [ ] ふつうの作業', // 6
+  '  - @実施日時: 2026-11-10T13:00/14:00', // 7
+  '- [ ] 毎朝の確認', // 8
+  '  - @実施日時: 2026-11-09', // 9
+  '  - @繰り返し: FREQ=DAILY', // 10
+  '  - @EVENT_LOCK:', // 11
+  '',
+].join('\n')
+
+describe('ロックと場所（TASK-30）', () => {
+  const idx = new VaultIndex(settings.parser)
+  idx.setFile(LOCK_FILE, LOCK_MD)
+  const ics = {
+    uid: 'u1',
+    title: '取り込んだ会議',
+    start: '2026-11-11T09:00',
+    end: '2026-11-11T10:00',
+    allDay: false,
+    location: '',
+    attendees: [],
+    sourceFile: 'x.ics',
+    sourceTime: 0,
+  }
+  const items = toCalendarItems(idx, range, clock, [ics], settings)
+  const byId = (id: string): CalendarItem => {
+    const it = items.find((i) => i.id === id)
+    if (!it) throw new Error(`${id} がない。ある id: ${items.map((i) => i.id).join(', ')}`)
+    return it
+  }
+
+  it('AC1: @EVENT_LOCK のある予定とその期限の予定は lock: user', () => {
+    expect(byId(`${LOCK_FILE}#2`).lock).toBe('user')
+    expect(byId(`${LOCK_FILE}#2#due`).lock).toBe('user')
+  })
+
+  it('AC1: ロックのない予定には lock がない', () => {
+    expect(byId(`${LOCK_FILE}#6`).lock).toBeUndefined()
+  })
+
+  it('AC1: 繰り返しの回は immovable: repeat、ロックの行を元にしたものは lock: user', () => {
+    const occ = byId(`${LOCK_FILE}#8#2026-11-10`)
+    expect(occ.immovable).toBe('repeat')
+    expect(occ.lock).toBe('user')
+    expect(byId(`${LOCK_FILE}#6`).immovable).toBeUndefined()
+  })
+
+  it('AC1: 取り込んだ予定は lock: ics・readOnly（場所の文字はない）', () => {
+    const it = byId('ics:u1#2026-11-11T09:00')
+    expect(it.lock).toBe('ics')
+    expect(it.readOnly).toBe(true)
+    expect(it.where).toBeUndefined()
+  })
+
+  it('AC2: 場所は「パス ・ 行の番号 行目」（行は 1 始まり）', () => {
+    expect(byId(`${LOCK_FILE}#6`).where).toBe(`${LOCK_FILE} ・ 7 行目`)
+    expect(byId(`${LOCK_FILE}#2`).where).toBe(`${LOCK_FILE} ・ 3 行目`)
+    expect(byId(`${LOCK_FILE}#2#due`).where).toBe(`${LOCK_FILE} ・ 3 行目`)
   })
 })

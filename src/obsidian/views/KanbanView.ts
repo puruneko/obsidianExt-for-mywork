@@ -1,10 +1,11 @@
 import { ItemView, type WorkspaceLeaf } from 'obsidian'
-import { mount, unmount } from 'svelte'
+import { unmount } from 'svelte'
 import type { StateId } from 'mywork-design-tokens'
 import { setState } from 'mywork-md-parser'
-import { KanbanView, type KanbanProps } from 'svelte-kanban-lib'
+import { KanbanView, cssText, type KanbanProps } from 'svelte-kanban-lib'
 import { toKanbanCards } from '../../bridge/kanban'
 import { applyToFile } from '../apply'
+import { mountInShadow } from '../shadow-mount'
 import { openAtLine } from '../navigate'
 import { locateTask, parseTaskKey } from '../task-locate'
 import type MyworkPlugin from '../../main'
@@ -54,6 +55,7 @@ export class MyworkKanbanView extends ItemView {
   /** カードを作り直して、部品を mount し直す */
   render(): void {
     if (this.instance) void unmount(this.instance)
+    this.contentEl.empty() // 入れ物（Shadow DOM のホスト）も作り直す（TASK-33）
     const plugin = this.plugin
     const index = plugin.index.index
     const cards = toKanbanCards(index, plugin.host.getClock(), plugin.settings)
@@ -66,7 +68,8 @@ export class MyworkKanbanView extends ItemView {
         if (key) void openAtLine(this.app, key.path, key.line)
       },
     } satisfies KanbanProps
-    this.instance = mount(KanbanView as never, { target: this.contentEl, props }) as Record<string, unknown>
+    // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-33）
+    this.instance = mountInShadow(this.contentEl, KanbanView, props, cssText)
   }
 
   /** カードを動かしたレーンの状態にする */

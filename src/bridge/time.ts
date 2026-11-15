@@ -44,6 +44,8 @@ export function fromMoveTarget(t: MoveTarget): TimeValue {
       return { type: 'timeRange', date: t.date, start: t.start, end: t.end, tentative: false }
     case 'instant':
       return { type: 'instant', date: t.date, time: t.time, tentative: false }
+    case 'dateRange': // 帯を動かしたとき（calendar の TASK-28 で増えた。終わりの日を含む）
+      return { type: 'dateRange', start: t.start, end: t.end, tentative: false }
   }
 }
 

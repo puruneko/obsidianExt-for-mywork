@@ -8,10 +8,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const SOURCES = [
   '../designTokens-for-mywork/dist/tokens.css',
   '../markdownEditor-for-mywork/dist/styles.css',
-  '../calendar-for-mywork/dist/styles.css',
-  '../ganttchart-for-mywork/dist/styles.css',
-  '../kanban-for-mywork/dist/styles.css',
-  '../dashboard-for-mywork/dist/styles.css',
+  // 4 つのビューの styles.css は入れない（ビューは cssText を Shadow DOM の中に入れる。TASK-32・TASK-33）
   'src/styles.css',
 ]
 

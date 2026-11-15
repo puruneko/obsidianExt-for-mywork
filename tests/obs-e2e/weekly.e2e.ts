@@ -1,5 +1,11 @@
 import { browser, expect } from '@wdio/globals'
 import { readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+// 週次（ダッシュボード）は Shadow DOM の中に描く（TASK-33）。探すのは window.mwq・mwqa
+before(async () => {
+  await installShadowQuery()
+})
 
 const DONE_FILE = '週報の試験.md'
 const PROJECT = '案件/週次試験.md'
@@ -31,7 +37,7 @@ function mondayOf(ymd: string): string {
 
 async function click(selector: string): Promise<void> {
   await browser.execute((s: string) => {
-    ;(document.querySelector(s) as HTMLElement).click()
+    ;((window as unknown as MwWin).mwq(s) as HTMLElement).click()
     return null
   }, selector)
 }
@@ -45,16 +51,16 @@ async function openWeekly(): Promise<void> {
     void (window as any).app.plugins.plugins['mywork'].openDashboard('weekly')
     return null
   })
-  await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('[data-testid="db-weekly"]').length === 4), { timeout: 5000, interval: 100, timeoutMsg: '週次タブが出ない' })
+  await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('[data-testid="db-weekly"]').length === 4), { timeout: 5000, interval: 100, timeoutMsg: '週次タブが出ない' })
 }
 
 /** 週次タブのまとまり（needMilestone・unknowns・longCarry・unowned）の、中の文字 */
 async function partText(part: string): Promise<string> {
-  return browser.execute((p: string) => (document.querySelector(`[data-testid="db-weekly"][data-part="${p}"]`)?.textContent ?? '').trim(), part)
+  return browser.execute((p: string) => ((window as unknown as MwWin).mwq(`[data-testid="db-weekly"][data-part="${p}"]`)?.textContent ?? '').trim(), part)
 }
 
 async function confirmMessage(): Promise<string | null> {
-  return browser.execute(() => document.querySelector('[data-testid="mw-confirm-message"]')?.textContent ?? null)
+  return browser.execute(() => (window as unknown as MwWin).mwq('[data-testid="mw-confirm-message"]')?.textContent ?? null)
 }
 
 describe('週次タブと週報を書き出す', () => {
@@ -120,16 +126,16 @@ describe('週次タブと週報を書き出す', () => {
   it('「＋区切りを置く」で名前と日付を聞き、案件の「## タスク」の最後に区切りが入る', async () => {
     await openWeekly()
     await browser.execute(() => {
-      const rows = Array.from(document.querySelectorAll('[data-testid="db-weekly"][data-part="needMilestone"] [data-testid="db-weekly-row"]'))
+      const rows = ((window as unknown as MwWin).mwqa('[data-testid="db-weekly"][data-part="needMilestone"] [data-testid="db-weekly-row"]'))
       const row = rows.find((r) => (r.textContent ?? '').includes('週次試験案件')) as HTMLElement
       ;(row.querySelector('.db-add-milestone') as HTMLElement).click()
       return null
     })
-    await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('[data-testid="mw-milestone-name"]')), { timeout: 3000, interval: 100 })
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-milestone-name"]')), { timeout: 3000, interval: 100 })
     await browser.execute(() => {
-      ;(document.querySelector('[data-testid="mw-milestone-name"]') as HTMLInputElement).value = '週次の区切り'
-      ;(document.querySelector('[data-testid="mw-milestone-date"]') as HTMLInputElement).value = '11/30'
-      ;(document.querySelector('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
+      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-name"]') as HTMLInputElement).value = '週次の区切り'
+      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-date"]') as HTMLInputElement).value = '11/30'
+      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
       return null
     })
     await browser.waitUntil(async () => ((await readVaultFile(PROJECT)) ?? '').includes('- 週次の区切り\n  - @期限: 2026-11-30'), { timeout: 5000, interval: 200, timeoutMsg: '区切りが書かれない' })
@@ -141,18 +147,18 @@ describe('週次タブと週報を書き出す', () => {
     await browser.pause(500)
     await openWeekly()
     await browser.execute(() => {
-      const el = Array.from(document.querySelectorAll('[data-testid="db-unknown"]')).find((e) => (e.textContent ?? '').includes('週次の疑問')) as HTMLElement
+      const el = ((window as unknown as MwWin).mwqa('[data-testid="db-unknown"]')).find((e) => (e.textContent ?? '').includes('週次の疑問')) as HTMLElement
       const r = el.getBoundingClientRect()
       el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: r.left + 4, clientY: r.top + 4 }))
       return null
     })
-    await browser.waitUntil(async () => browser.execute(() => Array.from(document.querySelectorAll('.db-context-menu, [role="menu"] button, .db-menu-item')).some((e) => (e.textContent ?? '').includes('解決にする'))), {
+    await browser.waitUntil(async () => browser.execute(() => ((window as unknown as MwWin).mwqa('.db-context-menu, [role="menu"] button, .db-menu-item')).some((e) => (e.textContent ?? '').includes('解決にする'))), {
       timeout: 3000,
       interval: 100,
       timeoutMsg: '右クリックのメニューが出ない',
     })
     await browser.execute(() => {
-      const item = Array.from(document.querySelectorAll('button, [role="menuitem"], .db-menu-item')).find((e) => (e.textContent ?? '').trim() === '解決にする') as HTMLElement
+      const item = ((window as unknown as MwWin).mwqa('button, [role="menuitem"], .db-menu-item')).find((e) => (e.textContent ?? '').trim() === '解決にする') as HTMLElement
       item.click()
       return null
     })

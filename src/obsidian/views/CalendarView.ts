@@ -1,8 +1,10 @@
 import { ItemView, Notice, type WorkspaceLeaf } from 'obsidian'
-import { mount, unmount } from 'svelte'
-import { CalendarView, type CalendarItem, type CalendarProps, type MenuItem, type MenuTarget, type MoveTarget } from 'svelte-calendar-lib'
+import { unmount } from 'svelte'
+import { CalendarView, cssText, type CalendarItem, type CalendarProps, type MenuItem, type MenuTarget, type MoveTarget } from 'svelte-calendar-lib'
+import { mountInShadow } from '../shadow-mount'
 import { DEFAULT_LAYOUT_RULES, mergeLayoutRules } from 'mywork-design-tokens'
-import { formatTime, itemAtLine, japaneseHolidays, setProperty, setState, todayEntries } from 'mywork-md-parser'
+import { formatTime, itemAtLine, japaneseHolidays, setProperty, setState, todayEntries, type TextChange } from 'mywork-md-parser'
+import { setLockAt } from '../lock-ops'
 import { createMeetingNote } from '../meeting'
 import { clearSchedules, pickDayFor } from '../carry-ops'
 import { clipText, type ClipKind } from '../../bridge/clip'
@@ -14,17 +16,23 @@ import {
   MSG_NOT_FOUND,
   MSG_RECURRING,
   calendarRange,
+  isMovableSuffix,
+  moveManyMessage,
   parseCalendarId,
   planMove,
   toCalendarItems,
 } from '../../bridge/calendar'
 import { taskKey } from '../../bridge/dashboard'
+import { MSG_LOCKED, lockedAt } from '../../bridge/lock'
 import { applyToFile } from '../apply'
 import { openAtLine } from '../navigate'
 import { locateLine, locateTask } from '../task-locate'
 import type MyworkPlugin from '../../main'
 
 export const VIEW_TYPE_CALENDAR = 'mywork-calendar'
+
+/** 取り込んだ予定の「ロックを外す」の下に添える文（灰色・押せない。TASK-30） */
+const MSG_ICS_LOCK = '取り込んだ予定は外せません'
 
 /** 見ていた表示と日を覚えておく鍵（doc-21 の 3.1） */
 const VIEW_KEY = 'cal.view'
@@ -82,6 +90,7 @@ export class MyworkCalendarView extends ItemView {
   /** 予定を作り直して、部品を mount し直す */
   render(): void {
     if (this.instance) void unmount(this.instance)
+    this.contentEl.empty() // 入れ物（Shadow DOM のホスト）も作り直す（TASK-32）
     const plugin = this.plugin
     const clock = plugin.host.getClock()
     const range = calendarRange(this.view, this.anchorDate)
@@ -99,6 +108,8 @@ export class MyworkCalendarView extends ItemView {
       holidays: this.holidays(range),
       memory: plugin.memory,
       onMove: (id: string, to: MoveTarget) => void this.move(id, to),
+      // まとめて動かす（Ctrl＋ドラッグで複数選択）。ファイルごとに 1 回で書く（TASK-34）
+      onMoveMany: (moves: { id: string; to: MoveTarget }[]) => void this.moveMany(moves),
       onToggleDone: (id: string) => void this.toggleDone(id),
       onOpen: (id: string) => {
         const key = parseCalendarId(id)
@@ -115,7 +126,8 @@ export class MyworkCalendarView extends ItemView {
         this.render()
       },
     } satisfies CalendarProps
-    this.instance = mount(CalendarView as never, { target: this.contentEl, props }) as Record<string, unknown>
+    // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-32）
+    this.instance = mountInShadow(this.contentEl, CalendarView, props, cssText)
   }
 
   /**
@@ -126,24 +138,66 @@ export class MyworkCalendarView extends ItemView {
     const key = parseCalendarId(id)
     if (id.startsWith('ics:')) return void new Notice(MSG_ICS)
     if (!key) return void new Notice(MSG_NOT_FOUND)
-    if (key.suffix !== null && key.suffix !== 'due') {
-      return void new Notice(/^\d{4}-\d{2}-\d{2}$/.test(key.suffix) ? MSG_RECURRING : MSG_NOT_FOUND)
+    if (!isMovableSuffix(key.suffix)) {
+      return void new Notice(/^\d{4}-\d{2}-\d{2}$/.test(key.suffix ?? '') ? MSG_RECURRING : MSG_NOT_FOUND)
     }
     const found = await locateLine(this.app, this.plugin.index.index, key.path, key.line)
-    const changes = found ? planMove(found.doc, found.line, key.suffix as 'due' | null, to) : null
+    if (found && lockedAt(found.doc, found.line)) return void new Notice(MSG_LOCKED) // ロックの予定は動かさない（TASK-31）
+    const changes = found ? planMove(found.doc, found.line, key.suffix, to) : null
     if (!changes) return void new Notice(MSG_NOT_FOUND)
     await applyToFile(this.app, key.path, changes)
+  }
+
+  /**
+   * まとめて動かす（TASK-34）：1 件ずつ move と同じ判定（ICS・繰り返しの回・形の違う id・見つからない・
+   * ロック・動かせない）をして、書けるものだけをファイルごとに集める。ファイルごとに 1 回の変更にするので、取り消しも 1 回で戻る。
+   * 動かせなかったものは数えて、知らせる（0 件なら知らせない）
+   */
+  private async moveMany(moves: { id: string; to: MoveTarget }[]): Promise<void> {
+    // calendar は onMoveMany があれば 1 件のドラッグもこれで渡す（calendar の emitMoves）。
+    // 1 件のときは、今までの move（動かせない理由ごとの知らせ）のままにする（task の「守ること」）
+    if (moves.length === 1) return this.move(moves[0].id, moves[0].to)
+    const byPath = new Map<string, TextChange[]>()
+    let moved = 0
+    let failed = 0
+    for (const { id, to } of moves) {
+      const key = parseCalendarId(id)
+      const suffix = key?.suffix ?? null
+      const movable = !id.startsWith('ics:') && key !== null && isMovableSuffix(suffix)
+      const found = movable && key ? await locateLine(this.app, this.plugin.index.index, key.path, key.line) : null
+      const changes = found && isMovableSuffix(suffix) && !lockedAt(found.doc, found.line) ? planMove(found.doc, found.line, suffix, to) : null
+      if (!key || !changes) {
+        failed += 1
+        continue
+      }
+      byPath.set(key.path, [...(byPath.get(key.path) ?? []), ...changes])
+      moved += 1
+    }
+    for (const [path, changes] of byPath) await applyToFile(this.app, path, changes)
+    const message = moveManyMessage(moved, failed)
+    if (message) new Notice(message)
   }
 
   /** チェック：完了なら「まだ」に、ほかは「完了」にする（完了で @DONE が付き、戻すと消える） */
   private async toggleDone(id: string): Promise<void> {
     const key = parseCalendarId(id)
     if (!key) return void new Notice(MSG_NOT_FOUND)
-    if (key.suffix !== null && key.suffix !== 'due') return void new Notice(MSG_RECURRING)
+    // 想定期間の帯（#plan）も、元の行のタスクをチェックする（TASK-35 で id に #plan が付いた）
+    if (!isMovableSuffix(key.suffix)) return void new Notice(MSG_RECURRING)
     const found = await locateTask(this.app, this.plugin.index.index, taskKey(key.path, key.line))
     if (!found) return
     const next = found.item.state === 'done' ? 'todo' : 'done'
     await applyToFile(this.app, found.path, setState(found.doc, found.item.id, next, this.plugin.host.getClock()))
+  }
+
+  /**
+   * ロックの付け外し（TASK-30）：予定の元の行の @EVENT_LOCK を、markdownParser の setEventLock で書く。
+   * 期限・影・繰り返しの回も元の行に付け外しする。会議メモ（見出し 1）は見出しに付ける。
+   */
+  private async toggleLock(id: string, locked: boolean): Promise<void> {
+    const key = parseCalendarId(id)
+    if (!key) return void new Notice(MSG_NOT_FOUND)
+    await setLockAt(this.app, this.plugin.index.index, key.path, key.line, locked)
   }
 
   // ---- 右クリックのメニュー（doc-20 の 1.6）----
@@ -167,19 +221,35 @@ export class MyworkCalendarView extends ItemView {
         const item = this.items.find((i) => i.id === target.id)
         if (!item) return []
         const out: MenuItem[] = []
+        const key = parseCalendarId(item.id)
+        // md の予定は、いちばん上に「md の行を開く」（期限・影・繰り返しの回も、元の行へ）
+        if (item.source !== 'ics' && key) {
+          out.push({ label: 'md の行を開く', run: () => void openAtLine(this.app, key.path, key.line) })
+        }
         if (item.source === 'ics') {
           out.push({ label: '会議メモを作る', run: () => void new Notice('準備中です') }) // ICS の予定から作るのは TASK-22
         } else if (item.shape.kind === 'meeting') {
           // md の会議の行（##会議 のタスク）だけ。会議メモ自身（見出し 1）・繰り返しの回・期限の予定には出さない
           const key = parseCalendarId(item.id)
           const doc = key ? this.plugin.index.index.doc(key.path) : null
-          if (key && key.suffix === null && doc && itemAtLine(doc, key.line)?.role === 'task') {
+          // 想定期間の帯（#plan）も、元の会議の行（TASK-35）
+          if (key && (key.suffix === null || key.suffix === 'plan') && doc && itemAtLine(doc, key.line)?.role === 'task') {
             out.push({ label: '会議メモを作る', run: () => void createMeetingNote(this.plugin, key.path, key.line) })
           }
         }
         if (item.role === 'todo' && (item.carriedDays ?? 0) >= 1) {
           out.push({ label: '日を選ぶ…', run: () => this.pickDay(item.id) })
           out.push({ label: '予定から外す', run: () => void this.clearSchedules([item.id]) })
+        }
+        // ロック（TASK-30）：取り込んだ予定は外せない（灰色）。md の予定は、ロック中なら「ロックを外す」、なければ「ロックする」
+        if (item.source === 'ics') {
+          out.push({ label: 'ロックを外す', icon: 'lock', disabled: true, note: MSG_ICS_LOCK, separatorBefore: true, run: () => {} })
+        } else if (key) {
+          out.push(
+            item.lock === 'user'
+              ? { label: 'ロックを外す', icon: 'lock', separatorBefore: true, run: () => void this.toggleLock(item.id, false) }
+              : { label: 'ロックする', icon: 'lock', separatorBefore: true, run: () => void this.toggleLock(item.id, true) },
+          )
         }
         return out
       }
@@ -214,6 +284,7 @@ export class MyworkCalendarView extends ItemView {
     new PickTodayModal(this.app, choices, async (id) => {
       const found = await locateTask(this.app, this.plugin.index.index, id)
       if (!found) return
+      if (lockedAt(found.doc, found.item.line)) return void new Notice(MSG_LOCKED) // ロックの予定は選んでも入れない（TASK-31）
       const value = formatTime({ type: 'timeRange', date: slot.date, start: slot.start, end: slot.end, tentative: false })
       await applyToFile(this.app, found.path, setProperty(found.doc, { item: found.item.id }, 'schedule', value))
     }).open()

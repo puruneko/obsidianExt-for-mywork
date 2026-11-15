@@ -1,5 +1,11 @@
 import { browser, expect } from '@wdio/globals'
 import { readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+// カレンダーは Shadow DOM の中に描く（TASK-32）。探すのは window.mwq・mwqa
+before(async () => {
+  await installShadowQuery()
+})
 
 const SHELF = '案件/会議試験.md'
 
@@ -39,14 +45,14 @@ async function cursor(): Promise<{ line: string; ch: number }> {
 /** Alt+M を押し、件名を入れて「作る」を押す */
 async function startMeeting(title: string): Promise<void> {
   await browser.keys(['Alt', 'm'])
-  await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('[data-testid="mw-meeting-input"]')), {
+  await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-meeting-input"]')), {
     timeout: 4000,
     interval: 100,
     timeoutMsg: '件名の画面が出ない',
   })
   await browser.execute((t: string) => {
-    ;(document.querySelector('[data-testid="mw-meeting-input"]') as HTMLInputElement).value = t
-    ;(document.querySelector('[data-testid="mw-meeting-ok"]') as HTMLElement).click()
+    ;((window as unknown as MwWin).mwq('[data-testid="mw-meeting-input"]') as HTMLInputElement).value = t
+    ;((window as unknown as MwWin).mwq('[data-testid="mw-meeting-ok"]') as HTMLElement).click()
     return null
   }, title)
 }
@@ -58,7 +64,7 @@ async function openContextMenu(text: string): Promise<string[]> {
     const line = (editor.getValue().split('\n') as string[]).findIndex((l) => l.includes(t))
     editor.setCursor({ line, ch: 0 })
     editor.focus()
-    const root = document.querySelector('.workspace-leaf.mod-active') as HTMLElement
+    const root = (window as unknown as MwWin).mwq('.workspace-leaf.mod-active') as HTMLElement
     const el = Array.from(root.querySelectorAll('.cm-line')).find((l) => (l.textContent ?? '').includes(t)) as HTMLElement
     const r = el.getBoundingClientRect()
     el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: r.left + 40, clientY: r.top + r.height / 2 }))
@@ -69,12 +75,12 @@ async function openContextMenu(text: string): Promise<string[]> {
 }
 
 async function menuTitles(): Promise<string[]> {
-  return browser.execute(() => Array.from(document.querySelectorAll('.menu .menu-item-title')).map((e) => (e.textContent ?? '').trim()))
+  return browser.execute(() => ((window as unknown as MwWin).mwqa('.menu .menu-item-title')).map((e) => (e.textContent ?? '').trim()))
 }
 
 async function clickMenuItem(title: string): Promise<void> {
   await browser.execute((t: string) => {
-    const item = Array.from(document.querySelectorAll('.menu .menu-item')).find((e) => (e.querySelector('.menu-item-title')?.textContent ?? '').trim() === t) as HTMLElement
+    const item = ((window as unknown as MwWin).mwqa('.menu .menu-item')).find((e) => (e.querySelector('.menu-item-title')?.textContent ?? '').trim() === t) as HTMLElement
     item.click()
     return null
   }, title)
@@ -177,7 +183,7 @@ describe('md の会議の行から会議メモを作る', () => {
       ;(window as any).app.commands.executeCommandById('mywork:open-calendar')
       return null
     })
-    await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('.workspace-leaf.mod-active [data-testid="cal-day"]').length >= 5), {
+    await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="cal-day"]').length >= 5), {
       timeout: 5000,
       interval: 100,
     })
@@ -198,7 +204,7 @@ describe('md の会議の行から会議メモを作る', () => {
     )
     // ブロックの文字は、幅が狭いと省かれる（11/11…）ので、id で見る。会議メモの予定の id は <メモのパス>#0
     const blockIds = async () =>
-      browser.execute(() => Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="cal-block"]')).map((e) => (e as HTMLElement).dataset.id ?? ''))
+      browser.execute(() => ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="cal-block"]')).map((e) => (e as HTMLElement).dataset.id ?? ''))
     await browser.waitUntil(async () => (await blockIds()).some((id) => id.startsWith(`会議/${t} 社外との打合せ`)), {
       timeout: 5000,
       interval: 100,

@@ -1,5 +1,11 @@
 import { browser, expect } from '@wdio/globals'
 import { openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+// カレンダーは Shadow DOM の中に描く（TASK-32）。探すのは window.mwq・mwqa（Shadow DOM の中を先に探す）
+before(async () => {
+  await installShadowQuery()
+})
 
 const SHELF = '案件/社内システム.md'
 const HOUR = 48
@@ -14,7 +20,7 @@ async function runCommand(id: string): Promise<void> {
 
 async function waitFor(selector: string, count = 1): Promise<void> {
   await browser.waitUntil(
-    async () => browser.execute((s: string, n: number) => document.querySelectorAll(s).length >= n, `${ACTIVE} ${selector}`, count),
+    async () => browser.execute((s: string, n: number) => (window as unknown as MwWin).mwqa(s).length >= n, `${ACTIVE} ${selector}`, count),
     { timeout: 5000, interval: 100, timeoutMsg: `${selector} が ${count} 個以上出ない` },
   )
 }
@@ -31,12 +37,12 @@ function addDays(ymd: string, n: number): string {
 }
 
 async function menuLabels(): Promise<string[]> {
-  return browser.execute(() => Array.from(document.querySelectorAll('[data-testid="cal-menu-item"]')).map((e) => (e.textContent ?? '').trim()))
+  return browser.execute(() => ((window as unknown as MwWin).mwqa('[data-testid="cal-menu-item"]')).map((e) => (e.textContent ?? '').trim()))
 }
 
 async function clickMenuItem(label: string): Promise<void> {
   await browser.execute((l: string) => {
-    const item = Array.from(document.querySelectorAll('[data-testid="cal-menu-item"]')).find((e) => (e.textContent ?? '').trim() === l) as HTMLElement
+    const item = ((window as unknown as MwWin).mwqa('[data-testid="cal-menu-item"]')).find((e) => (e.textContent ?? '').trim() === l) as HTMLElement
     item.click()
     return null
   }, label)
@@ -46,7 +52,7 @@ async function clickMenuItem(label: string): Promise<void> {
 async function rightClickSlot(date: string, hour: number): Promise<void> {
   await browser.execute(
     (d: string, h: number, hourPx: number) => {
-      const col = document.querySelector(`.workspace-leaf.mod-active [data-testid="cal-day"][data-date="${d}"]`) as HTMLElement
+      const col = (window as unknown as MwWin).mwq(`.workspace-leaf.mod-active [data-testid="cal-day"][data-date="${d}"]`) as HTMLElement
       for (let p: HTMLElement | null = col.parentElement; p; p = p.parentElement) {
         const style = getComputedStyle(p)
         if ((style.overflowY === 'auto' || style.overflowY === 'scroll') && p.scrollHeight > p.clientHeight) {
@@ -70,7 +76,7 @@ async function rightClickSlot(date: string, hour: number): Promise<void> {
 /** 要素を右クリックする（contextmenu の発火） */
 async function rightClick(selector: string): Promise<void> {
   await browser.execute((s: string) => {
-    const el = document.querySelector(`.workspace-leaf.mod-active ${s}`) as HTMLElement
+    const el = (window as unknown as MwWin).mwq(`.workspace-leaf.mod-active ${s}`) as HTMLElement
     const r = el.getBoundingClientRect()
     el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: r.left + 10, clientY: r.top + r.height / 2 }))
     return null
@@ -88,12 +94,12 @@ async function clipboardText(): Promise<string> {
 }
 
 async function noticeShown(text: string): Promise<boolean> {
-  return browser.execute((t: string) => Array.from(document.querySelectorAll('.notice')).some((n) => (n.textContent ?? '').includes(t)), text)
+  return browser.execute((t: string) => ((window as unknown as MwWin).mwqa('.notice')).some((n) => (n.textContent ?? '').includes(t)), text)
 }
 
 async function clickTestId(id: string, nth = 0): Promise<void> {
   await browser.execute((i: string, n: number) => {
-    ;(document.querySelectorAll(`[data-testid="${i}"]`)[n] as HTMLElement).click()
+    ;((window as unknown as MwWin).mwqa(`[data-testid="${i}"]`)[n] as HTMLElement).click()
     return null
   }, id, nth)
 }
@@ -119,8 +125,10 @@ describe('空いた時間の右クリック', () => {
       '小タスク枠の行を写す',
       '今日やるから選んで入れる…',
     ])
-    const heading = await browser.execute(() => document.querySelector('[data-testid="cal-menu-heading"]')?.textContent ?? '')
-    expect(heading).toContain('17:00–17:30 の md を写す')
+    const heading = await browser.execute(() => (window as unknown as MwWin).mwq('[data-testid="cal-menu-heading"]')?.textContent ?? '')
+    // 見出しは、calendar の TASK-31 から「<日付> 17:00–17:30」（「の md を写す」は付かない）
+    expect(heading).toContain('17:00–17:30')
+    expect(heading).not.toContain('の md を写す')
 
     await clickMenuItem('作業の行を写す')
     await browser.waitUntil(async () => (await clipboardText()) === `- [ ] \n  - @実施日時: ${t}T17:00/17:30`, {
@@ -186,12 +194,12 @@ describe('今日やるから選んで入れる', () => {
     await waitFor('[data-testid="cal-day"]', 7)
     await rightClickSlot(t, 17)
     await clickMenuItem('今日やるから選んで入れる…')
-    await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('[data-testid="mw-pick-today-item"]').length > 0), { timeout: 3000, interval: 100 })
+    await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('[data-testid="mw-pick-today-item"]').length > 0), { timeout: 3000, interval: 100 })
     const id = `${SHELF}#26` // Aさんにお礼を言う
-    const ids = await browser.execute(() => Array.from(document.querySelectorAll('[data-testid="mw-pick-today-item"]')).map((e) => e.getAttribute('data-id')))
+    const ids = await browser.execute(() => ((window as unknown as MwWin).mwqa('[data-testid="mw-pick-today-item"]')).map((e) => e.getAttribute('data-id')))
     expect(ids).toContain(id)
     await browser.execute((i: string) => {
-      ;(document.querySelector(`[data-testid="mw-pick-today-item"][data-id="${i}"]`) as HTMLElement).click()
+      ;((window as unknown as MwWin).mwq(`[data-testid="mw-pick-today-item"][data-id="${i}"]`) as HTMLElement).click()
       return null
     }, id)
     await browser.waitUntil(async () => (((await readVaultFile(SHELF)) as string).includes(`@実施日時: ${t}T17:00/17:30`)), {
@@ -213,7 +221,7 @@ describe('持ち越しの操作', () => {
     await runCommand('mywork:open-calendar')
     await waitFor(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
     await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
-    expect(await menuLabels()).toEqual(['日を選ぶ…', '予定から外す'])
+    expect(await menuLabels()).toEqual(['md の行を開く', '日を選ぶ…', '予定から外す', 'ロックする']) // TASK-30：md の行を開く・ロックを足した並び
     await clickMenuItem('予定から外す')
     await browser.waitUntil(async () => !(((await readVaultFile(FILE)) as string).split('\n').slice(0, 2).join('\n').includes('@実施日時')), {
       timeout: 5000,
@@ -232,9 +240,9 @@ describe('持ち越しの操作', () => {
     await waitFor(`[data-testid="cal-todo"][data-id="${FILE}#1"]`)
     await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#1"]`)
     await clickMenuItem('日を選ぶ…')
-    await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('[data-testid="mw-pick-day-input"]')), { timeout: 3000, interval: 100 })
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-pick-day-input"]')), { timeout: 3000, interval: 100 })
     await browser.execute((d: string) => {
-      const input = document.querySelector('[data-testid="mw-pick-day-input"]') as HTMLInputElement
+      const input = (window as unknown as MwWin).mwq('[data-testid="mw-pick-day-input"]') as HTMLInputElement
       input.value = d
       return null
     }, t)
@@ -259,8 +267,8 @@ describe('持ち越しの操作', () => {
     await rightClick('[data-testid="cal-todo-header"]')
     expect(await menuLabels()).toEqual(['持ち越しをまとめて外す'])
     await clickMenuItem('持ち越しをまとめて外す')
-    await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('[data-testid="mw-confirm-message"]')), { timeout: 3000, interval: 100 })
-    const message = await browser.execute(() => document.querySelector('[data-testid="mw-confirm-message"]')?.textContent ?? '')
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-confirm-message"]')), { timeout: 3000, interval: 100 })
+    const message = await browser.execute(() => (window as unknown as MwWin).mwq('[data-testid="mw-confirm-message"]')?.textContent ?? '')
     expect(message).toMatch(/^持ち越し \d+ 件の実施日時を消します（タスクは残ります）$/)
 
     // やめる：何も変わらない
@@ -272,7 +280,7 @@ describe('持ち越しの操作', () => {
     // もう一度：消す
     await rightClick('[data-testid="cal-todo-header"]')
     await clickMenuItem('持ち越しをまとめて外す')
-    await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('[data-testid="mw-confirm-ok"]')), { timeout: 3000, interval: 100 })
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-confirm-ok"]')), { timeout: 3000, interval: 100 })
     await clickTestId('mw-confirm-ok')
     await browser.waitUntil(async () => !(((await readVaultFile(FILE)) as string).includes(`@実施日時: ${y}`)), {
       timeout: 5000,
@@ -291,6 +299,120 @@ describe('持ち越しの操作', () => {
       return leaf.view.editor.getValue() as string
     }, FILE)
     expect((restored.match(new RegExp(`@実施日時: ${y}`, 'g')) ?? []).length).toBe(2)
+  })
+})
+
+describe('予定のロック（TASK-30）', () => {
+  const FILE = 'ロック確かめ.md'
+
+  it('AC3: 右クリックの「ロックする」で @EVENT_LOCK: の行が足され、「ロックを外す」で消える', async () => {
+    const t = await today()
+    await writeVaultFile(FILE, `- [ ] 日付だけの作業\n  - @実施日時: ${t}\n`)
+    await runCommand('mywork:open-calendar')
+    await waitFor(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
+    await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
+    expect(await menuLabels()).toEqual(['md の行を開く', 'ロックする'])
+    await clickMenuItem('ロックする')
+    await browser.waitUntil(async () => ((await readVaultFile(FILE)) as string).includes('  - @EVENT_LOCK:'), {
+      timeout: 5000,
+      interval: 200,
+      timeoutMsg: `@EVENT_LOCK: が足されない: ${await readVaultFile(FILE)}`,
+    })
+    // 索引（予定の元）に、ロックが反映されるまで待つ（ファイルの書き込みと索引の更新は別）
+    await browser.waitUntil(
+      async () =>
+        browser.execute(
+          (f: string) => {
+            const ref = (window as any).app.plugins.plugins['mywork'].index.index.entries().find((r: any) => r.path === f && r.item.props.eventLock !== undefined)
+            return !!ref
+          },
+          FILE,
+        ),
+      { timeout: 5000, interval: 200, timeoutMsg: '索引にロックが反映されない' },
+    )
+    await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
+    expect(await menuLabels()).toEqual(['md の行を開く', 'ロックを外す'])
+    await clickMenuItem('ロックを外す')
+    await browser.waitUntil(async () => !((await readVaultFile(FILE)) as string).includes('@EVENT_LOCK'), {
+      timeout: 5000,
+      interval: 200,
+      timeoutMsg: `@EVENT_LOCK: が消えない: ${await readVaultFile(FILE)}`,
+    })
+  })
+
+  it('AC5: 右クリックの最初の項目「md の行を開く」を押すと、その行が開く', async () => {
+    await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
+    expect((await menuLabels())[0]).toBe('md の行を開く')
+    await clickMenuItem('md の行を開く')
+    await browser.waitUntil(async () => browser.execute((f: string) => (window as any).app.workspace.getActiveFile()?.path === f, FILE), {
+      timeout: 5000,
+      interval: 200,
+      timeoutMsg: '行の開いたファイルが違う',
+    })
+    const line = await browser.execute(() => (window as any).app.workspace.activeEditor?.editor?.getCursor().line as number)
+    expect(line).toBe(0)
+  })
+})
+
+describe('ロックの予定は、機能から書き換えない（TASK-31）', () => {
+  const FILE = 'ロック書換.md'
+  const LOCKED = '- [ ] 持ち越しロック\n  - @実施日時: __Y__\n  - @EVENT_LOCK:\n'
+  const FREE = '- [ ] 持ち越し自由\n  - @実施日時: __Y__\n'
+
+  it('AC2: ロックの持ち越しを「日を選ぶ…」で別の日にしようとすると、Notice が出て md が変わらない', async () => {
+    const t = await today()
+    const y = addDays(t, -1)
+    await writeVaultFile(FILE, (LOCKED + FREE).replaceAll('__Y__', y))
+    await runCommand('mywork:open-calendar')
+    await waitFor(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
+    const before = (await readVaultFile(FILE)) as string
+    await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
+    await clickMenuItem('日を選ぶ…')
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-pick-day-input"]')), { timeout: 3000, interval: 100 })
+    await browser.execute((d: string) => {
+      ;((window as unknown as MwWin).mwq('[data-testid="mw-pick-day-input"]') as HTMLInputElement).value = d
+      return null
+    }, t)
+    await clickTestId('mw-pick-day-ok')
+    await browser.waitUntil(async () => noticeShown('ロックされている予定です'), { timeout: 5000, interval: 200, timeoutMsg: 'Notice が出ない' })
+    expect(await readVaultFile(FILE)).toBe(before)
+  })
+
+  it('AC3: 「持ち越しをまとめて外す」は、ロックの持ち越しを残し、ほかは外し、「ロックされている 1 件は外しませんでした」が出る', async () => {
+    const t = await today()
+    const y = addDays(t, -1)
+    await writeVaultFile(FILE, (LOCKED + FREE).replaceAll('__Y__', y))
+    await runCommand('mywork:open-calendar')
+    await waitFor('[data-testid="cal-todo-header"]')
+    await rightClick('[data-testid="cal-todo-header"]')
+    await clickMenuItem('持ち越しをまとめて外す')
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-confirm-ok"]')), { timeout: 3000, interval: 100 })
+    await clickTestId('mw-confirm-ok')
+    await browser.waitUntil(async () => !((await readVaultFile(FILE)) as string).includes('持ち越し自由\n  - @実施日時'), {
+      timeout: 5000,
+      interval: 200,
+      timeoutMsg: `ほかの持ち越しが外れない: ${await readVaultFile(FILE)}`,
+    })
+    expect(await readVaultFile(FILE)).toBe(LOCKED.replaceAll('__Y__', y) + '- [ ] 持ち越し自由\n')
+    await browser.waitUntil(async () => noticeShown('ロックされている 1 件は外しませんでした'), { timeout: 5000, interval: 200, timeoutMsg: 'Notice が出ない' })
+  })
+
+  it('AC4: ロックの予定の完了のチェックは、今のまま [x] になる', async () => {
+    const t = await today()
+    const DONE_FILE = 'ロック完了.md'
+    await writeVaultFile(DONE_FILE, `- [ ] ロックの完了\n  - @実施日時: ${t}\n  - @EVENT_LOCK:\n`)
+    await runCommand('mywork:open-calendar')
+    await waitFor(`[data-testid="cal-todo"][data-id="${DONE_FILE}#0"]`)
+    await browser.execute((s: string) => {
+      ;((window as unknown as MwWin).mwq(`.workspace-leaf.mod-active ${s}`) as HTMLElement).click()
+      return null
+    }, `[data-testid="cal-todo"][data-id="${DONE_FILE}#0"] [data-testid="cal-check"]`)
+    await browser.waitUntil(async () => ((await readVaultFile(DONE_FILE)) as string).includes(`- [x] ロックの完了`), {
+      timeout: 5000,
+      interval: 200,
+      timeoutMsg: `[x] にならない: ${await readVaultFile(DONE_FILE)}`,
+    })
+    expect(await readVaultFile(DONE_FILE)).toContain('@EVENT_LOCK:') // ロックは残る
   })
 })
 
@@ -315,9 +437,9 @@ describe('今日やるが 0 件のとき', () => {
     await waitFor('[data-testid="cal-day"]', 7)
     await rightClickSlot(t, 17)
     await clickMenuItem('今日やるから選んで入れる…')
-    await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('[data-testid="mw-pick-today-empty"]')), { timeout: 3000, interval: 100 })
-    const text = await browser.execute(() => document.querySelector('.mw-pick-today')?.textContent ?? '')
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-pick-today-empty"]')), { timeout: 3000, interval: 100 })
+    const text = await browser.execute(() => (window as unknown as MwWin).mwq('.mw-pick-today')?.textContent ?? '')
     expect(text).toContain('今日やるはありません')
-    expect(await browser.execute(() => document.querySelectorAll('[data-testid="mw-pick-today-item"]').length)).toBe(0)
+    expect(await browser.execute(() => (window as unknown as MwWin).mwqa('[data-testid="mw-pick-today-item"]').length)).toBe(0)
   })
 })

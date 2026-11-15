@@ -1,5 +1,11 @@
 import { browser, expect } from '@wdio/globals'
 import { deleteVaultFile, openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+// カレンダーは Shadow DOM の中に描く（TASK-32）。探すのは window.mwq・mwqa
+before(async () => {
+  await installShadowQuery()
+})
 
 const OTHER = '_その他.md'
 const MEMO_FILE = 'メモ帳の試験.md'
@@ -21,17 +27,17 @@ async function activePath(): Promise<string | null> {
 }
 
 async function waitInput(): Promise<void> {
-  await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('[data-testid="mw-capture-input"]')), { timeout: 3000, interval: 100, timeoutMsg: '書き留める画面が出ない' })
+  await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-capture-input"]')), { timeout: 3000, interval: 100, timeoutMsg: '書き留める画面が出ない' })
 }
 
 async function modalGone(): Promise<boolean> {
-  return browser.execute(() => !document.querySelector('[data-testid="mw-capture-input"]'))
+  return browser.execute(() => !(window as unknown as MwWin).mwq('[data-testid="mw-capture-input"]'))
 }
 
 /** 入力欄に文を入れて Enter を押す */
 async function typeAndEnter(text: string): Promise<void> {
   await browser.execute((t: string) => {
-    const input = document.querySelector('[data-testid="mw-capture-input"]') as HTMLInputElement
+    const input = (window as unknown as MwWin).mwq('[data-testid="mw-capture-input"]') as HTMLInputElement
     input.value = t
     input.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }))
     return null
@@ -39,7 +45,7 @@ async function typeAndEnter(text: string): Promise<void> {
 }
 
 async function noticeShown(text: string): Promise<boolean> {
-  return browser.execute((t: string) => Array.from(document.querySelectorAll('.notice')).some((n) => (n.textContent ?? '').includes(t)), text)
+  return browser.execute((t: string) => ((window as unknown as MwWin).mwqa('.notice')).some((n) => (n.textContent ?? '').includes(t)), text)
 }
 
 describe('すばやく書き留める', () => {
@@ -97,7 +103,7 @@ describe('メモ帳を入れる', () => {
   before(async () => {
     await writeVaultFile(MEMO_FILE, '- [ ] タスク\n\n次の行\n')
     await openFile(MEMO_FILE)
-    await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('.workspace-leaf.mod-active .cm-line')), { timeout: 5000, interval: 200 })
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('.workspace-leaf.mod-active .cm-line')), { timeout: 5000, interval: 200 })
   })
 
   it('カーソルの行が空でなければ次の行に ```memo・空行・``` を入れ、カーソルは中の空行に来る', async () => {
@@ -124,13 +130,13 @@ describe('小タスク枠からマイビューの「小タスク」へ', () => {
     await browser.waitUntil(async () => browser.execute((p: string) => ((window as any).app.plugins.plugins['mywork'].index.index.doc(p)?.text ?? '').includes('小タスク枠'), SLOT_FILE), { timeout: 5000, interval: 100 })
     await runCommand('mywork:open-calendar')
     const slot = '.workspace-leaf.mod-active [data-testid="cal-block"][data-role="quickSlot"]'
-    await browser.waitUntil(async () => browser.execute((s: string) => document.querySelectorAll(s).length >= 1, slot), { timeout: 5000, interval: 100, timeoutMsg: '小タスク枠が出ない' })
+    await browser.waitUntil(async () => browser.execute((s: string) => (window as unknown as MwWin).mwqa(s).length >= 1, slot), { timeout: 5000, interval: 100, timeoutMsg: '小タスク枠が出ない' })
     await browser.execute((s: string) => {
-      ;(document.querySelector(s) as HTMLElement).click()
+      ;((window as unknown as MwWin).mwq(s) as HTMLElement).click()
       return null
     }, slot)
     await browser.waitUntil(
-      async () => browser.execute(() => !!document.querySelector('[data-testid="db-view"][data-name="小タスク"][aria-pressed="true"]')),
+      async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="db-view"][data-name="小タスク"][aria-pressed="true"]')),
       { timeout: 5000, interval: 100, timeoutMsg: 'マイビューの小タスクが開かない' },
     )
     expect(await browser.execute(() => (window as any).app.plugins.plugins['mywork'].settings.dashboard.currentView)).toBe('小タスク')

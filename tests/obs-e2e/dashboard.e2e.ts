@@ -1,5 +1,11 @@
 import { browser, $, expect } from '@wdio/globals'
 import { deleteVaultFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+// ダッシュボードは Shadow DOM の中に描く（TASK-33）。探すのは window.mwq・mwqa
+before(async () => {
+  await installShadowQuery()
+})
 
 const SHELF = '案件/社内システム.md'
 
@@ -10,7 +16,7 @@ async function openDashboard(): Promise<void> {
     return null
   })
   await browser.waitUntil(
-    async () => browser.execute(() => document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"]').length >= 2),
+    async () => browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]').length >= 2),
     { timeout: 5000, interval: 100, timeoutMsg: 'ダッシュボードの案件の行が出ない' },
   )
 }
@@ -18,7 +24,7 @@ async function openDashboard(): Promise<void> {
 /** 案件の名前 → 案件の行（data-id）。ダッシュボードのタブの中だけ見る */
 async function projectId(name: string): Promise<string> {
   return browser.execute((n: string) => {
-    const rows = Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"]'))
+    const rows = ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]'))
     const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === n)
     return row?.getAttribute('data-id') ?? ''
   }, name)
@@ -28,7 +34,7 @@ async function projectId(name: string): Promise<string> {
 async function clickIn(name: string, selector: string): Promise<void> {
   await browser.execute(
     (n: string, sel: string) => {
-      const rows = Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"]'))
+      const rows = ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]'))
       const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === n)!
       ;(row.querySelector(sel) as HTMLElement).click()
       return null
@@ -41,7 +47,7 @@ async function clickIn(name: string, selector: string): Promise<void> {
 /** 案件の並び（上から）の名前 */
 async function projectNames(): Promise<string[]> {
   return browser.execute(() =>
-    Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"] .db-project-name')).map((e) =>
+    ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"] .db-project-name')).map((e) =>
       (e.textContent ?? '').trim(),
     ),
   )
@@ -65,7 +71,7 @@ describe('ダッシュボード（案件タブ）', () => {
 
   it('案件タブが出て、開いている案件（新基幹システム導入・勤怠システムの更新）が並ぶ。閉じた案件は件数だけ', async () => {
     expect((await projectNames()).sort()).toEqual(['勤怠システムの更新', '新基幹システム導入'])
-    const closed = await browser.execute(() => document.querySelector('[data-testid="db-closed"]')?.textContent ?? '')
+    const closed = await browser.execute(() => (window as unknown as MwWin).mwq('[data-testid="db-closed"]')?.textContent ?? '')
     expect(closed).toContain('閉じた案件 1 件')
   })
 
@@ -81,11 +87,11 @@ describe('ダッシュボード（案件タブ）', () => {
     await openDashboard()
     // 並びを「優先度」にする（取っ手は優先度のときだけ動く）
     await browser.execute(() => {
-      ;(document.querySelector('.workspace-leaf.mod-active [data-testid="db-sort"]') as HTMLElement).click()
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-sort"]') as HTMLElement).click()
       return null
     })
     await browser.execute(() => {
-      ;(document.querySelector('.workspace-leaf.mod-active [data-testid="db-sort-option"][data-mode="priority"]') as HTMLElement).click()
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-sort-option"][data-mode="priority"]') as HTMLElement).click()
       return null
     })
     await browser.waitUntil(async () => (await projectNames())[0] === '新基幹システム導入', { timeout: 3000, interval: 100 })
@@ -94,8 +100,8 @@ describe('ダッシュボード（案件タブ）', () => {
     const idMain = await projectId('新基幹システム導入')
     const pos = await browser.execute(
       (a: string, b: string) => {
-        const handle = document.querySelector(`[data-testid="db-project"][data-id="${a}"] [data-testid="db-handle"]`) as HTMLElement
-        const target = document.querySelector(`[data-testid="db-project"][data-id="${b}"]`) as HTMLElement
+        const handle = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${a}"] [data-testid="db-handle"]`) as HTMLElement
+        const target = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${b}"]`) as HTMLElement
         const h = handle.getBoundingClientRect()
         const t = target.getBoundingClientRect()
         return { fromX: h.left + h.width / 2, fromY: h.top + h.height / 2, toY: t.top + 2 }
@@ -133,34 +139,34 @@ describe('ダッシュボード（案件タブ）', () => {
     await openDashboard()
     // 次の区切りのない案件の「＋区切りを置く」を探す
     const target = await browser.execute(() => {
-      const rows = Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"]'))
+      const rows = ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]'))
       const row = rows.find((r) => r.querySelector('.db-add-milestone'))
       return row ? (row.querySelector('.db-project-name')?.textContent ?? '').trim() : null
     })
     expect(target).not.toBeNull()
     const before = (await readVaultFile(SHELF)) as string
     await clickIn(target as string, '.db-add-milestone')
-    await browser.waitUntil(async () => browser.execute(() => !!document.querySelector('[data-testid="mw-milestone-name"]')), { timeout: 3000, interval: 100 })
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-milestone-name"]')), { timeout: 3000, interval: 100 })
 
     // 日付が読めなければ、画面に出る
     await browser.execute(() => {
-      const n = document.querySelector('[data-testid="mw-milestone-name"]') as HTMLInputElement
-      const d = document.querySelector('[data-testid="mw-milestone-date"]') as HTMLInputElement
+      const n = (window as unknown as MwWin).mwq('[data-testid="mw-milestone-name"]') as HTMLInputElement
+      const d = (window as unknown as MwWin).mwq('[data-testid="mw-milestone-date"]') as HTMLInputElement
       n.value = '設計'
       d.value = 'あした以外の謎の日'
-      ;(document.querySelector('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
+      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
       return null
     })
     await browser.waitUntil(
-      async () => browser.execute(() => (document.querySelector('[data-testid="mw-milestone-error"]')?.textContent ?? '').includes('日付を読めません')),
+      async () => browser.execute(() => ((window as unknown as MwWin).mwq('[data-testid="mw-milestone-error"]')?.textContent ?? '').includes('日付を読めません')),
       { timeout: 3000, interval: 100 },
     )
     expect(await readVaultFile(SHELF)).toBe(before)
 
     await browser.execute(() => {
-      const d = document.querySelector('[data-testid="mw-milestone-date"]') as HTMLInputElement
+      const d = (window as unknown as MwWin).mwq('[data-testid="mw-milestone-date"]') as HTMLInputElement
       d.value = '11/30'
-      ;(document.querySelector('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
+      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
       return null
     })
     await browser.waitUntil(async () => ((await readVaultFile(SHELF)) as string).includes('- 設計\n  - @期限: 2026-11-30'), {
@@ -181,14 +187,14 @@ describe('ダッシュボード（案件タブ）', () => {
     await browser.waitUntil(
       async () =>
         browser.execute(() => {
-          const rows = Array.from(document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"]'))
+          const rows = ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]'))
           const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === 'ゴールなし案件')
           return (row?.querySelector('[data-testid="db-goal"]')?.textContent ?? '').includes('まだ空です')
         }),
       { timeout: 3000, interval: 100, timeoutMsg: 'ゴールの行「まだ空です」が出ない' },
     )
     await clickIn('ゴールなし案件', '[data-testid="db-goal"] .db-link')
-    await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('.mw-panel').length > 0), { timeout: 5000, interval: 100 })
+    await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('.mw-panel').length > 0), { timeout: 5000, interval: 100 })
     expect(await activeCursor()).toEqual({ path: NEW, line: 0 })
     await deleteVaultFile(NEW)
   })
@@ -203,7 +209,7 @@ describe('ダッシュボード（案件タブ）', () => {
     })
     // 案件ごとのコピーは「状況」の表示のときの行にある。全部コピーは、案件タブの上にある
     await browser.execute(() => {
-      ;(document.querySelector('.workspace-leaf.mod-active [data-testid="db-copy"][data-scope="all"]') as HTMLElement).click()
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-copy"][data-scope="all"]') as HTMLElement).click()
       return null
     })
     await browser.waitUntil(
@@ -211,7 +217,7 @@ describe('ダッシュボード（案件タブ）', () => {
       { timeout: 3000, interval: 100, timeoutMsg: 'クリップボードに入らない' },
     )
     const notice = await browser.execute(() =>
-      Array.from(document.querySelectorAll('.notice')).some((n) => (n.textContent ?? '').includes('コピーしました')),
+      ((window as unknown as MwWin).mwqa('.notice')).some((n) => (n.textContent ?? '').includes('コピーしました')),
     )
     expect(notice).toBe(true)
   })
@@ -219,11 +225,11 @@ describe('ダッシュボード（案件タブ）', () => {
   it('「閉じた案件 1 件」を押すと、閉じた案件の一覧が出る', async () => {
     await openDashboard()
     await browser.execute(() => {
-      ;(document.querySelector('.workspace-leaf.mod-active [data-testid="db-closed"]') as HTMLElement).click()
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-closed"]') as HTMLElement).click()
       return null
     })
     await browser.waitUntil(
-      async () => browser.execute(() => Array.from(document.querySelectorAll('.suggestion-item')).some((e) => (e.textContent ?? '').includes('古い案件'))),
+      async () => browser.execute(() => ((window as unknown as MwWin).mwqa('.suggestion-item')).some((e) => (e.textContent ?? '').includes('古い案件'))),
       { timeout: 3000, interval: 100 },
     )
   })

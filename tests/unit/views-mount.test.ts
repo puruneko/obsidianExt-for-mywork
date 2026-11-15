@@ -62,7 +62,6 @@ describe('4 つのビューを mount できる', () => {
     const props = {
       rows: [],
       scale: 'day',
-      writeTarget: 'plan',
       today: '2026-11-10',
       now: '10:40',
     } satisfies GanttProps

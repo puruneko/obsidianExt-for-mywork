@@ -70,11 +70,9 @@ describe('toGanttRows：案件モード（新基幹システム導入）', () =>
     expect(rows[6]).toMatchObject({ person: 'Cさん', shape: KINDS.others })
   })
 
-  it('期限が過ぎたタスクだけ dueOverdueText がある（完了したものには付けない）', () => {
+  it('期限は due に渡す（過ぎた印の文字は ganttchart が作るので、行には付けない）', () => {
     expect(rows[1].due).toEqual({ type: 'date', date: '2026-11-06' })
-    expect(rows[1].dueOverdueText).toMatch(/超過/)
-    expect(rows[2].dueOverdueText).toBeUndefined()
-    expect(rows[4].dueOverdueText).toBeUndefined()
+    expect(rows[1]).not.toHaveProperty('dueOverdueText')
   })
 
   it('日付のない行（要件の確認の想定期間なし）は plan・schedule・due が null', () => {

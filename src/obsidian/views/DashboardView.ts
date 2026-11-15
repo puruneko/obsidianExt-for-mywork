@@ -1,6 +1,7 @@
 import { ItemView, MarkdownRenderer, MarkdownView, Notice, type WorkspaceLeaf } from 'obsidian'
-import { mount, unmount } from 'svelte'
-import { DashboardView, type ConditionVM, type DashboardProps, type JumpTarget, type Tab } from 'svelte-dashboard-lib'
+import { unmount } from 'svelte'
+import { DashboardView, cssText, type ConditionVM, type DashboardProps, type JumpTarget, type Tab } from 'svelte-dashboard-lib'
+import { mountInShadow } from '../shadow-mount'
 import type { EditorView } from '@codemirror/view'
 import { parseDocument, renumberPriorities, resolveUnknown, setState, type QueryConditions } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
@@ -92,6 +93,7 @@ export class MyworkDashboardView extends ItemView {
   /** VM を作り直して、部品を mount し直す */
   render(): void {
     this.unmountView()
+    this.contentEl.empty() // 入れ物（Shadow DOM のホスト）も作り直す（TASK-33）
     const plugin = this.plugin
     const index = plugin.index.index
     const clock = plugin.host.getClock()
@@ -138,7 +140,8 @@ export class MyworkDashboardView extends ItemView {
       onSaveView: (name: string, c: ConditionVM[]) => this.saveMyView(name, conditionsFromVM(c)),
       onPasteAsBlock: (c: ConditionVM[]) => void this.pasteAsBlock(conditionsFromVM(c)),
     } satisfies DashboardProps
-    this.instance = mount(DashboardView as never, { target: this.contentEl, props }) as Record<string, unknown>
+    // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-33）
+    this.instance = mountInShadow(this.contentEl, DashboardView, props, cssText)
   }
 
   /** マイビューのタブを開き、名前のビューを選ぶ（カレンダーの小タスク枠から「小タスク」を開くときなど） */

@@ -52,4 +52,5 @@ backlog doc update <doc-id> --content "$(cat 本文.md)"
 ```
 
 - 本文から doc を指すときは、パスではなく `doc-<n>` で書く。
+- Backlog.md に doc として登録できるのは md だけ。HTML のレポートなど md 以外の文書を残したいときは、同じ名前で拡張子だけ `.md` にしたダミーの md を作って登録し、本文に「本体は同じフォルダの `<同じ名前>.<拡張子>` を見る」と案内を書く（108 の 5.6）。
 - Backlog.md の decision 機能（`backlog decision`）は使わない（108 の 6 章）。

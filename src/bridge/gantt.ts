@@ -1,10 +1,8 @@
 // パーサーの結果 → ガント（svelte-gantt-lib）の行（doc-20 の 1.4・doc-21 の 3.4）。Obsidian に触れない。
-import { KINDS, STATES } from 'mywork-design-tokens'
+import { KINDS } from 'mywork-design-tokens'
 import {
-  dueChip,
   formatTime,
   groupsOf,
-  isOverdue,
   itemAtLine,
   setProperty,
   type Clock,
@@ -18,8 +16,9 @@ import {
   type TimeValue,
   type VaultIndex,
 } from 'mywork-md-parser'
-import type { GanttRow, GanttSpan, WriteTarget } from 'svelte-gantt-lib'
+import type { GanttField, GanttRow, GanttSpan } from 'svelte-gantt-lib'
 import { parseTaskKey, taskKey } from './dashboard'
+import { lockedAt } from './lock'
 import { fromGanttSpan, toGanttSpan } from './time'
 
 /** ガントに出す範囲：1 つの案件（カーソルのある案件）か、棚のファイルの全部の案件（閉じた案件を除く） */
@@ -36,14 +35,11 @@ function timeOf(props: PropBag, name: 'plan' | 'schedule' | 'due'): TimeValue | 
 
 const spanOf = (v: TimeValue | null): GanttSpan | null => (v ? toGanttSpan(v) : null)
 
-/** 期限が過ぎているときの文字（パーサーの dueChip）。過ぎていなければ付けない */
-function overdueText(due: TimeValue | null, clock: Clock, closed: boolean): string | undefined {
-  if (!due || closed || !isOverdue(due, clock)) return undefined
-  return dueChip(due, clock).text
-}
-
-/** 案件 1 つの中の行（md の上からの順）。baseDepth・baseParent は、案件の行の下に入れるときの深さと親 */
-function projectRows(index: VaultIndex, p: ProjectNode, clock: Clock, baseDepth: number, baseParent: string | null): GanttRow[] {
+/**
+ * 案件 1 つの中の行（md の上からの順）。baseDepth・baseParent は、案件の行の下に入れるときの深さと親。
+ * 期限が過ぎた印の文字は、ganttchart が today から作る（ganttchart の TASK-10 で GanttRow.dueOverdueText はなくなった）。clock は今は使わない。
+ */
+function projectRows(index: VaultIndex, p: ProjectNode, _clock: Clock, baseDepth: number, baseParent: string | null): GanttRow[] {
   const doc = index.doc(p.path)
   if (!doc) return []
   // どの案件にもある見出し（設定の hiddenHeadings。既定は「タスク」）と、案件の「メモ」は、まとまりの行にしない
@@ -107,7 +103,6 @@ function projectRows(index: VaultIndex, p: ProjectNode, clock: Clock, baseDepth:
     const due = timeOf(item.props, 'due')
     const group = groups.get(item.id)
     if (item.role === 'item' && group && !item.isEntry) {
-      const text = overdueText(due, clock, false)
       const row = place(
         {
           id: taskKey(p.path, item.line),
@@ -119,7 +114,6 @@ function projectRows(index: VaultIndex, p: ProjectNode, clock: Clock, baseDepth:
           schedule: null,
           due: spanOf(due),
           ...(group.isMilestone ? { isMilestone: true } : {}),
-          ...(text ? { dueOverdueText: text } : {}),
         },
         parent,
       )
@@ -129,8 +123,6 @@ function projectRows(index: VaultIndex, p: ProjectNode, clock: Clock, baseDepth:
     const isTask = item.role === 'task'
     const people = item.props.people?.value
     const person = (item.kind === 'request' || item.kind === 'others') && Array.isArray(people) && people.length > 0 ? String(people[0]) : undefined
-    const closed = isTask && item.state !== null && STATES[item.state].closed
-    const text = overdueText(due, clock, closed)
     const row = place(
       {
         id: taskKey(p.path, item.line),
@@ -144,7 +136,6 @@ function projectRows(index: VaultIndex, p: ProjectNode, clock: Clock, baseDepth:
         due: spanOf(due),
         // 会議は実施日時を動かさない（出席する予定のため）
         ...(item.kind === 'meeting' ? { lockSchedule: true } : {}),
-        ...(text ? { dueOverdueText: text } : {}),
       },
       parent,
     )
@@ -158,7 +149,22 @@ function projectRows(index: VaultIndex, p: ProjectNode, clock: Clock, baseDepth:
  * md の上からの順・depth つきで返す（どの案件にもある見出し「タスク」「メモ」の行は返さない）。
  * 棚モードは、棚のファイルの閉じていない案件を、案件をまとまりの行にして並べる。
  */
+/**
+ * ガントの行（TASK-33）。行の元の md（項目・会議メモの見出し 1）が @EVENT_LOCK なら locked: true を付ける。
+ * 行の作り方は buildGanttRows、ロックの判定は lockedAt（TASK-31 と同じ 1 つの関数）
+ */
 export function toGanttRows(index: VaultIndex, mode: GanttMode, clock: Clock): GanttRow[] {
+  return buildGanttRows(index, mode, clock).map((row) => (rowLocked(index, row.id) ? { ...row, locked: true } : row))
+}
+
+/** 行の元の md がロックか。案件の見出しのように md の行でない行は、ロックにしない */
+function rowLocked(index: VaultIndex, id: string): boolean {
+  const key = parseTaskKey(id)
+  const doc = key ? index.doc(key.path) : null
+  return key !== null && doc !== null && lockedAt(doc, key.line)
+}
+
+function buildGanttRows(index: VaultIndex, mode: GanttMode, clock: Clock): GanttRow[] {
   if (mode.type === 'project') return projectRows(index, mode.project, clock, 0, null)
   const out: GanttRow[] = []
   for (const p of index.projects().filter((x) => x.path === mode.path && !x.closed)) {
@@ -182,13 +188,13 @@ export function planSpan(doc: MdDocument, line: number, prop: 'plan' | 'schedule
 }
 
 /**
- * ガントでなぞった・動かした期間を、書く項目（target：plan → @想定期間、schedule → @実施日時）に書く変更。
+ * ガントで置いた・動かした期間を、その項目（target：plan → @想定期間、schedule → @実施日時、due → @期限）に書く変更。
  * 行が見つからない・書けない行は null。
  */
 export function ganttSpanToChanges(
   index: VaultIndex,
   id: string,
-  target: WriteTarget,
+  target: GanttField,
   span: GanttSpan,
 ): { path: string; changes: TextChange[] } | null {
   const key = parseTaskKey(id)

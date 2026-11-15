@@ -1,11 +1,17 @@
 import { browser, expect } from '@wdio/globals'
 import { openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+// ダッシュボードは Shadow DOM の中に描く（TASK-33）。探すのは window.mwq・mwqa（ステータスバーは document にあるので、そのまま見つかる）
+before(async () => {
+  await installShadowQuery()
+})
 
 const MAIN = '[data-testid="mw-status-main"]'
 const REMINDER = '[data-testid="mw-status-reminder"]'
 
 async function textOf(selector: string): Promise<string> {
-  return browser.execute((s: string) => (document.querySelector(s)?.textContent ?? '').trim(), selector)
+  return browser.execute((s: string) => ((window as unknown as MwWin).mwq(s)?.textContent ?? '').trim(), selector)
 }
 
 /** 「超過 n ・ 今日 n」の n（超過）を読む */
@@ -17,7 +23,7 @@ async function overdueCount(): Promise<number> {
 
 async function click(selector: string): Promise<void> {
   await browser.execute((s: string) => {
-    ;(document.querySelector(s) as HTMLElement).click()
+    ;((window as unknown as MwWin).mwq(s) as HTMLElement).click()
     return null
   }, selector)
 }
@@ -25,7 +31,7 @@ async function click(selector: string): Promise<void> {
 /** 表示の切り替え（タスク／状況）のうち、今選ばれているもの */
 async function boardMode(): Promise<string | null> {
   return browser.execute(
-    () => document.querySelector('.workspace-leaf.mod-active [data-testid="db-mode"][aria-pressed="true"]')?.getAttribute('data-mode') ?? null,
+    () => (window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-mode"][aria-pressed="true"]')?.getAttribute('data-mode') ?? null,
   )
 }
 
@@ -72,7 +78,7 @@ describe('ステータスバー', () => {
         document.body.append(probe)
         const expected = getComputedStyle(probe).color
         probe.remove()
-        return { actual: getComputedStyle(document.querySelector(s) as HTMLElement).color, expected }
+        return { actual: getComputedStyle((window as unknown as MwWin).mwq(s) as HTMLElement).color, expected }
       },
       REMINDER,
     )
@@ -81,8 +87,8 @@ describe('ステータスバー', () => {
     // 左にある（同じ項目の中で、超過の文字より前）
     const order = await browser.execute(
       (a: string, b: string) => {
-        const r = (document.querySelector(a) as HTMLElement).getBoundingClientRect()
-        const m = (document.querySelector(b) as HTMLElement).getBoundingClientRect()
+        const r = ((window as unknown as MwWin).mwq(a) as HTMLElement).getBoundingClientRect()
+        const m = ((window as unknown as MwWin).mwq(b) as HTMLElement).getBoundingClientRect()
         return r.right <= m.left + 1
       },
       REMINDER,
@@ -109,7 +115,7 @@ describe('ステータスバー', () => {
   it('押すと、ダッシュボードの案件タブが開く', async () => {
     await click(MAIN)
     await browser.waitUntil(
-      async () => browser.execute(() => document.querySelectorAll('.workspace-leaf.mod-active [data-testid="db-project"]').length >= 2),
+      async () => browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]').length >= 2),
       { timeout: 5000, interval: 100 },
     )
   })

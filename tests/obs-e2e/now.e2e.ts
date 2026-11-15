@@ -1,5 +1,11 @@
 import { browser, expect } from '@wdio/globals'
 import { readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+// ダッシュボードは Shadow DOM の中に描く（TASK-33）。探すのは window.mwq・mwqa
+before(async () => {
+  await installShadowQuery()
+})
 
 const FILE = 'いま試験.md'
 
@@ -20,7 +26,7 @@ async function openNow(): Promise<void> {
     void (window as any).app.plugins.plugins['mywork'].openDashboard('now')
     return null
   })
-  await browser.waitUntil(async () => browser.execute(() => document.querySelectorAll('[data-testid="db-now-part"]').length === 4), {
+  await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('[data-testid="db-now-part"]').length === 4), {
     timeout: 5000,
     interval: 100,
     timeoutMsg: 'いまタブが出ない',
@@ -31,7 +37,7 @@ async function openNow(): Promise<void> {
 async function titlesIn(part: 'remind' | 'today' | 'doing' | 'done'): Promise<string[]> {
   return browser.execute(
     (p: string) =>
-      Array.from(document.querySelectorAll(`[data-testid="db-now-part"][data-part="${p}"] .db-task-title`)).map((e) => (e.textContent ?? '').trim()),
+      Array.from((window as unknown as MwWin).mwqa(`[data-testid="db-now-part"][data-part="${p}"] .db-task-title`)).map((e) => (e.textContent ?? '').trim()),
     part,
   )
 }
@@ -62,7 +68,7 @@ describe('ダッシュボードのいまタブ', () => {
 
   it('いまタブに、リマインド（いちばん上）・今日やる・作業中・今日の完了 の 4 つのまとまりが、この順で出る', async () => {
     await openNow()
-    const parts = await browser.execute(() => Array.from(document.querySelectorAll('[data-testid="db-now-part"]')).map((e) => (e as HTMLElement).dataset.part))
+    const parts = await browser.execute(() => Array.from((window as unknown as MwWin).mwqa('[data-testid="db-now-part"]')).map((e) => (e as HTMLElement).dataset.part))
     expect(parts).toEqual(['remind', 'today', 'doing', 'done'])
     expect(await titlesIn('remind')).toContain('試験のリマインド')
     expect(await titlesIn('today')).toEqual(expect.arrayContaining(['今日やる試験 A', '今日やる試験 B']))
@@ -74,7 +80,7 @@ describe('ダッシュボードのいまタブ', () => {
     await openNow()
     // 「今日やる試験 A」の行のチェックを押す
     await browser.execute(() => {
-      const rows = Array.from(document.querySelectorAll('[data-testid="db-now-part"][data-part="today"] .db-task'))
+      const rows = Array.from((window as unknown as MwWin).mwqa('[data-testid="db-now-part"][data-part="today"] .db-task'))
       const row = rows.find((r) => (r.querySelector('.db-task-title')?.textContent ?? '').trim() === '今日やる試験 A') as HTMLElement
       ;(row.querySelector('[data-testid="db-check"]') as HTMLInputElement).click()
       return null
@@ -89,10 +95,10 @@ describe('ダッシュボードのいまタブ', () => {
     // 画面は作り直される：今日やるから消え、今日の完了に入る（閉じた既定。数が出る）
     await browser.waitUntil(async () => !(await titlesIn('today')).includes('今日やる試験 A'), { timeout: 5000, interval: 100, timeoutMsg: '今日やるに残る' })
     expect(await titlesIn('today')).toContain('今日やる試験 B')
-    const header = await browser.execute(() => (document.querySelector('[data-testid="db-now-part"][data-part="done"] .db-now-title')?.textContent ?? '').replace(/\s+/g, ' ').trim())
+    const header = await browser.execute(() => ((window as unknown as MwWin).mwq('[data-testid="db-now-part"][data-part="done"] .db-now-title')?.textContent ?? '').replace(/\s+/g, ' ').trim())
     expect(header).toMatch(/今日の完了 \d+/)
     await browser.execute(() => {
-      ;(document.querySelector('[data-testid="db-now-part"][data-part="done"] .db-now-toggle') as HTMLElement).click()
+      ;((window as unknown as MwWin).mwq('[data-testid="db-now-part"][data-part="done"] .db-now-toggle') as HTMLElement).click()
       return null
     })
     await browser.waitUntil(async () => (await titlesIn('done')).includes('今日やる試験 A'), { timeout: 3000, interval: 100, timeoutMsg: '今日の完了に出ない' })
@@ -101,7 +107,7 @@ describe('ダッシュボードのいまタブ', () => {
   it('md で [ ] に戻す（@DONE を消す）と、画面が追従して 今日やる に戻り、今日の完了から消える', async () => {
     await openNow()
     await browser.execute(() => {
-      const toggle = document.querySelector('[data-testid="db-now-part"][data-part="done"] .db-now-toggle') as HTMLElement | null
+      const toggle = (window as unknown as MwWin).mwq('[data-testid="db-now-part"][data-part="done"] .db-now-toggle') as HTMLElement | null
       if (toggle && toggle.getAttribute('aria-expanded') !== 'true') toggle.click()
       return null
     })
