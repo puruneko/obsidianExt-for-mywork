@@ -1,0 +1,57 @@
+import { describe, it, expect } from 'vitest'
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { parseDocument } from 'mywork-md-parser'
+import { menuEntriesForLine } from '../../src/bridge/menu'
+
+const path = '案件/社内システム.md'
+const text = readFileSync(resolve(__dirname, '../../tests/obs-e2e/vault', path), 'utf8')
+const doc = parseDocument(text, path)
+
+/** その文字を含む最初の行の番号（0 始まり） */
+const lineOf = (s: string) => {
+  const i = doc.lines.findIndex((l) => l.text.includes(s))
+  if (i < 0) throw new Error(`${s} の行がない`)
+  return i
+}
+const labels = (line: number) => menuEntriesForLine(doc, line).map((e) => e.label)
+
+describe('menuEntriesForLine（右クリックの項目）', () => {
+  it('タスクの行：プロパティ・種類 ▸・状態 ▸', () => {
+    expect(labels(lineOf('帳票レイアウト確認'))).toEqual(['プロパティ', '種類', '状態'])
+  })
+
+  it('種類 ▸ は 7 つ、状態 ▸ は 7 つ', () => {
+    const entries = menuEntriesForLine(doc, lineOf('帳票レイアウト確認'))
+    expect(entries.find((e) => e.label === '種類')!.children).toHaveLength(7)
+    const states = entries.find((e) => e.label === '状態')!.children!
+    expect(states).toHaveLength(7)
+    expect(states.every((s) => s.action?.type === 'setState')).toBe(true)
+  })
+
+  it('##依頼 のタスク：依頼した・催促した・返事あり・受け取った が足される', () => {
+    expect(labels(lineOf('Bさんに見積を依頼'))).toEqual([
+      'プロパティ', '種類', '状態', '依頼した', '催促した', '返事あり', '受け取った',
+    ])
+  })
+
+  it('わからない の行：解決にする だけ', () => {
+    const entries = menuEntriesForLine(doc, lineOf('わからない：送料の扱い'))
+    expect(entries.map((e) => e.label)).toEqual(['解決にする'])
+    expect(entries[0].action).toEqual({ type: 'resolveUnknown' })
+  })
+
+  it('見出し 1：プロパティ・自分のファイルにする', () => {
+    expect(labels(lineOf('新基幹システム導入'))).toEqual(['プロパティ', '自分のファイルにする'])
+  })
+
+  it('空白の行：テンプレートを入れる', () => {
+    const blank = doc.lines.findIndex((l) => l.text.trim() === '')
+    expect(labels(blank)).toEqual(['テンプレートを入れる'])
+  })
+
+  it('ふつうの文の行・範囲の外の行は項目なし', () => {
+    expect(labels(lineOf('棚のメモ：社内システムの案件'))).toEqual([])
+    expect(menuEntriesForLine(doc, 9999)).toEqual([])
+  })
+})

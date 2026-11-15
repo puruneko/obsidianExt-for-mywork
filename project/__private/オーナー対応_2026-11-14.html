@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>オーナー対応のまとめ</title>
+<style>
+:root {
+  --bg: #fbfaf7; --surface: #ffffff; --ink: #1f2328; --ink-2: #4b5258; --ink-3: #777e85;
+  --line: #e2ded6; --accent: #2f6fdb; --accent-bg: #eaf1fd;
+  --warn: #b25e00; --warn-bg: #fff3e3; --ok: #1d7a46; --ok-bg: #e6f5ec; --bad: #b3261e; --bad-bg: #fdecea;
+  --code-bg: #f3f1ec;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #17191c; --surface: #1f2226; --ink: #e8e6e1; --ink-2: #b9bcc0; --ink-3: #8b9096;
+    --line: #33373c; --accent: #7aa7ff; --accent-bg: #1d2a42;
+    --warn: #f0a24a; --warn-bg: #3a2a14; --ok: #5cc88a; --ok-bg: #16301f; --bad: #ff8a80; --bad-bg: #3b1a18;
+    --code-bg: #2a2d31;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #17191c; --surface: #1f2226; --ink: #e8e6e1; --ink-2: #b9bcc0; --ink-3: #8b9096;
+  --line: #33373c; --accent: #7aa7ff; --accent-bg: #1d2a42;
+  --warn: #f0a24a; --warn-bg: #3a2a14; --ok: #5cc88a; --ok-bg: #16301f; --bad: #ff8a80; --bad-bg: #3b1a18;
+  --code-bg: #2a2d31;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.75 "Hiragino Sans", "Yu Gothic UI", "Meiryo", system-ui, sans-serif; }
+main { max-width: 980px; margin: 0 auto; padding: 24px 16px 80px; }
+header.top { border-bottom: 1px solid var(--line); padding-bottom: 16px; margin-bottom: 24px; }
+h1 { font-size: 26px; margin: 0 0 4px; }
+.sub { color: var(--ink-3); font-size: 13px; margin: 0; }
+h2 { font-size: 20px; margin: 40px 0 12px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 16px; margin: 24px 0 8px; }
+p, li { color: var(--ink-2); }
+strong, b { color: var(--ink); }
+code { background: var(--code-bg); padding: 1px 5px; border-radius: 4px; font: 13px/1.5 ui-monospace, "Cascadia Code", Consolas, monospace; word-break: break-all; }
+pre { background: var(--code-bg); padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 13px/1.6 ui-monospace, "Cascadia Code", Consolas, monospace; margin: 8px 0; }
+nav.toc { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 18px; }
+nav.toc ol { margin: 4px 0; padding-left: 20px; }
+nav.toc a { color: var(--accent); text-decoration: none; }
+.table-wrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; background: var(--surface); font-size: 14px; }
+th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+th { background: var(--code-bg); color: var(--ink); font-weight: 600; white-space: nowrap; }
+.badge { display: inline-block; padding: 0 8px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.b-ok { background: var(--ok-bg); color: var(--ok); }
+.b-wait { background: var(--warn-bg); color: var(--warn); }
+.b-todo { background: var(--accent-bg); color: var(--accent); }
+.b-bad { background: var(--bad-bg); color: var(--bad); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 18px; margin: 14px 0; }
+.card.prio { border-left: 4px solid var(--warn); }
+.card h3 { margin-top: 0; }
+.card .meta { font-size: 13px; color: var(--ink-3); margin: -4px 0 8px; }
+.card dl { margin: 0; display: grid; grid-template-columns: 7.5em 1fr; gap: 4px 12px; }
+.card dt { color: var(--ink-3); font-size: 13px; padding-top: 2px; }
+.card dd { margin: 0; color: var(--ink-2); }
+.choices { margin: 6px 0 0; padding-left: 0; list-style: none; }
+.choices li { margin: 4px 0; padding: 6px 10px; border: 1px solid var(--line); border-radius: 6px; }
+.choices li.rec { border-color: var(--accent); background: var(--accent-bg); }
+.note { background: var(--warn-bg); color: var(--ink); border-radius: 8px; padding: 10px 14px; font-size: 14px; }
+.case { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; }
+.case > summary { cursor: pointer; padding: 10px 14px; display: flex; gap: 10px; align-items: baseline; list-style: none; }
+.case > summary::-webkit-details-marker { display: none; }
+.case > summary .id { font: 600 13px ui-monospace, Consolas, monospace; color: var(--accent); white-space: nowrap; }
+.case > summary .t { flex: 1; color: var(--ink); font-weight: 600; }
+.case > summary .state { font-size: 12px; }
+.case .body { padding: 0 16px 14px; border-top: 1px solid var(--line); }
+.case .body h4 { font-size: 13px; color: var(--ink-3); margin: 10px 0 2px; font-weight: 600; }
+.case .body ol, .case .body ul { margin: 2px 0; padding-left: 22px; }
+.case .body .warn { color: var(--warn); font-size: 13px; }
+.result { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.result label { border: 1px solid var(--line); border-radius: 6px; padding: 2px 10px; font-size: 13px; cursor: pointer; color: var(--ink-2); }
+.result input { margin-right: 4px; }
+.result textarea { width: 100%; min-height: 48px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink); font: 13px/1.5 inherit; padding: 6px 8px; }
+.progress { position: sticky; top: 0; background: var(--bg); padding: 8px 0; border-bottom: 1px solid var(--line); z-index: 1; font-size: 13px; color: var(--ink-3); }
+.progress b { color: var(--ink); }
+.theme-btn { float: right; border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: 6px; padding: 2px 10px; font-size: 12px; cursor: pointer; }
+.steps li { margin: 6px 0; }
+@media (max-width: 640px) {
+  .card dl { grid-template-columns: 1fr; }
+  .card dt { padding-top: 6px; }
+  h1 { font-size: 22px; }
+}
+@media print { .progress, .theme-btn { display: none; } .case { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<main>
+
+<header class="top">
+  <button class="theme-btn" id="theme-btn" type="button">ライト／ダーク</button>
+  <h1>オーナー対応のまとめ（obsidianExt の M11・M12）</h1>
+  <p class="sub">作成 2026-11-14 03:00 ごろ ／ リポジトリ <code>obsidianExt-for-mywork</code>（ブランチ <code>work</code>）／ このファイルは Backlog.md の管理外（<code>__private/</code>）</p>
+</header>
+
+<nav class="toc">
+  <b>目次</b>
+  <ol>
+    <li><a href="#status">今の状態</a></li>
+    <li><a href="#todo">オーナーに対応してほしいこと（優先順）</a></li>
+    <li><a href="#after">実装の後処理</a></li>
+    <li><a href="#prep">実機での確認：準備</a></li>
+    <li><a href="#cases">実機での確認：確認項目と手順（Q-01〜Q-19）</a></li>
+    <li><a href="#report">確認の結果の書き方</a></li>
+    <li><a href="#verified">AI が確かめたこと（テストの結果）</a></li>
+    <li><a href="#known">既知の注意・範囲の外</a></li>
+    <li><a href="#refs">参照（ファイルと task）</a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================ -->
+<h2 id="status">1. 今の状態</h2>
+
+<div class="table-wrap">
+<table>
+  <tr><th>マイルストン</th><th>task</th><th>状態</th><th>残っていること</th></tr>
+  <tr><td rowspan="3">M11 Shadow DOM</td><td>TASK-32 カレンダーを Shadow DOM に</td><td><span class="badge b-ok">Done・合格</span></td><td>なし（AC#6 の calendar-menu を直して再レビュー合格）</td></tr>
+  <tr><td>TASK-33 ガント・かんばん・ダッシュボードも Shadow DOM に、ガントにロック</td><td><span class="badge b-ok">Done・合格</span></td><td>なし</td></tr>
+  <tr><td>TASK-37〜45（E2E の失敗の直し 9 件）</td><td><span class="badge b-wait">Implemented・未レビュー</span></td><td>AI の判断で M11 に入れた。20 分の待ちを 3 回しても、レビュー AI が手を付けなかった → <a href="#todo-c">対応 C</a></td></tr>
+  <tr><td rowspan="3">M12 まとめて動かす・帯・実機の確認</td><td>TASK-34 まとめて動かした予定をファイルごとに 1 回で書く</td><td><span class="badge b-ok">Done・合格</span></td><td>なし（差し戻し 1 回：消えていた単体 12 件を戻して合格）</td></tr>
+  <tr><td>TASK-35 帯の移動・想定期間の帯は @想定期間 に</td><td><span class="badge b-ok">Done・合格</span></td><td>なし（同じ差し戻しに対応して合格）</td></tr>
+  <tr><td>TASK-36 見直しを全部取り込み、実機の確認レポートを更新</td><td><span class="badge b-wait">Implemented・合格</span></td><td>AC#1（calendar の M11 が Done）→ <a href="#todo-b">対応 B</a> ／ AC#4（オーナーの実機の確認）→ <a href="#todo-d">対応 D</a></td></tr>
+</table>
+</div>
+
+<p>コードの作業は、AI ができる所まで終わっています。<b>M11・M12 を「完了」にするには、下の <a href="#todo">2 章</a> の対応が要ります。</b>まだコミットしていません（<a href="#todo-a">対応 A</a>）。</p>
+
+<!-- ============================================================ -->
+<h2 id="todo">2. オーナーに対応してほしいこと（優先順）</h2>
+
+<div class="card prio" id="todo-a">
+  <h3>A. 未コミットの変更を、どうコミットするかを選ぶ</h3>
+  <p class="meta">書く場所：<code>project/tasks/task-32 - カレンダーを-Shadow-DOM-の入れ物に描き、Obsidian-の-CSS-を入れない.md</code> の <code>## コミュニケーション</code> → <b>質問-001</b> の対応欄</p>
+  <dl>
+    <dt>問題</dt><dd>governance-102 の 13 章は「issue 1 件につき 1 回・ほかの未コミットの変更を含めない」。今の作業ツリーには TASK-27〜36 と TASK-37〜45 の変更が、同じファイル（<code>CalendarView.ts</code>・<code>GanttView.ts</code>・<code>calendar-menu.e2e.ts</code>・<code>gantt.e2e.ts</code> など）に混ざっていて、issue ごとに切り分けられない（AI は <code>git add -p</code> のような対話の操作を使えない）。</dd>
+    <dt>今の数</dt><dd><code>git status --short</code> で 68 行（そのうち新しいファイル 32）。最後のコミットは <code>273e21b</code>（TASK-26）。</dd>
+    <dt>仮定</dt><dd>答えがあるまで、AI はコミットしない。</dd>
+  </dl>
+  <ul class="choices">
+    <li class="rec"><b>A.</b> M11・M12 が合格したあと、マイルストンごとに 1 回ずつまとめてコミットする（件名に含む TASK の番号を並べる）<br><small>推奨：ファイルが混ざっていても、履歴が一直線のまま残る。今なら M11・M12 の元の issue はすべて合格済み。</small></li>
+    <li><b>B.</b> 今までの変更をまとめて 1 回コミットし、そのあとは issue ごとに 1 回にする</li>
+    <li><b>C.</b> コミットはオーナーが行う（AI はしない）</li>
+  </ul>
+  <p class="note">書き方：選んだ行の <code>- [ ]</code> を <code>- [x]</code> にし、<code>**対応:**</code> の下に一言（例「A で」）。A・B を選んだら、AI に「コミットして」と伝えると、<code>work</code> ブランチにだけコミットします（push・main への取り込みはしません）。</p>
+</div>
+
+<div class="card prio" id="todo-b">
+  <h3>B. calendar の TASK-32 を Done にする（calendar の M11 を完了にする）</h3>
+  <p class="meta">場所：<code>~/workspace/for-mywork/calendar-for-mywork/project/tasks/</code> の TASK-32「仕様と手引きを新しい見た目と型に合わせ、dist を作り直す」</p>
+  <dl>
+    <dt>今の状態</dt><dd>状態 <code>Implemented</code>・ラベル <code>review:approved</code>・AC は 5/5 チェック済み（AC#5 のオーナーの見た目の確認も済み）。<b>状態だけが Done になっていない</b>ため、calendar の M11 が 3/4 のまま。</dd>
+    <dt>影響</dt><dd>obsidianExt の TASK-36 の AC#1（ほかのリポジトリのマイルストンがすべて Done）がチェックできない。ほかの 7 つ（designTokens M3・markdownParser M8・common M6・ganttchart M12・kanban M4・dashboard M7・markdownEditor M12）は完了済み。</dd>
+    <dt>してほしいこと</dt><dd>calendar のリポジトリで、レビュー AI に TASK-32 を Done にさせる（または、オーナーの判断で Done にしてよいと AI に伝える）。obsidianExt の AI は、ほかのリポジトリを直さない決まりのため、自分では変えない。</dd>
+    <dt>そのあと</dt><dd>obsidianExt の AI に「calendar の M11 が Done になった」と伝えると、TASK-36 の AC#1 をチェックする。</dd>
+  </dl>
+</div>
+
+<div class="card prio" id="todo-c">
+  <h3>C. TASK-37〜45（E2E の失敗の直し 9 件）のレビューの扱いを決める</h3>
+  <p class="meta">場所：<code>project/tasks/task-37</code>〜<code>task-45</code>（どれもマイルストン M11＝<code>m-10</code>）</p>
+  <dl>
+    <dt>経緯</dt><dd>もともとマイルストンなしの issue。M11 の完了の条件「全件の実機 E2E が通る」を妨げていたので、AI が M11 に入れて直し、<code>Implemented</code>・<code>review:unreviewed</code> にした。20 分の待ちを 3 回しても、レビュー AI が一度も手を付けなかった。推測：レビュー AI は、計画（doc-23）の M11 の issue（TASK-32・33）だけを見ている。</dd>
+    <dt>中身</dt><dd>
+      <ul>
+        <li>TASK-37・38・39：プロパティパネルが markdownEditor の M12 で <code>.mw-overlay</code> の Shadow DOM の中に入った → 試験の探し方を直した。</li>
+        <li>TASK-40〜43：ganttchart の M5〜M9 で「なぞる」「書く項目の切り替え」がなくなり、右クリックの出し方・日の幅も変わった → 試験を今の操作に書き直した。</li>
+        <li>TASK-44・45：calendar の TASK-31 で右クリックの見出しが変わった → 試験の見出しの確かめを直した。</li>
+      </ul>
+    </dd>
+  </dl>
+  <ul class="choices">
+    <li class="rec"><b>A.</b> レビュー AI に「M11 の TASK-37〜45 もレビューして」と頼む（推奨：試験の期待を変えた所があるので、別の目で見てもらう）</li>
+    <li><b>B.</b> M11 から外し、マイルストンなしの issue としてオーナーがまとめて見る</li>
+  </ul>
+</div>
+
+<div class="card prio" id="todo-d">
+  <h3>D. Obsidian の実機で、見直しの取り込みを確かめる</h3>
+  <p class="meta">書く場所：<code>project/tasks/task-36 - 見直しを全部取り込み、実機の確認レポートを更新する.md</code> の <code>## コミュニケーション</code> → <b>確認依頼-001</b> の対応欄</p>
+  <dl>
+    <dt>してほしいこと</dt><dd>確認用の Vault にプラグインを入れ、<a href="#cases">5 章の Q-01〜Q-19</a> を試す。違う所があれば、項目の番号と違いを対応欄に書き、<code>- [ ] 確認した</code> を <code>- [x]</code> にする。</dd>
+    <dt>手順</dt><dd><a href="#prep">4 章の準備</a> → <a href="#cases">5 章</a> → <a href="#report">6 章の書き方</a></dd>
+    <dt>そのあと</dt><dd>AI が対応欄を読み、TASK-36 の AC#4 をチェックする。違いがあれば、直す issue を作る。</dd>
+  </dl>
+</div>
+
+<div class="card">
+  <h3>E. （記録だけ）TASK-34 の作業依頼-001 の対応欄</h3>
+  <p class="meta">場所：<code>project/tasks/task-34 - まとめて動かした予定を、ファイルごとに-1-回で書く.md</code> の <code>## コミュニケーション</code></p>
+  <p>「calendar の TASK-32 の確認依頼-001 に答えてください」は、チャットで「完了しました」と報告済み（AI が calendar の AC#5 のチェックを確かめた）。対応欄のチェック（<code>- [x] 対応した</code>）と一言を、オーナーの欄に書いておくと記録がそろう。作業には影響しない。</p>
+</div>
+
+<div class="card">
+  <h3>F. （待つだけ）TASK-30 の AC#4（ICS の予定の「ロックを外す」）</h3>
+  <p class="meta">場所：<code>project/tasks/task-30</code>（M10。<code>Implemented</code>・<code>review:approved</code>）</p>
+  <p>質問-002 で「A. TASK-22 の後に確かめる」が選ばれている。ICS の取り込み（M8・TASK-22）が止まっているので、今は確かめられない。そのため M10 も 1/2 のまま。<b>今は対応不要</b>。M8 を再開するときに、AI が E2E を足して確かめる。</p>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="after">3. 実装の後処理</h2>
+
+<div class="table-wrap">
+<table>
+  <tr><th>#</th><th>すること</th><th>だれ</th><th>いつ</th><th>メモ</th></tr>
+  <tr><td>1</td><td><code>work</code> ブランチにコミットする</td><td>AI（A・B を選んだとき）／オーナー（C）</td><td><a href="#todo-a">対応 A</a> の後</td><td>ほかの AI の変更を含めない。<code>git add &lt;ファイル名&gt;</code> で指定（<code>-A</code> は使わない）。</td></tr>
+  <tr><td>2</td><td><code>main</code> への取り込みと <code>git push</code></td><td><b>オーナーだけ</b></td><td>コミットの後</td><td>AI は main に触れない・push しない（governance-102 の 13 章）。</td></tr>
+  <tr><td>3</td><td>プラグインを自分の Vault に入れる</td><td><b>オーナーだけ</b></td><td>実機の確認（<a href="#todo-d">対応 D</a>）で問題がなければ</td><td>AI はオーナーの Vault を読み書きしない。入れ方は <a href="#prep">4 章</a> と同じ（入れ先を自分の Vault にする）。<b>先に Vault のバックアップを取る</b>。</td></tr>
+  <tr><td>4</td><td><code>__private/</code> を <code>.gitignore</code> に入れるか決める</td><td>オーナー</td><td>コミットの前</td><td>今は <code>.gitignore</code> に入っていないので、このファイルが git の「未追跡」に出る。コミットに含めたくなければ足す（AI は <code>git add</code> で名前を指定するので、勝手には入れない）。</td></tr>
+  <tr><td>5</td><td>calendar の M11 を完了にする</td><td>calendar のレビュー AI</td><td>いつでも</td><td><a href="#todo-b">対応 B</a>。済んだら TASK-36 の AC#1。</td></tr>
+  <tr><td>6</td><td>M9（写すの廃止・タブの対象）を実装する</td><td>AI</td><td>オーナーの指示があれば</td><td>TASK-27・28・29 が <code>To Do</code>。M9 が終わると、確認項目 Q-08 の一部と Q-18 が確かめられる。</td></tr>
+  <tr><td>7</td><td>M8（Outlook の ICS の取り込み）を再開する</td><td>AI</td><td>オーナーの指示があれば</td><td>止まっている（外部への送信の扱い）。再開すると TASK-30 の AC#4 も確かめられる。</td></tr>
+  <tr><td>8</td><td>残した小さな課題を issue にするか決める</td><td>オーナー</td><td>いつでも</td><td>
+    <ul style="margin:0;padding-left:18px">
+      <li>設定の <code>gantt.writeTarget</code>：ganttchart で使わなくなったが、設定の形を変えると設定画面にも波及するので残した（使われない値）。</li>
+      <li>ガントの「Alt を押してまとまりのバーをまとめて動かす」（ganttchart の <code>onSetSpans</code>）を、Obsidian 側でまだつないでいない。</li>
+    </ul>
+  </td></tr>
+</table>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="prep">4. 実機での確認：準備</h2>
+
+<p class="note"><b>自分の本物の Vault では試さないでください。</b>確認項目には md を書き換えるもの（⚠ 印）があります。確認用の Vault（このリポジトリの <code>ユーザ動作確認用/vault</code> の複製）で試します。</p>
+
+<ol class="steps">
+  <li><b>確認用の Vault を複製する</b>（前回の確認で書き換わっていることがあるので、毎回新しく複製するのがおすすめ）。<br>
+    例：Windows のエクスプローラーで <code>ユーザ動作確認用\vault</code> を <code>C:\Users\&lt;あなた&gt;\obsidian-check\vault</code> などにコピーする。</li>
+  <li><b>プラグインを作る</b>（WSL のターミナルで、リポジトリの直下）：
+    <pre>cd ~/workspace/for-mywork/obsidianExt-for-mywork
+npm run build</pre>
+    <code>main.js</code>・<code>manifest.json</code>・<code>styles.css</code> ができる（AI の確かめでは終了コード 0）。</li>
+  <li><b>確認用の Vault に入れる</b>：
+    <pre>./ユーザ動作確認用/プラグインを入れる.sh /mnt/c/Users/&lt;あなた&gt;/obsidian-check/vault</pre>
+    入れ先は <code>&lt;Vault&gt;/.obsidian/plugins/mywork/</code> だけ。ほかは触らない。</li>
+  <li><b>Obsidian で開く</b>：「保管庫を開く」→ 複製したフォルダ → 設定 → コミュニティプラグイン → <code>mywork</code> をオン。すでに開いていたら、プラグインを一度オフ → オン（または Obsidian を再起動）。</li>
+  <li><b>基準の日</b>：確認用の Vault の md は <b>2026-11-12（木）を今日</b>として書いてある。ほかの日に試すと「今日」「持ち越し」の数や、今日の列の予定が変わる。下の期待値は 11/12 を今日として書いてある。<br>
+    ほかの日に試すときは、日付の違いを読み替える（例：「11/12 の列」→「今日の列」）。</li>
+  <li><b>テーマを 2 つ用意する</b>：設定 → 外観 → テーマ。既定のテーマと、ボタンの見た目が大きく違うテーマ（例：Minimal・Things など）を 1 つ入れておく（<a href="#case-Q-04">Q-04</a>・<a href="#case-Q-19">Q-19</a> で使う）。</li>
+  <li><b>4 つのビューを開くコマンド</b>：コマンドパレット（Ctrl+P）で「mywork: カレンダーを開く」「ガントを開く」「かんばんを開く」「ダッシュボードを開く」。</li>
+  <li>（任意）もとの確認レポート <code>ユーザ動作確認用/確認レポート.html</code> にも、同じ Q-01〜Q-19 と、以前からの A〜P の項目がある。このページの 5 章は、Q を詳しく書き直したもの。</li>
+</ol>
+
+<!-- ============================================================ -->
+<h2 id="cases">5. 実機での確認：確認項目と手順（Q-01〜Q-19）</h2>
+
+<p>各項目を開くと、前提・手順・期待値が出ます。結果の印とメモは、このブラウザにだけ残ります（ほかの人・AI には届きません。結果は <a href="#report">6 章</a> のとおり task に書いてください）。⚠ は md が書き換わる項目です。</p>
+
+<div class="progress" id="progress">結果：<b id="p-ok">0</b> OK ／ <b id="p-ng">0</b> 違う ／ <b id="p-skip">0</b> 試せない ／ 全 <b id="p-all">0</b> 項目</div>
+
+<div id="cases-root"></div>
+
+<!-- ============================================================ -->
+<h2 id="report">6. 確認の結果の書き方</h2>
+
+<ol class="steps">
+  <li><code>project/tasks/task-36 - 見直しを全部取り込み、実機の確認レポートを更新する.md</code> を開き、末尾の <code>## コミュニケーション</code> → <b>確認依頼-001</b> を探す。</li>
+  <li><code>- [ ] 確認した</code> を <code>- [x] 確認した</code> にする。</li>
+  <li><code>**対応:**</code> の下に書く（オーナーの欄。AI は書き換えない）。例：
+<pre>**対応:**
+2026-11-xx に確認。テーマは既定と Minimal。
+- Q-01〜Q-07・Q-09〜Q-17・Q-19：OK
+- Q-08：見出しは OK。写す 5 項目は M9 の後に見る
+- Q-18：M9 の後に見る
+- Q-12：期限の矢印が破線より 3px ほど下にずれる（11/18 17:00）</pre></li>
+  <li>違いがあったら、番号・見えたもの・できれば画面の写し（ファイル名だけ書いて、写しは <code>__private/</code> に置くなど）を書く。AI が読んで、直す issue を作る。</li>
+  <li>このページの「結果を写す」ボタンで、印とメモを上の形の文字にして写せる（<a href="#copy-box">下</a>）。</li>
+</ol>
+
+<div class="card" id="copy-box">
+  <h3>結果を文字にする</h3>
+  <p>5 章で付けた印とメモを、対応欄に貼れる形にします。</p>
+  <button type="button" id="copy-btn" class="theme-btn" style="float:none">結果を写す</button>
+  <pre id="copy-out" style="white-space:pre-wrap">（まだ作っていません）</pre>
+</div>
+
+<!-- ============================================================ -->
+<h2 id="verified">7. AI が確かめたこと（テストの結果）</h2>
+
+<div class="table-wrap">
+<table>
+  <tr><th>何を</th><th>コマンド</th><th>結果</th></tr>
+  <tr><td>ビルド</td><td><code>npm run build</code></td><td><span class="badge b-ok">終了コード 0</span></td></tr>
+  <tr><td>型・静的検査</td><td><code>npm run check</code></td><td><span class="badge b-ok">終了コード 0</span>（作業の前は ganttchart・calendar の API の変更で 8 件の誤りがあった。TASK-33 で直した）</td></tr>
+  <tr><td>単体テスト（全件）</td><td><code>npm run test:unit</code></td><td><span class="badge b-ok">29 ファイル・350 件通過</span></td></tr>
+  <tr><td>Obsidian 実機の E2E（全件）</td><td><code>npm run test:obs</code></td><td><span class="badge b-ok">25/25 spec 通過</span>（2026-11-14 02:10 ごろ）</td></tr>
+  <tr><td>ほかのリポジトリの dist</td><td>dist とソースの更新の時刻を比べた</td><td>dashboard だけ古かったので、その直下で <code>npm run build</code> だけを動かした（追跡しているファイルの変更なし）。ほかは新しい。</td></tr>
+  <tr><td>確認レポートの構文</td><td>node でスクリプトを読み込む</td><td><span class="badge b-ok">エラー 0</span></td></tr>
+</table>
+</div>
+
+<h3>自動の E2E が確かめていて、実機の目で見てほしい所</h3>
+<ul>
+  <li>4 つのビューが Shadow DOM の入れ物の中に描かれ、Obsidian・テーマの CSS が入らない（E2E は <code>box-shadow</code>・高さ・色を数値で確かめた）。<b>テーマを変えたときの見た目は、目で見ないと分からない</b>（<a href="#case-Q-19">Q-19</a>）。</li>
+  <li>入力欄で打った文字が、Obsidian のショートカットにならない（E2E は <code>j</code> で確かめた）。日本語入力（IME）での変換中は試していない。</li>
+  <li>まとめて動かした 2 つの予定が、取り消し 1 回で戻る（E2E は同じファイルの 2 つで確かめた）。<b>違うファイルの予定をまとめて動かしたときは、ファイルごとに取り消しが要る</b>（仕様どおり）。</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="known">8. 既知の注意・範囲の外</h2>
+<ul>
+  <li><b>M9 は未着手</b>：カレンダーの右クリックの「～の行を写す」5 項目はまだ残っている（消すのは TASK-27）。タブの対象の切り替え（TASK-28・29）はまだない。→ <a href="#case-Q-08">Q-08</a> の一部・<a href="#case-Q-18">Q-18</a> は「試せない」でよい。</li>
+  <li><b>ICS の取り込み（M8）は止まっている</b>：取り込んだ予定がカレンダーに出ないので、<a href="#case-Q-16">Q-16</a> の 3 つ目（取り込んだ予定のロックは灰色）は試せない。</li>
+  <li><b>1 件のドラッグの知らせ</b>：ロックの予定などを 1 件だけ動かそうとしたときは、今までどおりの知らせ（例「ロックされている予定です。動かすときは、右クリックでロックを外してください」）。カレンダーが先に止めるときは、知らせが出ないこともある。</li>
+  <li><b>まとめて動かしたときの知らせ</b>：「n 件を動かしました」。動かせないものがあれば「n 件を動かしました（m 件は動かせませんでした）」。</li>
+  <li><b>想定期間の帯</b>：実施日時がないタスクの想定期間（日の範囲）が帯で出る。動かすと <code>@想定期間</code> が書き換わり、<code>@実施日時</code> は足されない（TASK-35）。</li>
+  <li><b>日をまたぐ時刻の範囲</b>（例 <code>2026-11-10T09:00/2026-11-12T18:00</code>）の帯を動かすと、時刻はそのまま、日だけが同じ日数ずれる。仮（値の最後の <code>?</code>）は仮のまま。</li>
+</ul>
+
+<!-- ============================================================ -->
+<h2 id="refs">9. 参照（ファイルと task）</h2>
+<div class="table-wrap">
+<table>
+  <tr><th>何</th><th>場所</th></tr>
+  <tr><td>計画（M9〜M12）</td><td><code>project/docs/plans/doc-23 - plan-002_obsidian-calendar-feedback.md</code></td></tr>
+  <tr><td>見た目の正（モック）</td><td><code>~/workspace/for-mywork/calendar-for-mywork/project/docs/plans/doc-23 - plan-002_calendar-owner-feedback.html</code> の 3 章</td></tr>
+  <tr><td>確認レポート（A〜Q）</td><td><code>ユーザ動作確認用/確認レポート.html</code></td></tr>
+  <tr><td>確認用の Vault・入れる手順</td><td><code>ユーザ動作確認用/vault/</code>・<code>ユーザ動作確認用/プラグインを入れる.sh</code></td></tr>
+  <tr><td>質問-001（コミット）</td><td>TASK-32 の <code>## コミュニケーション</code></td></tr>
+  <tr><td>確認依頼-001（実機）・お知らせ-001</td><td>TASK-36 の <code>## コミュニケーション</code></td></tr>
+  <tr><td>作業依頼-001（calendar の確認）</td><td>TASK-34 の <code>## コミュニケーション</code></td></tr>
+  <tr><td>質問-002（ICS のロック）</td><td>TASK-30 の <code>## コミュニケーション</code></td></tr>
+  <tr><td>E2E の失敗の原因（他リポジトリの変更）</td><td>TASK-37〜45 の実装メモ・最終要約、TASK-33 の実装メモ</td></tr>
+</table>
+</div>
+
+</main>
+
+<script>
+/* 確認項目（Q-01〜Q-19）。基準の日 2026-11-12（木）。w: 書き換わる */
+const CASES = [
+  { id:'Q-01', t:'カレンダー：着地のガイド', w:true,
+    f:['カレンダーを週表示で開く（11/9〜11/15 の週）。','案件/総務.md の「幹事への依頼文を書く」（11/12 10:30–12:00 の予定）を使う。'],
+    s:['「幹事への依頼文を書く」の予定をつかむ（マウスのボタンを押したまま）。','11/13（金）の 14:00 あたりまで動かす。まだ離さない。','動かしている間の画面を見る。','離す。','案件/総務.md を開き、その行の下の @実施日時 を見る。'],
+    e:['動かしている間、置かれる場所に、元と同じ大きさの枠（着地のガイド）と、置かれる時刻が出る。','離すと、ガイドのあった場所に予定が置かれる。','md が ⟦@実施日時: 2026-11-13T14:00/15:30⟧ のようになる（長さ 1 時間 30 分が保たれる。開始の時刻は、離した位置のマスに合う）。','Ctrl+Z（md のエディタで）で元に戻る。'] },
+  { id:'Q-02', t:'カレンダー：ツールバーと期間の見出し',
+    f:['カレンダーを開く。'],
+    s:['ツールバーを左から順に見る。','「日」「週」「月」を順に押す。','前・次のボタンを押す。'],
+    e:['前・次は矢印だけのボタン（「‹ 前」「次 ›」の文字はない）。','表示の切り替えは「日・週・月」の順に並ぶ。','期間の見出しが表示に合わせて変わる（週は「11/9〜11/15」のような期間、日は 1 日、月は年月）。','前・次で、期間が 1 つずつ動く。'] },
+  { id:'Q-03', t:'カレンダー：押すと md の行へ',
+    f:['カレンダー（週表示）。'],
+    s:['「幹事への依頼文を書く」の予定を、Ctrl を押さずに 1 回押す。'],
+    e:['案件/総務.md が開き、カーソルが ⟦- [>] 幹事への依頼文を書く⟧ の行に来る。','カレンダーのタブは残っている（タブを押すと戻れる）。'] },
+  { id:'Q-04', t:'カレンダー：チェック欄の大きさ',
+    f:['カレンダーの終日の欄の「今日やる」（11/12 の列）。','テーマを 2 つ用意しておく（4 章の 6）。'],
+    s:['「参加者名簿の雛形を作る」のチェック欄を見る。','設定 → 外観 → テーマを、ボタンの見た目が違うテーマに変える。','もう一度、同じチェック欄と、ツールバーのボタンを見る。'],
+    e:['チェック欄は小さな四角（16×16px）で、影がない。','テーマを変えても、チェック欄の大きさ・形・影、ツールバーのボタンの高さ（28px）が変わらない。'] },
+  { id:'Q-05', t:'カレンダー：期限と一瞬の予定の移動', w:true,
+    f:['カレンダー（週表示）。11/18 は次の週なので、「次」で 11/16〜11/22 の週にする。'],
+    s:['防災訓練の「訓練の案内を全員に送る」の期限（11/18 17:00 の破線）をつかみ、11/19 の 10:00 へ動かして離す。','前の週に戻り、「業者に電話する」（11/12 18:00 のリマインドの線）をつかみ、17:00 へ動かして離す。','案件/総務.md でその 2 行を見る。'],
+    e:['期限は ⟦@期限: 2026-11-19T10:00⟧ になる。⟦@実施日時⟧ は足されない。','リマインドは ⟦@実施日時: 2026-11-12T17:00⟧ になる（一瞬のまま。範囲にならない）。'] },
+  { id:'Q-06', t:'カレンダー：今日やるの 5 件',
+    f:['カレンダー（11/12 を今日として見る）。'],
+    s:['終日の欄の「今日やる」を見る。','「ほか n 件」があれば押し、もう一度押す。'],
+    e:['はじめは 5 件まで出る。それより多いと「ほか n 件」が出る。','持ち越し（灰色の破線。「持ち越し 3 日」など）が先頭に並ぶ。','「ほか n 件」で全部が出て、もう一度押すとたたまれる。'] },
+  { id:'Q-07', t:'カレンダー：メニューと吹き出しの位置',
+    f:['カレンダー（週表示）。'],
+    s:['11/12 の 17:00 あたりの空いた時間を右クリックする。','メニューを閉じ（Esc）、「幹事への依頼文を書く」に 1 秒ほどマウスを置く。'],
+    e:['メニューの左上が、押した点のすぐ下に出る（右下へ大きくずれない）。','吹き出しの左端が、予定の左端にそろう。','画面の端の近くでは、はみ出さないよう反対側に出る。'] },
+  { id:'Q-08', t:'カレンダー：右クリックの見出し（「行を写す」の廃止）',
+    f:['カレンダー（週表示）。'],
+    s:['空いた時間を右クリックし、メニューのいちばん上（見出し）と項目を見る。'],
+    e:['見出しは「11/12 17:00–17:30」のような日付と時間だけ（「の md を写す」は付かない）。','（M9 の後）項目は「今日やるから選んで入れる…」だけになる。今は「作業の行を写す」など 5 つの写す項目が残っている。'],
+    n:'写す 5 項目の廃止は M9 の TASK-27（未着手）。今は「見出しが日付と時間だけ」を確かめる。項目が残っているのは、今は正しい。' },
+  { id:'Q-09', t:'カレンダー：複数選択とまとめて移動', w:true,
+    f:['カレンダー（週表示）。案件/総務.md はエディタで開いておく（取り消しの確かめに使う）。'],
+    s:['Ctrl を押しながら「幹事への依頼文を書く」（11/12 10:30）を押す。','Ctrl を押したまま「幹事の A さんへ可否を確認」（11/13 9:00）を押す。Ctrl を離す。','選んだどちらかをつかみ、1 日右へ動かして離す。','案件/総務.md のエディタで、Ctrl+Z を 1 回押す。'],
+    e:['Ctrl＋クリックでは md は開かず、2 つに選んだ印が付く。','2 つとも 1 日後になる（11/13 10:30–12:00 と 11/14 9:00）。時刻と長さはそのまま。','「2 件を動かしました」が出る。','Ctrl+Z の 1 回で、2 つとも元に戻る。'],
+    n:'Ctrl を押さずに予定を押すと md の行が開く（Q-03）。選ぶときは毎回 Ctrl を押したまま。' },
+  { id:'Q-10', t:'カレンダー：動かせない予定があるときの確かめの画面', w:true,
+    f:['先に Q-15 で「幹事の A さんへ可否を確認」をロックしておく。'],
+    s:['Ctrl を押しながら、ロックした予定と、ロックしていない予定（幹事への依頼文を書く）を押して選ぶ。','ロックしていない方をつかんで、1 日右へ動かして離す。','出た画面で「動かせるものだけ動かす」を選ぶ。'],
+    e:['動かせない予定がある、と知らせる確かめの画面が出る（やめる／動かせるものだけ動かす）。','「動かせるものだけ」を選ぶと、ロックしていない方だけが動く。ロックした方の md は変わらない。','「やめる」を選ぶと、どちらも動かない。'] },
+  { id:'Q-11', t:'カレンダー：いまの線',
+    f:['カレンダー（週表示）。PC の時刻が表示している週の中にあること（11/12 以外の日に試すときは、今日を含む週にする）。'],
+    s:['時間の欄の、いまの時刻の高さを、全部の日の列で見る。'],
+    e:['全部の日に、いまの時刻の薄い横線が出る。','今日の列にだけ、左端に三角の印がある。'] },
+  { id:'Q-12', t:'カレンダー：期限の矢印の位置',
+    f:['11/16〜11/22 の週（「次」を押す）。'],
+    s:['「訓練の案内を全員に送る」の期限（11/18 17:00）を見る。'],
+    e:['破線が 17:00 の高さに出る。','上向きの矢印が、破線の上にそろう（上下にずれない）。'] },
+  { id:'Q-13', t:'カレンダー：つかむ形のカーソル・すべての予定の吹き出し・線のラベルの透かし',
+    f:['カレンダー（週表示）。'],
+    s:['予定（時間の欄）・帯（終日の欄）・線（リマインド）・今日やるの順に、マウスを置く。','リマインドの線「業者に電話する」（11/12 18:00）のラベルを見る。'],
+    e:['どこに置いても、マウスの形が手（つかむ形）に変わらない。','どの予定にも、置くと吹き出しが出る（帯・線・今日やるも）。','線のラベルは背景が少し透けていて、下にある予定が読める。'] },
+  { id:'Q-14', t:'カレンダー：欄の表示・非表示、帯をつかんだ位置、縦の線のずれ', w:true,
+    f:['カレンダー（11/16〜11/22 の週）。'],
+    s:['表示のメニューで「今日やる」「全日」「予定」を 1 つずつ隠し、そのたびに戻す。','終日の欄の「候補地を 3 つ集める」の帯（想定期間 11/16〜11/20）の真ん中あたりをつかみ、1 日右へ動かして離す。','案件/総務.md の「候補地を 3 つ集める」の下を見る。','時間の欄の縦の線と、終日の欄の縦の線を、上下で見比べる。'],
+    e:['隠した欄だけが消え、戻すと元どおり。','帯は、つかんだ位置を保ったまま動く（端に飛ばない）。','md は ⟦@想定期間: 2026-11-17/2026-11-21⟧ になる。⟦@実施日時⟧ は足されない。','縦の線が上下でずれない。'] },
+  { id:'Q-15', t:'ロック：右クリックで付け外す', w:true,
+    f:['カレンダー（週表示）とガント（総務.md の「社員旅行の準備」の中にカーソルを置いてから開く）。'],
+    s:['カレンダーで「幹事の A さんへ可否を確認」（11/13 9:00）を右クリック →「ロックする」。','案件/総務.md のその行の下を見る。','ガントで同じ行を右クリック（右ボタンを押して、動かさずに離す）→「ロックを外す」。','もう一度、ガントで右クリック →「ロックする」。'],
+    e:['md の行の下に ⟦@EVENT_LOCK:⟧ の行が足される。カレンダーの予定に鍵の印が出る。','ガントでも同じように付け外しでき、行に鍵の印が出る。外すと ⟦@EVENT_LOCK:⟧ の行が消える。'],
+    n:'ガントの右クリックは、右ボタンを押して動かさずに離したときに出る。押したまま動かすと、表が動く（スクロール）。' },
+  { id:'Q-16', t:'ロック：ロックの予定は動かない・取り込んだ予定は灰色',
+    f:['Q-15 の後（「幹事の A さんへ可否を確認」がロックされている）。'],
+    s:['カレンダーで、ロックした予定をつかんで動かそうとする。','ガントで、ロックした行のバーをつかんで動かそうとする。','（ICS の予定があれば）取り込んだ予定を右クリックする。'],
+    e:['カレンダーでは動かず、md も変わらない（知らせが出るときは「ロックされている予定です。動かすときは、右クリックでロックを外してください」）。','ガントでも動かず、md は変わらない。','取り込んだ予定の「ロックを外す」は灰色で押せない（「取り込んだ予定は外せません」）。'],
+    n:'ICS の取り込み（M8）は止まっているので、今は取り込んだ予定が出ない。3 つ目は「試せない」でよい（TASK-30 の質問-002）。' },
+  { id:'Q-17', t:'ロック：パネルの日付が読むだけ',
+    f:['Q-15 でロックした行（案件/総務.md の「幹事の A さんへ可否を確認」）。'],
+    s:['案件/総務.md を開き、その行にカーソルを置いて Alt+P を押す。','パネルの「いつ」（実施日時）を押す・書き換えようとする。'],
+    e:['プロパティパネルの「いつ」が読むだけになり、書き換えられない（日付のピッカーが開かない、または入力できない）。','ほかの欄（だれ・メモなど）は、今までどおり書ける。'] },
+  { id:'Q-18', t:'タブの対象の切り替え（4 つのビュー）',
+    f:['カレンダー・ガント・かんばん・ダッシュボード。'],
+    s:['それぞれのビューの見出しの行の「対象」を切り替える。','別のタブに移って戻る。'],
+    e:['切り替えた対象（md）だけの予定・行・カードになる。','タブごとに、選んだ対象が覚えられている。'],
+    n:'M9 の TASK-28・29（未着手）。M9 が終わるまでは切り替えの部品が出ないので、今は「試せない」でよい。' },
+  { id:'Q-19', t:'CSS の上書きがない（テーマを変えても崩れない）',
+    f:['テーマを 2 つ以上（既定と、ボタンの見た目が大きく違うもの。4 章の 6）。'],
+    s:['テーマを変えて、カレンダー・ガント・かんばん・ダッシュボードを順に開く。','案件/総務.md の「候補地を 3 つ集める」で Alt+P を押し、プロパティパネルを見る。','ダッシュボードの「マイビュー」タブ →「保存」→ 名前の入力欄で j を打つ。','ダッシュボードの「案件」タブ → 表示 ▾ →「▸ 中身」がオンなのを確かめ、案件を開いて、タスクの「▸」を押して中身を出す。'],
+    e:['4 つのビューのボタン（ツールバー・チェック欄・メニュー・表示の切り替え）の高さ・影・角の丸みが、テーマで変わらない。','エディタのプロパティパネルのボタン・入力欄も崩れない。','入力欄に j が入り、Obsidian のショートカット（j に割り当てたもの）は動かない。','中身の中のリンクの色が、アクセントの色（mywork の青）。テーマの色にならない。'],
+    n:'ダークとライトの切り替え（設定 → 外観 → ベースカラー）でも、色が読める（文字が背景に溶けない）ことを見る。' },
+];
+
+const KEY = 'mywork-owner-2026-11-14';
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { store = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* 保存できなくても動く */ } };
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const fmt = (s) => esc(s).replace(/⟦([\s\S]*?)⟧/g, '<code>$1</code>');
+const LABEL = { ok: 'OK', ng: '違う', skip: '試せない' };
+
+const root = document.getElementById('cases-root');
+for (const c of CASES) {
+  const d = document.createElement('details');
+  d.className = 'case';
+  d.id = 'case-' + c.id;
+  const r = store[c.id] || {};
+  d.innerHTML = `
+    <summary><span class="id">${c.id}</span><span class="t">${esc(c.t)}${c.w ? ' <span class="badge b-bad">⚠ 書き換わる</span>' : ''}</span><span class="state"></span></summary>
+    <div class="body">
+      <h4>前提</h4><ul>${c.f.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul>
+      <h4>手順</h4><ol>${c.s.map((x) => `<li>${fmt(x)}</li>`).join('')}</ol>
+      <h4>見えればよいもの（期待値）</h4><ul>${c.e.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul>
+      ${c.n ? `<h4>備考</h4><p class="warn">${fmt(c.n)}</p>` : ''}
+      <div class="result">
+        ${Object.entries(LABEL).map(([k, v]) => `<label><input type="radio" name="r-${c.id}" value="${k}" ${r.r === k ? 'checked' : ''}>${v}</label>`).join('')}
+        <textarea placeholder="メモ（違ったときは、見えたもの）" data-id="${c.id}">${esc(r.m || '')}</textarea>
+      </div>
+    </div>`;
+  root.appendChild(d);
+}
+
+function refresh() {
+  let ok = 0, ng = 0, skip = 0;
+  for (const c of CASES) {
+    const r = (store[c.id] || {}).r;
+    if (r === 'ok') ok++; else if (r === 'ng') ng++; else if (r === 'skip') skip++;
+    const el = document.querySelector(`#case-${c.id} .state`);
+    el.innerHTML = r ? `<span class="badge ${r === 'ok' ? 'b-ok' : r === 'ng' ? 'b-bad' : 'b-wait'}">${LABEL[r]}</span>` : '<span class="badge b-todo">未</span>';
+  }
+  document.getElementById('p-ok').textContent = ok;
+  document.getElementById('p-ng').textContent = ng;
+  document.getElementById('p-skip').textContent = skip;
+  document.getElementById('p-all').textContent = CASES.length;
+}
+root.addEventListener('change', (ev) => {
+  const t = ev.target;
+  if (t.type === 'radio') {
+    const id = t.name.slice(2);
+    store[id] = { ...(store[id] || {}), r: t.value };
+    save(); refresh();
+  }
+});
+root.addEventListener('input', (ev) => {
+  const t = ev.target;
+  if (t.tagName === 'TEXTAREA') {
+    const id = t.dataset.id;
+    store[id] = { ...(store[id] || {}), m: t.value };
+    save();
+  }
+});
+refresh();
+
+/* 結果を、対応欄に貼れる文字にする */
+document.getElementById('copy-btn').addEventListener('click', async () => {
+  const today = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  const lines = [`**対応:**`, `${today.getFullYear()}-${p(today.getMonth() + 1)}-${p(today.getDate())} に確認。`];
+  for (const c of CASES) {
+    const r = store[c.id] || {};
+    const state = r.r ? LABEL[r.r] : '未確認';
+    lines.push(`- ${c.id} ${c.t}：${state}${r.m ? '（' + r.m.replace(/\n/g, ' ') + '）' : ''}`);
+  }
+  const text = lines.join('\n');
+  document.getElementById('copy-out').textContent = text;
+  try { await navigator.clipboard.writeText(text); } catch { /* 写せないときは、表示した文字を手で写す */ }
+});
+
+/* ライト／ダークの切り替え（このページだけ） */
+document.getElementById('theme-btn').addEventListener('click', () => {
+  const cur = document.documentElement.dataset.theme;
+  const dark = cur ? cur === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+});
+</script>
+</body>
+</html>

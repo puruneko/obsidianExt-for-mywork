@@ -19,7 +19,8 @@ tags:
 ## 1. レビューの単位（マイルストーン）
 
 - **レビューは、マイルストーン（`M<n>`。governance-103 の 11 章）ごとに 1 回行う**。実装 AI がマイルストーンのすべての issue を実装し終えてから、レビュー AI がまとめて確かめる。マイルストーンのない issue は、issue ごとにレビューする。
-- レビュー AI は、plan の doc のそのマイルストーンの節（目的・実装の注意・レビューで見ること）を読み、issue ごとの確かめ（3 章）に加えて、issue をまたいだ確かめ（同じ部品を使い回しているか、いっしょに動かして食い違わないか）をする。
+- レビュー AI を選ぶ人（オーナー・実行環境）は、plan の「レビュー難易度」「推奨モデル」を目安にする。難易度の基準とモデルの目安は governance-103 の 11.5。
+- レビュー AI は、plan の doc のそのマイルストーンの節（目的・実装の注意・レビューで見ること・レビュー難易度・推奨モデル）を読み、issue ごとの確かめ（3 章）に加えて、issue をまたいだ確かめ（同じ部品を使い回しているか、いっしょに動かして食い違わないか）をする。
 - 記録は、これまでどおり issue ごとの `## レビュー` に書く。マイルストーンのすべての issue に、`### レビュー-NNN（日時・M<n>）` を書く（指摘のない issue にも、判定・見たもの・まとめを書く）。issue をまたぐ指摘は、直すべき issue に書き、ほかの issue のまとめに「001 は TASK-13 に書いた」のように書く。
 - 合格した issue から `review:approved`（と `Done`）にし、差し戻す issue は `review:changes-requested` にする（6 章）。差し戻した issue があれば、次のレビューは、そのマイルストーンの差し戻した issue だけを見る。マイルストーンのすべての issue が合格したら、そのマイルストーンは終わり。
 
@@ -121,7 +122,7 @@ issue・doc に書かれていないことを決めたら、実装メモ（`--ap
 - 自分ならこう書く、という別のやり方は、今のやり方が issue と doc に合っていれば指摘しない。
 - 合格でも `### レビュー-NNN` は省かずに書く（何を確かめて合格にしたかを残すため）。
 - レビューを始めるとき、issue を `review:reviewing` にする（`backlog task edit <id> --remove-label review:unreviewed --add-label review:reviewing`）。レビューするのは、状態が `Implemented` で `review:unreviewed` の issue だけ。
-- 合格にしたら `review:approved` にし、オーナーの確認が要る受け入れ基準が残っていなければ、状態を `Done` にする（`backlog task edit <id> -s Done --remove-label review:reviewing --add-label review:approved`）。残っていれば状態は `Implemented` のままにし、実装メモに「レビュー合格・オーナー確認待ち」と書く（governance-102 の 11 章）。
+- 合格にしたら `review:approved` にし、オーナーの確認が要る受け入れ基準が残っていなければ、状態を `Done` にする（`backlog task edit <id> -s Done --remove-label review:reviewing --add-label review:approved`）。残っていれば状態は `Implemented` のままにし、実装メモに「レビュー合格・オーナー確認待ち」と書く（governance-102 の 11 章）。そのとき、オーナー確認の依頼（`作業依頼`・`確認依頼`）が issue の `## コミュニケーション` に書かれていることを確かめ、なければ足す（AC に文言があっても省かない。governance-107 の 1 章）。オーナーに AC のチェックを依頼しない。
 - OK になっていない必須の指摘があって差し戻すときは、`review:changes-requested` にする（状態は `Implemented` のまま）。実装 AI が `In Progress` にして直し、`Implemented` + `review:unreviewed` に戻したら再レビューする。
 - ワークフローから動くときは、プロンプトに書かれた方法で合否をワークフローに渡す（例: 合格なら OK ファイルを作る）。
 

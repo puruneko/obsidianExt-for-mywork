@@ -1,0 +1,422 @@
+/* 自動生成（scripts/build-css.mjs）。手で直さない。値の正は src/colors.ts */
+:root, .theme-light {
+  --mw-bg: #F6F6F3;
+  --mw-surface: #FFFFFF;
+  --mw-surface-2: #F0F1F3;
+  --mw-ink: #1F2329;
+  --mw-ink-2: #4A5363;
+  --mw-ink-3: #666E7C;
+  --mw-line-ui: #848C99;
+  --mw-line: #E1E4E9;
+  --mw-now: #2B3038;
+  --mw-accent: var(--interactive-accent, #2C5A94);
+  --mw-on-accent: var(--text-on-accent, #FFFFFF);
+  --mw-work: #3061A8;
+  --mw-work-bg: #E8EEF9;
+  --mw-quick: #1A7469;
+  --mw-quick-bg: #E0F1ED;
+  --mw-meet: #674CAB;
+  --mw-meet-bg: #EFE9F9;
+  --mw-block: #5D6674;
+  --mw-block-bg: #ECEEF2;
+  --mw-req: #8A5408;
+  --mw-req-bg: #F8EEDB;
+  --mw-remind: #A52B66;
+  --mw-remind-bg: #F9E6EF;
+  --mw-others: #4A5363;
+  --mw-others-bg: #F0F1F3;
+  --mw-due: #B0281C;
+  --mw-due-bg: #F8E5E2;
+  color-scheme: light;
+}
+.theme-dark {
+  --mw-bg: #16181C;
+  --mw-surface: #1D2025;
+  --mw-surface-2: #24282F;
+  --mw-ink: #E3E6EA;
+  --mw-ink-2: #B4BCC8;
+  --mw-ink-3: #959EAB;
+  --mw-line-ui: #6B7380;
+  --mw-line: #30353D;
+  --mw-now: #DFE3E8;
+  --mw-accent: var(--interactive-accent, #8FB4EA);
+  --mw-on-accent: var(--text-on-accent, #0F1520);
+  --mw-work: #8FB4EA;
+  --mw-work-bg: #1F2B3D;
+  --mw-quick: #72CDBD;
+  --mw-quick-bg: #16302D;
+  --mw-meet: #B9A7EE;
+  --mw-meet-bg: #29233D;
+  --mw-block: #A5ADB9;
+  --mw-block-bg: #262A31;
+  --mw-req: #E2AE62;
+  --mw-req-bg: #36291A;
+  --mw-remind: #EE96C1;
+  --mw-remind-bg: #3A1F2C;
+  --mw-others: #B4BCC8;
+  --mw-others-bg: #24282F;
+  --mw-due: #F28B82;
+  --mw-due-bg: #3B2321;
+  color-scheme: dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not(.theme-light) {
+    --mw-bg: #16181C;
+    --mw-surface: #1D2025;
+    --mw-surface-2: #24282F;
+    --mw-ink: #E3E6EA;
+    --mw-ink-2: #B4BCC8;
+    --mw-ink-3: #959EAB;
+    --mw-line-ui: #6B7380;
+    --mw-line: #30353D;
+    --mw-now: #DFE3E8;
+    --mw-accent: var(--interactive-accent, #8FB4EA);
+    --mw-on-accent: var(--text-on-accent, #0F1520);
+    --mw-work: #8FB4EA;
+    --mw-work-bg: #1F2B3D;
+    --mw-quick: #72CDBD;
+    --mw-quick-bg: #16302D;
+    --mw-meet: #B9A7EE;
+    --mw-meet-bg: #29233D;
+    --mw-block: #A5ADB9;
+    --mw-block-bg: #262A31;
+    --mw-req: #E2AE62;
+    --mw-req-bg: #36291A;
+    --mw-remind: #EE96C1;
+    --mw-remind-bg: #3A1F2C;
+    --mw-others: #B4BCC8;
+    --mw-others-bg: #24282F;
+    --mw-due: #F28B82;
+    --mw-due-bg: #3B2321;
+    color-scheme: dark;
+  }
+}
+:root {
+  --mw-alpha-label-bg: 75%;
+  --mw-alpha-now-dim: 45%;
+  --mw-alpha-tint: 12%;
+}
+.mw-icon { flex: none; vertical-align: -2px; }
+.mw-tabular { font-variant-numeric: tabular-nums; }
+
+.mw-state{display:inline-block;box-sizing:border-box;width:16px;height:16px;border:1.5px solid var(--mw-line-ui);border-radius:3px;text-align:center;font-size:11px;line-height:13px;vertical-align:middle;color:var(--mw-ink-2);cursor:pointer;-webkit-user-select:none;user-select:none}.mw-state-round{border-radius:50%}.mw-state-src{display:none}.mw-kind{display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;height:18px;margin-left:12px;padding:0 6px;border-radius:4px;font-size:12px;line-height:18px;vertical-align:middle;white-space:nowrap}.mw-kind-icon{display:inline-flex}.mw-kind-quick{color:var(--mw-quick);background:var(--mw-quick-bg)}.mw-kind-meeting{color:var(--mw-meet);background:var(--mw-meet-bg)}.mw-kind-block{color:var(--mw-block);background:var(--mw-block-bg)}.mw-kind-request{color:var(--mw-req);background:var(--mw-req-bg)}.mw-kind-others{color:var(--mw-others);background:var(--mw-others-bg)}.mw-kind-remind{color:var(--mw-remind);background:var(--mw-remind-bg)}.mw-kind-closed{color:var(--mw-ink-3)}.mw-chips{display:inline-flex;flex-wrap:wrap;gap:6px;margin-left:12px;vertical-align:middle}.mw-chip{display:inline-flex;align-items:center;gap:4px;box-sizing:border-box;height:18px;padding:0 6px;border-radius:9px;font-size:12px;line-height:18px;white-space:nowrap;cursor:pointer;color:var(--mw-ink-2);background:var(--mw-surface-2)}.mw-chip-due{color:var(--mw-due);background:var(--mw-due-bg)}.mw-chip-req{color:var(--mw-req);background:var(--mw-req-bg)}.mw-chip-remind{color:var(--mw-remind);background:var(--mw-remind-bg)}.mw-chip-muted{color:var(--mw-ink-3)}.mw-chip-icon{display:inline-flex}.mw-record-time{color:var(--mw-ink-2)}.mw-record-label,.mw-unknown-label{display:inline-block;box-sizing:border-box;height:18px;padding:0 6px;border-radius:4px;font-size:12px;line-height:18px;vertical-align:middle;color:var(--mw-req);background:var(--mw-req-bg)}.mw-lint{text-decoration:underline wavy var(--mw-ink-3);text-underline-offset:3px}.cm-tooltip.mw-overlay{border:none;background:transparent;box-shadow:none;padding:0;margin-top:3px}.cm-tooltip.mw-overlay.cm-tooltip-above{margin-top:0;margin-bottom:3px}.cm-tooltip.mw-suggest-host{border:none;background:transparent;box-shadow:none;padding:0;margin-top:3px}.mw-ghost{margin-left:6px;color:var(--mw-ink-3);font-size:12px}.mw-empty-count{display:inline-block;height:18px;margin-left:12px;padding:0 8px;border-radius:9px;font-size:12px;line-height:18px;vertical-align:middle;color:var(--mw-ink-2);background:var(--mw-surface-2)}.cm-line.mw-empty-active{background-color:rgb(from var(--mw-accent) r g b / .12)}.cm-tooltip.mw-request-host{border:none;background:transparent;box-shadow:none;padding:0;margin-top:3px}.mw-state-flash{display:inline-block;box-sizing:border-box;height:18px;margin-left:12px;padding:0 8px;border-radius:9px;font-size:12px;line-height:18px;vertical-align:middle;background:var(--mw-surface-2);color:var(--mw-ink)}.mw-ask-goal-box{box-sizing:border-box;padding:6px;border:1px solid var(--mw-line-ui);border-radius:8px;background:var(--mw-surface)}.mw-ask-goal{box-sizing:border-box;width:100%;min-height:28px;padding:4px 8px;border:1px solid var(--mw-line-ui);border-radius:6px;background:var(--mw-bg);color:var(--mw-ink);font:inherit}.mw-state-done .mw-title{opacity:.6;text-decoration:line-through}.mw-state-cancelled .mw-title{opacity:.45}.mw-state-planning .mw-title,.mw-state-later .mw-title{color:var(--mw-ink-3)}.mw-ask{padding-top:2px;padding-bottom:4px}.mw-ask-project{font-size:12px;color:var(--mw-ink-2)}.mw-ask-candidate{display:flex;align-items:center;gap:6px;margin-left:2em;min-height:24px}.mw-ask-text{color:var(--mw-ink-3)}.markdown-source-view .mw-ask-add{box-sizing:border-box;margin:0;box-shadow:none;-webkit-appearance:none;-moz-appearance:none;appearance:none;font:inherit;line-height:1;height:20px;padding:0 8px;border:1px solid var(--mw-line-ui);border-radius:10px;background:var(--mw-surface);color:var(--mw-ink-2);font-size:12px;cursor:pointer}.mw-include{margin:4px 0;border:1px solid var(--mw-line-ui);border-radius:8px;background:var(--mw-bg);overflow:hidden}.mw-include.mw-include-missing{border-style:dashed}.mw-include-band{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;padding:0 12px;border-bottom:1px solid var(--mw-line-ui);background:var(--mw-surface-2);font-size:13px;color:var(--mw-ink)}.mw-include-missing .mw-include-label{color:var(--mw-req)}.mw-include-actions{display:flex;gap:4px}.markdown-source-view .mw-include-actions button,.markdown-source-view .mw-include-fix,.markdown-source-view .mw-include-load{box-sizing:border-box;margin:0;box-shadow:none;-webkit-appearance:none;-moz-appearance:none;appearance:none;font:inherit;line-height:1;height:22px;padding:0 8px;border:1px solid transparent;border-radius:6px;background:transparent;color:var(--mw-ink-2);font-size:12px;cursor:pointer}.markdown-source-view .mw-include-actions button[aria-pressed=true]{border-color:var(--mw-line-ui);background:var(--mw-surface)}.markdown-source-view .mw-include-fix{margin-left:8px;border-color:var(--mw-line-ui);background:var(--mw-surface);color:var(--mw-ink)}.mw-include-reason{padding:8px 12px}.mw-include-body{padding:4px 4px 4px 8px}.mw-include-body[hidden]{display:none}.mw-include-inline{padding:2px 0}.markdown-source-view .mw-include-load{padding:0;color:var(--mw-ink-2)}.mw-include-inline .mw-include-error{color:var(--mw-ink-3)}.mw-fold{display:block;box-sizing:border-box;height:22px;margin:2px 0;padding:0 12px;border-radius:6px;background:var(--mw-surface-2);color:var(--mw-ink-3);font-size:12px;line-height:22px;cursor:pointer;-webkit-user-select:none;user-select:none}.cm-line.mw-dim{opacity:.35}.mw-lens-panel{position:relative;display:flex;justify-content:flex-end;padding:4px 8px}.markdown-source-view .mw-lens-indicator{box-sizing:border-box;margin:0;box-shadow:none;-webkit-appearance:none;-moz-appearance:none;appearance:none;font:inherit;line-height:1;height:22px;padding:0 10px;border:1px solid var(--mw-line-ui);border-radius:11px;background:var(--mw-surface);color:var(--mw-ink-2);font-size:12px;cursor:pointer}.mw-lens-menu{position:absolute;right:8px;top:100%;z-index:20;display:flex;flex-direction:column;gap:6px;min-width:280px;padding:8px;border:1px solid var(--mw-line-ui);border-radius:8px;background:var(--mw-surface);color:var(--mw-ink);font-size:12px}.mw-lens-menu[hidden]{display:none}.mw-lens-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}.mw-lens-caption{flex:1;color:var(--mw-ink-2)}.markdown-source-view .mw-lens-choice,.markdown-source-view .mw-lens-switch{box-sizing:border-box;margin:0;box-shadow:none;-webkit-appearance:none;-moz-appearance:none;appearance:none;font:inherit;line-height:1;height:22px;padding:0 8px;border:1px solid var(--mw-line-ui);border-radius:6px;background:var(--mw-bg);color:var(--mw-ink-2);font-size:12px;cursor:pointer}.markdown-source-view .mw-lens-choice[aria-pressed=true],.markdown-source-view .mw-lens-switch[aria-pressed=true]{background:var(--mw-surface-2);color:var(--mw-ink)}.cm-line.mw-tag-scope{border-left:3px solid var(--mw-tag-color);background-color:var(--mw-tag-bg)}.mw-tag-label{display:inline-block;box-sizing:border-box;height:18px;margin-left:8px;padding:0 8px;border:1px solid var(--mw-tag-color);border-radius:9px;background:var(--mw-tag-bg);color:var(--mw-tag-color);font-size:12px;line-height:16px;vertical-align:middle}.cm-line.mw-quote-line{border-left:3px solid var(--mw-line-ui);padding-left:9px;font-size:.95em;font-style:normal}.cm-line.mw-quote-line *{font-style:normal}.cm-line.mw-memo{background-color:var(--mw-surface-2);font-family:system-ui,sans-serif;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* このリポジトリの部品（設定画面・小さな画面）の CSS。色は --mw- の変数だけを使う。 */
+
+/*
+ * ライブプレビューでは、Obsidian 自身がタスクの [c] をチェックボックス（label.task-list-label）にする。
+ * 部品の状態の箱だけを見せるため、部品が飾ったタスクの行（.mw-task）では Obsidian の箱を隠す。
+ * （実機で確かめた class。行は div.cm-line.mw-task、箱は label.task-list-label > input.task-list-item-checkbox）
+ */
+.cm-line.mw-task .task-list-label {
+  display: none;
+}
+
+/* ステータスバー：リマインド n（--mw-remind の文字）と 超過 n ・ 今日 n。どちらも押せる */
+.mw-statusbar .mw-status-reminder,
+.mw-statusbar .mw-status-main {
+  cursor: pointer;
+}
+.mw-statusbar .mw-status-reminder {
+  margin-right: 8px;
+  color: var(--mw-remind);
+}
+.mw-statusbar .mw-status-reminder.is-hidden {
+  display: none;
+}
+
+/* 書き方をそろえる画面：左に一覧、右に前と後、下にボタン */
+.mw-normalize-body {
+  display: flex;
+  gap: 12px;
+  min-height: 240px;
+}
+.mw-normalize-list {
+  flex: 0 0 40%;
+  overflow: auto;
+  border: 1px solid var(--mw-line);
+  border-radius: 6px;
+}
+.mw-normalize-preview {
+  flex: 1;
+  overflow: auto;
+}
+.mw-normalize-file {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 8px;
+  cursor: pointer;
+}
+.mw-normalize-file.is-selected {
+  background: var(--mw-surface-2);
+}
+.mw-normalize-path {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mw-normalize-count {
+  color: var(--mw-ink-2);
+}
+.mw-normalize-edit {
+  margin-bottom: 12px;
+}
+.mw-normalize-reason {
+  color: var(--mw-ink-2);
+  font-size: 12px;
+}
+.mw-normalize-before,
+.mw-normalize-after {
+  margin: 2px 0;
+  padding: 4px 8px;
+  border-radius: 4px;
+  white-space: pre-wrap;
+}
+.mw-normalize-before {
+  background: var(--mw-surface-2);
+  color: var(--mw-ink-2);
+}
+.mw-normalize-after {
+  background: var(--mw-surface);
+  border: 1px solid var(--mw-line);
+}
+.mw-normalize-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+/* 新しい案件の画面・選ぶ画面（名前と棚を聞く。2 択を聞く） */
+.mw-new-project .mw-np-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mw-new-project .mw-np-row label {
+  width: 8em;
+  flex: none;
+}
+.mw-new-project .mw-np-row input,
+.mw-new-project .mw-np-row select {
+  flex: 1;
+}
+.mw-new-project .mw-hidden {
+  display: none;
+}
+.mw-np-error {
+  min-height: 1.4em;
+  color: var(--mw-due);
+}
+.mw-np-footer,
+.mw-choice-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mw-choice-message {
+  margin-bottom: 8px;
+}
+
+/* 案件ジャンプの一覧 */
+.mw-jump-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.mw-jump-name {
+  font-weight: 600;
+}
+.mw-jump-chip {
+  padding: 0 6px;
+  border-radius: 8px;
+  background: var(--mw-surface-2);
+  color: var(--mw-ink-2);
+  font-size: 12px;
+}
+.mw-jump-milestone {
+  color: var(--mw-ink-2);
+  font-size: 12px;
+}
+.mw-jump-milestone.is-overdue {
+  color: var(--mw-due);
+}
+.mw-jump-goal {
+  color: var(--mw-ink-3);
+  font-size: 12px;
+}
+
+/* 棚を分ける画面と、棚の最初の行の上の知らせ */
+.mw-split-hint {
+  margin-bottom: 8px;
+  color: var(--mw-ink-2);
+}
+.mw-split-list {
+  max-height: 40vh;
+  overflow-y: auto;
+  margin-bottom: 12px;
+}
+.mw-split-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+.mw-split-name-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.mw-split-name-row input {
+  flex: 1;
+}
+.mw-shelf-notice {
+  padding: 2px 0 6px;
+  color: var(--mw-ink-3);
+  font-size: 12px;
+}
+.mw-shelf-split {
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* task-query の囲みの結果の一覧（所属の行＋字下げ） */
+.mw-task-query-line {
+  padding: 1px 0;
+}
+.mw-task-query-line[data-depth='1'] { padding-left: 16px; }
+.mw-task-query-line[data-depth='2'] { padding-left: 32px; }
+.mw-task-query-line[data-depth='3'] { padding-left: 48px; }
+.mw-task-query-line[data-depth='4'] { padding-left: 64px; }
+.mw-task-query-line[data-depth='5'] { padding-left: 80px; }
+.mw-task-query-line[data-depth='6'] { padding-left: 96px; }
+.mw-task-query-line[data-type='project'] {
+  font-weight: 600;
+}
+.mw-task-query-line[data-type='context'] .mw-task-query-link {
+  color: var(--mw-ink-2);
+}
+.mw-task-query-link {
+  cursor: pointer;
+}
+.mw-task-query-hint {
+  margin-left: 8px;
+  color: var(--mw-ink-3);
+  font-size: 12px;
+}
+.mw-task-query-error,
+.mw-task-query-empty {
+  color: var(--mw-ink-3);
+  font-size: 12px;
+}
+
+/* 設定画面（TASK-19）。色は --mw- の変数だけ */
+.mw-settings .mw-onoff {
+  margin-left: 8px;
+  min-width: 2.5em;
+  color: var(--mw-ink-2);
+  font-size: 12px;
+  font-weight: 600;
+}
+.mw-settings .mw-setting-error {
+  display: none;
+  flex-basis: 100%;
+  margin-top: 4px;
+  color: var(--mw-due);
+  font-size: 12px;
+}
+.mw-settings .mw-setting-error.is-shown {
+  display: block;
+}
+.mw-settings .mw-subheading {
+  margin: 12px 0 4px;
+  font-weight: 600;
+}
+.mw-settings .mw-time-input {
+  width: 6em;
+}
+.mw-settings .mw-range-sep {
+  margin: 0 4px;
+  color: var(--mw-ink-3);
+}
+.mw-settings .mw-quick-days {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  justify-content: flex-end;
+}
+.mw-settings .mw-quick-day {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+}
+.mw-settings .mw-tag-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.mw-settings .mw-tag-table th,
+.mw-settings .mw-tag-table td {
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--mw-line);
+  text-align: left;
+  font-size: 13px;
+}
+.mw-settings .mw-cell-switch {
+  display: inline-flex;
+  align-items: center;
+}
+.mw-settings .mw-tag-color {
+  white-space: nowrap;
+}
+.mw-settings .mw-tag-swatch {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 6px;
+  border-radius: 3px;
+  vertical-align: middle;
+}
+.mw-settings .mw-css-help {
+  margin: 8px 0 12px;
+  padding-top: 8px;
+  border-top: 1px solid var(--mw-line);
+  font-size: 12px;
+  color: var(--mw-ink-2);
+}
+.mw-settings .mw-css-link {
+  font-weight: 600;
+}
+.mw-settings .mw-css-attrs,
+.mw-settings .mw-css-sample-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 6px;
+}
+.mw-settings .mw-css-attr,
+.mw-settings .mw-css-sample {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: var(--mw-surface-2);
+}
+.mw-settings .mw-advanced {
+  margin: 8px 0;
+}
+.mw-settings .mw-advanced summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.mw-settings .mw-os-permission {
+  margin-right: 8px;
+  color: var(--mw-ink-2);
+  font-size: 12px;
+}

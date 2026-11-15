@@ -67,14 +67,14 @@ timeout 1800 npm run test:obs > /tmp/ai-obs.log 2>&1; echo "終了コード $?";
 
 ## コミット
 
-- コミット: **許可しない**（許可するなら「許可」に書き換える）
+- コミット: **許可**（2026-11-09 のオーナーの回答。__workspace の doc-22 の質問-001）
 - 作業ブランチ: `work`（許可するときだけ使う。オーナーが作る）
 
 「許可」のとき、AI は `work` だけで作業し、issue 1 件ごとに 1 コミットする。`main` には触れない。規則の全文は governance-102 の 13 章。push と `main` への取り込みはオーナーだけが行う。
 
 ## このリポジトリ固有の約束
 
-- このリポジトリは 2026-11-09 に新しく作った（git の初期コミットはまだない。コミットはオーナーが行う）。今の Obsidian 拡張（`~/workspace/for-mywork/markdownEditor-for-mywork/legacy/`。markdownEditor の M1 の後の場所）は、task に書かれたときだけ参考に読む。コピーしない（決まりが変わっている）。
+- このリポジトリは 2026-11-09 に新しく作った（初期コミットはオーナーが済ませた）。今の Obsidian 拡張（`~/workspace/for-mywork/markdownEditor-for-mywork/legacy/`。markdownEditor の M1 の後の場所）は、task に書かれたときだけ参考に読む。コピーしない（決まりが変わっている）。
 - md の決まりは markdownParser-for-mywork、エディタの部品は markdownEditor-for-mywork、画面は 4 つのビューのライブラリ、見た目の値は designTokens-for-mywork を使う（どれも `package.json` の `file:../<リポジトリ>`）。このリポジトリで md を独自に解析しない・エディタの部品やビューの中身を作らない。
 - ほかのリポジトリのファイルは読むだけ（直さない）。足りない・おかしいところを見つけたら、自分の task の `## コミュニケーション` に書き、仮定で進める。
 - オーナーの Vault（`/mnt/c/Users/progp/workspace/obsidian/` の下）を読まない・書かない。実機で試すのは `tests/obs-e2e/vault/` だけ。オーナーの Vault へ入れる（コピーする）のはオーナーが行う。

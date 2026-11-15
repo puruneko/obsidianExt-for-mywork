@@ -3,7 +3,7 @@ id: doc-21
 title: development-001_architecture
 type: guide
 created_date: '2026-11-09 12:22'
-updated_date: '2026-11-09 12:22'
+updated_date: '2026-11-09 13:12'
 tags:
   - development
   - 'development:active'
@@ -23,8 +23,10 @@ tags:
 
 - `package.json`：`name: 'mywork-obsidian-ext'`・`private: true`・`scripts`（`build: node esbuild.config.mjs production && node scripts/build-styles.mjs`・`dev: node esbuild.config.mjs`・`check: tsc --noEmit -p tsconfig.json && svelte-check --tsconfig ./tsconfig.json`・`test:unit: vitest run`・`test:obs: npm run build && wdio run wdio.conf.mts`）・`dependencies`（`mywork-design-tokens`・`mywork-md-parser`・`mywork-md-editor`・`svelte-calendar-lib`・`svelte-gantt-lib`・`svelte-kanban-lib`・`svelte-dashboard-lib` を `file:../<リポジトリ>`・`svelte`）・`devDependencies`（`obsidian`・`@codemirror/state`・`@codemirror/view`・`esbuild`・`esbuild-svelte`・`typescript`・`svelte-check`・`vitest`・`jsdom`・`@types/node`・`@wdio/cli`・`@wdio/local-runner`・`@wdio/mocha-framework`・`wdio-obsidian-service`・`wdio-obsidian-reporter`・`builtin-modules`）。版は `~/workspace/for-mywork/markdownEditor-for-mywork/legacy/package.json.old`（markdownEditor の M1 で作られる）にあるものと同じ版にする。
 - `esbuild.config.mjs`：`legacy/esbuild.config.mjs`（markdownEditor の M1 の後の場所）を元にする。入口 `src/main.ts`・出口 `main.js`・`format: 'cjs'`・`external: ['obsidian', 'electron', '@codemirror/*', '@lezer/*', ...builtinModules]`・`plugins: [esbuildSvelte({ compilerOptions: { css: 'injected' } })]`。
+  - 2026-11-11 に足した（TASK-24）：`svelte`・`svelte/*`・`mywork-design-tokens`・`mywork-md-parser` を、このリポジトリの `node_modules` から解決させる解決のプラグイン（`dedupe`）を足す。`file:` の依存の先は、それぞれのリポジトリの `node_modules/svelte` を持っているので、そのままだと Svelte が 5 つ入り、ビューが mount できない。`svelte` の版は、5 つのライブラリと同じ `5.57.3` に固定する（`^` を付けない）。`metafile` を `.build/meta.json` に書き、単体テストで Svelte が 1 つだけ入っていることを確かめる。
+  - ビューに渡す props は、各ライブラリが公開している `CalendarProps`・`GanttProps`・`KanbanProps`・`DashboardProps` で型を付ける（`satisfies`）。ビューの部品そのものには props の型がつかない（dist に部品の `.d.ts` がない）ため、付けないと間違った props でも `npm run check` が通る。
 - `scripts/build-styles.mjs`：`styles.css` を作る（designTokens の `tokens.css` ＋ markdownEditor の `styles.css` ＋ 4 つのビューの `styles.css` ＋ `src/styles.css` をこの順につなぐ）。
-- `wdio.conf.mts`：`legacy/wdio.conf.mts`（markdownEditor）を元にする。`specs: ['./tests/obs-e2e/**/*.e2e.ts']`・`plugins: [path.resolve(__dirname, '.')]`・`vault: path.resolve(__dirname, 'tests/obs-e2e/vault')`・`cacheDir: '.obsidian-cache'`。
+- `wdio.conf.mts`：`legacy/wdio.conf.mts`（markdownEditor）を元にする。`specs: ['./tests/obs-e2e/**/*.e2e.ts']`・`plugins: [path.resolve(__dirname, '.')]`・`vault: path.resolve(__dirname, 'tests/obs-e2e/vault')`・`cacheDir: '.obsidian-cache'`（2026-11-11 に変えた：TASK-24 で `path.resolve(__dirname, '../markdownEditor-for-mywork/.obsidian-cache')` にする。Obsidian の本体はもうそこにある）。
 
 ```text
 src/
@@ -145,8 +147,34 @@ export function toGanttSpan(v: TimeValue): GanttSpan
 export function fromGanttSpan(s: GanttSpan): TimeValue
 ```
 
-- id の決め方：`CalendarItem.id`・`GanttRow.id`・`KanbanCard.id`・`TaskVM.id` は `taskKey`（`<path>#<line>`）。繰り返しの回は `<path>#<line>#<日付>`。ICS の予定は `ics:<UID>#<始まり>`。
+- id の決め方：`CalendarItem.id`・`GanttRow.id`・`KanbanCard.id`・`TaskVM.id` は `taskKey`（`<path>#<line>`）。期限の予定（`deadline`・`deadlineChip`）は `<path>#<line>#due`。繰り返しの回は `<path>#<line>#<日付>`。会議メモの見出し 1 の予定は、見出しの行の番号で `<path>#<line>`。ICS の予定は `ics:<UID>#<始まり>`。`line` はいつも 0 始まり。
 - 書き換えるときは、id のパスと行で項目を探し、その行の題が `TaskId.title` と違えば（行がずれた）、同じファイルの中で同じ題のタスクを探し直す（なければ「タスクが見つかりませんでした」を出して何もしない）。
+
+### 3.4.1 features/*.ts（純粋。どれも Obsidian に触れない）
+
+```ts
+// statusbar.ts
+export function statusText(index: VaultIndex, clock: Clock): { main: string; reminders: number }   // main '超過 1 ・ 今日 1'
+// reminders.ts（TASK-9 の説明に決まり）
+export interface DueReminder { id: string; title: string; at: string }
+export function dueReminders(index: VaultIndex, clock: Clock, notified: Record<string, string>): DueReminder[]
+export function markNotified(notified: Record<string, string>, list: DueReminder[]): Record<string, string>
+export function pruneNotified(notified: Record<string, string>, today: string): Record<string, string>
+// templates.ts
+export function projectTemplate(name: string, templateText?: string): string
+export const PRESETS: readonly { name: '案件' | '区切り' | '依頼' | 'リマインド' | '会議の見出し'; text: string }[]
+// shelf.ts
+export function planArchive(index: VaultIndex, p: ProjectNode, settings: ParserSettings): { removeFrom: { path: string; changes: TextChange[] }; appendTo: { path: string; text: string }; links: { path: string; changes: TextChange[] }[] }
+export function planSplitOut(index: VaultIndex, p: ProjectNode, settings: ParserSettings): { removeFrom: { path: string; changes: TextChange[] }; newFile: { path: string; text: string } }
+// meeting.ts
+export function meetingNoteText(o: { title: string; schedule: string; people: string[]; event: string | null; projectLink: string | null }): string
+export function newEventId(now: string, rand: () => number): string
+export function meetingFileName(date: string, title: string, exists: (p: string) => boolean, folder: string): string
+// jump.ts
+export function searchProjects(rows: BoardRow[], query: string): BoardRow[]
+// include-rename.ts
+export function planIncludeRename(index: VaultIndex, from: string, to: string): { path: string; changes: TextChange[] }[]
+```
 
 ### 3.5 obsidian/apply.ts・editor-host.ts
 
@@ -156,9 +184,11 @@ export async function applyToFile(app: App, path: string, changes: TextChange[])
 export class ObsidianEditorHost implements EditorHost {
   constructor(plugin: MyworkPlugin)
   getPath(state?: EditorState): string     // state.field(editorInfoField, false)?.file?.path ?? ''
-  // getClock：PC の今の時刻（YYYY-MM-DD と HH:MM。地方時）・getSettings：設定から作る・getIndex：IndexService.index
+  // getClock：PC の今の時刻（地方時）。markdownParser の Clock の形で返す：{ today: 'YYYY-MM-DD', now: 'YYYY-MM-DDTHH:MM' }（now は日付つき。'HH:MM' だけを入れると、parser は now.slice(11, 16) で時刻を読めず、過ぎた判定が黙って狂う）
+  // getSettings：設定から作る（EditorSettings。dateHintPatterns は MyworkSettings にないので DEFAULT_EDITOR_SETTINGS.dateHintPatterns をそのまま使う）・getIndex：IndexService.index
   // readFile／writeFile：Vault の cachedRead／modify・onFileChanged：Vault の modify・openFile：workspace.openLinkText と行へ移る・notify：Notice・remember：プラグインのデータ
 }
+// 時刻の形（2026-11-11 に足した）：Clock は上のとおり日付つき。ビューの props の now は時刻だけ（CalendarProps・GanttProps の now は 'HH:MM'。clock.now.slice(11, 16) を渡す）。today はどれも 'YYYY-MM-DD'。
 ```
 
 ### 3.6 ics/（純粋）
@@ -174,7 +204,7 @@ export const WINDOWS_TO_IANA: Readonly<Record<string, string>>
 
 `WINDOWS_TO_IANA`（少なくともこれだけ）：Tokyo Standard Time → Asia/Tokyo／UTC → UTC／GMT Standard Time → Europe/London／W. Europe Standard Time → Europe/Berlin／Romance Standard Time → Europe/Paris／Central Europe Standard Time → Europe/Budapest／Eastern Standard Time → America/New_York／Central Standard Time → America/Chicago／Mountain Standard Time → America/Denver／Pacific Standard Time → America/Los_Angeles／China Standard Time → Asia/Shanghai／Taipei Standard Time → Asia/Taipei／Korea Standard Time → Asia/Seoul／Singapore Standard Time → Asia/Singapore／SE Asia Standard Time → Asia/Bangkok／India Standard Time → Asia/Kolkata／AUS Eastern Standard Time → Australia/Sydney。
 
-- 繰り返し（RRULE）の展開は、markdownParser の `parseRRule`・`expandOccurrences` を使う。EXDATE の日時は除き、RECURRENCE-ID のある VEVENT は、その回を置き換える。STATUS:CANCELLED は出さない（problems にも入れない）。
+- 繰り返し（RRULE）の展開は、markdownParser の `parseRRule`・`expandOccurrences` を使う。渡す前に `normalizeRRule(rrule, localZone)`（`expand.ts`）で、`UNTIL` の日時の形（`YYYYMMDDTHHMMSSZ`）を `localZone` の日付（`YYYYMMDD`）にし、`WKST` を取り除く（parser は `UNTIL=YYYYMMDD` だけを読み、知らない項目で null を返すため）。EXDATE の日時は除き、RECURRENCE-ID のある VEVENT は、その回を置き換える。STATUS:CANCELLED は出さない（problems にも入れない）。
 - タイムゾーンの変換は `Intl.DateTimeFormat` だけを使う（ライブラリを足さない）。
 
 ### 3.7 テスト用の Vault（tests/obs-e2e/vault/）
