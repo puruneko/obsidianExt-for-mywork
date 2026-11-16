@@ -4,7 +4,7 @@ title: 見直しを全部取り込み、実機の確認レポートを更新す�
 status: Implemented
 assignee: []
 created_date: '2026-11-13 04:46'
-updated_date: '2026-11-13 17:11'
+updated_date: '2026-11-16 19:23'
 labels:
   - setup
   - 'review:approved'
@@ -122,9 +122,27 @@ ordinal: 36000
 - [ ] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
 - 反映:
-- 確認:
+- 確認: レビュー-002 で OK にしない（任意）。実際の件数は、いまの全件が 336 件（318 通過・18 失敗）で、最終要約の 338 件とは違う。直すときは、失敗の原因（質問-001）が片づいたあとの数字にする。
+
+### レビュー-002（2026-11-17 05:00・M12）
+
+- 判定: 合格（OK になっていない必須 0 件・任意 1 件）。AC1（calendar の M11 が 3/4 のまま）と AC4（オーナーの確認）が残るため、状態は Implemented のまま。
+- 見たもの: 実装メモ・最終要約、コミット 96a097d の差分、確認レポート.html（node で構文 OK・項目 182 件。Q-01〜Q-19 は説明のカレンダー 17 件・タブの対象・ロック・CSS の上書きをすべて含み、場所・操作・見えるものの形。使う md の行が `vault/案件/総務.md` にあることも確認）、calendar の `backlog milestone list`（M11 は 3/4）。単体 → 18 件失敗（336 件中）、型 → 20 件のエラー、ビルド → 通過、実機 E2E 全件 → 25 spec 中 9 spec 失敗（dashboard・editor・gantt・index・jump・meeting・myview・new-project・shelf。ログ `/tmp/ai-obs-rv-all.log`）。
+- まとめ: AC3 を満たす。AC2 は、実装した時点（2026-11-14）で通ったという記録で、いまは通らない。ただし失敗の内容は、markdownParser の M9（2026-11-16 完了。`projectFolder`・`meetingFolder` の廃止・「タスク」見出しの扱い・閉じた案件の決まり）を取り込んだことによるもので（型のエラー 19/20 件が `projectFolder`・`meetingFolder`、残り 1 件は dashboard の `onPasteAsBlock`）、実装の後に上流が変わった結果とみられる（推測）。この task の誤りではないので必須にはしない。なお、このレビューのビルドで `main.js`・`styles.css`（追跡中）が書き換わった。コミットしていない。
 
 ## コミュニケーション
+
+### 質問-001 markdownParser の M9 などの取り込みで、単体・型・実機 E2E が失敗している（どの task で直すか）（#important）
+
+- 問題: 2026-11-17 に、単体 18 件・型 20 件・実機 E2E 9 spec が失敗する。`src/features/shelf.ts`・`src/obsidian/setting-tab.ts`・`shelf-ops.ts`・`templates.ts`・`meeting.ts` が `parser.projectFolder`・`parser.meetingFolder` を使うが、いまの markdownParser の `ParserSettings` にない。ガントの行に「タスク」見出しの行が出る・閉じた案件が開いた案件に出る、も同じ原因とみられる（推測。根拠: 失敗した単体の内容、markdownParser の M9 が 2026-11-16 23:51 に完了）。dashboard の `onPasteAsBlock` も、dashboard の新しい版による。
+- してほしいこと: 次のどちらかを選んでください。
+- 背景: M10〜M12 の task はこの変更より前に完了したもので、レビューは合格にした。いまの失敗は doc-24（plan-003）の TASK-51（フォルダの設定をやめる）・TASK-61（取り込み）の範囲と重なる見込み。
+- 仮定: A（doc-24 の task で直す。このレビューでは何もしない）。
+
+- [ ] A. doc-24 の task（TASK-51・TASK-61 など）で直す（推奨）
+- [ ] B. 先に、型と単体だけを直す別の task を立てる
+
+**対応:**
 
 ### 確認依頼-001 Obsidian の実機で、カレンダーの見直しを確かめてください
 

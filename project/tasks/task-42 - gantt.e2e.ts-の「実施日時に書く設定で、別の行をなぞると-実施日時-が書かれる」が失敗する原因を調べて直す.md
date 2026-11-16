@@ -1,13 +1,13 @@
 ---
 id: TASK-42
 title: gantt.e2e.ts の「実施日時に書く設定で、別の行をなぞると @実施日時 が書かれる」が失敗する原因を調べて直す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-13 13:45'
-updated_date: '2026-11-13 16:26'
+updated_date: '2026-11-16 19:23'
 labels:
   - test
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-10
 dependencies: []
 priority: medium
@@ -39,3 +39,11 @@ ordinal: 42000
 確かめ方: gantt.e2e.ts 9/9 通過（終了コード 0。TASK-33 の作業中）
 残っていること: なし
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-17 04:30・M11）
+
+- 判定: 合格（OK になっていない必須 0 件・任意 0 件）
+- 見たもの: issue・AC・実装メモ、`gantt.e2e.ts` の差分、実機 `gantt.e2e.ts` → @実施日時 を書く試験が通過。
+- まとめ: AC1 を満たす。TASK-41 と 1 つの試験にした点を含め妥当。後始末（gantt.filter を戻す）もある。
