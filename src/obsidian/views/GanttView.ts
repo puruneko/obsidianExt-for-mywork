@@ -31,7 +31,7 @@ interface LastProject {
 /**
  * ガントのビュー（Obsidian の ItemView）。svelte-gantt-lib の GanttView を mount する。
  * 案件モード：アクティブな Markdown のエディタのカーソルがある案件（なければ最後に出した案件）の行を出す。
- * 右上の「この棚の全案件」で、その案件のある棚の全部の案件を出す。書く項目・目盛りは設定の gantt に残す（拡張全体で 1 つ）。
+ * 右上の「この棚の全案件」で、その案件のある案件ファイルの全部の案件を出す（M14 の TASK-52 でボタンごとなくす）。書く項目・目盛りは設定の gantt に残す（拡張全体で 1 つ）。
  * 索引が変わったら行を作り直して、部品へ update で渡す（部品は作り直さない。TASK-47）。
  */
 export class MyworkGanttView extends ItemView {
@@ -66,7 +66,7 @@ export class MyworkGanttView extends ItemView {
 
   async onOpen(): Promise<void> {
     this.contentEl.addClass('mw-gantt-host')
-    // 右上の「この棚の全案件」（押すたびに、案件モード ⇄ 棚の全案件）
+    // 右上の「この棚の全案件」（押すたびに、案件モード ⇄ 案件ファイルの全案件）
     this.shelfButton = this.addAction('layers', 'この棚の全案件', () => {
       this.shelfMode = !this.shelfMode
       this.shelfButton?.toggleClass('is-active', this.shelfMode)

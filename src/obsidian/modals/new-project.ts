@@ -1,22 +1,22 @@
 import { Modal, type App } from 'obsidian'
 import type { ShelfChoice } from '../../features/templates'
 
-/** 選んだ棚（既存の棚のパス、または新しい棚の名前） */
+/** 選んだ案件ファイル（既存のファイルのパス、または新しい案件ファイルの名前） */
 export type ShelfPick = { type: 'existing'; path: string } | { type: 'new'; name: string }
 
 export interface NewProjectModalOptions {
   title: string
   okLabel: string
-  /** 棚の候補。null なら棚を聞かない（案件のテンプレートを、いまの場所に入れるとき） */
+  /** 案件ファイルの候補。null なら案件ファイルを聞かない（案件のテンプレートを、いまの場所に入れるとき） */
   choices: ShelfChoice[] | null
   /** 画面が閉じたとき（決めて閉じたときも、やめたときも）に呼ぶ */
   onClosed?: () => void
 }
 
 /**
- * 新しい案件の名前（と入れる棚）を聞く小さな画面（doc-20 の 1.8）。
+ * 新しい案件の名前（と入れる案件ファイル）を聞く小さな画面（doc-20 の 1.8）。
  * onSubmit は、足りない・使えないときにエラーの文字を返す（画面は開いたまま、エラーを出す）。通れば null（画面を閉じる）。
- * 棚の既定は choices の最初（今開いている棚があればそれ）。「新しい棚…」を選ぶと、棚の名前の欄が出る。
+ * 案件ファイルの既定は choices の最初（今開いている案件ファイルがあればそれ）。「新しい案件ファイル…」を選ぶと、名前の欄が出る。
  */
 export class NewProjectModal extends Modal {
   constructor(
@@ -39,11 +39,11 @@ export class NewProjectModal extends Modal {
     let newShelfInput: HTMLInputElement | null = null
     const choices = this.opts.choices
     if (choices) {
-      const shelfRow = this.row('入れる棚', 'mw-np-shelf-row')
+      const shelfRow = this.row('入れる案件ファイル', 'mw-np-shelf-row')
       select = shelfRow.createEl('select')
       select.setAttr('data-testid', 'mw-np-shelf')
       choices.forEach((c, i) => select?.createEl('option', { text: c.label, value: String(i) }))
-      const newRow = this.row('新しい棚の名前', 'mw-np-newshelf-row')
+      const newRow = this.row('新しい案件ファイルの名前', 'mw-np-newshelf-row')
       newShelfInput = newRow.createEl('input', { type: 'text', placeholder: '例：イベント（案件/イベント.md ができます）' })
       newShelfInput.setAttr('data-testid', 'mw-np-newshelf')
       const sync = () => {

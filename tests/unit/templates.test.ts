@@ -119,20 +119,20 @@ describe('validateProjectName', () => {
   })
 })
 
-describe('shelfChoices：棚の候補の並び', () => {
-  it('今の棚 → 最近使った棚（今の棚と重ならない・5 つまで）→ 新しい棚…', () => {
+describe('shelfChoices：案件ファイルの候補の並び', () => {
+  it('今の案件ファイル → 最近使った案件ファイル（今のファイルと重ならない・5 つまで）→ 新しい案件ファイル…', () => {
     const list = shelfChoices('案件/a.md', ['案件/a.md', '案件/b.md', '案件/c.md', '案件/d.md', '案件/e.md', '案件/f.md', '案件/g.md'])
     expect(list.map((c) => c.path)).toEqual(['案件/a.md', '案件/b.md', '案件/c.md', '案件/d.md', '案件/e.md', '案件/f.md', null])
-    expect(list[list.length - 1].label).toBe('新しい棚…')
+    expect(list[list.length - 1].label).toBe('新しい案件ファイル…')
   })
 
-  it('今開いているのが棚でない（null）：最近使った棚だけ（5 つ）→ 新しい棚…', () => {
+  it('今開いているのが案件ファイルでない（null）：最近使った案件ファイルだけ（5 つ）→ 新しい案件ファイル…', () => {
     const list = shelfChoices(null, ['案件/a.md', '案件/b.md', '案件/c.md', '案件/d.md', '案件/e.md', '案件/f.md'])
     expect(list.map((c) => c.path)).toEqual(['案件/a.md', '案件/b.md', '案件/c.md', '案件/d.md', '案件/e.md', null])
   })
 
-  it('棚がひとつもなければ「新しい棚…」だけ', () => {
-    expect(shelfChoices(null, [])).toEqual([{ path: null, label: '新しい棚…' }])
+  it('案件ファイルがひとつもなければ「新しい案件ファイル…」だけ', () => {
+    expect(shelfChoices(null, [])).toEqual([{ path: null, label: '新しい案件ファイル…' }])
   })
 
   it('pushRecentShelf：先頭に入れ、重なりは除き、5 つまで', () => {
@@ -141,7 +141,13 @@ describe('shelfChoices：棚の候補の並び', () => {
   })
 })
 
-describe('newShelfPath：新しい棚の名前', () => {
+describe('newShelfPath：新しい案件ファイルの名前', () => {
+  it('AC2: エラーの文は「ファイルの名前…」（「棚」を使わない）', () => {
+    expect(newShelfPath('', '案件/')).toEqual({ ok: false, message: 'ファイルの名前を入れてください' })
+    expect(newShelfPath('a//b', '案件/')).toEqual({ ok: false, message: 'ファイルの名前に使えない書き方です（/ の前後を空にしない・.. を使わない）' })
+    expect(newShelfPath('a:b', '案件/')).toEqual({ ok: false, message: 'ファイルの名前に使えない文字があります' })
+  })
+
   it('イベント → 案件/イベント.md', () => {
     expect(newShelfPath('イベント', '案件/')).toEqual({ ok: true, path: '案件/イベント.md' })
   })

@@ -55,7 +55,7 @@ function projectAtHeading(plugin: MyworkPlugin, path: string, line: number): Pro
   return plugin.index.index.projects().find((p) => p.path === path && p.line === line) ?? null
 }
 
-/** 移す先の棚の末尾に足す。ファイルがなければ（フォルダも）作る。空行 1 つで区切る */
+/** 移す先の案件ファイルの末尾に足す。ファイルがなければ（フォルダも）作る。空行 1 つで区切る */
 async function appendToShelf(plugin: MyworkPlugin, path: string, text: string): Promise<boolean> {
   const { app } = plugin
   if (app.vault.getAbstractFileByPath(path) instanceof TFile) {
@@ -73,8 +73,8 @@ async function appendToShelf(plugin: MyworkPlugin, path: string, text: string): 
 const BAD_FILE_CHARS = /[\\/:*?"<>|]/
 
 /**
- * しまう：閉じた案件（##終了）を `案件/完了/<棚の名前>.md` の末尾へ移し、Vault のその案件へのリンクを書き直す。
- * 順番は、ほかのファイルのリンク → 移す先 → 元の棚（案件を消すのは最後。途中で失敗しても案件は消えない）。
+ * しまう：閉じた案件（##終了）を `案件/完了/<案件ファイルの名前>.md` の末尾へ移し、Vault のその案件へのリンクを書き直す。
+ * 順番は、ほかのファイルのリンク → 移す先 → 元の案件ファイル（案件を消すのは最後。途中で失敗しても案件は消えない）。
  */
 export async function archiveProject(plugin: MyworkPlugin, path: string, line: number): Promise<void> {
   syncOpenFiles(plugin)
@@ -110,7 +110,7 @@ export async function ownFile(plugin: MyworkPlugin, path: string, line: number):
   if (ok) new Notice(`「${p.name}」を ${plan.newFile.path} にしました`)
 }
 
-/** 分ける：開いている案件の一覧（チェック）と新しい棚の名前を聞き、選んだ案件を新しい棚へ移す */
+/** 分ける：開いている案件の一覧（チェック）と新しいファイルの名前を聞き、選んだ案件を新しいファイルへ移す */
 export function openSplit(plugin: MyworkPlugin, shelfPath: string): void {
   syncOpenFiles(plugin)
   const open = plugin.index.index.projects().filter((p) => p.path === shelfPath && !p.closed)
@@ -119,7 +119,7 @@ export function openSplit(plugin: MyworkPlugin, shelfPath: string): void {
   ).open()
 }
 
-/** 選んだ案件（見出しの行）を、新しい棚へ移す。使えない名前・同じ名前の棚はエラーの文（画面に出す）。できたら null */
+/** 選んだ案件（見出しの行）を、新しいファイルへ移す。使えない名前・同じ名前のファイルはエラーの文（画面に出す）。できたら null */
 async function splitShelf(plugin: MyworkPlugin, shelfPath: string, lines: number[], rawName: string): Promise<string | null> {
   const { app, settings } = plugin
   // 何も選ばずに決めたら、何もしない
@@ -129,11 +129,11 @@ async function splitShelf(plugin: MyworkPlugin, shelfPath: string, lines: number
   }
   const made = newShelfPath(rawName, settings.parser.projectFolder)
   if (!made.ok) return made.message
-  if (app.vault.getAbstractFileByPath(made.path)) return '同じ名前の棚があります'
+  if (app.vault.getAbstractFileByPath(made.path)) return '同じ名前のファイルがあります'
 
   syncOpenFiles(plugin)
   const projects = lines.map((l) => projectAtHeading(plugin, shelfPath, l)).filter((p): p is ProjectNode => p !== null)
-  if (projects.length === 0) return '案件が見つかりません（棚が書き換わりました）'
+  if (projects.length === 0) return '案件が見つかりません（ファイルが書き換わりました）'
   const plan = planMove(plugin.index.index, projects, made.path)
   const ok = await runSteps([
     ...plan.links.map((l) => ({ path: l.path, run: () => applyToFile(app, l.path, l.changes) })),

@@ -72,7 +72,7 @@ export default class MyworkPlugin extends Plugin {
     // 優先（Prec）ではなく、箱を [c] の置き換えにしない部品の作り（markdownEditor の TASK-26）による。
     // Obsidian のチェックボックスは src/styles.css で隠す。
     this.registerEditorExtension(Prec.highest(myworkEditor(this.host)))
-    // 棚の最初の行の上の「開いている案件 n 件 ・ 分ける」（docField を読むので、上の部品より後に登録する）
+    // 案件ファイルの最初の行の上の「開いている案件 n 件 ・ 分ける」（docField を読むので、上の部品より後に登録する）
     this.registerEditorExtension(shelfNotice(this))
     // 差し込みの中の小さなエディタには Obsidian のホットキーが届かないので、既定のキーを外のエディタ経由で渡す
     this.registerEditorExtension(nestedEditorExtensions.of(nestedKeymap()))

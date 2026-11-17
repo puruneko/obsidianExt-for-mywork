@@ -110,9 +110,9 @@ describe('planMove：元の棚の中のリンク・複数の案件', () => {
     expect(applyChanges(text, plan.removeFrom.changes)).toBe('# B\n- Aへ [[案件/新しい#A]]\n\n')
   })
 
-  it('違う棚の案件を混ぜるとエラー', () => {
+  it('AC2: 違うファイルの案件を混ぜると「同じファイルの案件だけを移せます」のエラー', () => {
     const idx = indexWith({ '案件/棚.md': '# A\n', '案件/他.md': '# B\n' })
-    expect(() => planMove(idx, [project(idx, 'A'), project(idx, 'B')], '案件/x.md')).toThrow()
+    expect(() => planMove(idx, [project(idx, 'A'), project(idx, 'B')], '案件/x.md')).toThrow('同じファイルの案件だけを移せます')
   })
 })
 

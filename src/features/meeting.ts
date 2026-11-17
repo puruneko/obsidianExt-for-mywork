@@ -81,12 +81,12 @@ export function defaultMeetingSchedule(now: string): string {
   return `${now.slice(0, 10)}T${hhmm(minutes)}/${hhmm(end)}`
 }
 
-/** 棚のファイルのパスから、リンクに書く名前（フォルダと .md を除く） */
+/** 案件ファイルのパスから、リンクに書く名前（フォルダと .md を除く） */
 export function shelfLinkName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/, '')
 }
 
-/** 案件へのリンク（`[[<棚>#<案件名>|<案件名>]]`） */
+/** 案件へのリンク（`[[<案件ファイル>#<案件名>|<案件名>]]`） */
 export function projectLinkOf(shelfPath: string, projectName: string): string {
   return `[[${shelfLinkName(shelfPath)}#${projectName}|${projectName}]]`
 }

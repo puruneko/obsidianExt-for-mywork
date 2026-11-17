@@ -135,12 +135,15 @@ describe('新しい案件を作成', () => {
     await waitClosed()
   })
 
-  it('棚の候補：今開いている棚が先頭（既定）で、最後が「新しい棚…」', async () => {
+  it('AC3: 案件ファイルの候補：今開いている案件ファイルが先頭（既定）で、最後が「新しい案件ファイル…」。欄の名前は「入れる案件ファイル」', async () => {
     await runCommand('mywork:new-project')
     await waitFor('mw-np-name')
     const options = await shelfOptions()
     expect(options[0]).toBe(SHELF)
-    expect(options[options.length - 1]).toBe('新しい棚…')
+    expect(options[options.length - 1]).toBe('新しい案件ファイル…')
+    const labels = await browser.execute(() => Array.from(document.querySelectorAll('.mw-np-row label')).map((l) => l.textContent ?? ''))
+    expect(labels).toContain('入れる案件ファイル')
+    expect(labels).toContain('新しい案件ファイルの名前')
     await browser.keys(['Escape'])
     await waitClosed()
   })
@@ -175,8 +178,8 @@ describe('新しい案件を作成', () => {
     expect(recent[0]).toBe(SHELF)
   })
 
-  it('「新しい棚…」で「イベント」と打つと 案件/イベント.md ができて、そこに入る。同じ名前の棚は「同じ名前の棚があります」', async () => {
-    await fillNewProject('忘年会', '新しい棚…', 'イベント')
+  it('「新しい案件ファイル…」で「イベント」と打つと 案件/イベント.md ができて、そこに入る。同じ名前のファイルは「同じ名前のファイルがあります」', async () => {
+    await fillNewProject('忘年会', '新しい案件ファイル…', 'イベント')
     await waitClosed()
     await browser.waitUntil(async () => (await readVaultFile('案件/イベント.md')) !== null, { timeout: 4000, interval: 100, timeoutMsg: '棚ができない' })
     await browser.waitUntil(async () => (await cursor()).line === '- @ゴール: ', { timeout: 4000, interval: 100 })
@@ -184,17 +187,17 @@ describe('新しい案件を作成', () => {
     expect(await browser.execute(() => (window as any).app.workspace.getActiveFile().path as string)).toBe('案件/イベント.md')
 
     // もう一度、同じ名前の棚を作ろうとする
-    await fillNewProject('新年会', '新しい棚…', 'イベント')
-    await browser.waitUntil(async () => (await errorText()) === '同じ名前の棚があります', { timeout: 3000, interval: 100 })
+    await fillNewProject('新年会', '新しい案件ファイル…', 'イベント')
+    await browser.waitUntil(async () => (await errorText()) === '同じ名前のファイルがあります', { timeout: 3000, interval: 100 })
     expect(await readVaultFile('案件/イベント.md')).toBe(A3_CURSOR('忘年会'))
     await browser.keys(['Escape'])
     await waitClosed()
   })
 
-  it('次に開いた画面の棚の候補は、今の棚（イベント）→ 最近使った棚（社内システム）→ 新しい棚…', async () => {
+  it('次に開いた画面の案件ファイルの候補は、今のファイル（イベント）→ 最近使ったファイル（社内システム）→ 新しい案件ファイル…', async () => {
     await runCommand('mywork:new-project')
     await waitFor('mw-np-name')
-    expect(await shelfOptions()).toEqual(['案件/イベント.md', SHELF, '新しい棚…'])
+    expect(await shelfOptions()).toEqual(['案件/イベント.md', SHELF, '新しい案件ファイル…'])
     await browser.keys(['Escape'])
     await waitClosed()
   })

@@ -358,7 +358,7 @@ export class MyworkSettingTab extends PluginSettingTab {
     this.heading(el, '案件', 'shelf')
     this.textRow(el, {
       id: 'shelfOpenLimit',
-      name: '棚の開いている案件の目安（件）',
+      name: '1 つのファイルに置く案件の目安（件）',
       value: String(this.s.shelfOpenLimit),
       parse: (t) => {
         const n = parsePositiveInt(t)

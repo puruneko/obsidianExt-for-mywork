@@ -27,7 +27,7 @@ async function readProjectTemplateFile(plugin: MyworkPlugin): Promise<string | u
   return file instanceof TFile ? plugin.app.vault.read(file) : undefined
 }
 
-/** 棚のパスの上のフォルダを、なければ作る（`案件/部署/イベント.md` なら `案件`・`案件/部署`） */
+/** 案件ファイルのパスの上のフォルダを、なければ作る（`案件/部署/イベント.md` なら `案件`・`案件/部署`） */
 export async function ensureFolders(app: App, path: string): Promise<void> {
   const parts = path.split('/').slice(0, -1)
   let acc = ''
@@ -37,7 +37,7 @@ export async function ensureFolders(app: App, path: string): Promise<void> {
   }
 }
 
-/** 開いた棚のエディタで、案件の見出しの行から最初の空欄へカーソルを移す（エディタの準備ができるまで少し待つ） */
+/** 開いた案件ファイルのエディタで、案件の見出しの行から最初の空欄へカーソルを移す（エディタの準備ができるまで少し待つ） */
 async function focusFirstEmptyField(plugin: MyworkPlugin, path: string, line: number): Promise<void> {
   const view = await openAtLine(plugin.app, path, line)
   const cm = (view?.editor as unknown as { cm?: EditorView } | undefined)?.cm
@@ -53,8 +53,8 @@ async function focusFirstEmptyField(plugin: MyworkPlugin, path: string, line: nu
 }
 
 /**
- * 「新しい案件を作成」：名前と棚を聞き、棚の最後に案件を足して、その棚を開いて最初の空欄へカーソルを置く。
- * 同じ名前の案件が Vault にあれば作らない。「新しい棚…」なら、棚のファイルを作る。
+ * 「新しい案件を作成」：名前と入れる案件ファイルを聞き、案件ファイルの最後に案件を足して、そのファイルを開いて最初の空欄へカーソルを置く。
+ * 同じ名前の案件が Vault にあれば作らない。「新しい案件ファイル…」なら、案件ファイルを作る。
  */
 export function runNewProject(plugin: MyworkPlugin): void {
   const { app, settings } = plugin
@@ -72,7 +72,7 @@ async function createProject(plugin: MyworkPlugin, rawName: string, shelf: Shelf
   const { app, settings } = plugin
   const valid = validateProjectName(rawName)
   if (!valid.ok) return valid.message
-  if (!shelf) return '棚を選んでください'
+  if (!shelf) return '入れる案件ファイルを選んでください'
   if (plugin.index.index.projectsByName(valid.name).length > 0) return '同じ名前の案件があります'
 
   const text = projectTemplate(valid.name, await readProjectTemplateFile(plugin))
@@ -81,7 +81,7 @@ async function createProject(plugin: MyworkPlugin, rawName: string, shelf: Shelf
   if (shelf.type === 'new') {
     const made = newShelfPath(shelf.name, settings.parser.projectFolder)
     if (!made.ok) return made.message
-    if (app.vault.getAbstractFileByPath(made.path)) return '同じ名前の棚があります'
+    if (app.vault.getAbstractFileByPath(made.path)) return '同じ名前のファイルがあります'
     path = made.path
     await ensureFolders(app, path)
     await app.vault.create(path, text)

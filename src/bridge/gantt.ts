@@ -21,7 +21,7 @@ import { parseTaskKey, taskKey } from './dashboard'
 import { lockedAt } from './lock'
 import { fromGanttSpan, toGanttSpan } from './time'
 
-/** ガントに出す範囲：1 つの案件（カーソルのある案件）か、棚のファイルの全部の案件（閉じた案件を除く） */
+/** ガントに出す範囲：1 つの案件（カーソルのある案件）か、案件ファイルの全部の案件（閉じた案件を除く） */
 export type GanttMode = { type: 'project'; project: ProjectNode } | { type: 'shelf'; path: string }
 
 type PropBag = Partial<Record<PropName, MetaLine>>
@@ -147,7 +147,7 @@ function projectRows(index: VaultIndex, p: ProjectNode, _clock: Clock, baseDepth
 /**
  * ガントの行。案件モードは、その案件の「タスク」の見出しの下のまとまり（区切りは isMilestone・期限つき）とタスクを、
  * md の上からの順・depth つきで返す（どの案件にもある見出し「タスク」「メモ」の行は返さない）。
- * 棚モードは、棚のファイルの閉じていない案件を、案件をまとまりの行にして並べる。
+ * 案件ファイルの全案件のモード（type: 'shelf'）は、案件ファイルの閉じていない案件を、案件をまとまりの行にして並べる。
  */
 /**
  * ガントの行（TASK-33）。行の元の md（項目・会議メモの見出し 1）が @EVENT_LOCK なら locked: true を付ける。

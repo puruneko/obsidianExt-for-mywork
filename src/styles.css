@@ -86,7 +86,7 @@
   margin-top: 12px;
 }
 
-/* 新しい案件の画面・選ぶ画面（名前と棚を聞く。2 択を聞く） */
+/* 新しい案件の画面・選ぶ画面（名前と入れる案件ファイルを聞く。2 択を聞く） */
 .mw-new-project .mw-np-row {
   display: flex;
   align-items: center;
@@ -148,7 +148,7 @@
   font-size: 12px;
 }
 
-/* 棚を分ける画面と、棚の最初の行の上の知らせ */
+/* ファイルを分ける画面と、案件ファイルの最初の行の上の知らせ */
 .mw-split-hint {
   margin-bottom: 8px;
   color: var(--mw-ink-2);
