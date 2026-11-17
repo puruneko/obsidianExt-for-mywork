@@ -1,11 +1,10 @@
-import { ItemView, MarkdownRenderer, MarkdownView, Notice, type WorkspaceLeaf } from 'obsidian'
+import { ItemView, MarkdownRenderer, Notice, type WorkspaceLeaf } from 'obsidian'
 import { createDashboard, cssText, type ConditionVM, type DashboardProps, type JumpTarget, type Tab } from 'svelte-dashboard-lib'
 import { createInShadow, type ViewHandle } from '../shadow-mount'
 import type { EditorView } from '@codemirror/view'
 import { parseDocument, renumberPriorities, resolveUnknown, setState, type QueryConditions } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
 import { conditionsFromVM, projectKey, toBoardVM, toMyViewVM, toNowVM, toWeeklyVM } from '../../bridge/dashboard'
-import { planIncludeInsert } from '../../features/jump'
 import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
 import { applyToFile, readCurrentText } from '../apply'
 import { clearSchedules, pickDayFor } from '../carry-ops'
@@ -146,7 +145,7 @@ export class MyworkDashboardView extends ItemView {
         this.refresh()
       },
       onSaveView: (name: string, c: ConditionVM[]) => this.saveMyView(name, conditionsFromVM(c)),
-      onPasteAsBlock: (c: ConditionVM[]) => void this.pasteAsBlock(conditionsFromVM(c)),
+      onCopyQuery: (c: ConditionVM[]) => void this.copyQuery(conditionsFromVM(c)),
     } satisfies DashboardProps
     return props
   }
@@ -194,23 +193,16 @@ export class MyworkDashboardView extends ItemView {
   }
 
   /**
-   * 「md に貼る」：最後にカーソルがあった Markdown のエディタの、カーソルの行（空でなければ次の行）に task-query の囲みを入れる。
-   * Markdown のエディタが開いていなければ、クリップボードに写す。
+   * 「クエリをコピー」：task-query の囲みの文字を、いつもクリップボードに入れるだけ（TASK-49）。エディタには何も書かない。
+   * 「コピーしました。md の入れたい場所に貼り付けてください」の知らせは、dashboard の部品がボタンの下に出すので、ここでは出さない。
+   * 書き込みに失敗したときだけ、知らせを出す。
    */
-  private async pasteAsBlock(conditions: QueryConditions): Promise<void> {
-    const block = taskQueryBlock(conditions)
-    const leaves = this.app.workspace.getLeavesOfType('markdown').filter((l) => l.view instanceof MarkdownView && l.view.file)
-    const cursor = this.plugin.cursor
-    const leaf = leaves.find((l) => (l.view as MarkdownView).file?.path === cursor?.path) ?? leaves[0]
-    const view = leaf?.view
-    if (!(view instanceof MarkdownView) || !view.file) {
-      await writeClipboard(block)
-      new Notice('エディタがないのでコピーしました')
-      return
+  private async copyQuery(conditions: QueryConditions): Promise<void> {
+    try {
+      await writeClipboard(taskQueryBlock(conditions))
+    } catch {
+      new Notice('コピーできませんでした')
     }
-    const line = cursor && cursor.path === view.file.path ? cursor.line : view.editor.getCursor().line
-    await applyToFile(this.app, view.file.path, [planIncludeInsert(view.editor.getValue(), line, block)])
-    new Notice('task-query の囲みを入れました', 2000)
   }
 
   /** ドラッグで並べ替えたあと：優先度を振り直し、ファイルごとに書き換える */
