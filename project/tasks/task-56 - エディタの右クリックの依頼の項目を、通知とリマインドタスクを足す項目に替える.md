@@ -4,7 +4,7 @@ title: エディタの右クリックの依頼の項目を、通知とリマイ�
 status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 11:15'
+updated_date: '2026-11-17 11:37'
 labels:
   - editor
   - 'review:approved'
@@ -150,6 +150,22 @@ ordinal: 56000
 
 - [ ] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
+
+### レビュー-002（2026-11-17 21:00・M15）
+
+- 判定: 合格
+- 見たもの: 0ce1937（完了・中止のタスクでは通知のコマンドも足さない）。src/bridge/menu.ts の `notifyTargetAt`（右クリックの条件と同じ。item.state が null なら task）、src/obsidian/commands.ts の `runNotifyCommand`（closed は「終わったタスクには使えません」、タスクでない行は「タスクの行で使ってください」）。tests/unit/menu.test.ts の notifyTargetAt の 3 件。`npm run test:unit` 34 ファイル・433 件通過（/tmp/ai-rv15b-unit.log）。`npm run check` 終了コード 0（/tmp/ai-rv15b-check.log）。実機 `commands.e2e.ts` 15 件通過（/tmp/ai-obs-rv15b-commands.log）。
+- まとめ: 前回の 001（完了・中止のタスクのコマンド）を、直したところで確かめて OK。単体（notifyTargetAt の 3 場合）と実機（終わったタスクで md が変わらないこと）の両方で確かめた。「通知を追加」の右クリックと、コマンドの条件が同じになった。前回の AC3・AC4 も、実機の記録（15 件）で通過を確かめた。
+
+#### 001 完了・中止のタスクでコマンドが動くことについて（OK）
+
+- 確かめた: `runNotifyCommand` が、closed のとき足さずに知らせる。実機の「終わったタスクでコマンド『通知を追加』を使うと、『終わったタスクには使えません』が出て、md は変わらない」が通った。
+- 見送りの理由（実装側）: なし。直しは任意の提案どおり。
+
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 0ce1937。`notifyTargetAt`（task／closed／none）を足し、コマンドでも終わったタスクには足さない。単体 3 件・実機の 1 場合で確かめた。
+- 確認: レビュー-002 で OK。
 
 ## コミュニケーション
 
