@@ -1,7 +1,6 @@
 import { ItemView, MarkdownRenderer, MarkdownView, Notice, type WorkspaceLeaf } from 'obsidian'
-import { unmount } from 'svelte'
-import { DashboardView, cssText, type ConditionVM, type DashboardProps, type JumpTarget, type Tab } from 'svelte-dashboard-lib'
-import { mountInShadow } from '../shadow-mount'
+import { createDashboard, cssText, type ConditionVM, type DashboardProps, type JumpTarget, type Tab } from 'svelte-dashboard-lib'
+import { createInShadow, type ViewHandle } from '../shadow-mount'
 import type { EditorView } from '@codemirror/view'
 import { parseDocument, renumberPriorities, resolveUnknown, setState, type QueryConditions } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
@@ -31,7 +30,7 @@ const BOARD_MODE_KEY = 'db.mode:board'
  * 索引が変わったら VM を作り直し、部品を作り直して渡す（部品の props は作り直しで渡す）。
  */
 export class MyworkDashboardView extends ItemView {
-  private instance: Record<string, unknown> | null = null
+  private handle: ViewHandle<DashboardProps> | null = null
   private stopWatching: (() => void) | null = null
   /** マイビューで、チップを変えたがまだ保存していない条件（ビューを選ぶと捨てる） */
   private working: QueryConditions | null = null
@@ -57,8 +56,8 @@ export class MyworkDashboardView extends ItemView {
 
   async onOpen(): Promise<void> {
     this.contentEl.addClass('mw-dashboard-host')
-    this.stopWatching = this.plugin.index.onChange(() => this.render())
-    this.render()
+    this.stopWatching = this.plugin.index.onChange(() => this.refresh())
+    this.refresh()
   }
 
   async onClose(): Promise<void> {
@@ -72,28 +71,37 @@ export class MyworkDashboardView extends ItemView {
     return this.plugin.memory.get<Tab>(TAB_KEY) ?? 'board'
   }
 
-  /** 開くタブを決めて描き直す（コマンドから使う） */
+  /** 開くタブを決めて、中身を差し替える（コマンドから使う） */
   showTab(tab: Tab): void {
     this.plugin.memory.set(TAB_KEY, tab)
-    this.render()
+    this.refresh()
   }
 
   /** 案件タブの表示を タスク ⇄ 状況 に切り替える（Alt+B のもう一度） */
   toggleBoardMode(): void {
     const now = this.plugin.memory.get<string>(BOARD_MODE_KEY)
     this.plugin.memory.set(BOARD_MODE_KEY, now === 'status' ? 'task' : 'status')
-    this.render()
+    // 案件タブの「タスク／状況」は、dashboard の部品の中の状態で、props ではなく memory から 1 回だけ読む。
+    // 利用者が押したコマンドの結果なので、この 1 回だけ部品を作り直して反映する（md の変更では作り直さない）
+    this.unmountView()
+    this.refresh()
   }
 
   private unmountView(): void {
-    if (this.instance) void unmount(this.instance)
-    this.instance = null
+    this.handle?.destroy()
+    this.handle = null
   }
 
-  /** VM を作り直して、部品を mount し直す */
-  render(): void {
-    this.unmountView()
-    this.contentEl.empty() // 入れ物（Shadow DOM のホスト）も作り直す（TASK-33）
+  /** 部品は 1 回だけ作り、以後は update で VM だけを差し替える（TASK-47。タブ・開いた案件を動かさない） */
+  refresh(): void {
+    const props = this.buildProps()
+    if (this.handle) this.handle.update(props)
+    // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-33）
+    else this.handle = createInShadow<DashboardProps>(this.contentEl, createDashboard, props, cssText)
+  }
+
+  /** 部品に渡す props（VM）を作る */
+  private buildProps(): DashboardProps {
     const plugin = this.plugin
     const index = plugin.index.index
     const clock = plugin.host.getClock()
@@ -113,7 +121,7 @@ export class MyworkDashboardView extends ItemView {
       onSortModeChange: (m: DashboardProps['sortMode']) => {
         plugin.settings.dashboard.sortMode = m
         void plugin.saveAll()
-        this.render()
+        this.refresh()
       },
       onReorder: (ids: string[]) => void this.reorder(ids),
       onAddMilestone: (projectId: string) => this.askMilestone(projectId),
@@ -135,13 +143,12 @@ export class MyworkDashboardView extends ItemView {
       onReorderViews: (names: string[]) => this.reorderMyViews(names),
       onConditionsChange: (c: ConditionVM[]) => {
         this.working = conditionsFromVM(c)
-        this.render()
+        this.refresh()
       },
       onSaveView: (name: string, c: ConditionVM[]) => this.saveMyView(name, conditionsFromVM(c)),
       onPasteAsBlock: (c: ConditionVM[]) => void this.pasteAsBlock(conditionsFromVM(c)),
     } satisfies DashboardProps
-    // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-33）
-    this.instance = mountInShadow(this.contentEl, DashboardView, props, cssText)
+    return props
   }
 
   /** マイビューのタブを開き、名前のビューを選ぶ（カレンダーの小タスク枠から「小タスク」を開くときなど） */
@@ -155,7 +162,7 @@ export class MyworkDashboardView extends ItemView {
     this.plugin.settings.dashboard.currentView = name
     this.working = null
     void this.plugin.saveAll()
-    this.render()
+    this.refresh()
   }
 
   /** ビューのボタンを並べ替えたあと：設定の一覧（最初からあるビューも入れる）に残す */
@@ -163,7 +170,7 @@ export class MyworkDashboardView extends ItemView {
     const s = this.plugin.settings.dashboard
     s.views = reorderViews(s.views, names)
     void this.plugin.saveAll()
-    this.render()
+    this.refresh()
   }
 
   /** 名前を付けて保存する。同じ名前があれば上書きするか聞く。最初からあるビューの名前・9 つ目は保存しない */
@@ -183,7 +190,7 @@ export class MyworkDashboardView extends ItemView {
     s.currentView = name.trim()
     this.working = null
     void this.plugin.saveAll()
-    this.render()
+    this.refresh()
   }
 
   /**

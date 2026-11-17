@@ -1,7 +1,6 @@
 import { ItemView, Notice, type WorkspaceLeaf } from 'obsidian'
-import { unmount } from 'svelte'
-import { CalendarView, cssText, type CalendarItem, type CalendarProps, type MenuItem, type MenuTarget, type MoveTarget } from 'svelte-calendar-lib'
-import { mountInShadow } from '../shadow-mount'
+import { createCalendar, cssText, type CalendarItem, type CalendarProps, type MenuItem, type MenuTarget, type MoveTarget } from 'svelte-calendar-lib'
+import { createInShadow, type ViewHandle } from '../shadow-mount'
 import { DEFAULT_LAYOUT_RULES, mergeLayoutRules } from 'mywork-design-tokens'
 import { formatTime, itemAtLine, japaneseHolidays, setProperty, setState, todayEntries, type TextChange } from 'mywork-md-parser'
 import { setLockAt } from '../lock-ops'
@@ -44,7 +43,7 @@ const ANCHOR_KEY = 'cal.anchor'
  * ICS の予定は TASK-22 で足す（今は空）。
  */
 export class MyworkCalendarView extends ItemView {
-  private instance: Record<string, unknown> | null = null
+  private handle: ViewHandle<CalendarProps> | null = null
   private stopWatching: (() => void) | null = null
   private view: CalendarProps['view']
   private anchorDate: string
@@ -76,21 +75,27 @@ export class MyworkCalendarView extends ItemView {
 
   async onOpen(): Promise<void> {
     this.contentEl.addClass('mw-calendar-host')
-    this.stopWatching = this.plugin.index.onChange(() => this.render())
-    this.render()
+    this.stopWatching = this.plugin.index.onChange(() => this.refresh())
+    this.refresh()
   }
 
   async onClose(): Promise<void> {
     this.stopWatching?.()
     this.stopWatching = null
-    if (this.instance) void unmount(this.instance)
-    this.instance = null
+    this.handle?.destroy()
+    this.handle = null
   }
 
-  /** 予定を作り直して、部品を mount し直す */
-  render(): void {
-    if (this.instance) void unmount(this.instance)
-    this.contentEl.empty() // 入れ物（Shadow DOM のホスト）も作り直す（TASK-32）
+  /** 部品は 1 回だけ作り、以後は update で予定だけを差し替える（TASK-47。縦のスクロールを動かさない） */
+  refresh(): void {
+    const props = this.buildProps()
+    if (this.handle) this.handle.update(props)
+    // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-32）
+    else this.handle = createInShadow<CalendarProps>(this.contentEl, createCalendar, props, cssText)
+  }
+
+  /** 部品に渡す props（予定・表示・日）を作る */
+  private buildProps(): CalendarProps {
     const plugin = this.plugin
     const clock = plugin.host.getClock()
     const range = calendarRange(this.view, this.anchorDate)
@@ -123,11 +128,10 @@ export class MyworkCalendarView extends ItemView {
         // 表示を覚えておく（開き直したとき、同じ表示で開く）
         plugin.memory.set(VIEW_KEY, view)
         plugin.memory.set(ANCHOR_KEY, anchorDate)
-        this.render()
+        this.refresh()
       },
     } satisfies CalendarProps
-    // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-32）
-    this.instance = mountInShadow(this.contentEl, CalendarView, props, cssText)
+    return props
   }
 
   /**
