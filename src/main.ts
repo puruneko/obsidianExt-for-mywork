@@ -8,6 +8,7 @@ import { planIncludeRename } from './features/include-rename'
 import { syncOpenFiles } from './obsidian/shelf-ops'
 import { ObsidianEditorHost } from './obsidian/editor-host'
 import { registerCommands, registerEditorMenu } from './obsidian/commands'
+import { registerSourceMode } from './obsidian/source-mode'
 import { registerStatusBar } from './obsidian/statusbar'
 import { registerPaste } from './obsidian/paste'
 import { registerNotifier } from './obsidian/notifier'
@@ -85,6 +86,8 @@ export default class MyworkPlugin extends Plugin {
     registerCommands(this)
     this.templates.watch()
     registerEditorMenu(this)
+    // ソースモードかどうかを、開いている Markdown のエディタへ伝える（切り替わったらすぐ入れ替わる）
+    registerSourceMode(this)
     registerStatusBar(this)
     registerPaste(this)
     registerNotifier(this)

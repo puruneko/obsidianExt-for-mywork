@@ -1,0 +1,285 @@
+import { browser, expect } from '@wdio/globals'
+import { deleteVaultFile, openFile, writeVaultFile } from './helpers/obsidian-helpers'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+
+// ソースモードの伝え方（TASK-55）。テスト用の md を、テストの中で作って消す。
+const FILE = 'ソースモードの確かめ.md'
+const TARGET = 'ソースモードの確かめ先.md'
+const TEXT = [
+  '# ソースモードの確かめ',
+  '- [ ] 資料を作る',
+  '  - @実施日時: 2026-11-17T10:00',
+  '  - 参照 [[ソースモードの確かめ先]] と https://example.com と #タグの例',
+  '- [!] 幹事に確認 ##依頼',
+  '',
+].join('\n')
+
+/** WebDriver の Control キー */
+const CTRL = ''
+/** 「何も出ない」ことを見るための待ち（開くなら数百ミリ秒で出る。状態の待ちではなく、出ないことの確かめ用） */
+const SETTLE_MS = 600
+
+/** 開いている md の葉（タブ）の、いまの状態（状態の箱の数・ソースモードの印・ビューの source の値） */
+async function leafInfo(i: number): Promise<{ file: string | null; boxes: number; sourceMark: number; source: boolean } | null> {
+  return browser.execute((idx: number) => {
+    const leaf = (window as any).__srcLeaves?.[idx]
+    if (!leaf) return null
+    const root = leaf.containerEl as HTMLElement
+    return {
+      file: leaf.view?.file?.path ?? null,
+      boxes: root.querySelectorAll('[data-testid="mw-state"]').length,
+      sourceMark: root.querySelectorAll('.mw-source').length,
+      source: leaf.view?.getState?.().source === true,
+    }
+  }, i)
+}
+
+/** 葉 i のタブを前に出して、コマンド「ソースモードを切り替え」（editor:toggle-source）を実行する */
+async function toggleSourceIn(i: number): Promise<void> {
+  await browser.execute((idx: number) => {
+    const app = (window as any).app
+    app.workspace.setActiveLeaf((window as any).__srcLeaves[idx], { focus: true })
+    app.commands.executeCommandById('editor:toggle-source')
+    return null
+  }, i)
+}
+
+/** 前に出ているエディタで、文字 text を含む行の文字（見えている md の文字） */
+async function lineText(text: string): Promise<string> {
+  return browser.execute((t: string) => {
+    const root = document.querySelector('.workspace-leaf.mod-active') as HTMLElement | null
+    const line = Array.from(root?.querySelectorAll('.cm-line') ?? []).find((l) => (l.textContent ?? '').includes(t))
+    return line?.textContent ?? ''
+  }, text)
+}
+
+/** 前に出ているエディタの中で、文字 text の真ん中の画面の位置（ビューポートの座標）。見つからなければ null */
+async function pointOf(text: string): Promise<{ x: number; y: number } | null> {
+  return browser.execute((t: string) => {
+    const root = document.querySelector('.workspace-leaf.mod-active .cm-content') as HTMLElement | null
+    if (!root) return null
+    // 行をまたがない文字列なので、テキストの節を全部つないで位置を探し、その範囲の矩形を取る
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT)
+    const nodes: Text[] = []
+    let all = ''
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      nodes.push(n as Text)
+      all += n.textContent ?? ''
+    }
+    const at = all.indexOf(t)
+    if (at < 0) return null
+    const locate = (offset: number): { node: Text; off: number } | null => {
+      let acc = 0
+      for (const n of nodes) {
+        const len = (n.textContent ?? '').length
+        if (offset <= acc + len) return { node: n, off: offset - acc }
+        acc += len
+      }
+      return null
+    }
+    const s = locate(at)
+    const e = locate(at + t.length)
+    if (!s || !e) return null
+    const range = document.createRange()
+    range.setStart(s.node, s.off)
+    range.setEnd(e.node, e.off)
+    const r = range.getBoundingClientRect()
+    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
+  }, text)
+}
+
+/** ふつうのクリック（カーソルを置くだけ） */
+async function plainClick(p: { x: number; y: number }): Promise<void> {
+  await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p.x, y: p.y, origin: 'viewport' }).down().up().perform()
+}
+
+/** Ctrl を押したまま左クリック（キーとポインターを 1 回の操作にまとめる。calendar-ops の Ctrl＋クリックと同じ書き方） */
+async function ctrlClick(p: { x: number; y: number }): Promise<void> {
+  await browser.actions([
+    browser.action('key').down(CTRL).pause(100).pause(100).pause(100).up(CTRL),
+    browser
+      .action('pointer', { parameters: { pointerType: 'mouse' } })
+      .pause(100)
+      .move({ x: p.x, y: p.y, origin: 'viewport' })
+      .down()
+      .up(),
+  ])
+}
+
+/** 出ているエディタの補助の数（日付ピッカー・プロパティパネル）と、いま前に出ているファイル */
+async function helpersNow(): Promise<{ picker: number; panel: number; activeFile: string | null }> {
+  return browser.execute(() => {
+    const w = window as unknown as MwWin & { app: any }
+    return {
+      picker: w.mwqa('[data-testid="mw-picker"]').length,
+      panel: w.mwqa('.mw-panel').length,
+      activeFile: w.app.workspace.getActiveFile()?.path ?? null,
+    }
+  })
+}
+
+describe('ソースモードの伝え方（TASK-55）', function () {
+  before(async () => {
+    await installShadowQuery()
+    await writeVaultFile(FILE, TEXT)
+    await writeVaultFile(TARGET, '# ソースモードの確かめ先\n')
+    await openFile(FILE)
+    // 葉 0 は、この spec が開いた md のタブ（ライブプレビュー）
+    await browser.execute(() => {
+      ;(window as any).__srcLeaves = [(window as any).app.workspace.activeLeaf]
+      return null
+    })
+    await browser.waitUntil(async () => ((await leafInfo(0))?.boxes ?? 0) >= 1, {
+      timeout: 5000,
+      interval: 200,
+      timeoutMsg: 'ライブプレビューで状態の箱が出ない',
+    })
+  })
+
+  after(async () => {
+    await deleteVaultFile(FILE)
+    await deleteVaultFile(TARGET)
+  })
+
+  it('AC2: ソースモードに切り替えると、すぐ、状態の箱が消え、エディタに mw-source が付き、[ ] の文字がそのまま見える', async () => {
+    await toggleSourceIn(0)
+    await browser.waitUntil(
+      async () => {
+        const info = await leafInfo(0)
+        return info !== null && info.boxes === 0 && info.sourceMark > 0
+      },
+      { timeout: 3000, interval: 100, timeoutMsg: 'ソースモードに切り替えても、箱が消えない・mw-source が付かない' },
+    )
+    expect(await lineText('資料を作る')).toContain('[ ]')
+  })
+
+  it('AC3: ライブプレビューに戻すと、すぐ、元の形（状態の箱）に戻り、mw-source が外れる', async () => {
+    await toggleSourceIn(0)
+    await browser.waitUntil(
+      async () => {
+        const info = await leafInfo(0)
+        return info !== null && info.boxes > 0 && info.sourceMark === 0
+      },
+      { timeout: 3000, interval: 100, timeoutMsg: 'ライブプレビューに戻っても、箱が戻らない' },
+    )
+  })
+
+  it('AC5: ソースモードで @実施日時 の値を Ctrl+クリックすると日付ピッカーが出て、ふつうのクリックでは出ない', async () => {
+    await toggleSourceIn(0)
+    await browser.waitUntil(async () => ((await leafInfo(0))?.sourceMark ?? 0) > 0, { timeout: 3000, interval: 100 })
+
+    const value = '2026-11-17T10:00'
+    const p = await pointOf(value)
+    expect(p).not.toBeNull()
+    await plainClick(p!)
+    await browser.pause(SETTLE_MS)
+    expect((await helpersNow()).picker).toBe(0)
+
+    await ctrlClick(p!)
+    await browser.waitUntil(async () => (await helpersNow()).picker > 0, {
+      timeout: 3000,
+      interval: 100,
+      timeoutMsg: 'Ctrl+クリックで日付ピッカーが出ない',
+    })
+    await browser.keys(['Escape'])
+    await browser.waitUntil(async () => (await helpersNow()).picker === 0, { timeout: 3000, interval: 100 })
+  })
+
+  it('AC4: 2 つのタブで、モードが別々に効く（片方をソースモードにしても、もう片方はライブプレビューのまま）', async () => {
+    // 葉 0 はライブプレビューに戻しておく（AC5 のあとはソースモードのまま）
+    if ((await leafInfo(0))?.source) await toggleSourceIn(0)
+    await browser.waitUntil(async () => ((await leafInfo(0))?.boxes ?? 0) > 0, { timeout: 3000, interval: 100 })
+
+    // 同じ md を、2 つ目のタブで開く
+    await browser.execute(async (path: string) => {
+      const w = window as any
+      const file = w.app.vault.getAbstractFileByPath(path)
+      const leaf = w.app.workspace.getLeaf('tab')
+      await leaf.openFile(file)
+      w.__srcLeaves.push(leaf)
+      return null
+    }, FILE)
+    await browser.waitUntil(async () => ((await leafInfo(1))?.boxes ?? 0) > 0 || (await leafInfo(1))?.source === true, {
+      timeout: 5000,
+      interval: 200,
+      timeoutMsg: '2 つ目のタブが開かない',
+    })
+    // 2 つ目をライブプレビューにそろえてから、2 つ目だけをソースモードにする
+    if ((await leafInfo(1))?.source) await toggleSourceIn(1)
+    await browser.waitUntil(async () => ((await leafInfo(1))?.boxes ?? 0) > 0, { timeout: 3000, interval: 100 })
+
+    await toggleSourceIn(1)
+    await browser.waitUntil(
+      async () => {
+        const a = await leafInfo(0)
+        const b = await leafInfo(1)
+        return a !== null && b !== null && a.boxes > 0 && a.sourceMark === 0 && b.boxes === 0 && b.sourceMark > 0
+      },
+      { timeout: 3000, interval: 100, timeoutMsg: '2 つのタブのモードが別々に効かない（片方だけソースモードになっていない）' },
+    )
+
+    // 逆向き：1 つ目をソースモードにすると、2 つ目はソースモードのまま、1 つ目だけが変わる
+    await toggleSourceIn(0)
+    await browser.waitUntil(
+      async () => {
+        const a = await leafInfo(0)
+        const b = await leafInfo(1)
+        return a !== null && b !== null && a.sourceMark > 0 && b.sourceMark > 0
+      },
+      { timeout: 3000, interval: 100, timeoutMsg: '1 つ目をソースモードにしたとき、2 つ目も変わってしまった' },
+    )
+    await toggleSourceIn(1)
+    await browser.waitUntil(async () => ((await leafInfo(1))?.boxes ?? 0) > 0, { timeout: 3000, interval: 100 })
+    expect((await leafInfo(0))?.sourceMark ?? 0).toBeGreaterThan(0)
+
+    // 2 つ目のタブを閉じ、1 つ目をライブプレビューに戻す
+    await browser.execute(() => {
+      const w = window as any
+      w.__srcLeaves[1].detach()
+      w.__srcLeaves = [w.__srcLeaves[0]]
+      return null
+    })
+    await toggleSourceIn(0)
+    await browser.waitUntil(async () => ((await leafInfo(0))?.boxes ?? 0) > 0, { timeout: 3000, interval: 100 })
+  })
+
+  it('AC6: Ctrl+クリックで、リンク・URL・タグ・タスクの題のそれぞれで起きたことを記録する（期待と違うものは、テストの出力と最終要約に書く）', async () => {
+    await toggleSourceIn(0)
+    await browser.waitUntil(async () => ((await leafInfo(0))?.sourceMark ?? 0) > 0, { timeout: 3000, interval: 100 })
+
+    // 期待（doc-24 の E3 の表）：URL・タグ・リンクは、こちらの補助を出さない（Obsidian に任せる）。タスクの題は、プロパティパネルを出す
+    const targets: { label: string; text: string; expectPanel: boolean }[] = [
+      { label: 'URL', text: 'https://example.com', expectPanel: false },
+      { label: 'タグ', text: '#タグの例', expectPanel: false },
+      { label: 'タスクの題', text: '資料を作る', expectPanel: true },
+      { label: 'リンク', text: 'ソースモードの確かめ先', expectPanel: false },
+    ]
+    const record: Record<string, unknown>[] = []
+
+    for (const t of targets) {
+      const p = await pointOf(t.text)
+      expect(p).not.toBeNull()
+      await ctrlClick(p!)
+      await browser.pause(SETTLE_MS)
+      const now = await helpersNow()
+      record.push({ 対象: t.label, 期待パネル: t.expectPanel, ピッカー: now.picker, パネル: now.panel, 前に出ているファイル: now.activeFile })
+      // 補助を閉じ、リンクで別のファイルに移ったときは、元の md に戻す
+      await browser.keys(['Escape'])
+      await browser.pause(SETTLE_MS)
+      if (now.activeFile !== FILE) await openFile(FILE)
+      await browser.waitUntil(async () => ((await leafInfo(0))?.sourceMark ?? 0) > 0, { timeout: 3000, interval: 100 })
+    }
+    // 記録（Ctrl+クリックの既定の動きは、Obsidian 側の結果。テストの出力に残し、最終要約に書く）
+    console.log('[ソースモードの Ctrl+クリックの記録]', JSON.stringify(record))
+    // 判定（記録の後に行う。期待と違えば、記録の行で、どの対象かが分かる）。
+    // リンクは判定しない：リンクの上で、こちらのパネルが出ることがある（TASK-55 の AC6。期待と違えば、直さずに記録して `お知らせ` に書く）
+    for (const r of record) {
+      if (r['対象'] === 'リンク') continue
+      if (r['期待パネル']) expect(r['パネル']).toBeGreaterThan(0)
+      else {
+        expect({ 対象: r['対象'], ピッカー: r['ピッカー'] }).toEqual({ 対象: r['対象'], ピッカー: 0 })
+        expect({ 対象: r['対象'], パネル: r['パネル'] }).toEqual({ 対象: r['対象'], パネル: 0 })
+      }
+    }
+  })
+})

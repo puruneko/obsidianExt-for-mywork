@@ -4,6 +4,7 @@ import type { Clock, VaultIndex } from 'mywork-md-parser'
 import { DEFAULT_EDITOR_SETTINGS } from 'mywork-md-editor'
 import type { EditorHost, EditorSettings } from 'mywork-md-editor'
 import type MyworkPlugin from '../main'
+import { isSourceState } from '../features/source-mode'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -23,6 +24,16 @@ export class ObsidianEditorHost implements EditorHost {
   /** そのエディタ（state）が開いているファイルのパス。Obsidian ではエディタごとにファイルが違う */
   getPath(state?: EditorState): string {
     return state?.field(editorInfoField, false)?.file?.path ?? ''
+  }
+
+  /**
+   * そのエディタ（state）がソースモードか。エディタの持ち主（editorInfoField）が MarkdownView のときだけ、その state を読む。
+   * 差し込みの中の小さなエディタは持ち主が MarkdownView ではないので、false（ライブプレビューの形）になる。
+   * editorInfoField は公開の型にあるが、モードを表す値（source）は公開の型にないため、getState() の値を isSourceState で読む。
+   */
+  isSourceMode(state?: EditorState): boolean {
+    const owner = state?.field(editorInfoField, false)
+    return owner instanceof MarkdownView && isSourceState(owner.getState())
   }
 
   getClock(): Clock {
