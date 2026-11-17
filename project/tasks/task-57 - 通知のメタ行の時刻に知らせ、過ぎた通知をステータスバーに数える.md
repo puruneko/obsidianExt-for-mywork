@@ -4,10 +4,11 @@ title: 通知のメタ行の時刻に知らせ、過ぎた通知をステータ�
 status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 11:15'
+updated_date: '2026-11-17 11:26'
 labels:
   - notify
   - 'review:changes-requested'
+  - 'review:unreviewed'
 milestone: m-14
 dependencies:
   - TASK-56
@@ -115,13 +116,17 @@ ordinal: 57000
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-実装メモ（2026-11-17）:
-- 変えたもの: src/features/reminders.ts（dueReminders が @通知（notifiesOf）も返す。id は <パス>#<タスクの行>@<通知の行>。DueReminder に kind（remind／notify）を足した）、src/obsidian/notifier.ts（種類で文字を変える：リマインド：／通知：。OS の通知は同じ形）、src/features/statusbar.ts（pastReminders に、日付が今日より前の過ぎた @通知 を足す。タスクごとに 1 件・いちばん古い時刻の順。完了・中止は数えない）。md は書き換えない。
-- 判断: 今日の分の @通知（過ぎているもの）は数えない（dueReminders が知らせる。task の記述どおり）。
-- 判断: 押したときの移り先は、過ぎたもののうちいちばん古い 1 件（既存の仕様。E2E は、fixture より前の日付を使って、移り先を確かめた）。
-- テスト: 単体 reminders.test.ts・statusbar.test.ts 33 件（既存のリマインドの期待には kind を足した）、npm run test:unit 全件 428 件通過。実機 reminders.e2e.ts（新しい 2 場面）を 3 回通した（最初の 1 回は、移り先の期待を fixture の古い日付と取り違えて失敗。テストの期待を直して通した）。
-- doc（AC6）: doc-20『1.3 キーとコマンド』（表に 2 行。右クリックの項目の列挙。ソースモードの段落）、『1.7 リマインドと通知』（知らせの文・@通知・ステータスバーの数え方）、『A2 依頼とリマインド』の『依頼の流れ』に、今の決まりへの注記を足した。doc-21『3.5』（isSourceMode）と obsidian/ の一覧（source-mode.ts）。
-- 残り: 全件の E2E（M15 の最後に 1 回・実行中）。
+実装メモ（2026-11-17・初回）:
+- 変えたもの: src/features/reminders.ts（dueReminders が @通知 も返す。DueReminder に kind を足した）、src/obsidian/notifier.ts（種類で文字を変える）、src/features/statusbar.ts（過ぎた @通知 を、日付が今日より前のものだけ数える。タスクごとに 1 件）。
+- 判断: 今日の分の過ぎた @通知は数えない（dueReminders が知らせる）。移り先は、過ぎたもののうちいちばん古い 1 件（既存の仕様）。
+- テスト: 単体 reminders.test.ts・statusbar.test.ts。実機 reminders.e2e.ts（新しい 2 場面）を 3 回通した。
+
+レビュー-001 の直し（2026-11-17・2 回目）:
+- id を行番号に依存させない（必須 001）。通知の id は <パス>|<タスクの題>|<時刻>。上に行が増えても、同じ id のまま。単体テストに「上に行を足しても、同じ通知を 2 回知らせない」を足した。E2E の notified のキーも合わせた（通知の確かめ.md|通知のC|<時刻>）。
+- 題が同じで、同じ時刻の通知が同じファイルに複数あるとき: 上から 1 つ目は <パス>|<題>|<時刻>、2 つ目以降は末尾に #2・#3 を付ける（単体テストで確かめた。別々に 1 回ずつ知らせる）。
+- 既知の制限（直していない）: (a) 題を直すと、同じ通知をもう一度知らせる（題が id の一部）。(b) 同じ題・同じ時刻の通知のうち、上のものを完了にすると、残りの番号が 1 つずれ、同じ日にもう 1 回知らせることがある。(c) ##リマインド の id（<パス>#<行>）は、行番号に頼るまま（守ることの「今のリマインドの知らせ方を変えない」の範囲外。別 issue にする）。
+- 並び: at の早い順 → id の文字コード順（'#' は '|' より前。同じ時刻のリマインドと通知の並びは、この順）。
+- 残り: 全件 E2E（レビュー-001 の直しのあと、最後に 1 回）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

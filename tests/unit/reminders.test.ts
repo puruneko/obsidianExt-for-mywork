@@ -105,23 +105,24 @@ describe('dueReminders：@通知（TASK-57。いま 2026-11-17 10:00）', () => 
 
   it('作業のタスクの @通知（今日 09:00）は 1 件。kind は notify、id は <パス>#<タスクの行>@<通知の行>', () => {
     const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n')
-    expect(dueReminders(index, now, {})).toEqual([{ id: 'a.md#0@1', title: '作業A', at: '2026-11-17T09:00', kind: 'notify' }])
+    expect(dueReminders(index, now, {})).toEqual([{ id: 'a.md|作業A|2026-11-17T09:00', title: '作業A', at: '2026-11-17T09:00', kind: 'notify' }])
   })
 
   it('同じタスクに 09:00 と 15:00 の @通知：10:00 の時点では 09:00 の 1 件だけ。15:00 は行が別の id で、その時刻に 1 回', () => {
     const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n  - @通知: 2026-11-17T15:00\n')
-    expect(dueReminders(index, now, {}).map((r) => r.id)).toEqual(['a.md#0@1'])
-    expect(dueReminders(index, at('2026-11-17T15:00'), {}).map((r) => r.id)).toEqual(['a.md#0@1', 'a.md#0@2'])
+    expect(dueReminders(index, now, {}).map((r) => r.id)).toEqual(['a.md|作業A|2026-11-17T09:00'])
+    expect(dueReminders(index, at('2026-11-17T15:00'), {}).map((r) => r.id)).toEqual(['a.md|作業A|2026-11-17T09:00', 'a.md|作業A|2026-11-17T15:00'])
   })
 
   it('notified に、その id と同じ at があれば 0 件（2 回知らせない）', () => {
     const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n')
-    expect(dueReminders(index, now, { 'a.md#0@1': '2026-11-17T09:00' })).toEqual([])
+    expect(dueReminders(index, now, { 'a.md|作業A|2026-11-17T09:00': '2026-11-17T09:00' })).toEqual([])
   })
 
   it('知らせたあとで日時を今日の別の時刻に書き換えたら、新しい時刻でまた返す', () => {
     const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:30\n')
-    expect(dueReminders(index, now, { 'a.md#0@1': '2026-11-17T09:00' }).map((r) => r.at)).toEqual(['2026-11-17T09:30'])
+    // id は時刻を含むので、書き換えた時刻は別の id になる（古い 09:00 の記録とは一致せず、09:30 は返る）
+    expect(dueReminders(index, now, { 'a.md|作業A|2026-11-17T09:00': '2026-11-17T09:00' }).map((r) => r.at)).toEqual(['2026-11-17T09:30'])
   })
 
   it('きのうの @通知 は、ここでは返さない（過ぎた分は pastReminders が数える）', () => {
@@ -139,11 +140,30 @@ describe('dueReminders：@通知（TASK-57。いま 2026-11-17 10:00）', () => 
     expect(dueReminders(index, now, {})).toEqual([])
   })
 
+  it('上に行を足しても、同じ通知を 2 回知らせない（id は行番号に頼らない。TASK-57 のレビュー-001）', () => {
+    const before = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n')
+    const first = dueReminders(before, now, {})
+    expect(first.map((r) => r.id)).toEqual(['a.md|作業A|2026-11-17T09:00'])
+    const notified = markNotified({}, first)
+
+    // 同じファイルの上に、別のタスクを 2 行足す（作業A の行は 0 から 2 に移る）
+    const after = indexOf('- [ ] 上に足したタスク\n  - [ ] 子\n- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n')
+    expect(dueReminders(after, now, notified)).toEqual([])
+  })
+
+  it('同じ題・同じ時刻の通知が同じファイルに 2 つあると、2 つ目は #2 の id で、別々に 1 回ずつ知らせる', () => {
+    const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n')
+    expect(dueReminders(index, now, {}).map((r) => r.id)).toEqual(['a.md|作業A|2026-11-17T09:00', 'a.md|作業A|2026-11-17T09:00#2'])
+    const notified = markNotified({}, dueReminders(index, now, {}))
+    expect(dueReminders(index, now, notified)).toEqual([])
+  })
+
   it('同じ分にリマインドと通知があれば、どちらも返す。並びは at の早い順 → id の順', () => {
     const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n- [ ] 準備 ##リマインド\n  - @実施日時: 2026-11-17T09:00\n')
+    // 同じ at は id の文字コード順（'#' は '|' より前）
     expect(dueReminders(index, now, {}).map((r) => [r.kind, r.id])).toEqual([
-      ['notify', 'a.md#0@1'],
       ['remind', 'a.md#2'],
+      ['notify', 'a.md|作業A|2026-11-17T09:00'],
     ])
   })
 })

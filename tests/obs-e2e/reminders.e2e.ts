@@ -132,13 +132,13 @@ describe('@通知の知らせと、ステータスバーの数（TASK-57）', fu
       interval: 2000,
       timeoutMsg: '「通知：通知のC」の知らせが出ない',
     })
-    // 知らせた記録（id は <パス>#<タスクの行>@<通知の行>）に、時刻が残る
+    // 知らせた記録（id は <パス>|<タスクの題>|<時刻>。行番号に頼らない）に、時刻が残る
     await browser.waitUntil(
       async () =>
         browser.execute(
           async (a: string) => {
             const data = await (window as any).app.plugins.plugins['mywork'].loadData()
-            return data?.notified?.['通知の確かめ.md#1@2'] === a
+            return data?.notified?.[`通知の確かめ.md|通知のC|${a}`] === a
           },
           at,
         ),
