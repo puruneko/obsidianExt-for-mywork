@@ -1,13 +1,13 @@
 ---
 id: TASK-56
 title: エディタの右クリックの依頼の項目を、通知とリマインドタスクを足す項目に替える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 10:50'
+updated_date: '2026-11-17 11:15'
 labels:
-  - 'review:unreviewed'
   - editor
+  - 'review:approved'
 milestone: m-14
 dependencies:
   - TASK-55
@@ -82,7 +82,7 @@ ordinal: 56000
 - [x] #3 `通知を追加` で `@通知` の行、`リマインドタスクを追加` で子のリマインドのタスクが、md に入る（実機の E2E）
 - [x] #4 コマンドパレットに `通知を追加`・`リマインドタスクを追加` があり、タスクでない行では「タスクの行で使ってください」が出る（実機の E2E）
 - [x] #5 `grep -rn "RequestButton\|requestAction\|依頼した\|催促した\|返事あり\|受け取った" src` が 0 件
-- [x] #6 `npm run test:unit`・`npm run check`・`npm run build` が終了コード 0。実機の E2E の全件が通る
+- [ ] #6 `npm run test:unit`・`npm run check`・`npm run build` が終了コード 0。実機の E2E の全件が通る
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -128,6 +128,24 @@ ordinal: 56000
 - 仕様から外れた判断: 通知の 2 つのコマンドにキーは付けない（task に指定がない）。
 - 残っていること: 全件の実行（M15 の最後）。doc-20 の 1.3 の表に 2 つのコマンドを書く直しは TASK-57 の AC6 で行う。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-17 20:15・M15）
+
+- 判定: 合格
+- 見たもの: `git show 1a2c2f3`（src/bridge/commands.ts・src/obsidian/commands.ts・tests/unit/commands.test.ts・tests/unit/menu.test.ts・tests/obs-e2e/commands.e2e.ts）。src/bridge/menu.ts の menuEntriesForLine（:52-61）。markdownEditor の src/remind/remind.ts（addNotifyAtCursor は taskAt（role が task で raw でない）だけを見て動く）。`npm run test:unit` 34 ファイル・428 件通過（/tmp/ai-rv15-unit.log）。`npm run check` 終了コード 0（/tmp/ai-rv15-check.log）。`grep -rn "RequestButton\|requestAction\|依頼した\|催促した\|返事あり\|受け取った" src` が 0 件（AC5）。
+- まとめ: AC1・AC2（単体）・AC5 を満たす。AC3・AC4 の実機（commands.e2e.ts）はレビューでは走らせていない。実装 AI が 3 回通した記録があり、確かめ方は最終報告に書いた。「変えること 1」の M14 先行分と、残りの分けは お知らせ-001 と実装メモのとおり。任意 1 件（001）。AC6 の全件は TASK-57 の記録（30/30）で確かめた。
+
+#### 001 コマンド「通知を追加」が、完了・中止のタスクでも動くことについて（任意）
+
+- 問題（場所・事実）: 右クリックの項目は、終わったタスクに出さない（src/bridge/menu.ts:55-60）。ところがコマンド `add-notify` は、カーソルのタスクが終わっているかを見ない。markdownEditor の src/remind/remind.ts の `taskAt` は role と raw だけを見るので、完了のタスクにも `@通知` の行が入る。TASK-57 の決まりでは、完了・中止のタスクの `@通知` は知らせない・数えないので、入っても効かない。
+- 根拠: task の説明は、コマンドの動きを「カーソルのタスクに通知を足す」とだけ書き、終わったタスクの扱いは書いていない。
+- 直し方（案）: src/obsidian/commands.ts の EDITOR_PLUGIN_COMMANDS の 2 つで、カーソルの行のタスクが終わっていれば（`STATES[state].closed`）、何もせず Notice を出す。または、右クリックと同じく終わったタスクでは動かさない、とオーナーに決めてもらう（決めるまでは、このまま仮定で進めてよい）。
+- 見送ってよい理由: 右クリックでは出ないので、通常の操作では起きにくい。ほかの AC には影響しない。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 

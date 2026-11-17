@@ -4,10 +4,10 @@ title: エディタに、ソースモードかどうかを伝え、切り替わ�
 status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 10:47'
+updated_date: '2026-11-17 11:15'
 labels:
-  - 'review:unreviewed'
   - editor
+  - 'review:changes-requested'
 milestone: m-14
 dependencies: []
 references:
@@ -116,6 +116,49 @@ ordinal: 55000
 - 仕様から外れた判断: リンクの判定は E2E で固めていない（記録のみ）。E2E の判定は、記録の後に行う形にした。
 - 残っていること: 全件の E2E は、M15 の最後にまとめて 1 回動かす（TASK-57 の後）。リンクの Ctrl+クリックの件は別の issue（お知らせ-001 の選択肢）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-17 20:15・M15）
+
+- 判定: 差し戻し（OK でない必須 2 件）
+- 見たもの: 実装メモ・最終要約・お知らせ-001。`git show b77342e`（src/features/source-mode.ts・src/obsidian/source-mode.ts・src/obsidian/editor-host.ts・src/main.ts・tests/unit/source-mode.test.ts・tests/obs-e2e/source-mode.e2e.ts）。markdownEditor の src/source-click/source-click.ts・src/panel/panel.ts・src/overlay/overlay.ts・src/decorate/meta-fold.ts・src/decorate/label-table.ts・src/decorate/chips.ts（同じ内容の dist も確かめた）。`npm run test:unit` 34 ファイル・428 件通過（/tmp/ai-rv15-unit.log）。`npm run check` 終了コード 0・エラー 0（/tmp/ai-rv15-check.log）。実機 `source-mode.e2e.ts` 5 件通過（/tmp/ai-obs-rv15.log）。
+- まとめ: AC1・AC3・AC4・AC5 は満たす（単体と実機で確かめた）。AC2 は、ラベルとチップを E2E が見ていない（002）。AC6 の「リンクでパネルが出る」の記録は、前の対象のパネルが残ったまま押した手順が原因の可能性が高く、お知らせ-001 の結論はコードと合わない（001）。AC7 は未チェック（全件 E2E は TASK-57 の記録の 30/30。build はレビューで実行していない）。
+
+#### 001 AC6 の「リンクでパネルが出る」の記録と、お知らせ-001 の原因の推測について（必須）
+
+- 問題（事実）: 実機の記録（/tmp/ai-obs-rv15.log）で、対象「リンク」は パネル 1、前に出ているファイルは元の md のまま。テストは URL → タグ → タスクの題 → リンクの順（tests/obs-e2e/source-mode.e2e.ts:251-256）。タスクの題の Ctrl+クリックでプロパティパネルを開いたまま、Escape（:267）で閉じずに次へ進んでいる。
+- 根拠（コード）:
+  - Escape ではパネルは閉じない。PropertyPanel.svelte:59 の Escape は入力欄にフォーカスがあるときだけ効く。source-click の `handle` は `place` の後に `view.focus()` を呼ぶので、フォーカスはエディタにある。エディタの keymap から closeOverlays は呼ばれていない（src で呼び出しは panel.ts と picker.ts の内部だけ）。
+  - パネルは外側の mousedown で閉じる（panel.ts:123-128、capture。押した位置がパネルの中なら閉じない）。パネルは行の記号（タスクの `- `）の真下に開く（panel.ts の pos、overlay.ts の placeAbove）。タスクの題の行（1 行目）の下には、リンクの行（3 行目。`  - 参照 [[…]]`）が重なる位置がある。その上で Ctrl+クリックすると、押したのはパネルで、エディタの mousedown には届かない。実機の記録（パネル 1・ファイルは変わらない）と一致する。
+  - 製品のコードだけでは、リンクの Ctrl+クリックでパネルは開かない。source-click がパネルを開くのは「タスクの行」（branch 4）と「日時の値」（branch 2）だけ。リンク行は `- 参照 …`（チェックのない項目。role は item）なので branch 4 に入らない。お知らせ-001 の「範囲の判定が外れている」（branch 1）が原因なら、それでも branch 4 に流れてパネルが開くことはない。
+- 結論: 記録のパネルは、この E2E の手順で残ったものの可能性が高い。原因は markdownEditor の判定でも obsidianExt の製品コードでもなく、AC6 の確かめ方にある。推測: 「パネルを閉じてからリンクを押す」形で確かめ直していないので、実機で確かめるまで断定はしない。
+- 直し方:
+  - AC6 の各対象の前に、`.mw-panel` が 0 個であることを確かめる。1 個以上なら閉じる（Escape は効かないので、エディタの外の何もない所を押す、など）。閉じたことを確かめてから Ctrl+クリックする。
+  - リンクを取り直し、最終要約と お知らせ-001 を、取り直した結果に合わせて書き直す（期待どおりなら、お知らせ-001 を「確かめ直したら期待どおりだった」に直す）。
+- どうなれば OK: 各対象の前にパネルが 0 個であることが E2E で確かめられ、その手順で取り直したリンクの記録が、最終要約と お知らせ-001 に書かれている。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
+#### 002 AC2 の「ラベル・チップが消える」を E2E が確かめていないことについて（必須）
+
+- 問題（場所・事実）: AC2 は「状態の箱・ラベル・チップが消え」と書く。tests/obs-e2e/source-mode.e2e.ts:144-155 は、箱の数（`[data-testid="mw-state"]`）と `.mw-source` と `[ ]` の文字しか見ていない。ラベルとチップは見ていない。
+- 根拠: 受け入れ基準ごとにテストがあること（governance-106 の 3 章）。コードでは、ソースモードの guard がある（ラベルは src/decorate/label-table.ts:90、チップは src/decorate/meta-fold.ts:49-60 の source 分岐）ので、実機で消えるはずだが、確かめていない。
+- 直し方: AC2 の it で、ソースモードに切り替えたあと、`[data-testid="mw-lt-label"]` と `.mw-chips` の数が 0 であることを確かめる。AC3 の it で、ライブプレビューに戻したあと、どちらも 1 つ以上に戻ることも確かめると、より確かになる。
+- どうなれば OK: AC2 のテストが、箱・ラベル・チップ・mw-source の 4 つを見ていて、通る。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
+#### 003 AC6 の「リンク」の判定を `continue` で飛ばしていることについて（任意）
+
+- 問題（場所）: tests/obs-e2e/source-mode.e2e.ts:277 の `if (r['対象'] === 'リンク') continue` で、リンクの期待（パネルなし）を判定していない。
+- 直し方（任意）: 001 の直しのあと、リンクも「パネルなし」を判定に含める。取り直した結果が期待と違えば、その時点でお知らせに書く。
+- 見送ってよい理由: AC6 は記録と お知らせ を求めるだけで、判定は必須ではない。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 
