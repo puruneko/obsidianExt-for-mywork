@@ -63,17 +63,19 @@ describe('カレンダーの見た目（Shadow DOM）', () => {
     expect(m.prevH).toBe(28)
   })
 
-  it('AC3: 空いた時間を右クリックしたメニューの左上が、押した位置（x, y + 2）と 4px 以内', async () => {
-    const pos = await browser.execute(() => {
+  /** 空いた時間（列）の、画面の上から rate（0〜1）の高さを右クリックし、メニューが出るまで待って、押した位置とメニューの四角を返す。メニューは閉じる */
+  async function rightClickAndMeasure(rate: number): Promise<{ x: number; y: number; left: number; top: number; bottom: number }> {
+    const pos = await browser.execute((rt: number) => {
       const root = (document.querySelector('.workspace-leaf.mod-active .mw-shadow-host') as HTMLElement).shadowRoot!
       const col = root.querySelector('[data-testid="cal-day"]') as HTMLElement
       col.scrollIntoView({ block: 'center' })
       const r = col.getBoundingClientRect()
       const x = Math.round(r.left + r.width / 2)
-      const y = Math.round(r.top + r.height / 2)
+      // 列の見えている範囲の中で、画面の上から rate の高さ
+      const y = Math.round(Math.min(Math.max(window.innerHeight * rt, r.top + 4), r.bottom - 4))
       col.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: x, clientY: y }))
       return { x, y }
-    })
+    }, rate)
     await browser.waitUntil(
       async () =>
         browser.execute(() => {
@@ -85,15 +87,21 @@ describe('カレンダーの見た目（Shadow DOM）', () => {
     const menu = await browser.execute(() => {
       const root = (document.querySelector('.workspace-leaf.mod-active .mw-shadow-host') as HTMLElement).shadowRoot!
       const r = (root.querySelector('[data-testid="cal-menu"]') as HTMLElement).getBoundingClientRect()
-      return { left: r.left, top: r.top, bottom: r.bottom, below: window.innerHeight - 0 }
+      return { left: r.left, top: r.top, bottom: r.bottom }
     })
-    expect(Math.abs(menu.left - pos.x)).toBeLessThanOrEqual(4)
-    // 下に入るときは、メニューの上端が y+2 と 4px 以内。下に入らないときは上に出て、メニューの下端が y−2 と 4px 以内
-    const height = menu.bottom - menu.top
-    const fitsBelow = pos.y + 2 + height <= menu.below
-    if (fitsBelow) expect(Math.abs(menu.top - (pos.y + 2))).toBeLessThanOrEqual(4)
-    else expect(Math.abs(menu.bottom - (pos.y - 2))).toBeLessThanOrEqual(4)
     await browser.keys(['Escape'])
+    return { ...pos, ...menu }
+  }
+
+  it('AC3: 空いた時間を右クリックしたメニューが、下に入る位置では左上が（x, y + 2）と、下に入らない位置では左下が（x, y − 2）と 4px 以内', async () => {
+    // 列の上のほう（メニューが下に入る位置）：上端が y+2
+    const high = await rightClickAndMeasure(0.3)
+    expect(Math.abs(high.left - high.x)).toBeLessThanOrEqual(4)
+    expect(Math.abs(high.top - (high.y + 2))).toBeLessThanOrEqual(4)
+    // 下のほう（メニューが下に入らず上に出る位置）：下端が y−2
+    const low = await rightClickAndMeasure(0.9)
+    expect(Math.abs(low.left - low.x)).toBeLessThanOrEqual(4)
+    expect(Math.abs(low.bottom - (low.y - 2))).toBeLessThanOrEqual(4)
   })
 
   it('AC4: 予定に 0.6 秒マウスを置いた吹き出しの左端が、予定の左端と 1px 以内', async () => {

@@ -4,10 +4,10 @@ title: 案件・会議・週報のフォルダの設定をやめ、作るとき�
 status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 10:32'
+updated_date: '2026-11-17 10:40'
 labels:
   - folders
-  - 'review:changes-requested'
+  - 'review:unreviewed'
 milestone: m-13
 dependencies: []
 references:
@@ -125,6 +125,8 @@ ordinal: 51000
 - 実機 E2E 全件: 27 spec 中 25 通過・2 失敗（calendar-look と、直す前の commands。commands は直して 10 件通過）。
 
 - 対応（指揮 AI の答え・質問-001）: calendar-look の AC3 を「下に入るときは上端が y+2 と 4px 以内、入らないときは下端が y−2 と 4px 以内」の両方を確かめる形にした（窓は変えない・期待は弱めていない）。AC4 の吹き出しが出なかった原因は、AC3 が失敗して Escape の前で止まり、メニューが開いたまま残っていたこと（AC3 が直ると AC4 も通る。実装の壊れではない）。実機 E2E 全件: 29 spec 中 29 通過。AC9 をチェックした。
+
+- 差し戻し 1 回目の対応: calendar-look の AC3 を、分岐をやめ、同じテストで右クリックを 2 回（画面の上 30% で上端が y+2、下 90% で下端が y−2、どちらも 4px 以内。どちらも必ず expect）にした。calendar-look 4 件通過。実機 E2E 全件 29 spec 中 29 通過・単体 409・check・build は終了コード 0。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
