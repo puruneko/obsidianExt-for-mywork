@@ -25,6 +25,9 @@ import type MyworkPlugin from '../main'
 /** 中身がまだない機能の返事（それぞれの task で本物にする） */
 const notReady = () => new Notice('準備中です')
 
+/** 通知・リマインドタスクを、タスクの行でないところで使ったときの知らせ（画面の文字） */
+const NOT_TASK_LINE = 'タスクの行で使ってください'
+
 /** Obsidian の Editor の中の CodeMirror の EditorView（公開された型にはない） */
 function cmOf(editor: Editor): EditorView | null {
   return (editor as unknown as { cm?: EditorView }).cm ?? null
@@ -42,6 +45,13 @@ const EDITOR_PLUGIN_COMMANDS: Record<string, (plugin: MyworkPlugin, view: Editor
     const line = view.state.doc.lineAt(view.state.selection.main.head)
     const { change, cursor } = planMemo(line.from, line.text)
     view.dispatch({ changes: change, selection: { anchor: cursor }, scrollIntoView: true, userEvent: 'input.mywork.memo' })
+  },
+  // カーソルのタスクに、通知（@通知）・リマインドタスクを足す（右クリックの項目と同じ）。タスクの行でなければ知らせるだけ
+  'add-notify': (_plugin, view) => {
+    if (!addNotifyAtCursor(view)) new Notice(NOT_TASK_LINE)
+  },
+  'add-reminder-task': (_plugin, view) => {
+    if (!addReminderTaskAtCursor(view)) new Notice(NOT_TASK_LINE)
   },
 }
 

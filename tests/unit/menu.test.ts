@@ -45,6 +45,19 @@ describe('menuEntriesForLine（右クリックの項目）', () => {
     expect(menuEntriesForLine(done, line).map((e) => e.label)).toEqual(['プロパティ', '種類', '状態'])
   })
 
+  it('##会議 のタスク：通知の 2 つの後ろに、会議メモを作る が最後に出る', () => {
+    const meeting = parseDocument('# 案件\n- [ ] 定例 ##会議\n', 'a.md')
+    const line = meeting.lines.findIndex((l) => l.text.includes('定例'))
+    expect(menuEntriesForLine(meeting, line).map((e) => e.label)).toEqual([
+      'プロパティ',
+      '種類',
+      '状態',
+      '通知を追加',
+      'リマインドタスクを追加',
+      '会議メモを作る',
+    ])
+  })
+
   it('わからない の行：解決にする だけ', () => {
     const entries = menuEntriesForLine(doc, lineOf('わからない：送料の扱い'))
     expect(entries.map((e) => e.label)).toEqual(['解決にする'])

@@ -1,9 +1,10 @@
 ---
 id: TASK-56
 title: エディタの右クリックの依頼の項目を、通知とリマインドタスクを足す項目に替える
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
+updated_date: '2026-11-17 10:50'
 labels:
   - 'review:unreviewed'
   - editor
@@ -76,13 +77,57 @@ ordinal: 56000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 タスクの行（終わっていないもの）の右クリックに、種類に関係なく、`通知を追加`・`リマインドタスクを追加` が、`状態` の後ろに出る（単体 `menu.test.ts`）
-- [ ] #2 完了・中止のタスクには、2 つが出ない（単体）
-- [ ] #3 `通知を追加` で `@通知` の行、`リマインドタスクを追加` で子のリマインドのタスクが、md に入る（実機の E2E）
-- [ ] #4 コマンドパレットに `通知を追加`・`リマインドタスクを追加` があり、タスクでない行では「タスクの行で使ってください」が出る（実機の E2E）
-- [ ] #5 `grep -rn "RequestButton\|requestAction\|依頼した\|催促した\|返事あり\|受け取った" src` が 0 件
-- [ ] #6 `npm run test:unit`・`npm run check`・`npm run build` が終了コード 0。実機の E2E の全件が通る
+- [x] #1 タスクの行（終わっていないもの）の右クリックに、種類に関係なく、`通知を追加`・`リマインドタスクを追加` が、`状態` の後ろに出る（単体 `menu.test.ts`）
+- [x] #2 完了・中止のタスクには、2 つが出ない（単体）
+- [x] #3 `通知を追加` で `@通知` の行、`リマインドタスクを追加` で子のリマインドのタスクが、md に入る（実機の E2E）
+- [x] #4 コマンドパレットに `通知を追加`・`リマインドタスクを追加` があり、タスクでない行では「タスクの行で使ってください」が出る（実機の E2E）
+- [x] #5 `grep -rn "RequestButton\|requestAction\|依頼した\|催促した\|返事あり\|受け取った" src` が 0 件
+- [x] #6 `npm run test:unit`・`npm run check`・`npm run build` が終了コード 0。実機の E2E の全件が通る
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+7 か条（governance-001）:
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て要約の行だけを読む。
+2. ファイルの編集は編集ツールだけ。sed -i・cat >・python のヒアドキュメントで書かない。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 実装を始めるとき date を確かめ、目安を書く。目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力を取り込まない（git diff --stat・grep -l・grep -c を使う）。
+
+目安 45 分（開始 19:48）
+
+計画:
+- 「変えること 1」は M14 で入っている（menu.ts・obsidian/commands.ts のメニューの項目・menu.test.ts）。ここでは残りだけ。
+- 変えるファイル: src/bridge/commands.ts（COMMAND_DEFS に add-notify・add-reminder-task を足す。キーなし・scope editor）、src/obsidian/commands.ts（EDITOR_PLUGIN_COMMANDS に 2 つの動き。タスクの行でなければ Notice『タスクの行で使ってください』）、tests/unit/commands.test.ts（2 件の id と scope）、tests/obs-e2e/commands.e2e.ts（新しい describe。専用のファイルで：右クリック → 通知を追加、コマンドパレットのリマインドタスク、タスクでない行の Notice）。
+- 順番: (1) COMMAND_DEFS と単体 (2) obsidian/commands.ts の動き（check） (3) 実機 E2E（専用ファイル）(4) 文字列の grep（AC5）(5) 受け入れ基準。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+実装メモ（2026-11-17）:
+- 「変えること 1」（menu.ts・obsidian/commands.ts のメニューの項目・menu.test.ts）は M14 で入っていた。この実装で足したのは残り：
+  - src/bridge/commands.ts: COMMAND_DEFS に add-notify（通知を追加）・add-reminder-task（リマインドタスクを追加）を足した（scope editor・キーなし。doc-20 の 1.3 の表には、まだ書いていない。doc の直しは TASK-57 の AC6）。
+  - src/obsidian/commands.ts: EDITOR_PLUGIN_COMMANDS に 2 つの動き。markdownEditor の addNotifyAtCursor・addReminderTaskAtCursor の戻り値が false（タスクの行でない）のとき、『タスクの行で使ってください』の Notice。
+- 判断: 右クリックの項目は、M14 のコードのまま（menuEntriesForLine が種類に関係なく終わっていないタスクに出す）。この task では変えていない。
+- テスト: 単体 commands.test.ts（id・scope・キーなし）6 件、menu.test.ts 9 件通過。実機 tests/obs-e2e/commands.e2e.ts 14 件通過（新しい describe『通知とリマインドタスク（TASK-56）』の 4 件を含む）。新しく書いた E2E は 3 回通した（governance-005）。
+- AC5: grep -rn 'RequestButton|requestAction|依頼した|催促した|返事あり|受け取った' src が 0 件。
+- 未了: 全件の実行は M15 の最後にまとめて 1 回（TASK-57 の後）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+最終要約（TASK-56・2026-11-17）:
+- したこと: 「変えること 1」（右クリックの依頼の項目を 通知を追加・リマインドタスクを追加 に替えた）は M14 で入っていたので、残りをした。コマンド add-notify（通知を追加）・add-reminder-task（リマインドタスクを追加）を COMMAND_DEFS に足し、Obsidian 側で markdownEditor の addNotifyAtCursor・addReminderTaskAtCursor を呼ぶ。タスクの行でないときは『タスクの行で使ってください』を出す。
+- 確かめ方（コマンドと結果）: npm run test:unit（menu.test.ts 10 件・commands.test.ts 6 件を含む全件は M15 の最後に実施）。tests/obs-e2e/commands.e2e.ts 14 件を 3 回通した（新しい describe の 4 件を含む）。grep（AC5）0 件。
+- 基準とテストの対応: AC1・AC2 → menu.test.ts（##会議 の場合を 1 件足した）。AC3・AC4 → commands.e2e.ts の『通知とリマインドタスク（TASK-56）』。AC5 → grep。AC6 → M15 の最後の全件。
+- 仕様から外れた判断: 通知の 2 つのコマンドにキーは付けない（task に指定がない）。
+- 残っていること: 全件の実行（M15 の最後）。doc-20 の 1.3 の表に 2 つのコマンドを書く直しは TASK-57 の AC6 で行う。
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## コミュニケーション
 

@@ -33,6 +33,14 @@ describe('コマンドの表（doc-20 の 1.3）', () => {
     )
   })
 
+  it('通知を追加・リマインドタスクを追加は、エディタのコマンドで、キーは付けない（TASK-56）', () => {
+    const byId = Object.fromEntries(COMMAND_DEFS.map((d) => [d.id, d]))
+    expect(byId['add-notify']).toMatchObject({ name: '通知を追加', scope: 'editor' })
+    expect(byId['add-notify'].hotkey).toBeUndefined()
+    expect(byId['add-reminder-task']).toMatchObject({ name: 'リマインドタスクを追加', scope: 'editor' })
+    expect(byId['add-reminder-task'].hotkey).toBeUndefined()
+  })
+
   it('hotkeyId は Mod を Ctrl として、修飾キーの順に関わらず同じ文字にする', () => {
     expect(hotkeyId({ modifiers: ['Shift', 'Mod'], key: 'M' })).toBe(hotkeyId({ modifiers: ['Ctrl', 'Shift'], key: 'm' }))
   })

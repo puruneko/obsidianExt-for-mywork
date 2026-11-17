@@ -40,6 +40,9 @@ export const COMMAND_DEFS: readonly CommandDef[] = [
   { id: 'quick-capture', name: 'すばやく書き留める', scope: 'app' },
   { id: 'normalize-style', name: '書き方をそろえる', scope: 'app' },
   { id: 'insert-memo', name: 'メモ帳を入れる', scope: 'editor' },
+  // タスクの行で使う（右クリックの「通知を追加」「リマインドタスクを追加」と同じ動き。キーは付けない）
+  { id: 'add-notify', name: '通知を追加', scope: 'editor' },
+  { id: 'add-reminder-task', name: 'リマインドタスクを追加', scope: 'editor' },
   { id: 'open-calendar', name: 'カレンダーを開く', scope: 'app' },
   { id: 'open-gantt', name: 'ガントを開く', scope: 'app' },
   { id: 'open-kanban', name: 'かんばんを開く', scope: 'app' },

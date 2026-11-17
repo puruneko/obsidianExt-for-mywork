@@ -1,6 +1,6 @@
 import { browser, expect } from '@wdio/globals'
 import { COMMAND_DEFS, hotkeyId } from '../../src/bridge/commands'
-import { openFile } from './helpers/obsidian-helpers'
+import { deleteVaultFile, openFile, writeVaultFile } from './helpers/obsidian-helpers'
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
 before(async () => {
@@ -186,5 +186,69 @@ describe('既定のキーの衝突', () => {
       .filter((o) => mine.has(o.hk))
       .map((o) => `${o.hk}: ${o.id} と ${mine.get(o.hk)}`)
     expect(conflicts).toEqual([])
+  })
+})
+
+describe('通知とリマインドタスク（TASK-56）', () => {
+  // 案件の fixture は他の spec と共有するので、この spec の中だけで使う md を作る
+  const FILE = 'タスク追加テスト.md'
+  const TEXT = ['# 通知の確かめ', '- [ ] 資料を作る', '- [!] 幹事に確認 ##依頼', '- 普通の項目', ''].join('\n')
+
+  before(async () => {
+    await writeVaultFile(FILE, TEXT)
+    await openFile(FILE)
+  })
+
+  after(async () => {
+    await deleteVaultFile(FILE)
+  })
+
+  /** 名前のコマンドを実行する（キーを使わず、コマンドパレットから選んだのと同じ） */
+  async function runCommand(id: string): Promise<void> {
+    await browser.execute((cmdId: string) => {
+      ;(window as any).app.commands.executeCommandById(cmdId)
+      return null
+    }, id)
+  }
+
+  it('AC1・AC3: 作業のタスクの右クリックに「通知を追加」「リマインドタスクを追加」が出て、「通知を追加」で、その下に @通知 の行が入る', async () => {
+    const line = await cursorTo('資料を作る')
+    const titles = await openContextMenu('資料を作る')
+    expect(titles).toEqual(expect.arrayContaining(['通知を追加', 'リマインドタスクを追加']))
+    await clickMenuItem('通知を追加')
+    // 1 営業日後の始業時刻（日付と時刻の形だけを見る。具体的な日付は今日に依るため）
+    await browser.waitUntil(async () => /^\s*- @通知: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(await lineText(line + 1)), {
+      timeout: 3000,
+      interval: 100,
+      timeoutMsg: '通知の行が入らない',
+    })
+  })
+
+  it('AC3: コマンド「リマインドタスクを追加」で、子のリマインドのタスクと @実施日時 が入る', async () => {
+    const line = await cursorTo('幹事に確認')
+    await runCommand('mywork:add-reminder-task')
+    await browser.waitUntil(async () => /^\s*- \[ \] リマインド ##リマインド$/.test(await lineText(line + 1)), {
+      timeout: 3000,
+      interval: 100,
+      timeoutMsg: 'リマインドタスクの行が入らない',
+    })
+    expect(await lineText(line + 2)).toMatch(/^\s*- @実施日時: \d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/)
+  })
+
+  it('AC4: タスクでない行でコマンド「通知を追加」を使うと、「タスクの行で使ってください」が出る', async () => {
+    await cursorTo('普通の項目')
+    await runCommand('mywork:add-notify')
+    await browser.waitUntil(
+      async () =>
+        browser.execute(() =>
+          Array.from(document.querySelectorAll('.notice')).some((n) => (n.textContent ?? '').includes('タスクの行で使ってください')),
+        ),
+      { timeout: 3000, interval: 100, timeoutMsg: '「タスクの行で使ってください」が出ない' },
+    )
+  })
+
+  it('AC4: 右クリックの項目（依頼の 4 つの言葉）は、どのタスクにも出ない', async () => {
+    const titles = await openContextMenu('幹事に確認')
+    for (const t of ['依頼した', '催促した', '返事あり', '受け取った']) expect(titles).not.toContain(t)
   })
 })
