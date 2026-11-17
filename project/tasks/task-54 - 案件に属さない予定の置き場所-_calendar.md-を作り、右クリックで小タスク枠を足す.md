@@ -4,10 +4,10 @@ title: 案件に属さない予定の置き場所 _calendar.md を作り、右�
 status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 10:32'
+updated_date: '2026-11-17 10:40'
 labels:
   - calendar
-  - 'review:changes-requested'
+  - 'review:unreviewed'
 milestone: m-13
 dependencies:
   - TASK-53
@@ -115,6 +115,8 @@ export function addToCalendarFile(text: string | null, month: string /* 'YYYY-MM
 - 注意: 実機 E2E 全件は 28 spec 中 27 通過・1 失敗（calendar-look の AC3・AC4。TASK-51 の質問-001）。
 
 - 対応: 実機 E2E 全件 29 spec 中 29 通過（単体 409・check・build は終了コード 0）。AC8 をチェックした。
+
+- 差し戻し 1 回目の対応: 開いたままのカレンダーで枠が出なかった原因は、実装ではなく確かめの前提（前の確かめで md が前に出たままで、カレンダーが隠れ、列の幅が 0 のため calendar の TimeGrid が四角を並べなかった。右クリックは mwq が隠れたカレンダーも探すので通っていた）。refresh() の時点で索引に入っており（view.items に quickSlot がある）、handle.update も描く（カレンダーを前に出したあとは 5 秒以内に出る）。E2E は、先にカレンダーを前に出し、閉じ直さずに、開いたまま 5 秒以内に data-role=quickSlot の四角が出ることを確かめる形にした。calendar-menu 17 件を 2 回通過。実機 E2E 全件 29 spec 中 29 通過。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

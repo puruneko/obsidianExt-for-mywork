@@ -244,18 +244,20 @@ describe('小タスク枠を追加（TASK-54。_calendar.md）', () => {
 
   it('AC1〜5: 押すと Vault 直下に _calendar.md ができ、## <月>・小タスク枠の 2 行が入り、通知が出て、カレンダーに「小タスク枠」が出る。別の時間帯でもう 1 つ足すと、同じ月の見出しの下に入る', async () => {
     expect(await readCal()).toBeNull()
+    // 前の確かめで md が前に出たままなので、カレンダーを前に出す（隠れたカレンダーは、列の幅が 0 で、四角を並べない）
+    await runCommand('mywork:open-calendar')
+    await browser.waitUntil(
+      async () => browser.execute(() => (((window as unknown as MwWin).mwq('.mw-calendar-host') as HTMLElement | null)?.getBoundingClientRect().width ?? 0) > 0),
+      { timeout: 5000, interval: 100, timeoutMsg: 'カレンダーが前に出ない' },
+    )
     const t = await today()
     await rightClickSlot(t, 8)
     await clickMenuItem('小タスク枠を追加')
     await browser.waitUntil(async () => (await readCal()) !== null, { timeout: 4000, interval: 100, timeoutMsg: '_calendar.md ができない' })
     expect(await readCal()).toBe(`## ${t.slice(0, 7)}\n- 小タスク枠 ##小タスク枠\n  - @実施日時: ${t}T08:00/08:30\n`)
     await browser.waitUntil(async () => noticeShown('_calendar.md に小タスク枠を追加しました'), { timeout: 3000, interval: 100 })
-    // 開いているカレンダーは、枠の四角を描き直さないことがあるので、開き直して、押した時間帯に小タスク枠の四角が出ることを見る
-    await browser.execute(() => {
-      ;(window as any).app.workspace.detachLeavesOfType('mywork-calendar')
-      return null
-    })
-    await runCommand('mywork:open-calendar')
+    // 開いたままのカレンダーに、5 秒以内に、押した時間帯の小タスク枠の四角（data-role が quickSlot）が出る
+    // （30 分の枠は高さが小さく、題が省かれることがあるので、_calendar.md の行の四角があることを見る）
     await browser.waitUntil(
       async () => browser.execute(() => ((window as unknown as MwWin).mwqa('[data-testid="cal-block"]')).some((e) => (e.getAttribute('data-id') ?? '').startsWith('_calendar.md#') && e.getAttribute('data-role') === 'quickSlot')),
       { timeout: 5000, interval: 100, timeoutMsg: 'カレンダーに小タスク枠が出ない' },
