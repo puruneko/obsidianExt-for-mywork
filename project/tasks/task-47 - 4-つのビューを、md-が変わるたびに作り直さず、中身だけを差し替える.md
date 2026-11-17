@@ -1,13 +1,13 @@
 ---
 id: TASK-47
 title: 4 つのビューを、md が変わるたびに作り直さず、中身だけを差し替える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 00:50'
+updated_date: '2026-11-17 00:51'
 labels:
   - views
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-12
 dependencies: []
 references:
@@ -182,7 +182,15 @@ src/bridge/dashboard.ts(431)・src/features/shelf.ts(72,73,84)・src/obsidian/me
 OK の条件: `keep-position.e2e.ts` の 4 件が、レビューのやり方（`npm run test:obs -- --spec …`）で通る。
 
 - [x] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
+- 確認: レビュー-002 で OK。keep-position の 4 件が通った。比べ方が弱まっていないことも確かめた。
+
+### レビュー-002（2026-11-17 09:55・M13）
+
+- 判定: 合格
+- 見たもの: `git show 8223594`（keep-position.e2e.ts と task の md。obsidianExt 側のコードの変更なし）。実機 `keep-position.e2e.ts` → 4 passing（終了コード 0。/tmp/ai-obs-rv13b.log）。「差し戻しの対応」の全件の比べ（単体 17 件失敗・tsc 20 行・実機 10 spec 失敗）は、レビュー-001 で私が動かした結果（単体 17・tsc 20）と一致し、増えた失敗はない。
+- まとめ: 原因（ganttchart M14 の無限スクロールで、範囲を左へ足すと scrollLeft の px が変わる。見える日時は動かない）は、obsidianExt の props ではなく部品側の仕様で、質問に指揮 AI が A と答えている。テストの直しは、弱めていない。(1) 左端は、見えている範囲の最も左のマス（`gantt-grid-cell`）の `data-start` が、足す前と同じであること（空文字は `not.toBe('')` で除く）。(2) 縦は `scrollTop` が 2px 以内で、前は届いていなかった縦も、今回初めて確かめて通る。(3) 2 フレーム待つので、固定の時間は待たない。入れ物の印（AC5）・新しい行の確認も残っている。
+- 任意の気づき（直さなくてよい）: 左端の比べは、マス 1 つぶんの幅の内で、少しの横ずれを見逃しうる。ただし、T6 の目的は「見ている日時が飛ばない」ことなので、日時で比べるのは筋が通る。また、差し戻しの記録は、指摘の `- 反映:` の行に書く決まりだが、`## 差し戻しの対応` の節に書かれている（内容は十分。次から指摘の下に）。
 
 ## コミュニケーション
 
