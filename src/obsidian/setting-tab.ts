@@ -26,6 +26,7 @@ import {
   toggleQuickDay,
   updateTagStyle,
 } from '../features/settings-input'
+import { GANTT_LOOK_SPEC } from '../settings/settings'
 import type MyworkPlugin from '../main'
 
 /** 種類の色の CSS 変数（線の色の見本に使う） */
@@ -424,8 +425,41 @@ export class MyworkSettingTab extends PluginSettingTab {
       b.buttonEl.setAttr('data-testid', 'mw-tag-add')
     })
 
+    this.ganttLook(el)
     this.cssHelp(el)
     this.advanced(el)
+  }
+
+  /** ガントの見た目の 3 つ。値は plugin.settings.gantt.look の 1 か所だけ（ガントの「表示」の小窓と同じデータ）。空なら既定 */
+  private ganttLook(el: HTMLElement): void {
+    el.createEl('div', { text: 'ガントの見た目', cls: 'mw-subheading' })
+    for (const key of ['rowPx', 'fontPx', 'indentPx'] as const) {
+      const spec = GANTT_LOOK_SPEC[key]
+      const setting = new Setting(el).setName(spec.label).setDesc(`${spec.min}〜${spec.max}。空なら既定（${spec.def}）`)
+      const show = this.errorOf(setting, `gantt-${key}`)
+      setting.addText((t) => {
+        const current = () => this.s.gantt.look[key]
+        t.setValue(current() === undefined ? '' : String(current()))
+        t.inputEl.setAttr('data-testid', `mw-set-gantt-${key}`)
+        t.inputEl.setAttr('inputmode', 'numeric')
+        t.inputEl.addEventListener('change', () => {
+          const text = t.inputEl.value.trim()
+          if (text === '') {
+            delete this.s.gantt.look[key]
+          } else {
+            const n = /^\d+$/.test(text) ? Number(text) : NaN
+            if (!(n >= spec.min && n <= spec.max)) {
+              show(`${spec.min}〜${spec.max} の整数にしてください`)
+              t.setValue(current() === undefined ? '' : String(current())) // 前の値に戻す
+              return
+            }
+            this.s.gantt.look[key] = n
+          }
+          show(null)
+          void this.commit()
+        })
+      })
+    }
   }
 
   private drawTags(wrap: HTMLElement): void {

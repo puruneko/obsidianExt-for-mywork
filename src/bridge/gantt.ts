@@ -169,7 +169,7 @@ function rowLocked(index: VaultIndex, id: string): boolean {
 }
 
 function buildGanttRows(index: VaultIndex, mode: GanttMode, clock: Clock): GanttRow[] {
-  if (mode.type === 'project') return projectRows(index, mode.project, clock, 0, null)
+  if (mode.type === 'project') return projectsRows(index, [mode.project], null, clock, true)
   if (mode.type === 'projects') return projectsRows(index, mode.projects, mode.keys, clock)
   return projectsRows(index, index.projects().filter((x) => x.path === mode.path), null, clock)
 }
@@ -179,12 +179,14 @@ function buildGanttRows(index: VaultIndex, mode: GanttMode, clock: Clock): Gantt
  * keys が null でなければ、タスク・予定の行（kind が task・entry）のうち id が keys にないものを落とし、
  * 子が 1 つもなくなったまとまりの行も落とす（案件の行は残す）。
  */
-function projectsRows(index: VaultIndex, projects: readonly ProjectNode[], keys: Set<string> | null, clock: Clock): GanttRow[] {
+function projectsRows(index: VaultIndex, projects: readonly ProjectNode[], keys: Set<string> | null, clock: Clock, includeClosed = false): GanttRow[] {
   const out: GanttRow[] = []
   for (const p of projects) {
-    if (p.closed) continue
+    if (p.closed && !includeClosed) continue
     const id = taskKey(p.path, p.line)
-    out.push({ id, parentId: null, depth: 0, kind: 'group', title: p.name, shape: null, state: null, plan: null, schedule: null, due: spanOf(p.due) })
+    // 案件の @想定期間（見出し 1 のメタ行）。なければ null（ganttchart が配下の最小〜最大から作る）
+    const plan = spanOf(timeOf(index.doc(p.path)?.headings[p.heading]?.props ?? {}, 'plan'))
+    out.push({ id, parentId: null, depth: 0, kind: 'group', title: p.name, shape: null, state: null, plan, schedule: null, due: spanOf(p.due), isProject: true })
     const rows = projectRows(index, p, clock, 1, id)
     out.push(...(keys ? narrowRows(rows, keys, id) : rows))
   }

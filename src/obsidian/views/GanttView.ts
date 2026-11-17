@@ -1,5 +1,6 @@
 import { ItemView, Notice, type WorkspaceLeaf } from 'obsidian'
-import { createGantt, cssText, type GanttField, type GanttMenuTarget, type GanttProps, type GanttRow, type GanttScale, type GanttSpan } from 'svelte-gantt-lib'
+import { validGanttLook } from '../../settings/settings'
+import { createGantt, cssText, type GanttLook, type GanttField, type GanttMenuTarget, type GanttProps, type GanttRow, type GanttScale, type GanttSpan } from 'svelte-gantt-lib'
 import { createInShadow, type ViewHandle } from '../shadow-mount'
 import { mountScopeBar, type ScopeBar } from '../scope-bar'
 import { ScopeController } from '../scope-controller'
@@ -226,6 +227,13 @@ export class MyworkGanttView extends ItemView {
       // 目盛りは拡張全体で 1 つ（設定の gantt）。部品は props で受けるので、変えたら作り直して反映する
       onScaleChange: (s: GanttScale) => {
         settings.gantt.scale = s
+        void plugin.saveAll()
+        this.refresh()
+      },
+      // 見た目（行の高さ・文字の大きさ・字下げの幅）は設定の gantt.look の 1 か所だけ。設定ページと同じ値
+      look: settings.gantt.look,
+      onLookChange: (look: GanttLook) => {
+        settings.gantt.look = validGanttLook(look)
         void plugin.saveAll()
         this.refresh()
       },

@@ -210,13 +210,17 @@ describe('ガント', () => {
     await closeGantt()
   })
 
-  it('新基幹システム導入の中にカーソルを置いて「ガントを開く」と、その案件の行（設計フェーズと 6 つのタスク）が出る。「タスク」「メモ」の行は出ない', async () => {
+  it('新基幹システム導入の中にカーソルを置いて「ガントを開く」と、案件の行と、その案件の行（設計フェーズと 6 つのタスク）が出る。「タスク」「メモ」の行は出ない', async () => {
     await open(SHELF)
     await cursorTo('画面一覧の作成')
     await openGantt()
-    await waitRows(7)
+    await waitRows(8)
     const ids = await rowIds()
-    expect(ids.length).toBe(7)
+    expect(ids.length).toBe(8)
+    // AC3: ツリーの最初の行が案件の名前。タイムラインに案件のバーが 1 つ
+    const first = await browser.execute(() => ((window as unknown as MwWin).mwq('.mw-gantt-host [data-testid="gantt-tree-title"]')?.textContent ?? '').trim())
+    expect(first).toBe('新基幹システム導入')
+    expect(await browser.execute(() => (window as unknown as MwWin).mwqa('.mw-gantt-host [data-testid="gantt-project-bar"]').length)).toBe(1)
     for (const t of ['設計フェーズ', '帳票レイアウト確認', '画面一覧の作成', 'Bさんに見積を依頼', '要件の確認', 'Aさんにお礼を言う', '締め日を経理に確認']) {
       expect(ids).toContain(await idOf(SHELF, t))
     }
@@ -235,7 +239,7 @@ describe('ガント', () => {
     await open(SHELF)
     await cursorTo('棚のメモのタスク')
     await openGantt()
-    await waitRows(7)
+    await waitRows(8)
     expect(await rowIds()).toContain(await idOf(SHELF, '設計フェーズ'))
     await closeGantt()
   })
@@ -244,12 +248,13 @@ describe('ガント', () => {
     await open(SHELF)
     await cursorTo('画面一覧の作成')
     await openGantt()
-    await waitRows(7)
+    await waitRows(8)
     // ガントを開いたまま、エディタのタブへ戻ってカーソルを動かす
     await open(SHELF)
     await cursorTo('端末の見積を取る')
-    await browser.waitUntil(async () => (await rowIds()).length === 1, { timeout: 5000, interval: 100, timeoutMsg: '行が勤怠システムの更新にならない' })
-    expect(await rowIds()).toEqual([await idOf(SHELF, '端末の見積を取る')])
+    await browser.waitUntil(async () => (await rowIds()).length === 2, { timeout: 5000, interval: 100, timeoutMsg: '行が勤怠システムの更新にならない' })
+    // いちばん上は案件の行（勤怠システムの更新）、その下にタスク
+    expect((await rowIds())[1]).toBe(await idOf(SHELF, '端末の見積を取る'))
     await closeGantt()
   })
 
@@ -257,7 +262,7 @@ describe('ガント', () => {
     await open(SHELF)
     await cursorTo('画面一覧の作成')
     await openGantt()
-    await waitRows(7)
+    await waitRows(8)
     // 「対象」の行（ビューの部品の外）のボタンを押し、メニューの「いま開いているファイル」を選ぶ
     await browser.execute(() => {
       const host = document.querySelector('.mw-gantt-host .mw-scope-host') as HTMLElement
@@ -396,5 +401,156 @@ describe('ガントの操作', () => {
     }, date)
     await browser.waitUntil(async () => (await mdText(TRIAL)).includes('- 設計\n'), { timeout: 5000, interval: 100, timeoutMsg: '区切りが足されない' })
     expect(await mdText(TRIAL)).toContain(`- 設計\n  - @期限: ${date}\n`)
+  })
+})
+
+describe('ガントの見た目（設定の gantt.look。ガントの小窓と設定ページで同じ 1 つのデータ）', () => {
+  const settingsNow = () => browser.execute(() => JSON.parse(JSON.stringify((window as any).app.plugins.plugins['mywork'].settings.gantt.look)))
+
+  /** 設定ページを開き、欄（testid）の値を返す・入れる。設定ページの要素は、activeTab.containerEl の中から探す */
+  async function openSettings(): Promise<void> {
+    await browser.execute(() => {
+      const s = (window as any).app.setting
+      s.open()
+      s.openTabById('mywork')
+      return null
+    })
+    await browser.waitUntil(
+      async () => browser.execute(() => !!(window as any).app.setting.activeTab?.containerEl?.querySelector('[data-testid="mw-set-gantt-rowPx"]')),
+      { timeout: 5000, interval: 100, timeoutMsg: '設定画面にガントの見た目が出ない' },
+    )
+  }
+  const closeSettings = () => browser.execute(() => { (window as any).app.setting.close(); return null })
+  const field = (id: string) =>
+    browser.execute((i: string) => ((window as any).app.setting.activeTab.containerEl.querySelector(`[data-testid="${i}"]`) as HTMLInputElement).value, id)
+  const setField = (id: string, v: string) =>
+    browser.execute(
+      (i: string, value: string) => {
+        const el = (window as any).app.setting.activeTab.containerEl.querySelector(`[data-testid="${i}"]`) as HTMLInputElement
+        el.value = value
+        el.dispatchEvent(new Event('change', { bubbles: true }))
+        return null
+      },
+      id,
+      v,
+    )
+  const errorText = (id: string) =>
+    browser.execute((i: string) => ((window as any).app.setting.activeTab.containerEl.querySelector(`[data-testid="mw-err-${i}"]`)?.textContent ?? '').trim(), id)
+
+  /** ガントの行の高さ・文字の大きさ（Shadow DOM の中の、実際の寸法） */
+  const rowHeight = () =>
+    browser.execute(() => ((window as unknown as MwWin).mwq('.mw-gantt-host [data-testid="gantt-row"]') as HTMLElement).getBoundingClientRect().height)
+  const treeFont = () =>
+    browser.execute(() => getComputedStyle((window as unknown as MwWin).mwq('.mw-gantt-host [data-testid="gantt-tree-title"]') as HTMLElement).fontSize)
+
+  async function openLookMenu(): Promise<void> {
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.mw-gantt-host [data-testid="gantt-filter-open"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('.mw-gantt-host [data-testid="gantt-look-row"]')), {
+      timeout: 3000,
+      interval: 100,
+      timeoutMsg: '「表示」の小窓が開かない',
+    })
+  }
+  /** 小窓の、見た目の項目（testid）の ＋（plus）か −（minus）を押す */
+  const step = (id: string, plus: boolean) =>
+    browser.execute(
+      (i: string, p: boolean) => {
+        const btns = (window as unknown as MwWin).mwqa(`.mw-gantt-host [data-testid="${i}"] button`) as HTMLElement[]
+        btns[p ? 1 : 0].click()
+        return null
+      },
+      id,
+      plus,
+    )
+
+  before(async () => {
+    await waitIndex()
+    await browser.execute(async () => {
+      const p = (window as any).app.plugins.plugins['mywork']
+      p.settings.gantt.look = {}
+      await p.applySettings()
+      return null
+    })
+    await open(SHELF)
+    await cursorTo('画面一覧の作成')
+  })
+
+  after(async () => {
+    await browser.execute(async () => {
+      const p = (window as any).app.plugins.plugins['mywork']
+      p.settings.gantt.look = {}
+      await p.applySettings()
+      return null
+    })
+    await closeGantt()
+  })
+
+  it('AC4・5: 小窓で行の高さの ＋ を 2 回 → 28px。設定の gantt.look に入り、開き直しても同じで、設定ページの「行の高さ（px）」が 28', async () => {
+    await openGantt()
+    await waitRows(8)
+    await openLookMenu()
+    await step('gantt-look-row', true)
+    await step('gantt-look-row', true)
+    await browser.waitUntil(async () => (await rowHeight()) === 28, { timeout: 3000, interval: 100, timeoutMsg: '行が 28px にならない' })
+    // ganttchart の stepLook は、ほかの 2 つも今の数（既定）で埋めた look を返す
+    expect(await settingsNow()).toMatchObject({ rowPx: 28 })
+    await closeGantt()
+    await openGantt()
+    await waitRows(8)
+    expect(await rowHeight()).toBe(28)
+    await openSettings()
+    expect(await field('mw-set-gantt-rowPx')).toBe('28')
+    await closeSettings()
+  })
+
+  it('AC5: 設定ページで「文字の大きさ（px）」を 14 にすると、開いているガントの文字が 14px になる。小窓の数も 14', async () => {
+    await openGantt()
+    await waitRows(8)
+    await openSettings()
+    await setField('mw-set-gantt-fontPx', '14')
+    await closeSettings()
+    await openGantt()
+    // ツリーの文字は 14 の 14/12 倍（ganttchart の決まり）。設定の値が出ていることを、小窓の数で確かめる
+    await browser.waitUntil(async () => (await settingsNow()).fontPx === 14, { timeout: 3000, interval: 100 })
+    await openLookMenu()
+    const shown = await browser.execute(
+      () => ((window as unknown as MwWin).mwq('.mw-gantt-host [data-testid="gantt-look-font"] .gantt-step-value') as HTMLElement).textContent?.trim(),
+    )
+    expect(shown).toBe('14')
+    expect(parseFloat(await treeFont())).toBeCloseTo((14 * 14) / 12, 1)
+  })
+
+  it('範囲の外の数（行の高さ 100）は、赤い文を出し、前の値（28）に戻す。空にすると既定に戻り、設定の値が消える', async () => {
+    await openSettings()
+    await setField('mw-set-gantt-rowPx', '100')
+    expect(await errorText('gantt-rowPx')).not.toBe('')
+    expect(await field('mw-set-gantt-rowPx')).toBe('28')
+    expect((await settingsNow()).rowPx).toBe(28)
+    await setField('mw-set-gantt-rowPx', '')
+    expect((await settingsNow()).rowPx).toBeUndefined()
+    await closeSettings()
+  })
+
+  it('小窓の「元に戻す」で、設定の gantt.look が {} になる', async () => {
+    // 前の確かめで小窓が開いたままなので、ガントを開き直してから開く
+    await closeGantt()
+    await browser.execute(async () => {
+      const p = (window as any).app.plugins.plugins['mywork']
+      p.settings.gantt.look = { rowPx: 28 }
+      await p.applySettings()
+      return null
+    })
+    await openGantt()
+    await waitRows(8)
+    await openLookMenu()
+    await browser.execute(() => {
+      const btn = ((window as unknown as MwWin).mwqa('.mw-gantt-host .mw-togglemenu-reset') as HTMLElement[])[0]
+      btn.click()
+      return null
+    })
+    await browser.waitUntil(async () => Object.keys(await settingsNow()).length === 0, { timeout: 3000, interval: 100, timeoutMsg: 'look が {} にならない' })
   })
 })
