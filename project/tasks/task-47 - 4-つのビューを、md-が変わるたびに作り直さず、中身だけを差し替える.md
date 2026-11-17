@@ -4,10 +4,10 @@ title: 4 つのビューを、md が変わるたびに作り直さず、中身�
 status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 00:38'
+updated_date: '2026-11-17 00:50'
 labels:
   - views
-  - 'review:changes-requested'
+  - 'review:unreviewed'
 milestone: m-12
 dependencies: []
 references:
@@ -153,6 +153,11 @@ src/bridge/dashboard.ts(431)・src/features/shelf.ts(72,73,84)・src/obsidian/me
 - 判断: ダッシュボードの toggleBoardMode（Alt+B のもう一度。案件タブのタスク／状況）だけは、部品の中の状態（BoardTab の mode）を memory から 1 回だけ読む作りで、props では変えられない。そのため、利用者が押したこの 1 回だけ unmountView() してから refresh() で作り直す（md の変更では作り直さない）。選ばなかった案: refresh() だけ（切り替わらない）。→ 質問-001。
 - 判断: 実機 E2E calendar-ops.e2e.ts の「題を押すと、そのファイルが開いて…」は、合成の click()（座標 0）から、本物のマウス操作（move・down・up）に直した。部品を作り直さなくなったため、前のドラッグの押した位置（calendar の AllDay.svelte の downAt）が残り、座標 0 の合成 click が「動いたあと」と見なされて開かなくなった。利用者の操作は、いつも pointerdown から始まるので、実際の使い方では起きない。テストを弱めたのではなく、操作を本物にした。→ 質問-002。
 - AC7: 一覧と比べた結果は M13 の最後（TASK-50）の実装メモに書いた（全件は 1 回だけ動かした）。
+
+## 差し戻しの対応（レビュー-001・2026-11-17）
+- 原因: ganttchart の M14（左右の無限スクロール。端に近づくと範囲を足し、そのぶん scrollLeft の px が変わる）。見えている日時は動かない。obsidianExt 側の props は変えていない。../ganttchart-for-mywork/dist は 119f9e9（TASK-33）のあと（09:43:43）に作られていることを確かめた。
+- 直したこと: tests/obs-e2e/keep-position.e2e.ts のガントの確かめを、px でなく「見えている位置」にした。今の scrollLeft ＋ 300・縦 100 にスクロール → 2 フレーム待つ → 見えている左端のマス（gantt-grid-cell の data-start。ganttLeftCell）と scrollTop を読む → md に 1 行足す → 2 フレーム待つ → 左端の日時が同じ・縦は 2px 以内・入れ物の印が残る。確かめは弱めていない（縦のスクロールも、ここで初めて確かめて通る）。
+- 確かめ: keep-position.e2e.ts 4 件通過（/tmp/ai-obs-kp.log）。全件: 単体 17 件失敗（前からの 18 件の中。増減なし）・型 tsc 20 行（前からの 21 行の中。増減なし）・実機 E2E 26 spec 中 16 通過・10 失敗（前からの 11 spec から myview が直っただけ。残りの 10 spec は前からの失敗と同じ名前）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -176,7 +181,7 @@ src/bridge/dashboard.ts(431)・src/features/shelf.ts(72,73,84)・src/obsidian/me
 直し方の案: 原因が obsidianExt 側（`update()` に毎回渡す props のうち、`scale`・表示範囲など、部品が「変わった」と見なすもの）なら、渡す値を変わらないものにそろえる。ganttchart 側なら、`## コミュニケーション` に質問を書き、ganttchart の直しの task を作る（このリポジトリでは直さない）。どちらでも、テストは弱めない。
 OK の条件: `keep-position.e2e.ts` の 4 件が、レビューのやり方（`npm run test:obs -- --spec …`）で通る。
 
-- [ ] 反映した（実装 AI）
+- [x] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
 
 ## コミュニケーション

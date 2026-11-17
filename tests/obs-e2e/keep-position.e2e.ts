@@ -104,6 +104,29 @@ async function scrollOf(sel: string): Promise<{ left: number; top: number }> {
   }, sel)
 }
 
+/** 描画を 2 フレーム待つ（スクロールのあとの範囲の足しなどが済むまで。固定の時間は待たない） */
+async function nextFrames(): Promise<void> {
+  await browser.executeAsync((done: () => void) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => done()))
+  })
+}
+
+/** ガントの、見えている範囲のいちばん左のマス（gantt-grid-cell）の data-start */
+async function ganttLeftCell(): Promise<string> {
+  return browser.execute(() => {
+    const w = window as unknown as MwWin
+    const body = w.mwq('.mw-gantt-host .gantt-body') as HTMLElement
+    const bodyLeft = body.getBoundingClientRect().left
+    let best: { left: number; start: string } | null = null
+    for (const c of w.mwqa('.mw-gantt-host [data-testid="gantt-grid-cell"]')) {
+      const r = c.getBoundingClientRect()
+      if (r.right <= bodyLeft || r.width === 0) continue
+      if (!best || r.left < best.left) best = { left: r.left, start: (c as HTMLElement).dataset.start ?? '' }
+    }
+    return best?.start ?? ''
+  })
+}
+
 function near(a: number, b: number): boolean {
   return Math.abs(a - b) <= 2
 }
@@ -122,17 +145,25 @@ describe('4 つのビューは、md が変わっても位置を保つ（TASK-47�
       interval: 100,
       timeoutMsg: 'ガントの行が出ない',
     })
-    const moved = await scrollTo('.mw-gantt-host .gantt-body', 300, 100)
-    expect(moved.left).toBeGreaterThan(0)
+    // 今の位置から横に 300px・縦に 100px 動かす。ganttchart の M14（左右の無限スクロール）は、端に近づくと範囲を足し、
+    // そのぶん scrollLeft の px が変わるので、px ではなく「見えている左端のマスの日時」と scrollTop で比べる
+    const start = await scrollOf('.mw-gantt-host .gantt-body')
+    await scrollTo('.mw-gantt-host .gantt-body', start.left + 300, 100)
+    await nextFrames()
+    const moved = await scrollOf('.mw-gantt-host .gantt-body')
     expect(moved.top).toBeGreaterThan(0)
+    const leftCell = await ganttLeftCell()
+    expect(leftCell).not.toBe('')
     await markHost('mw-gantt-host')
     await appendLine('- [ ] 足した行')
     await browser.waitUntil(
       async () => browser.execute(() => (window as unknown as MwWin).mwqa('.mw-gantt-host [data-testid="gantt-row"]').some((e) => (e.textContent ?? '').includes('足した行'))),
       { timeout: 5000, interval: 100, timeoutMsg: '足した行がツリーに出ない' },
     )
+    await nextFrames()
     const after = await scrollOf('.mw-gantt-host .gantt-body')
-    expect(near(after.left, moved.left)).toBe(true)
+    // 見えている左端の日時は同じ・縦は 2px 以内
+    expect(await ganttLeftCell()).toBe(leftCell)
     expect(near(after.top, moved.top)).toBe(true)
     expect(await hostMarked('mw-gantt-host')).toBe(true)
     await closeView('mywork-gantt')
