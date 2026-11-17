@@ -27,7 +27,7 @@ describe('dueReminders：fixture', () => {
 
   it('15:00 ちょうど：部長に予算を確認 を返す（id は <path>#<行>）', () => {
     expect(dueReminders(index, at('2026-11-10T15:00'), {})).toEqual([
-      { id: '_その他.md#5', title: '部長に予算を確認', at: '2026-11-10T15:00' },
+      { id: '_その他.md#5', title: '部長に予算を確認', at: '2026-11-10T15:00', kind: 'remind' },
     ])
   })
 
@@ -44,7 +44,7 @@ describe('dueReminders：fixture', () => {
     changed.setFile('_その他.md', readFileSync(resolve(vault, '_その他.md'), 'utf8').replace('2026-11-10T15:00', '2026-11-10T16:00'))
     const notified = { '_その他.md#5': '2026-11-10T15:00' }
     expect(dueReminders(changed, at('2026-11-10T15:30'), notified)).toEqual([])
-    expect(dueReminders(changed, at('2026-11-10T16:00'), notified)).toEqual([{ id: '_その他.md#5', title: '部長に予算を確認', at: '2026-11-10T16:00' }])
+    expect(dueReminders(changed, at('2026-11-10T16:00'), notified)).toEqual([{ id: '_その他.md#5', title: '部長に予算を確認', at: '2026-11-10T16:00', kind: 'remind' }])
   })
 })
 
@@ -76,7 +76,7 @@ describe('dueReminders：返さない場合', () => {
 describe('dueReminders：繰り返し・並び・同じ分', () => {
   it('毎日 9:00 のリマインド（2026-11-01 から）は、いま 11/10 9:05 で今日の回を返す（id は <path>#<行>#<日付>）', () => {
     const idx = indexOf('- [ ] 毎朝 ##リマインド\n  - @実施日時: 2026-11-01T09:00\n  - @繰り返し: FREQ=DAILY\n')
-    expect(dueReminders(idx, at('2026-11-10T09:05'), {})).toEqual([{ id: 'a.md#0#2026-11-10', title: '毎朝', at: '2026-11-10T09:00' }])
+    expect(dueReminders(idx, at('2026-11-10T09:05'), {})).toEqual([{ id: 'a.md#0#2026-11-10', title: '毎朝', at: '2026-11-10T09:00', kind: 'remind' }])
   })
 
   it('繰り返しの今日の回を知らせたら、同じ日はもう返さない', () => {
@@ -100,10 +100,58 @@ describe('dueReminders：繰り返し・並び・同じ分', () => {
   })
 })
 
+describe('dueReminders：@通知（TASK-57。いま 2026-11-17 10:00）', () => {
+  const now = at('2026-11-17T10:00')
+
+  it('作業のタスクの @通知（今日 09:00）は 1 件。kind は notify、id は <パス>#<タスクの行>@<通知の行>', () => {
+    const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n')
+    expect(dueReminders(index, now, {})).toEqual([{ id: 'a.md#0@1', title: '作業A', at: '2026-11-17T09:00', kind: 'notify' }])
+  })
+
+  it('同じタスクに 09:00 と 15:00 の @通知：10:00 の時点では 09:00 の 1 件だけ。15:00 は行が別の id で、その時刻に 1 回', () => {
+    const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n  - @通知: 2026-11-17T15:00\n')
+    expect(dueReminders(index, now, {}).map((r) => r.id)).toEqual(['a.md#0@1'])
+    expect(dueReminders(index, at('2026-11-17T15:00'), {}).map((r) => r.id)).toEqual(['a.md#0@1', 'a.md#0@2'])
+  })
+
+  it('notified に、その id と同じ at があれば 0 件（2 回知らせない）', () => {
+    const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n')
+    expect(dueReminders(index, now, { 'a.md#0@1': '2026-11-17T09:00' })).toEqual([])
+  })
+
+  it('知らせたあとで日時を今日の別の時刻に書き換えたら、新しい時刻でまた返す', () => {
+    const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:30\n')
+    expect(dueReminders(index, now, { 'a.md#0@1': '2026-11-17T09:00' }).map((r) => r.at)).toEqual(['2026-11-17T09:30'])
+  })
+
+  it('きのうの @通知 は、ここでは返さない（過ぎた分は pastReminders が数える）', () => {
+    const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-16T09:00\n')
+    expect(dueReminders(index, now, {})).toEqual([])
+  })
+
+  it('完了・中止のタスクの @通知 は、知らせない', () => {
+    const index = indexOf('- [x] 終わった\n  - @通知: 2026-11-17T09:00\n- [-] やめた\n  - @通知: 2026-11-17T09:00\n')
+    expect(dueReminders(index, now, {})).toEqual([])
+  })
+
+  it('日付だけの @通知 は、知らせない（点検の波線が出る）', () => {
+    const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17\n')
+    expect(dueReminders(index, now, {})).toEqual([])
+  })
+
+  it('同じ分にリマインドと通知があれば、どちらも返す。並びは at の早い順 → id の順', () => {
+    const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n- [ ] 準備 ##リマインド\n  - @実施日時: 2026-11-17T09:00\n')
+    expect(dueReminders(index, now, {}).map((r) => [r.kind, r.id])).toEqual([
+      ['notify', 'a.md#0@1'],
+      ['remind', 'a.md#2'],
+    ])
+  })
+})
+
 describe('markNotified・pruneNotified', () => {
   it('markNotified は新しいオブジェクトを返し、元は変えない', () => {
     const before = { x: '2026-11-10T09:00' }
-    const after = markNotified(before, [{ id: 'y', title: 't', at: '2026-11-10T10:00' }])
+    const after = markNotified(before, [{ id: 'y', title: 't', at: '2026-11-10T10:00', kind: 'remind' }])
     expect(after).toEqual({ x: '2026-11-10T09:00', y: '2026-11-10T10:00' })
     expect(before).toEqual({ x: '2026-11-10T09:00' })
   })
