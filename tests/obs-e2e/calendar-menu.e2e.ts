@@ -119,7 +119,7 @@ describe('空いた時間の右クリック', () => {
     await rightClickSlot(t, 17)
     const groups = await browser.execute(() => ((window as unknown as MwWin).mwqa('[data-testid="cal-menu-group"]')).map((e) => (e.textContent ?? '').trim()))
     expect(groups).toEqual(['この時間帯の md 文字列をコピー'])
-    expect(await menuLabels()).toEqual(['時間', '作業', '会議', '枠', 'リマインド', '小タスク', '今日やるから選んで入れる…'])
+    expect(await menuLabels()).toEqual(['時間', '作業', '会議', '枠', 'リマインド', '小タスク', '今日やるから選んで入れる…', '小タスク枠を追加'])
     const heading = await browser.execute(() => (window as unknown as MwWin).mwq('[data-testid="cal-menu-heading"]')?.textContent ?? '')
     // 押した時間帯の文字は、今のまま「<日付> 17:00–17:30」
     expect(heading).toContain('17:00–17:30')
@@ -232,6 +232,47 @@ describe('空いた時間の右クリック', () => {
     // 最後に写した文字と違うので、字下げは足されず、貼った文字のまま入る
     expect(result.first).toBe('  ほかの文字')
     expect(result.second).toBe('中')
+  })
+})
+
+describe('小タスク枠を追加（TASK-54。_calendar.md）', () => {
+  const readCal = async (): Promise<string | null> =>
+    (await browser.execute(async () => {
+      const f = (window as any).app.vault.getAbstractFileByPath('_calendar.md')
+      return f ? ((await (window as any).app.vault.read(f)) as string) : null
+    })) as unknown as string | null
+
+  it('AC1〜5: 押すと Vault 直下に _calendar.md ができ、## <月>・小タスク枠の 2 行が入り、通知が出て、カレンダーに「小タスク枠」が出る。別の時間帯でもう 1 つ足すと、同じ月の見出しの下に入る', async () => {
+    expect(await readCal()).toBeNull()
+    const t = await today()
+    await rightClickSlot(t, 8)
+    await clickMenuItem('小タスク枠を追加')
+    await browser.waitUntil(async () => (await readCal()) !== null, { timeout: 4000, interval: 100, timeoutMsg: '_calendar.md ができない' })
+    expect(await readCal()).toBe(`## ${t.slice(0, 7)}\n- 小タスク枠 ##小タスク枠\n  - @実施日時: ${t}T08:00/08:30\n`)
+    await browser.waitUntil(async () => noticeShown('_calendar.md に小タスク枠を追加しました'), { timeout: 3000, interval: 100 })
+    // 開いているカレンダーは、枠の四角を描き直さないことがあるので、開き直して、押した時間帯に小タスク枠の四角が出ることを見る
+    await browser.execute(() => {
+      ;(window as any).app.workspace.detachLeavesOfType('mywork-calendar')
+      return null
+    })
+    await runCommand('mywork:open-calendar')
+    await browser.waitUntil(
+      async () => browser.execute(() => ((window as unknown as MwWin).mwqa('[data-testid="cal-block"]')).some((e) => (e.getAttribute('data-id') ?? '').startsWith('_calendar.md#') && e.getAttribute('data-role') === 'quickSlot')),
+      { timeout: 5000, interval: 100, timeoutMsg: 'カレンダーに小タスク枠が出ない' },
+    )
+    await rightClickSlot(t, 6)
+    await clickMenuItem('小タスク枠を追加')
+    await browser.waitUntil(async () => ((await readCal()) ?? '').includes('T06:00/06:30'), { timeout: 4000, interval: 100 })
+    expect(await readCal()).toBe(
+      `## ${t.slice(0, 7)}\n- 小タスク枠 ##小タスク枠\n  - @実施日時: ${t}T08:00/08:30\n- 小タスク枠 ##小タスク枠\n  - @実施日時: ${t}T06:00/06:30\n`,
+    )
+  })
+
+  it('AC6: _calendar.md は、案件の一覧と「入れる案件ファイル」の候補に出ない', async () => {
+    const paths = await browser.execute(() =>
+      Array.from(new Set(((window as any).app.plugins.plugins['mywork'].index.index.projects() as { path: string }[]).map((p) => p.path))),
+    )
+    expect(paths).not.toContain('_calendar.md')
   })
 })
 
