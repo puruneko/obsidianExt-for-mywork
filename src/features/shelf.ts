@@ -1,6 +1,6 @@
 // 案件ファイルの操作（しまう・自分のファイルにする・分ける）の計画を作る（Obsidian に触れない。単体テストする）。
 // 書き換えの位置（TextChange）は、渡された索引の文字のもの。呼ぶ側は、書く直前の「いまの文字」に索引を合わせてから呼ぶ。
-import { applyChanges, extractSection, rewriteLinks, type ParserSettings, type ProjectNode, type TextChange, type VaultIndex } from 'mywork-md-parser'
+import { applyChanges, extractSection, rewriteLinks, type ProjectNode, type TextChange, type VaultIndex } from 'mywork-md-parser'
 import { appendBlock } from './templates'
 
 /** パスの最後の名前（`案件/社内システム.md` → `社内システム.md`） */
@@ -68,10 +68,10 @@ export function planMove(index: VaultIndex, projects: ProjectNode[], destPath: s
   return { removeFrom: { path, changes: [...removal, ...outside] }, moved, links }
 }
 
-/** 閉じた案件をしまう先：`<案件のフォルダ>完了/<案件ファイルの名前>`（例 `案件/完了/社内システム.md`） */
-export function archivePathOf(shelfPath: string, settings: Pick<ParserSettings, 'projectFolder'>): string {
-  const folder = settings.projectFolder.endsWith('/') || settings.projectFolder === '' ? settings.projectFolder : `${settings.projectFolder}/`
-  return `${folder}完了/${baseName(shelfPath)}`
+/** 閉じた案件をしまう先：`<その案件ファイルと同じフォルダ>完了/<案件ファイルの名前>`（例 `総務/行事.md` → `総務/完了/行事.md`。直下の `行事.md` → `完了/行事.md`） */
+export function archivePathOf(shelfPath: string): string {
+  const dir = dirName(shelfPath)
+  return `${dir === '' ? '' : `${dir}/`}完了/${baseName(shelfPath)}`
 }
 
 /**
@@ -81,9 +81,8 @@ export function archivePathOf(shelfPath: string, settings: Pick<ParserSettings, 
 export function planArchive(
   index: VaultIndex,
   p: ProjectNode,
-  settings: Pick<ParserSettings, 'projectFolder'>,
 ): { removeFrom: MovePlan['removeFrom']; appendTo: { path: string; text: string }; links: MovePlan['links'] } {
-  const dest = archivePathOf(p.path, settings)
+  const dest = archivePathOf(p.path)
   const plan = planMove(index, [p], dest)
   return { removeFrom: plan.removeFrom, appendTo: { path: dest, text: plan.moved }, links: plan.links }
 }

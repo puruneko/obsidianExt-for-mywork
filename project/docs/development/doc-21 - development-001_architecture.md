@@ -87,7 +87,7 @@ import type { LayoutRulesPatch } from 'mywork-design-tokens'
 export interface SavedViewData { name: string; conditions: QueryConditions; builtin: boolean }
 export interface MyworkSettings {
   parser: ParserSettings
-  weeklyReportFolder: string               // '週報/'
+  // 案件・会議・週報のフォルダは設定にしない（M14）。作るときに選び、plugin.memory の folder.project・folder.meeting・folder.weekly に覚える
   quickDays: QuickDayPreset[]; dateHintEnabled: boolean; askGoalOnStart: boolean
   shelfOpenLimit: number                   // 10
   templateFolder: string                   // ''

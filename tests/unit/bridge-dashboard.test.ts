@@ -6,7 +6,8 @@ import { toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyV
 import { mergeSettings } from '../../src/settings/settings'
 
 const clock: Clock = { today: '2026-11-10', now: '2026-11-10T10:40' }
-const settings = mergeSettings(undefined).settings
+// markdownParser の M9 で、見出し「タスク」を隠す既定がなくなった。この fixture の「## タスク」は隠す設定で確かめる
+const settings = mergeSettings({ parser: { hiddenHeadings: ['タスク'] } }).settings
 
 // markdownParser の fixture 4 つ（テスト用の Vault と同じパス・同じ文字）。古い書き方.md は入れない
 const vault = resolve(__dirname, '../obs-e2e/vault')

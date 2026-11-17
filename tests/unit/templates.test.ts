@@ -131,6 +131,11 @@ describe('shelfChoices：案件ファイルの候補の並び', () => {
     expect(list.map((c) => c.path)).toEqual(['案件/a.md', '案件/b.md', '案件/c.md', '案件/d.md', '案件/e.md', null])
   })
 
+  it('Vault の中の案件ファイル（all）は、最近使ったものの後ろにパスの順で入り、重ならない', () => {
+    const list = shelfChoices(null, ['総務/b.md'], ['経理/年末.md', '総務/b.md', '総務/a.md'])
+    expect(list.map((c) => c.path)).toEqual(['総務/b.md', '経理/年末.md', '総務/a.md', null])
+  })
+
   it('案件ファイルがひとつもなければ「新しい案件ファイル…」だけ', () => {
     expect(shelfChoices(null, [])).toEqual([{ path: null, label: '新しい案件ファイル…' }])
   })
@@ -150,6 +155,8 @@ describe('newShelfPath：新しい案件ファイルの名前', () => {
 
   it('イベント → 案件/イベント.md', () => {
     expect(newShelfPath('イベント', '案件/')).toEqual({ ok: true, path: '案件/イベント.md' })
+    expect(newShelfPath('イベント', '総務/')).toEqual({ ok: true, path: '総務/イベント.md' })
+    expect(newShelfPath('イベント', '')).toEqual({ ok: true, path: 'イベント.md' })
   })
 
   it('/ を含む名前はフォルダになる。最後の .md は重ねない', () => {

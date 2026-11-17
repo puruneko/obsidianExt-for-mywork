@@ -17,8 +17,8 @@ const lineOf = (s: string) => {
 const labels = (line: number) => menuEntriesForLine(doc, line).map((e) => e.label)
 
 describe('menuEntriesForLine（右クリックの項目）', () => {
-  it('タスクの行：プロパティ・種類 ▸・状態 ▸', () => {
-    expect(labels(lineOf('帳票レイアウト確認'))).toEqual(['プロパティ', '種類', '状態'])
+  it('タスクの行：プロパティ・種類 ▸・状態 ▸・通知を追加・リマインドタスクを追加', () => {
+    expect(labels(lineOf('帳票レイアウト確認'))).toEqual(['プロパティ', '種類', '状態', '通知を追加', 'リマインドタスクを追加'])
   })
 
   it('種類 ▸ は 7 つ、状態 ▸ は 7 つ', () => {
@@ -29,10 +29,20 @@ describe('menuEntriesForLine（右クリックの項目）', () => {
     expect(states.every((s) => s.action?.type === 'setState')).toBe(true)
   })
 
-  it('##依頼 のタスク：依頼した・催促した・返事あり・受け取った が足される', () => {
-    expect(labels(lineOf('Bさんに見積を依頼'))).toEqual([
-      'プロパティ', '種類', '状態', '依頼した', '催促した', '返事あり', '受け取った',
-    ])
+  it('##依頼 のタスク：依頼のボタンは出ず、通知の 2 つが出る', () => {
+    expect(labels(lineOf('Bさんに見積を依頼'))).toEqual(['プロパティ', '種類', '状態', '通知を追加', 'リマインドタスクを追加'])
+  })
+
+  it('通知の 2 つの動き（addNotify・addReminderTask）', () => {
+    const entries = menuEntriesForLine(doc, lineOf('帳票レイアウト確認'))
+    expect(entries.find((e) => e.label === '通知を追加')!.action).toEqual({ type: 'addNotify' })
+    expect(entries.find((e) => e.label === 'リマインドタスクを追加')!.action).toEqual({ type: 'addReminderTask' })
+  })
+
+  it('完了のタスクには、通知の 2 つは出ない', () => {
+    const done = parseDocument('# 案件\n- [x] 終わったもの\n', 'a.md')
+    const line = done.lines.findIndex((l) => l.text.includes('終わったもの'))
+    expect(menuEntriesForLine(done, line).map((e) => e.label)).toEqual(['プロパティ', '種類', '状態'])
   })
 
   it('わからない の行：解決にする だけ', () => {

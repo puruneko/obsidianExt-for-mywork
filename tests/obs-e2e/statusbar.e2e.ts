@@ -30,6 +30,12 @@ async function click(selector: string): Promise<void> {
 
 /** 表示の切り替え（タスク／状況）のうち、今選ばれているもの */
 async function boardMode(): Promise<string | null> {
+  // 表示の切り替えは「見え方 ▾」のメニューの中にある。閉じていれば開いて読む（開いたままでも、次の切り替えに影響しない）
+  await browser.execute(() => {
+    const w = window as unknown as MwWin
+    if (!w.mwq('.workspace-leaf.mod-active [data-testid="db-mode"]')) (w.mwq('.workspace-leaf.mod-active [data-testid="db-view-open"]') as HTMLElement | null)?.click()
+    return null
+  })
   return browser.execute(
     () => (window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-mode"][aria-pressed="true"]')?.getAttribute('data-mode') ?? null,
   )

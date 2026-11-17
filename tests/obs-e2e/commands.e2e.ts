@@ -146,9 +146,10 @@ describe('エディタの右クリック', () => {
     for (const t of ['プロパティ', '種類', '状態']) expect(titles).toContain(t)
   })
 
-  it('依頼の行：「依頼した」「催促した」「返事あり」「受け取った」が出る', async () => {
+  it('依頼の行：依頼のボタンは出ず、「通知を追加」「リマインドタスクを追加」が出る（M14 で先に入れた TASK-56 の変えること 1）', async () => {
     const titles = await openContextMenu('Bさんに見積を依頼')
-    for (const t of ['依頼した', '催促した', '返事あり', '受け取った']) expect(titles).toContain(t)
+    for (const t of ['依頼した', '催促した', '返事あり', '受け取った']) expect(titles).not.toContain(t)
+    for (const t of ['通知を追加', 'リマインドタスクを追加']) expect(titles).toContain(t)
   })
 
   it('わからない の行：「解決にする」が出て、選ぶと「わかった：」になる', async () => {

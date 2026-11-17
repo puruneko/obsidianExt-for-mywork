@@ -1,7 +1,7 @@
 import { Notice, type Editor, type Menu, type MenuItem } from 'obsidian'
 import type { EditorView } from '@codemirror/view'
 import { setKind } from 'mywork-md-parser'
-import { applyTextChanges, docField, openPropertyPanel, requestButtonCommand, resolveUnknownAt, setStateCommand } from 'mywork-md-editor'
+import { addNotifyAtCursor, addReminderTaskAtCursor, applyTextChanges, docField, openPropertyPanel, resolveUnknownAt, setStateCommand } from 'mywork-md-editor'
 import { EDITOR_COMMANDS } from './editor-commands'
 import { commandTarget } from './nested-keys'
 import { COMMAND_DEFS } from '../bridge/commands'
@@ -18,6 +18,8 @@ import { archiveProject, ownFile } from './shelf-ops'
 import { createMeetingNote, startMeeting } from './meeting'
 import { openProjectJump } from './jump'
 import { exportWeeklyReport } from './weekly'
+import { FOLDER_KEYS } from '../features/folders'
+import { changeFolder } from './modals/folder-field'
 import type MyworkPlugin from '../main'
 
 /** 中身がまだない機能の返事（それぞれの task で本物にする） */
@@ -49,6 +51,8 @@ const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
   'start-meeting': (plugin) => startMeeting(plugin),
   'quick-capture': (plugin) => openCapture(plugin),
   'export-weekly-report': (plugin) => void exportWeeklyReport(plugin),
+  'change-meeting-folder': (plugin) => void changeFolder(plugin, FOLDER_KEYS.meeting),
+  'change-weekly-folder': (plugin) => void changeFolder(plugin, FOLDER_KEYS.weekly),
   'project-jump': (plugin) => openProjectJump(plugin, 'jump'),
   // 案件ボード：案件タブで開く。前に出ているときにもう一度で、タスク ⇄ 状況
   'open-board': (plugin) => void plugin.toggleBoard(),
@@ -152,8 +156,11 @@ function runMenuAction(plugin: MyworkPlugin, action: MenuAction, cm: EditorView,
     case 'setState':
       setStateCommand(action.state)(cm)
       break
-    case 'request':
-      requestButtonCommand(action.button)(cm)
+    case 'addNotify':
+      addNotifyAtCursor(cm)
+      break
+    case 'addReminderTask':
+      addReminderTaskAtCursor(cm)
       break
     case 'resolveUnknown':
       resolveUnknownAt(cm, line)

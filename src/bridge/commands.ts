@@ -45,6 +45,8 @@ export const COMMAND_DEFS: readonly CommandDef[] = [
   { id: 'open-kanban', name: 'かんばんを開く', scope: 'app' },
   { id: 'open-dashboard', name: 'ダッシュボードを開く', scope: 'app' },
   { id: 'export-weekly-report', name: '週報を書き出す', scope: 'app' },
+  { id: 'change-meeting-folder', name: '会議メモを置くフォルダを変える', scope: 'app' },
+  { id: 'change-weekly-folder', name: '週報を置くフォルダを変える', scope: 'app' },
   { id: 'import-ics-now', name: 'ICS を今すぐ読む', scope: 'app' },
 ]
 

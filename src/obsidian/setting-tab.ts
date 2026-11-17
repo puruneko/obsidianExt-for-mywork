@@ -156,7 +156,6 @@ export class MyworkSettingTab extends PluginSettingTab {
   private placeSection(el: HTMLElement): void {
     this.heading(el, '置き場所', 'place')
     const p = this.s.parser
-    this.textRow(el, { id: 'projectFolder', name: '案件の棚のフォルダ', value: p.projectFolder, parse: this.folderParse(true), apply: (v) => (p.projectFolder = v) })
     this.textRow(el, {
       id: 'otherFile',
       name: '案件でないもののファイル',
@@ -164,8 +163,6 @@ export class MyworkSettingTab extends PluginSettingTab {
       parse: (t) => (t.trim() === '' ? { ok: false, error: 'ファイルの名前を入れてください' } : { ok: true, value: t.trim() }),
       apply: (v) => (p.otherFile = v),
     })
-    this.textRow(el, { id: 'meetingFolder', name: '会議フォルダ', value: p.meetingFolder, parse: this.folderParse(true), apply: (v) => (p.meetingFolder = v) })
-    this.textRow(el, { id: 'weeklyReportFolder', name: '週報のフォルダ', value: this.s.weeklyReportFolder, parse: this.folderParse(false), apply: (v) => (this.s.weeklyReportFolder = v) })
   }
 
   // ---- 時間 ----

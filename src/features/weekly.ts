@@ -5,7 +5,7 @@ import { startOfWeek } from 'mywork-md-parser'
 export const weekMonday = (today: string): string => startOfWeek(today)
 
 /**
- * 週報のファイルのパス：`<設定の週報のフォルダ>/<月曜の日付> 週報.md`。
+ * 週報のファイルのパス：`<選んだ週報のフォルダ>/<月曜の日付> 週報.md`。
  * フォルダは、末尾の `/` があってもなくてもよい。空ならファイルは Vault の直下。
  */
 export function weeklyReportPath(folder: string, monday: string): string {

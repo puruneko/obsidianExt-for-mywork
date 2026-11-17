@@ -73,7 +73,7 @@ async function appendToShelf(plugin: MyworkPlugin, path: string, text: string): 
 const BAD_FILE_CHARS = /[\\/:*?"<>|]/
 
 /**
- * しまう：閉じた案件（##終了）を `案件/完了/<案件ファイルの名前>.md` の末尾へ移し、Vault のその案件へのリンクを書き直す。
+ * しまう：閉じた案件（##終了）を `<同じフォルダ>完了/<案件ファイルの名前>` の末尾へ移し、Vault のその案件へのリンクを書き直す。
  * 順番は、ほかのファイルのリンク → 移す先 → 元の案件ファイル（案件を消すのは最後。途中で失敗しても案件は消えない）。
  */
 export async function archiveProject(plugin: MyworkPlugin, path: string, line: number): Promise<void> {
@@ -81,14 +81,14 @@ export async function archiveProject(plugin: MyworkPlugin, path: string, line: n
   const p = projectAtHeading(plugin, path, line)
   if (!p) return void new Notice('案件の見出しではありません')
   if (!p.closed) return void new Notice('閉じた案件（##終了）だけをしまえます')
-  const plan = planArchive(plugin.index.index, p, plugin.settings.parser)
+  const plan = planArchive(plugin.index.index, p)
   const { app } = plugin
   const ok = await runSteps([
     ...plan.links.map((l) => ({ path: l.path, run: () => applyToFile(app, l.path, l.changes) })),
     { path: plan.appendTo.path, run: () => appendToShelf(plugin, plan.appendTo.path, plan.appendTo.text) },
     { path: plan.removeFrom.path, run: () => applyToFile(app, plan.removeFrom.path, plan.removeFrom.changes) },
   ])
-  if (ok) new Notice(`「${p.name}」を ${archivePathOf(path, plugin.settings.parser)} にしまいました`)
+  if (ok) new Notice(`「${p.name}」を ${archivePathOf(path)} にしまいました`)
 }
 
 /**
@@ -121,13 +121,15 @@ export function openSplit(plugin: MyworkPlugin, shelfPath: string): void {
 
 /** 選んだ案件（見出しの行）を、新しいファイルへ移す。使えない名前・同じ名前のファイルはエラーの文（画面に出す）。できたら null */
 async function splitShelf(plugin: MyworkPlugin, shelfPath: string, lines: number[], rawName: string): Promise<string | null> {
-  const { app, settings } = plugin
+  const { app } = plugin
   // 何も選ばずに決めたら、何もしない
   if (lines.length === 0) {
     new Notice('案件が選ばれていません')
     return null
   }
-  const made = newShelfPath(rawName, settings.parser.projectFolder)
+  // 新しいファイルは、元のファイルと同じフォルダに作る（フォルダは聞かない）
+  const slash = shelfPath.lastIndexOf('/')
+  const made = newShelfPath(rawName, slash < 0 ? '' : shelfPath.slice(0, slash + 1))
   if (!made.ok) return made.message
   if (app.vault.getAbstractFileByPath(made.path)) return '同じ名前のファイルがあります'
 

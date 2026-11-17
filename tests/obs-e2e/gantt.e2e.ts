@@ -182,6 +182,13 @@ async function drag(from: { x: number; y: number }, to: { x: number; y: number }
 describe('ガント', () => {
   before(async () => {
     await waitIndex()
+    // markdownParser の M9 で、見出し「タスク」を隠す既定がなくなった。この確かめは「タスク」を隠す設定（設定ページの「所属の行に出さない見出し」）で行う
+    await browser.execute(async () => {
+      const p = (window as any).app.plugins.plugins['mywork']
+      p.settings.parser.hiddenHeadings = ['タスク']
+      await p.applySettings()
+      return null
+    })
   })
 
   afterEach(async () => {

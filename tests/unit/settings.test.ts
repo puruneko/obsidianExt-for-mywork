@@ -8,11 +8,25 @@ describe('mergeSettings', () => {
     expect(errors).toEqual([])
   })
 
-  it('型の違う項目（parser.projectFolder が数）は既定の「案件/」のまま、errors 1 件', () => {
-    const { settings, errors } = mergeSettings({ parser: { projectFolder: 3 } })
-    expect(settings.parser.projectFolder).toBe('案件/')
+  it('型の違う項目（parser.otherFile が数）は既定のまま、errors 1 件', () => {
+    const { settings, errors } = mergeSettings({ parser: { otherFile: 3 } })
+    expect(settings.parser.otherFile).toBe('_その他.md')
     expect(errors).toHaveLength(1)
-    expect(errors[0]).toContain('parser.projectFolder')
+    expect(errors[0]).toContain('parser.otherFile')
+  })
+
+  it('AC7: 古い設定（parser.projectFolder・parser.meetingFolder・weeklyReportFolder を含む）を読んでも Error にならず、ほかの項目が読める', () => {
+    const { settings, errors } = mergeSettings({
+      parser: { projectFolder: '案件/', meetingFolder: '会議/', workdayStart: '08:30' },
+      weeklyReportFolder: '週報/',
+      shelfOpenLimit: 7,
+    })
+    expect(errors).toEqual([])
+    expect(settings.parser.workdayStart).toBe('08:30')
+    expect(settings.shelfOpenLimit).toBe(7)
+    expect(settings).not.toHaveProperty('weeklyReportFolder')
+    expect(settings.parser).not.toHaveProperty('projectFolder')
+    expect(settings.parser).not.toHaveProperty('meetingFolder')
   })
 
   it('知らない項目は捨てて、既定と同じ値・errors 0 件', () => {
@@ -24,14 +38,12 @@ describe('mergeSettings', () => {
 
   it('正しい値は既定に重なる（入れ子・配列・昼休みなし）', () => {
     const { settings, errors } = mergeSettings({
-      weeklyReportFolder: '週報2/',
       shelfOpenLimit: 5,
       parser: { workdayStart: '08:30', lunch: null, extraHolidays: ['2026-12-29'] },
       gantt: { scale: 'hour' },
       ics: { folder: '予定/' },
     })
     expect(errors).toEqual([])
-    expect(settings.weeklyReportFolder).toBe('週報2/')
     expect(settings.shelfOpenLimit).toBe(5)
     expect(settings.parser.workdayStart).toBe('08:30')
     expect(settings.parser.workdayEnd).toBe('19:00') // 書かなかった項目は既定
@@ -61,10 +73,7 @@ describe('mergeSettings', () => {
 
   it('既定の値は doc-20 の 1.2 の表のとおり', () => {
     const s = DEFAULT_SETTINGS
-    expect(s.parser.projectFolder).toBe('案件/')
     expect(s.parser.otherFile).toBe('_その他.md')
-    expect(s.parser.meetingFolder).toBe('会議/')
-    expect(s.weeklyReportFolder).toBe('週報/')
     expect(s.parser.workdayStart).toBe('09:00')
     expect(s.parser.workdayEnd).toBe('19:00')
     expect(s.parser.lunch).toEqual({ start: '12:00', end: '13:00' })
@@ -73,7 +82,7 @@ describe('mergeSettings', () => {
     expect(s.dateHintEnabled).toBe(true)
     expect(s.askGoalOnStart).toBe(true)
     expect(s.shelfOpenLimit).toBe(10)
-    expect(s.parser.hiddenHeadings).toEqual(['タスク'])
+    expect(s.parser.hiddenHeadings).toEqual([]) // markdownParser の M9 で既定が空になった
     expect(s.templateFolder).toBe('')
     expect(s.projectTemplateFile).toBe('')
     expect(s.tagStyles.map((t) => t.tag)).toEqual(['MTGメモ', 'メモ'])
@@ -86,7 +95,7 @@ describe('mergeSettings', () => {
     const { settings } = mergeSettings(undefined)
     settings.parser.hiddenHeadings.push('X')
     settings.quickDays.push('d+1')
-    expect(DEFAULT_SETTINGS.parser.hiddenHeadings).toEqual(['タスク'])
+    expect(DEFAULT_SETTINGS.parser.hiddenHeadings).toEqual([])
     expect(DEFAULT_SETTINGS.quickDays).toHaveLength(4)
   })
 })

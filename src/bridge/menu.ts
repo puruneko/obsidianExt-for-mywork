@@ -1,14 +1,15 @@
 // エディタの右クリックのメニューに足す項目を、行の中身から決める（Obsidian に触れない。単体テストする）。
 // 項目の並びと言葉は doc-20 の 1.3。実際にメニューへ出すのは src/obsidian/commands.ts。
-import { KIND_IDS, KINDS, STATE_IDS, stateLabel, type KindId, type StateId } from 'mywork-design-tokens'
-import { itemAtLine, type MdDocument, type RequestButton } from 'mywork-md-parser'
+import { KIND_IDS, KINDS, STATE_IDS, STATES, stateLabel, type KindId, type StateId } from 'mywork-design-tokens'
+import { itemAtLine, type MdDocument } from 'mywork-md-parser'
 
 /** 項目を選んだときにすること */
 export type MenuAction =
   | { type: 'panel' }
   | { type: 'setKind'; kind: KindId }
   | { type: 'setState'; state: StateId }
-  | { type: 'request'; button: RequestButton }
+  | { type: 'addNotify' } // 通知を追加（M14 で TASK-56 の変えること 1 を先に入れた）
+  | { type: 'addReminderTask' } // リマインドタスクを追加
   | { type: 'resolveUnknown' }
   | { type: 'meetingMemo' } // TASK-14
   | { type: 'template'; name?: string } // TASK-10（name なし：「テンプレートを入れる ▸」の親。name あり：その名前のテンプレートを入れる）
@@ -22,17 +23,9 @@ export interface MenuEntry {
   children?: MenuEntry[]
 }
 
-/** 依頼のボタン（行によっては 4 つとも出す）。言葉は doc-20 の 1.3 */
-const REQUEST_BUTTONS: { button: RequestButton; label: string }[] = [
-  { button: 'requested', label: '依頼した' },
-  { button: 'nudged', label: '催促した' },
-  { button: 'replied', label: '返事あり' },
-  { button: 'received', label: '受け取った' },
-]
-
 /**
  * line（0 始まり）の行で出す右クリックの項目。出す項目がなければ空の配列。
- * - タスク：プロパティ・種類 ▸（7 つ）・状態 ▸（7 つ）。##依頼 なら依頼のボタン 4 つ。##会議 なら会議メモを作る
+ * - タスク：プロパティ・種類 ▸（7 つ）・状態 ▸（7 つ）。終わっていなければ通知を追加・リマインドタスクを追加。##会議 なら会議メモを作る
  * - ふつうの項目：プロパティ
  * - わからない の行：解決にする
  * - 見出し：プロパティ。見出し 1 なら自分のファイルにする。閉じた見出しならしまう
@@ -60,8 +53,10 @@ export function menuEntriesForLine(doc: MdDocument, line: number): MenuEntry[] {
         action: { type: 'setState', state } as MenuAction,
       })),
     })
-    if (item.kind === 'request') {
-      for (const b of REQUEST_BUTTONS) entries.push({ label: b.label, action: { type: 'request', button: b.button } })
+    // 終わっていないタスクには、種類に関係なく通知の 2 つを出す
+    if (item.state === null || !STATES[item.state].closed) {
+      entries.push({ label: '通知を追加', action: { type: 'addNotify' } })
+      entries.push({ label: 'リマインドタスクを追加', action: { type: 'addReminderTask' } })
     }
     if (item.kind === 'meeting') entries.push({ label: '会議メモを作る', action: { type: 'meetingMemo' } })
     return entries

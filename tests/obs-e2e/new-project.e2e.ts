@@ -178,7 +178,9 @@ describe('新しい案件を作成', () => {
     expect(recent[0]).toBe(SHELF)
   })
 
-  it('「新しい案件ファイル…」で「イベント」と打つと 案件/イベント.md ができて、そこに入る。同じ名前のファイルは「同じ名前のファイルがあります」', async () => {
+  it('「新しい案件ファイル…」で「イベント」と打つと、覚えたフォルダ（案件/）に イベント.md ができて、そこに入る。同じ名前のファイルは「同じ名前のファイルがあります」', async () => {
+    // 置くフォルダは作るときに選んで覚える（設定ではない）。フォルダを選ぶ場面そのものは folders.e2e.ts
+    await browser.execute(() => (window as any).app.plugins.plugins['mywork'].memory.set('folder.project', '案件/'))
     await fillNewProject('忘年会', '新しい案件ファイル…', 'イベント')
     await waitClosed()
     await browser.waitUntil(async () => (await readVaultFile('案件/イベント.md')) !== null, { timeout: 4000, interval: 100, timeoutMsg: '棚ができない' })
@@ -194,10 +196,10 @@ describe('新しい案件を作成', () => {
     await waitClosed()
   })
 
-  it('次に開いた画面の案件ファイルの候補は、今のファイル（イベント）→ 最近使ったファイル（社内システム）→ 新しい案件ファイル…', async () => {
+  it('次に開いた画面の案件ファイルの候補は、今のファイル（イベント）→ 最近使ったファイル（社内システム）→ 残りの案件ファイル（パスの順）→ 新しい案件ファイル…', async () => {
     await runCommand('mywork:new-project')
     await waitFor('mw-np-name')
-    expect(await shelfOptions()).toEqual(['案件/イベント.md', SHELF, '新しい案件ファイル…'])
+    expect(await shelfOptions()).toEqual(['案件/イベント.md', SHELF, '古い書き方.md', '新しい案件ファイル…'])
     await browser.keys(['Escape'])
     await waitClosed()
   })

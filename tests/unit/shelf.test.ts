@@ -38,10 +38,12 @@ const project = (index: VaultIndex, name: string): ProjectNode => {
 
 describe('planArchive：閉じた案件をしまう', () => {
   const index = indexWith({ [SHELF]: shelfText, 'リンク元.md': LINKS_MD })
-  const plan = planArchive(index, project(index, '古い案件'), settings)
+  const plan = planArchive(index, project(index, '古い案件'))
 
-  it('しまう先は 案件/完了/<棚のファイルの名前>', () => {
-    expect(archivePathOf(SHELF, settings)).toBe('案件/完了/社内システム.md')
+  it('AC6: しまう先は <同じフォルダ>完了/<ファイルの名前>', () => {
+    expect(archivePathOf(SHELF)).toBe('案件/完了/社内システム.md')
+    expect(archivePathOf('総務/行事.md')).toBe('総務/完了/行事.md')
+    expect(archivePathOf('行事.md')).toBe('完了/行事.md')
     expect(plan.appendTo.path).toBe('案件/完了/社内システム.md')
   })
 
@@ -77,7 +79,7 @@ describe('planArchive：閉じた案件をしまう', () => {
 
   it('リンクがなければ、links は空', () => {
     const idx = indexWith({ [SHELF]: shelfText })
-    expect(planArchive(idx, project(idx, '古い案件'), settings).links).toEqual([])
+    expect(planArchive(idx, project(idx, '古い案件')).links).toEqual([])
   })
 
   it('別のフォルダの同じ名前のファイルを指す [[社内システム#古い案件]] は書き直さない', () => {
@@ -87,7 +89,7 @@ describe('planArchive：閉じた案件をしまう', () => {
       '別/メモ.md': '- [[社内システム#古い案件]]\n',
     })
     const p = idx.projectsByName('古い案件').find((x) => x.path === SHELF) as ProjectNode
-    expect(planArchive(idx, p, settings).links).toEqual([])
+    expect(planArchive(idx, p).links).toEqual([])
   })
 })
 

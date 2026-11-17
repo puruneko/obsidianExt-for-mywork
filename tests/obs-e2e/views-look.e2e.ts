@@ -199,13 +199,13 @@ describe('ガント・かんばん・ダッシュボードの見た目（Shadow 
       return null
     })
     await waitForShadowRoot('.db-root')
-    // 表示の「▸ 中身」を入れて、仕事の中身を開く
-    await click('[data-testid="db-show"]')
-    // 表示のメニューが開いてから、「中身」を入れる（入ったことを、チェックの状態で待つ）
-    await browser.waitUntil(async () => browser.execute((h: string) => !!(document.querySelector(h) as HTMLElement | null)?.shadowRoot?.querySelector('.db-menu-panel'), ACTIVE_SHADOW), {
+    // 「見え方 ▾」のメニューの「出すもの ▸ 中身」を入れて、仕事の中身を開く
+    await click('[data-testid="db-view-open"]')
+    // メニューが開いてから、「中身」を入れる（入ったことを、チェックの状態で待つ）
+    await browser.waitUntil(async () => browser.execute((h: string) => !!(document.querySelector(h) as HTMLElement | null)?.shadowRoot?.querySelector('.db-view-menu'), ACTIVE_SHADOW), {
       timeout: 3000,
       interval: 100,
-      timeoutMsg: '表示のメニューが開かない',
+      timeoutMsg: '見え方のメニューが開かない',
     })
     // 「中身」は既定でオン。オフのときだけ押す（押すと切り替わるため）
     await browser.execute((h: string) => {

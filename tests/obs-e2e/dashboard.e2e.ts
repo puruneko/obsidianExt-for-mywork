@@ -70,7 +70,8 @@ describe('ダッシュボード（案件タブ）', () => {
   })
 
   it('案件タブが出て、開いている案件（新基幹システム導入・勤怠システムの更新）が並ぶ。閉じた案件は件数だけ', async () => {
-    expect((await projectNames()).sort()).toEqual(['勤怠システムの更新', '新基幹システム導入'])
+    // 古い書き方.md（案件/ の外）の「旧案件」も案件（M14：フォルダで決めない）
+    expect((await projectNames()).sort()).toEqual(['勤怠システムの更新', '新基幹システム導入', '旧案件'])
     const closed = await browser.execute(() => (window as unknown as MwWin).mwq('[data-testid="db-closed"]')?.textContent ?? '')
     expect(closed).toContain('閉じた案件 1 件')
   })
@@ -85,7 +86,11 @@ describe('ダッシュボード（案件タブ）', () => {
 
   it('勤怠システムの更新の取っ手を新基幹システム導入の上へドラッグすると、優先度が書き換わる', async () => {
     await openDashboard()
-    // 並びを「優先度」にする（取っ手は優先度のときだけ動く）
+    // 並びを「優先度」にする（取っ手は優先度のときだけ動く）。並びは「見え方 ▾」のメニューの中にある
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-view-open"]') as HTMLElement).click()
+      return null
+    })
     await browser.execute(() => {
       ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-sort"]') as HTMLElement).click()
       return null
@@ -140,7 +145,8 @@ describe('ダッシュボード（案件タブ）', () => {
     // 次の区切りのない案件の「＋区切りを置く」を探す
     const target = await browser.execute(() => {
       const rows = ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]'))
-      const row = rows.find((r) => r.querySelector('.db-add-milestone'))
+      // 案件ファイル（SHELF）の案件だけを対象にする（古い書き方.md の「旧案件」は別のファイル）
+      const row = rows.find((r) => r.querySelector('.db-add-milestone') && (r.querySelector('.db-project-name')?.textContent ?? '').trim() !== '旧案件')
       return row ? (row.querySelector('.db-project-name')?.textContent ?? '').trim() : null
     })
     expect(target).not.toBeNull()
@@ -207,7 +213,11 @@ describe('ダッシュボード（案件タブ）', () => {
       w.require('electron').clipboard.writeText('')
       return null
     })
-    // 案件ごとのコピーは「状況」の表示のときの行にある。全部コピーは、案件タブの上にある
+    // 案件ごとのコピーは「状況」の表示のときの行にある。全部コピーは、「見え方 ▾」のメニューの中にある
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-view-open"]') as HTMLElement).click()
+      return null
+    })
     await browser.execute(() => {
       ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-copy"][data-scope="all"]') as HTMLElement).click()
       return null

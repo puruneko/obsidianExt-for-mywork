@@ -142,7 +142,7 @@ describe('設定画面（TASK-19）', () => {
     )
     expect(sections).toEqual(['place', 'time', 'input', 'state', 'shelf', 'template', 'look', 'notify', 'external', 'views'])
     const ids = [
-      'mw-set-projectFolder', 'mw-set-otherFile', 'mw-set-meetingFolder', 'mw-set-weeklyReportFolder',
+      'mw-set-otherFile',
       'mw-set-workday-start', 'mw-set-workday-end', 'mw-set-lunch-start', 'mw-set-lunch-end', 'mw-set-extraHolidays', 'mw-set-defaultDurationMin',
       'mw-set-quickDay-today', 'mw-set-quickDay-bd+10', 'mw-set-dateHintEnabled', 'mw-set-askGoalOnStart',
       'mw-set-state-todo', 'mw-set-state-planning',
@@ -177,10 +177,12 @@ describe('設定画面（TASK-19）', () => {
     await browser.waitUntil(async () => (await settingsNow()).dateHintEnabled === true, { timeout: 3000, interval: 100 })
   })
 
-  it('フォルダは末尾に / を付けて保存する（記録 → 記録/）', async () => {
-    await setField('mw-set-weeklyReportFolder', '記録')
-    await browser.waitUntil(async () => (await settingsNow()).weeklyReportFolder === '記録/', { timeout: 3000, interval: 100 })
-    expect(await fieldValue('mw-set-weeklyReportFolder')).toBe('記録/')
+  it('フォルダは末尾に / を付けて保存する（テンプレートのフォルダ 雛形 → 雛形/）', async () => {
+    await setField('mw-set-templateFolder', '雛形')
+    await browser.waitUntil(async () => (await settingsNow()).templateFolder === '雛形/', { timeout: 3000, interval: 100 })
+    expect(await fieldValue('mw-set-templateFolder')).toBe('雛形/')
+    await setField('mw-set-templateFolder', '')
+    await browser.waitUntil(async () => (await settingsNow()).templateFolder === '', { timeout: 3000, interval: 100 })
   })
 
   it('営業時間：始まりが終わり以降なら、欄の下に文を出して保存しない（前の値のまま）。直すと保存する', async () => {

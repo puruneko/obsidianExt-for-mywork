@@ -428,7 +428,7 @@ export function toTaskQueryVM(source: string, index: VaultIndex, clock: Clock, s
     errors: errors.map((e) => ({ line: e.line, text: rows[e.line] ?? '', message: e.message })),
     groups: groupByProject(refs, clock, settings).map((g) => ({
       project: g.project,
-      lines: buildTree(g.tasks, { baseDepth: 0, maxDepth: 'task', limit: null }),
+      lines: buildTree(g.tasks, { baseDepth: 0, limit: null }),
     })),
     count: refs.length,
   }

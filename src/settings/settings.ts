@@ -14,7 +14,6 @@ export interface SavedViewData {
 /** 設定の全体（doc-20 の 1.2・doc-21 の 3.2）。設定画面は TASK-19 */
 export interface MyworkSettings {
   parser: ParserSettings
-  weeklyReportFolder: string
   quickDays: QuickDayPreset[]
   dateHintEnabled: boolean
   askGoalOnStart: boolean
@@ -37,7 +36,6 @@ export interface MyworkSettings {
 /** 既定の設定。parser は markdownParser の既定のまま（置き場所・時間の値が doc-20 の 1.2 の表と同じ） */
 export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSettings>({
   parser: PARSER_DEFAULTS,
-  weeklyReportFolder: '週報/',
   quickDays: DEFAULT_EDITOR_SETTINGS.quickDays,
   dateHintEnabled: DEFAULT_EDITOR_SETTINGS.dateHintEnabled,
   askGoalOnStart: DEFAULT_EDITOR_SETTINGS.askGoalOnStart,

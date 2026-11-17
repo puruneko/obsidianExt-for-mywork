@@ -13,6 +13,8 @@ import {
   validateProjectName,
   type TemplateEntry,
 } from '../features/templates'
+import { FOLDER_KEYS } from '../features/folders'
+import { rememberedFolder, rememberFolder } from './modals/folder-field'
 import { NewProjectModal, type ShelfPick } from './modals/new-project'
 import { askChoice } from './modals/choice'
 import { applyToFile, readCurrentText } from './apply'
@@ -61,8 +63,11 @@ export function runNewProject(plugin: MyworkPlugin): void {
   const active = app.workspace.getActiveFile()
   const current = active && classifyFile(active.path, settings.parser) === 'shelf' ? active.path : null
   const recent = settings.recentShelves.filter((p) => app.vault.getAbstractFileByPath(p) instanceof TFile)
-  const choices = shelfChoices(current, recent)
-  new NewProjectModal(app, { title: '新しい案件を作成', okLabel: '作る', choices }, (name, shelf) =>
+  // 案件が 1 つ以上ある md の全部（重なりなし）。最近使ったものが先、残りはパスの順
+  const all = [...new Set(plugin.index.index.projects().map((p) => p.path))]
+  const choices = shelfChoices(current, recent, all)
+  const initialFolder = rememberedFolder(plugin, FOLDER_KEYS.project) ?? ''
+  new NewProjectModal(app, { title: '新しい案件を作成', okLabel: '作る', choices, initialFolder }, (name, shelf) =>
     createProject(plugin, name, shelf),
   ).open()
 }
@@ -79,10 +84,11 @@ async function createProject(plugin: MyworkPlugin, rawName: string, shelf: Shelf
   let path: string
   let line = 0
   if (shelf.type === 'new') {
-    const made = newShelfPath(shelf.name, settings.parser.projectFolder)
+    const made = newShelfPath(shelf.name, shelf.folder)
     if (!made.ok) return made.message
     if (app.vault.getAbstractFileByPath(made.path)) return '同じ名前のファイルがあります'
     path = made.path
+    rememberFolder(plugin, FOLDER_KEYS.project, shelf.folder)
     await ensureFolders(app, path)
     await app.vault.create(path, text)
   } else {

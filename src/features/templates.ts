@@ -95,15 +95,23 @@ export const NEW_SHELF_LABEL = '新しい案件ファイル…'
 export const RECENT_SHELF_LIMIT = 5
 
 /**
- * 案件ファイルの候補の並び：① 今開いている案件ファイル（案件ファイルのときだけ）② 最近使った案件ファイル（新しい順・5 つまで・今のファイルと重ならない）③ 新しい案件ファイル…
+ * 案件ファイルの候補の並び：① 今開いている案件ファイル（案件ファイルのときだけ）② 最近使った案件ファイル（新しい順・5 つまで・今のファイルと重ならない）③ 残りの案件ファイル（パスの順）④ 新しい案件ファイル…
  * 案件ファイルがひとつもなければ「新しい案件ファイル…」だけ。
  */
-export function shelfChoices(currentShelf: string | null, recent: readonly string[]): ShelfChoice[] {
+export function shelfChoices(currentShelf: string | null, recent: readonly string[], all: readonly string[] = []): ShelfChoice[] {
   const out: ShelfChoice[] = []
   if (currentShelf) out.push({ path: currentShelf, label: currentShelf })
   const seen = new Set<string>(currentShelf ? [currentShelf] : [])
+  let recentCount = 0
   for (const p of recent) {
-    if (out.length - (currentShelf ? 1 : 0) >= RECENT_SHELF_LIMIT) break
+    if (recentCount >= RECENT_SHELF_LIMIT) break
+    if (seen.has(p)) continue
+    seen.add(p)
+    recentCount++
+    out.push({ path: p, label: p })
+  }
+  // 残りの案件ファイル（Vault の中の、案件が 1 つ以上ある md）はパスの順
+  for (const p of [...all].sort()) {
     if (seen.has(p)) continue
     seen.add(p)
     out.push({ path: p, label: p })
@@ -121,15 +129,15 @@ export function pushRecentShelf(recent: readonly string[], path: string): string
  * 新しい案件ファイルの名前（`イベント`・`部署/イベント`）から、ファイルのパス（`案件/イベント.md`）を作る。
  * 前後の空白と最後の `.md` を除く。空・上の階層（..）・パスの始まりの `/` ・使えない文字は、エラーの文。
  */
-export function newShelfPath(rawName: string, projectFolder: string): { ok: true; path: string } | { ok: false; message: string } {
+export function newShelfPath(rawName: string, folder: string): { ok: true; path: string } | { ok: false; message: string } {
   const name = rawName.trim().replace(/\.md$/i, '')
   if (name === '') return { ok: false, message: 'ファイルの名前を入れてください' }
   if (name.startsWith('/') || name.split('/').some((s) => s === '' || s === '.' || s === '..')) {
     return { ok: false, message: 'ファイルの名前に使えない書き方です（/ の前後を空にしない・.. を使わない）' }
   }
   if (/[\\:*?"<>|#^[\]]/.test(name)) return { ok: false, message: 'ファイルの名前に使えない文字があります' }
-  const folder = projectFolder.endsWith('/') || projectFolder === '' ? projectFolder : `${projectFolder}/`
-  return { ok: true, path: `${folder}${name}.md` }
+  const dir = folder.endsWith('/') || folder === '' ? folder : `${folder}/`
+  return { ok: true, path: `${dir}${name}.md` }
 }
 
 /**

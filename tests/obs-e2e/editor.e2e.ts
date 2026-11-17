@@ -28,6 +28,8 @@ async function lineInfo(text: string): Promise<{
 
 describe('エディタの部品の組み込み（ライブプレビュー）', () => {
   before(async () => {
+    // markdownEditor の M12 以降、メタ情報は既定 ON で行のまま出て、チップは出ない。チップの確かめは、メタ情報を OFF にして行う
+    await browser.execute(() => (window as any).app.plugins.plugins['mywork'].memory.set('lens.showMeta', false))
     await openFile('案件/社内システム.md')
     // 部品の飾りが出るまで待つ
     await browser.waitUntil(async () => (await lineInfo('帳票レイアウト確認')).chips.length > 0, { timeout: 5000, interval: 200 })

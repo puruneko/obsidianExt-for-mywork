@@ -1,17 +1,24 @@
 import { MarkdownView, Notice, TFile } from 'obsidian'
 import { formatTime, itemAtLine, listProjects, projectOfLine, setProperty, type TimeValue } from 'mywork-md-parser'
 import { defaultMeetingSchedule, meetingFileName, meetingNoteText, newEventId, projectLinkOf } from '../features/meeting'
+import { FOLDER_KEYS } from '../features/folders'
 import { applyToFile } from './apply'
+import { folderForCreate } from './modals/folder-field'
 import { PromptModal } from './modals/prompt'
 import { openAtLine } from './navigate'
 import { locateLine } from './task-locate'
 import { ensureFolders } from './templates'
 import type MyworkPlugin from '../main'
 
-/** 会議メモのファイルを作る（会議フォルダになければフォルダも作る。同じ名前があれば ` (2)` を付けたパス）。作ったパスを返す */
-async function createNote(plugin: MyworkPlugin, date: string, title: string, text: string): Promise<string> {
-  const { app, settings } = plugin
-  const path = meetingFileName(date, title, (p) => app.vault.getAbstractFileByPath(p) !== null, settings.parser.meetingFolder)
+/**
+ * 会議メモのファイルを作る（覚えたフォルダ folder.meeting に。同じ名前があれば ` (2)` を付けたパス）。作ったパスを返す。
+ * 初めて作るとき（覚えていない・フォルダがもうない）は、フォルダの候補の小窓を先に出す。選ばずに閉じたら何も作らず null。
+ */
+async function createNote(plugin: MyworkPlugin, date: string, title: string, text: string): Promise<string | null> {
+  const { app } = plugin
+  const folder = await folderForCreate(plugin, FOLDER_KEYS.meeting)
+  if (folder === null) return null
+  const path = meetingFileName(date, title, (p) => app.vault.getAbstractFileByPath(p) !== null, folder)
   await ensureFolders(app, path)
   await app.vault.create(path, text)
   return path
@@ -41,7 +48,8 @@ export function startMeeting(plugin: MyworkPlugin): void {
       const now = plugin.host.getClock().now
       const schedule = defaultMeetingSchedule(now)
       const text = meetingNoteText({ title, schedule, people: [], event: null, projectLink: null })
-      await openNote(plugin, await createNote(plugin, schedule.slice(0, 10), title, text), text)
+      const notePath = await createNote(plugin, schedule.slice(0, 10), title, text)
+      if (notePath !== null) await openNote(plugin, notePath, text)
     },
   ).open()
 }
@@ -72,6 +80,7 @@ export async function createMeetingNote(plugin: MyworkPlugin, path: string, line
 
   const text = meetingNoteText({ title: item.title, schedule, people, event, projectLink })
   const notePath = await createNote(plugin, schedule.slice(0, 10), item.title, text)
+  if (notePath === null) return // フォルダを選ばずに閉じた：何も作らない（会議の行も変えない）
   if (existing === null) {
     // 会議の行にも同じ @EVENT を書く（メモを開く前に。メモが元のタブを置き換えても、書き込みは元のファイルへ）
     const again = await locateLine(app, plugin.index.index, path, line)

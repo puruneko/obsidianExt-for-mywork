@@ -1,7 +1,9 @@
 import { Notice, TFile } from 'obsidian'
 import { weeklyReport } from 'mywork-md-parser'
 import { weekMonday, weeklyReportPath } from '../features/weekly'
+import { FOLDER_KEYS } from '../features/folders'
 import { ConfirmModal } from './modals/confirm'
+import { folderForCreate } from './modals/folder-field'
 import { openAtLine } from './navigate'
 import { syncOpenFiles } from './shelf-ops'
 import { ensureFolders } from './templates'
@@ -13,10 +15,13 @@ import type MyworkPlugin from '../main'
  * ファイルがすでにあれば「<ファイル名> を上書きしますか」を聞く（はい → 上書き・いいえ → 何もしない）。
  */
 export async function exportWeeklyReport(plugin: MyworkPlugin): Promise<void> {
-  const { app, settings } = plugin
+  const { app } = plugin
   syncOpenFiles(plugin)
   const monday = weekMonday(plugin.host.getClock().today)
-  const path = weeklyReportPath(settings.weeklyReportFolder, monday)
+  // 初めて（覚えていない・フォルダがもうない）のときだけ、フォルダの候補の小窓を出す。選ばずに閉じたら何も作らない
+  const folder = await folderForCreate(plugin, FOLDER_KEYS.weekly)
+  if (folder === null) return
+  const path = weeklyReportPath(folder, monday)
   const text = weeklyReport(plugin.index.index, monday)
   const existing = app.vault.getAbstractFileByPath(path)
   if (existing instanceof TFile) {

@@ -9,7 +9,8 @@ import { fromGanttSpan, toGanttSpan } from '../../src/bridge/time'
 import { taskKey } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
 
-const settings = mergeSettings(undefined).settings
+// markdownParser の M9 で、見出し「タスク」を隠す既定がなくなった。この fixture の「## タスク」は隠す設定で確かめる
+const settings = mergeSettings({ parser: { hiddenHeadings: ['タスク'] } }).settings
 const clock: Clock = { today: '2026-11-10', now: '2026-11-10T15:10' }
 
 const vault = resolve(__dirname, '../obs-e2e/vault')
