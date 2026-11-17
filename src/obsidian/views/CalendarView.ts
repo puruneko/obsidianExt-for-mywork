@@ -206,18 +206,21 @@ export class MyworkCalendarView extends ItemView {
 
   // ---- 右クリックのメニュー（doc-20 の 1.6）----
 
-  /** 右クリックの項目：空いた時間（写す 5 つ＋今日やるから選ぶ）・予定・今日やるの見出し */
+  /** 右クリックの項目：空いた時間（「この時間帯の md 文字列をコピー」の 6 つ＋今日やるから選ぶ）・予定・今日やるの見出し */
   private menuItems(target: MenuTarget): MenuItem[] {
     switch (target.type) {
       case 'slot': {
         const slot = { date: target.date, start: target.start, end: target.end }
-        const copy = (label: string, kind: ClipKind): MenuItem => ({ label, run: () => void this.copyClip(kind, slot) })
+        const copy = (label: string, icon: NonNullable<MenuItem['icon']>, kind: ClipKind): MenuItem => ({ label, icon, run: () => void this.copyClip(kind, slot) })
         return [
-          copy('作業の行を写す', 'work'),
-          copy('会議の行を写す', 'meeting'),
-          copy('枠の行を写す', 'block'),
-          copy('リマインドの行を写す', 'remind'),
-          copy('小タスク枠の行を写す', 'quickSlot'),
+          // 押せない見出しの行（calendar の MenuItem.header）
+          { label: 'この時間帯の md 文字列をコピー', header: true, run: () => {} },
+          copy('時間', 'cal', 'time'),
+          copy('作業', 'work', 'work'),
+          copy('会議', 'meet', 'meeting'),
+          copy('枠', 'block', 'block'),
+          copy('リマインド', 'bell', 'remind'),
+          copy('小タスク', 'quick', 'quick'),
           { label: '今日やるから選んで入れる…', run: () => this.pickToday(slot), separatorBefore: true },
         ]
       }
@@ -264,12 +267,15 @@ export class MyworkCalendarView extends ItemView {
     }
   }
 
-  /** 選んだ時間を @実施日時 にした md の文字を写す。貼ったときの字下げ合わせのために覚えておく */
+  /**
+   * 選んだ時間の md の文字をクリップボードにコピーする。貼ったときの字下げ合わせのために覚えておく
+   * （時間だけの 1 行は、字下げ合わせがないので覚えない）
+   */
   private async copyClip(kind: ClipKind, slot: { date: string; start: string; end: string }): Promise<void> {
     const text = clipText(kind, slot)
-    this.plugin.lastClip = text
+    if (kind !== 'time') this.plugin.lastClip = text
     await writeClipboard(text)
-    new Notice('写しました。貼りたい md の場所で Ctrl+V', 3000)
+    new Notice('コピーしました。貼りたい md の場所で Ctrl+V', 3000)
   }
 
   /** 今日の持ち越し（carriedDays が 1 以上の今日やる）。タスクの id（パス＋行）の一覧 */

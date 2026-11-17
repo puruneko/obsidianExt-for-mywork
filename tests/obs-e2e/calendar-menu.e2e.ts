@@ -114,29 +114,43 @@ describe('空いた時間の右クリック', () => {
     await waitFor('[data-testid="cal-day"]', 7)
   })
 
-  it('メニューの 6 項目が出て、「作業の行を写す」でクリップボードに作業の行が入り、Notice が出る', async () => {
+  it('AC1・AC2: 見出し「この時間帯の md 文字列をコピー」と 7 項目が出て、「時間」で時間の 1 行だけがコピーされ、「コピーしました」が出る。「写す」の文字は画面にない', async () => {
     const t = await today()
     await rightClickSlot(t, 17)
-    expect(await menuLabels()).toEqual([
-      '作業の行を写す',
-      '会議の行を写す',
-      '枠の行を写す',
-      'リマインドの行を写す',
-      '小タスク枠の行を写す',
-      '今日やるから選んで入れる…',
-    ])
+    const groups = await browser.execute(() => ((window as unknown as MwWin).mwqa('[data-testid="cal-menu-group"]')).map((e) => (e.textContent ?? '').trim()))
+    expect(groups).toEqual(['この時間帯の md 文字列をコピー'])
+    expect(await menuLabels()).toEqual(['時間', '作業', '会議', '枠', 'リマインド', '小タスク', '今日やるから選んで入れる…'])
     const heading = await browser.execute(() => (window as unknown as MwWin).mwq('[data-testid="cal-menu-heading"]')?.textContent ?? '')
-    // 見出しは、calendar の TASK-31 から「<日付> 17:00–17:30」（「の md を写す」は付かない）
+    // 押した時間帯の文字は、今のまま「<日付> 17:00–17:30」
     expect(heading).toContain('17:00–17:30')
-    expect(heading).not.toContain('の md を写す')
+    // メニューが開いている間、画面（Obsidian の画面とカレンダーの中）に「写す」「写しました」がない
+    const shown = await browser.execute(() => {
+      const w = window as unknown as MwWin
+      const inView = w.mwqa('.mw-calendar-host *').map((e) => e.textContent ?? '').join('')
+      return `${document.body.innerText}${inView}${w.mwqa('[data-testid="cal-menu-item"]').map((e) => e.textContent ?? '').join('')}`
+    })
+    expect(shown).not.toContain('を写す')
+    expect(shown).not.toContain('写しました')
 
-    await clickMenuItem('作業の行を写す')
+    await clickMenuItem('時間')
+    await browser.waitUntil(async () => (await clipboardText()) === `${t}T17:00/17:30`, {
+      timeout: 3000,
+      interval: 100,
+      timeoutMsg: `クリップボードが想定と違う: ${await clipboardText()}`,
+    })
+    await browser.waitUntil(async () => noticeShown('コピーしました。貼りたい md の場所で Ctrl+V'), { timeout: 3000, interval: 100 })
+  })
+
+  it('AC6: 「作業」でクリップボードに作業の行が入り、「コピーしました」が出る', async () => {
+    const t = await today()
+    await rightClickSlot(t, 17)
+    await clickMenuItem('作業')
     await browser.waitUntil(async () => (await clipboardText()) === `- [ ] \n  - @実施日時: ${t}T17:00/17:30`, {
       timeout: 3000,
       interval: 100,
       timeoutMsg: `クリップボードが想定と違う: ${await clipboardText()}`,
     })
-    await browser.waitUntil(async () => noticeShown('写しました。貼りたい md の場所で Ctrl+V'), { timeout: 3000, interval: 100 })
+    await browser.waitUntil(async () => noticeShown('コピーしました。貼りたい md の場所で Ctrl+V'), { timeout: 3000, interval: 100 })
   })
 
   it('空の行に空白 2 つを打って Ctrl+V すると、2 行目にも空白 2 つが足され、カーソルが `- [ ] ` の後に来る', async () => {
@@ -166,7 +180,41 @@ describe('空いた時間の右クリック', () => {
     expect(result.cursor).toEqual({ line: target, ch: 8 }) // 空白 2 つ＋`- [ ] `
   })
 
-  it('最後に写した文字と違う文字は、ふつうに貼られる（字下げを足さない）', async () => {
+  it('AC3: 「小タスク」をコピーして、空の行に空白 2 つを打って Ctrl+V すると、`- [ ]  ##小タスク` と @実施日時 の 2 行が入り、カーソルが題の位置にある', async () => {
+    const t = await today()
+    await runCommand('mywork:open-calendar')
+    await waitFor('[data-testid="cal-day"]', 7)
+    await rightClickSlot(t, 17)
+    await clickMenuItem('小タスク')
+    await browser.waitUntil(async () => (await clipboardText()) === `- [ ]  ##小タスク\n  - @実施日時: ${t}T17:00/17:30`, {
+      timeout: 3000,
+      interval: 100,
+      timeoutMsg: `クリップボードが想定と違う: ${await clipboardText()}`,
+    })
+    await openFile('_その他.md')
+    const target = await browser.execute(() => {
+      const editor = (window as any).app.workspace.activeEditor.editor
+      const last = editor.lastLine()
+      editor.setCursor({ line: last, ch: editor.getLine(last).length })
+      editor.replaceSelection('\n  ')
+      editor.focus()
+      return editor.lastLine() as number
+    })
+    await browser.keys(['Control', 'v'])
+    await browser.waitUntil(
+      async () => browser.execute((n: number) => ((window as any).app.workspace.activeEditor.editor.getLine(n + 1) as string).includes('@実施日時'), target),
+      { timeout: 3000, interval: 100, timeoutMsg: '貼っても何も入らない' },
+    )
+    const result = await browser.execute((n: number) => {
+      const editor = (window as any).app.workspace.activeEditor.editor
+      return { first: editor.getLine(n) as string, second: editor.getLine(n + 1) as string, cursor: editor.getCursor() as { line: number; ch: number } }
+    }, target)
+    expect(result.first).toBe('  - [ ]  ##小タスク')
+    expect(result.second).toBe(`    - @実施日時: ${t}T17:00/17:30`)
+    expect(result.cursor).toEqual({ line: target, ch: 8 }) // 空白 2 つ＋`- [ ] `（題の位置）
+  })
+
+  it('最後にコピーした文字と違う文字は、ふつうに貼られる（字下げを足さない）', async () => {
     const result = await browser.execute(() => {
       const plugin = (window as any).app.plugins.plugins['mywork']
       plugin.lastClip = '別の文字\n  - 中'

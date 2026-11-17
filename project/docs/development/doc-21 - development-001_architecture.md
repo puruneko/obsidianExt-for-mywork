@@ -40,7 +40,7 @@ src/
 │   ├── gantt.ts               3.4
 │   ├── kanban.ts              3.4
 │   ├── dashboard.ts           3.4
-│   ├── clip.ts                3.4 カレンダーの右クリックで写す文字・貼ったときの判定
+│   ├── clip.ts                3.4 カレンダーの右クリックでコピーする文字・貼ったときの判定
 │   └── time.ts                TimeValue と各ビューの時間の形の変換
 ├── features/                  純粋な関数（単体テスト）
 │   ├── reminders.ts           知らせる対象を選ぶ
@@ -56,8 +56,8 @@ src/
 │   ├── apply.ts               3.5 applyToFile
 │   ├── editor-host.ts         3.5 ObsidianEditorHost
 │   ├── commands.ts            コマンド・キー・右クリック
-│   ├── views/                 CalendarView.ts・GanttView.ts・KanbanView.ts・DashboardView.ts（ItemView に Svelte の部品を mount）
-│   ├── modals/                新しい案件・棚を選ぶ・案件ジャンプ・書き留める・書き方をそろえる・日を選ぶ・確かめ
+│   ├── views/                 CalendarView.ts・GanttView.ts・KanbanView.ts・DashboardView.ts（ItemView に Svelte の部品を、開いたとき 1 回だけ作る。`createInShadow` で `createGantt` などを呼び、md の変更・操作のたびに `refresh()` → `handle.update(props)` で中身だけを差し替える。作り直さない。TASK-47）
+│   ├── modals/                新しい案件（入れる案件ファイルを選ぶ）・案件ジャンプ・書き留める・書き方をそろえる・日を選ぶ・確かめ
 │   ├── setting-tab.ts         設定画面
 │   ├── statusbar.ts  notifier.ts  ics-import.ts  task-query.ts  meeting.ts  shelf-ops.ts  paste.ts
 └── types.ts
@@ -137,8 +137,9 @@ export function toMyViewVM(index: VaultIndex, clock: Clock, settings: MyworkSett
 export function toWeeklyVM(index: VaultIndex, clock: Clock): WeeklyVM
 export function conditionsFromVM(c: ConditionVM[]): QueryConditions
 // clip.ts
-export type ClipKind = 'work' | 'meeting' | 'block' | 'remind' | 'quickSlot'
+export type ClipKind = 'time' | 'work' | 'meeting' | 'block' | 'remind' | 'quick'
 export function clipText(kind: ClipKind, slot: { date: string; start: string; end: string }): string   // doc-20 の 1.6 の表
+export function quickSlotLines(slot: { date: string; start: string; end: string }): string[]   // 小タスク枠の 2 行（題は「小タスク枠」。M14 の TASK-54 が使う）
 export function pasteAdjust(pasted: string, lastClip: string | null, lineIndent: string): { text: string; cursorOffset: number } | null
 // time.ts
 export function toCalTime(v: TimeValue, role: CalRole): CalTime

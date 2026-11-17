@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { clipText, pasteAdjust } from '../../src/bridge/clip'
+import { clipText, pasteAdjust, quickSlotLines } from '../../src/bridge/clip'
 
 const slot = { date: '2026-11-11', start: '16:00', end: '16:30' }
 
@@ -16,8 +16,21 @@ describe('clipText（11/11 16:00〜16:30）', () => {
   it('リマインドの行（16:00 の一瞬）', () => {
     expect(clipText('remind', slot)).toBe('- [ ]  ##リマインド\n  - @実施日時: 2026-11-11T16:00')
   })
-  it('小タスク枠の行', () => {
-    expect(clipText('quickSlot', slot)).toBe('- 小タスクの実施 ##小タスク枠\n  - @実施日時: 2026-11-11T16:00/16:30')
+  it('AC2: 時間（範囲の文字だけの 1 行。行の記号も @実施日時: も付けない）', () => {
+    expect(clipText('time', slot)).toBe('2026-11-11T16:00/16:30')
+    expect(clipText('time', { date: '2026-11-16', start: '10:00', end: '10:30' })).toBe('2026-11-16T10:00/10:30')
+  })
+  it('AC3: 小タスクの行（##小タスク のタスク 1 行。題の場所は `- [ ] ` の後ろ）', () => {
+    expect(clipText('quick', slot)).toBe('- [ ]  ##小タスク\n  - @実施日時: 2026-11-11T16:00/16:30')
+  })
+})
+
+describe('quickSlotLines（小タスク枠。M14 の TASK-54 が使う）', () => {
+  it('AC4: 1 行目が「- 小タスク枠 ##小タスク枠」（「小タスクの実施」ではない）', () => {
+    expect(quickSlotLines({ date: '2026-11-16', start: '10:00', end: '10:30' })).toEqual([
+      '- 小タスク枠 ##小タスク枠',
+      '  - @実施日時: 2026-11-16T10:00/10:30',
+    ])
   })
 })
 
@@ -50,10 +63,23 @@ describe('pasteAdjust（貼ったときの表）', () => {
     expect(r.text.split('\n')).toEqual(['- [ ]  ##会議', '      - @実施日時: 2026-11-11T16:00/16:30', '      - @関係者: '])
   })
 
-  it('枠・リマインド・小タスク枠のカーソル位置', () => {
+  it('枠・リマインド・小タスクのカーソル位置', () => {
     expect(pasteAdjust(clipText('block', slot), clipText('block', slot), '')!.cursorOffset).toBe(2)
     expect(pasteAdjust(clipText('remind', slot), clipText('remind', slot), '')!.cursorOffset).toBe(6)
-    const q = clipText('quickSlot', slot)
-    expect(pasteAdjust(q, q, '')!.cursorOffset).toBe('- 小タスクの実施'.length)
+    const q = clipText('quick', slot)
+    expect(pasteAdjust(q, q, '')!.cursorOffset).toBe('- [ ] '.length)
+  })
+
+  it('AC3: 小タスクを字下げ 2 つの所に貼ると、2 行目に空白 2 つが付き、カーソルは題の位置（6）', () => {
+    const q = clipText('quick', slot)
+    expect(pasteAdjust(q, q, '  ')).toEqual({
+      text: '- [ ]  ##小タスク\n    - @実施日時: 2026-11-11T16:00/16:30',
+      cursorOffset: 6,
+    })
+  })
+
+  it('AC2: 時間は覚えない（lastClip に入れない）ので、ふつうに貼る（null）', () => {
+    const t = clipText('time', slot)
+    expect(pasteAdjust(t, null, '  ')).toBeNull()
   })
 })
