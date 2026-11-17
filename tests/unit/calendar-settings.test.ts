@@ -1,0 +1,100 @@
+import { describe, it, expect } from 'vitest'
+import { applyCalendarSetting, calendarSettingItems } from '../../src/bridge/calendar-settings'
+import { mergeSettings } from '../../src/settings/settings'
+
+const fresh = () => mergeSettings(undefined).settings
+
+describe('calendarSettingItems（設定の小窓の 5 行）', () => {
+  it('AC2: 既定の設定 → 5 行で、key の並びが businessHours・lunch・showLineTime・todoRows・monthRows', () => {
+    const items = calendarSettingItems(fresh())
+    expect(items.map((i) => i.key)).toEqual(['businessHours', 'lunch', 'showLineTime', 'todoRows', 'monthRows'])
+    expect(items.map((i) => i.label)).toEqual(['営業時間', '昼休み', '線の予定に時刻を出す', '今日やるに出す行の数', '月の表示の 1 日に出す行の数'])
+    expect(items[2]).toMatchObject({ type: 'switch', value: false })
+    expect(items[3]).toMatchObject({ type: 'number', value: 5, min: 3, max: 8, step: 1 })
+    expect(items[4]).toMatchObject({ type: 'number', min: 2, max: 8, step: 1 })
+  })
+
+  it('営業時間は設定の workdayStart・workdayEnd。昼休みが null のときは 12:00〜13:00 を出す', () => {
+    const s = fresh()
+    s.parser.lunch = null
+    const items = calendarSettingItems(s)
+    expect(items[0]).toMatchObject({ type: 'timeRange', start: s.parser.workdayStart, end: s.parser.workdayEnd })
+    expect(items[1]).toMatchObject({ start: '12:00', end: '13:00' })
+  })
+
+  it('設定の値（layoutRules・calendar）を読む', () => {
+    const s = fresh()
+    s.layoutRules = { allday: { todoRows: 7 }, month: { rows: 3 } }
+    s.calendar.showLineTime = true
+    const items = calendarSettingItems(s)
+    expect(items[2]).toMatchObject({ value: true })
+    expect(items[3]).toMatchObject({ value: 7 })
+    expect(items[4]).toMatchObject({ value: 3 })
+  })
+})
+
+describe('applyCalendarSetting（小窓で変えた値を設定に入れる）', () => {
+  it('AC3: todoRows 7 → layoutRules.allday.todoRows が 7。99 は変わらない', () => {
+    const s = fresh()
+    applyCalendarSetting(s, 'todoRows', 7)
+    expect(s.layoutRules.allday?.todoRows).toBe(7)
+    applyCalendarSetting(s, 'todoRows', 99)
+    expect(s.layoutRules.allday?.todoRows).toBe(7)
+    applyCalendarSetting(s, 'todoRows', 2.5)
+    applyCalendarSetting(s, 'todoRows', '6')
+    expect(s.layoutRules.allday?.todoRows).toBe(7)
+  })
+
+  it('monthRows は 2〜8。layoutRules のほかの値は消さない', () => {
+    const s = fresh()
+    s.layoutRules = { allday: { bandRows: 4 } }
+    applyCalendarSetting(s, 'monthRows', 6)
+    applyCalendarSetting(s, 'todoRows', 4)
+    expect(s.layoutRules).toEqual({ allday: { bandRows: 4, todoRows: 4 }, month: { rows: 6 } })
+    applyCalendarSetting(s, 'monthRows', 1)
+    expect(s.layoutRules.month?.rows).toBe(6)
+  })
+
+  it('businessHours → parser.workdayStart・workdayEnd。始めが終わり以後・形の違う値は何もしない', () => {
+    const s = fresh()
+    applyCalendarSetting(s, 'businessHours', { start: '08:00', end: '18:00' })
+    expect([s.parser.workdayStart, s.parser.workdayEnd]).toEqual(['08:00', '18:00'])
+    applyCalendarSetting(s, 'businessHours', { start: '19:00', end: '09:00' })
+    applyCalendarSetting(s, 'businessHours', { start: 'あ', end: '09:00' })
+    applyCalendarSetting(s, 'businessHours', 5)
+    expect([s.parser.workdayStart, s.parser.workdayEnd]).toEqual(['08:00', '18:00'])
+  })
+
+  it('lunch → parser.lunch（null のときも { start, end } を作る）', () => {
+    const s = fresh()
+    s.parser.lunch = null
+    applyCalendarSetting(s, 'lunch', { start: '12:30', end: '13:30' })
+    expect(s.parser.lunch).toEqual({ start: '12:30', end: '13:30' })
+    applyCalendarSetting(s, 'lunch', { start: '14:00', end: '13:00' })
+    expect(s.parser.lunch).toEqual({ start: '12:30', end: '13:30' })
+  })
+
+  it('showLineTime は真偽だけ受ける', () => {
+    const s = fresh()
+    applyCalendarSetting(s, 'showLineTime', true)
+    expect(s.calendar.showLineTime).toBe(true)
+    applyCalendarSetting(s, 'showLineTime', 'false')
+    expect(s.calendar.showLineTime).toBe(true)
+  })
+
+  it('知らない key は何も変えない', () => {
+    const s = fresh()
+    const before = structuredClone(s)
+    applyCalendarSetting(s, 'ない key', 1)
+    expect(s).toEqual(before)
+  })
+})
+
+describe('mergeSettings：calendar', () => {
+  it('既定は { showWeekend: true, showLineTime: false }。真偽でない保存値は既定のまま', () => {
+    expect(fresh().calendar).toEqual({ showWeekend: true, showLineTime: false })
+    const { settings, errors } = mergeSettings({ calendar: { showWeekend: 'no', showLineTime: true } })
+    expect(settings.calendar).toEqual({ showWeekend: true, showLineTime: true })
+    expect(errors).toHaveLength(1)
+  })
+})

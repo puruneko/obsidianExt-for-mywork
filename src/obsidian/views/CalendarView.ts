@@ -1,4 +1,5 @@
 import { ItemView, Notice, TFile, type WorkspaceLeaf } from 'obsidian'
+import { applyCalendarSetting, calendarSettingItems } from '../../bridge/calendar-settings'
 import { addToCalendarFile, monthOf } from '../../bridge/calendar-file'
 import { createCalendar, cssText, type CalendarItem, type CalendarProps, type MenuItem, type MenuTarget, type MoveTarget } from 'svelte-calendar-lib'
 import { createInShadow, type ViewHandle } from '../shadow-mount'
@@ -146,6 +147,25 @@ export class MyworkCalendarView extends ItemView {
       businessHours: { start: settings.parser.workdayStart, end: settings.parser.workdayEnd },
       holidays: this.holidays(range),
       memory: plugin.memory,
+      // 土日・線の時刻・設定の小窓の値は、すべて plugin.settings の 1 か所（Obsidian の設定ページと同じデータ）
+      showWeekend: settings.calendar.showWeekend,
+      onShowWeekendChange: (show: boolean) => {
+        settings.calendar.showWeekend = show
+        void plugin.saveAll()
+        this.refresh()
+      },
+      showLineTime: settings.calendar.showLineTime,
+      settingItems: calendarSettingItems(settings),
+      onSettingChange: (key: string, value: unknown) => {
+        applyCalendarSetting(settings, key, value)
+        void plugin.applySettings() // 営業時間などは、ほかのビュー（ガント）にも出す
+      },
+      // 公開の型にない関数：Obsidian の設定の窓（app.setting）を開き、このプラグインのタブを出す
+      onOpenAllSettings: () => {
+        const setting = (this.app as unknown as { setting?: { open(): void; openTabById(id: string): void } }).setting
+        setting?.open()
+        setting?.openTabById(plugin.manifest.id)
+      },
       onMove: (id: string, to: MoveTarget) => void this.move(id, to),
       // まとめて動かす（Ctrl＋ドラッグで複数選択）。ファイルごとに 1 回で書く（TASK-34）
       onMoveMany: (moves: { id: string; to: MoveTarget }[]) => void this.moveMany(moves),

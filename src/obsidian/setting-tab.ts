@@ -426,8 +426,19 @@ export class MyworkSettingTab extends PluginSettingTab {
     })
 
     this.ganttLook(el)
+    this.calendarLook(el)
     this.cssHelp(el)
     this.advanced(el)
+  }
+
+  /**
+   * カレンダーの見た目の 2 つ。値は plugin.settings.calendar の 1 か所だけ（カレンダーの「土日」ボタン・設定の小窓と同じデータ）。
+   * 営業時間・昼休み・行の数は、ほかの入力（時間・詳細）が同じデータを読み書きしている
+   */
+  private calendarLook(el: HTMLElement): void {
+    el.createEl('div', { text: 'カレンダーの見た目', cls: 'mw-subheading' })
+    this.switchRow(el, { id: 'calShowWeekend', name: '土日を出す', value: this.s.calendar.showWeekend, apply: (on) => (this.s.calendar.showWeekend = on) })
+    this.switchRow(el, { id: 'calShowLineTime', name: '線の予定に時刻を出す', value: this.s.calendar.showLineTime, apply: (on) => (this.s.calendar.showLineTime = on) })
   }
 
   /** ガントの見た目の 3 つ。値は plugin.settings.gantt.look の 1 か所だけ（ガントの「表示」の小窓と同じデータ）。空なら既定 */

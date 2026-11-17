@@ -52,6 +52,7 @@ export interface MyworkSettings {
   notifications: boolean
   ics: { mode: 'manual' | 'url'; folder: string; url: string }
   gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour'; look: GanttLookSetting }
+  calendar: { showWeekend: boolean; showLineTime: boolean }
   dashboard: {
     sortMode: 'priority' | 'nextMilestone' | 'standard'
     views: SavedViewData[]
@@ -74,6 +75,7 @@ export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSe
   notifications: true,
   ics: { mode: 'manual', folder: '外部予定/', url: '' },
   gantt: { writeTarget: 'plan', scale: 'day', look: {} },
+  calendar: { showWeekend: true, showLineTime: false },
   dashboard: { sortMode: 'standard', views: [], currentView: '' },
   recentShelves: [],
 })
