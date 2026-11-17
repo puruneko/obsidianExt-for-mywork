@@ -1,13 +1,13 @@
 ---
 id: TASK-51
 title: 案件・会議・週報のフォルダの設定をやめ、作るときにフォルダを選ぶ
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 10:40'
+updated_date: '2026-11-17 10:41'
 labels:
   - folders
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-13
 dependencies: []
 references:
@@ -150,7 +150,14 @@ ordinal: 51000
 OK の条件: 下に入る位置と入らない位置の両方で、それぞれの期待が必ず実行され、通ること。
 
 - [ ] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
+- 確認: レビュー-002 で OK。b46d807 で 2 回の右クリック（画面の上 30% と下 90%）に直り、分岐なしで両方を `expect` している。実機で calendar-look 4 passing。（実装 AI の「反映した」の印と「反映:」の行は付いていないが、直しは実装メモ・コミットにあり、合否には数えない。）
+
+### レビュー-002（2026-11-17 20:40・M14）
+
+- 判定: 合格（必須 0 件）
+- 見たもの: `git diff 8bdf9df HEAD`（b46d807。変わったのは `tests/obs-e2e/calendar-look.e2e.ts` のみで、src は変更なし）。実機 `calendar-look.e2e.ts` → 4 passing。
+- まとめ: 001 は OK。上（30%）では上端が y+2、下（90%）では下端が y−2 を、どちらも必ず確かめる。期待の値は元のまま（4px 以内）で、弱めていない。AC9 の全件は実装 AI の 29/29 の記録で確かめた。
 
 ## コミュニケーション
 

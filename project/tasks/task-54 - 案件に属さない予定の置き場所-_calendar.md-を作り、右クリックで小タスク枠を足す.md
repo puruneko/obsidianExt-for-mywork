@@ -1,13 +1,13 @@
 ---
 id: TASK-54
 title: 案件に属さない予定の置き場所 _calendar.md を作り、右クリックで小タスク枠を足す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 10:40'
+updated_date: '2026-11-17 10:41'
 labels:
   - calendar
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-13
 dependencies:
   - TASK-53
@@ -138,6 +138,21 @@ export function addToCalendarFile(text: string | null, month: string /* 'YYYY-MM
 AC4 は「足した枠が、カレンダーのその時間帯に、題『小タスク枠』で出る」。task の E2E の場面 3・4 と手順 4（「カレンダーに、その枠が出る（索引の反映で、`refresh()`）」）は、押したカレンダーのままで枠が出ることを求めている。実装メモの判断は「開いたばかりのカレンダーに md を足すと描かれない。原因は未調査」で、`calendar-menu.e2e.ts:253-262` はカレンダーを閉じて開き直してから確かめている。これは問題を避けた確かめ方。レビューで、開き直しをやめた同じ流れを動かすと、`PROBE: 開いたままのカレンダーに小タスク枠が出ない`（5 秒待っても `data-role="quickSlot"` の四角が DOM にない）で落ちた（再現あり）。実際に使う人は、右クリックで足したのに枠が見えず、足せていないと思って何度も押すおそれがある。
 原因の調べ方の案（推測: 根拠は実装メモの「items にはある」）: (1) `addQuickSlot` の `this.refresh()` と索引の `onChange` の、どちらが新しい `_calendar.md` を拾った後に動くか（`vault.create` の直後は索引にまだない可能性）。(2) `handle.update(props)` で、新しい `_calendar.md#…` の予定が描かれない（`this.items` の中身と `data-id` の差、`narrowPlan`・`_calendar.md` の扱い）。calendar の部品が update で新しい id を描かないなら、実装メモに書いて common ではなく calendar-for-mywork 側の指摘として `## コミュニケーション` に書く。
 OK の条件: カレンダーを開いたまま 小タスク枠を追加 して、閉じ開きなしで `_calendar.md#…`・`data-role="quickSlot"` の四角が 5 秒以内に出る E2E が通る（開き直しの手順は外す）。
+
+- [ ] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 確認: レビュー-002 で OK。実装は変わらず、E2E がカレンダーを前に出してから確かめる形になった。開き直しの手順は外れ、開いたままで 5 秒以内に `_calendar.md#…`・`quickSlot` の四角が出ることを実機で確かめた。（実装 AI の「反映した」の印と「反映:」の行は付いていないが、直しは実装メモ・コミットにあり、合否には数えない。）
+
+### レビュー-002（2026-11-17 20:40・M14）
+
+- 判定: 合格（必須 0 件）
+- 見たもの: `git diff 8bdf9df HEAD`（111c368。変わったのは `tests/obs-e2e/calendar-menu.e2e.ts` のみで、src は変更なし）。実機 `calendar-menu.e2e.ts` → 17 passing、`calendar-look.e2e.ts` → 4 passing。
+- まとめ: 原因の説明は筋が通る。レビュー-001 の再現（PROBE）は、直前の確かめで md が前に出たままの流れだった。今回の差は、`mywork:open-calendar` でカレンダーを前に出し、幅が 0 より大きいことを待つ 1 点だけで、実装を変えずに、開いたままのカレンダーに 5 秒以内に枠が出て通る。カレンダーが見えているとき（md と並べて開いているときも同じ）は、描かれることが確かめられた。AC4 は OK。
+- 注意（任意・合否に数えない）: 隠れたカレンダーが、見えるようになったときに枠を描くかは、実機で 1 回見ておくとよい（オーナーの確認手順に書く）。
+
+#### 002 隠れているカレンダーが、前に出たときに枠を出すことの確認について（任意）
+
+カレンダーのタブが md の後ろに隠れているときに枠を足し（別のビューから足す道はないが、ロックや他の操作で索引が変わる）、カレンダーを前に出したとき、新しい枠が出ること。E2E に足す必要はなく、実機の手順で足りる。
 
 - [ ] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
