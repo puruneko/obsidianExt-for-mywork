@@ -7,7 +7,6 @@ created_date: '2026-11-16 14:00'
 updated_date: '2026-11-17 11:32'
 labels:
   - notify
-  - 'review:changes-requested'
   - 'review:unreviewed'
 milestone: m-14
 dependencies:
