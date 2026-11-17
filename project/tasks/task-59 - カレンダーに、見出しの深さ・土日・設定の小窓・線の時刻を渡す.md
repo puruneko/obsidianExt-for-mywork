@@ -1,13 +1,13 @@
 ---
 id: TASK-59
 title: カレンダーに、見出しの深さ・土日・設定の小窓・線の時刻を渡す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 23:41'
+updated_date: '2026-11-17 23:55'
 labels:
   - calendar
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-15
 dependencies:
   - TASK-58
@@ -126,3 +126,23 @@ export function applyCalendarSetting(s: MyworkSettings, key: string, value: unkn
 - 気づき: 設定ページを開いたまま小窓を操作しても、設定ページの欄は自動で描き直されない（開き直すと出る。E2E は開き直しで確かめた）。
 - E2E: tests/obs-e2e/calendar-settings.e2e.ts（8 件）。全件 31 spec 通った。
 <!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-18 08:55・M16）
+
+- 判定: 合格（必須 0 件）
+- 見たもの: 実装メモまで。`git diff dbf8a07..b87bf84`（`src/bridge/calendar-settings.ts`・`src/bridge/calendar.ts`・`src/obsidian/views/CalendarView.ts`・`src/obsidian/setting-tab.ts`・`src/settings/settings.ts`・テスト）。上級の欄（`src/features/settings-input.ts` の `applyLayoutField`）と designTokens の `layout-rules.ts`（検査の表）を読んだ。テスト: `npm run test:unit` 457 件すべて通る（35 files）。`npm run check` 終了コード 0。`npm run test:obs -- --spec tests/obs-e2e/calendar-settings.e2e.ts` 終了コード 0・8 passing（ログは scratchpad の obs-calendar-settings.log）。
+- まとめ: AC1〜AC8 を満たす。`headingDepth` は見出しの level で、単体が `###` と `##` の境界を分けて確かめている。小窓の 5 行と `applyCalendarSetting` は単体で確かめた（範囲・型違い・知らない key）。「土日」は小窓→設定ページと設定ページ→カレンダーの両方向を E2E で確かめた。線の時刻は両方向を確かめた。営業時間の変更がガントに出ることは、`applySettings` が開いているガントを refresh する形で、コードで確かめた（E2E は営業時間を見ていない）。「すべての設定を開く」の `app.setting` は公開の型にない関数で、task が許しており、コメントもある。設定の値は `plugin.settings.calendar` と既存の設定の 1 か所だけで、写しはない。指摘は任意のみ。実装 AI が報告した 7 か条の違反 2 件は、task にも差分にも記録がなく、書き方を確かめられない。合否には数えず、記録だけにする。
+
+#### 001 上級の欄と小窓の範囲がずれることについて（任意）
+
+- 事実: 小窓の「今日やるに出す行の数」は 3〜8、「月の表示の 1 日に出す行の数」は 2〜8（`src/bridge/calendar-settings.ts` の `TODO_ROWS`・`MONTH_ROWS`）。同じデータを読み書きする設定ページの「上級：表示の決まり」の欄は、`applyLayoutField` → designTokens の `mergeLayoutRules` を通り、正の整数ならどの数も受ける（1 や 10 が入る）。
+- 影響: 上級で 1 か 10 を入れると、小窓にその数が範囲の外のまま出る。小窓の部品がそれをどう表示するかは確かめていない（推測）。
+- 直し方（任意）: `TODO_ROWS`・`MONTH_ROWS` を export して、上級の欄の検査でも使う（範囲の外は赤い文を出して前の値に戻す）。
+- OK の条件: 上級で `todoRows` に 1 と入れると、欄に赤い文が出る。または、見送りの理由。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:

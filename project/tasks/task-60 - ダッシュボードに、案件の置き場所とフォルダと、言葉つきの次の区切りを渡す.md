@@ -1,13 +1,13 @@
 ---
 id: TASK-60
 title: ダッシュボードに、案件の置き場所とフォルダと、言葉つきの次の区切りを渡す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 23:48'
+updated_date: '2026-11-17 23:55'
 labels:
   - dashboard
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-15
 dependencies:
   - TASK-59
@@ -112,3 +112,35 @@ ordinal: 60000
 - E2E: dashboard.e2e.ts に 3 件（置き場所・次の区切りの言葉・フォルダごとにまとめる。開き直しても同じ）。全件 31 spec 通った。
 - AC7 の最終要約（直した節）: doc-20 の 1.2（設定の表：ガント・カレンダー・ダッシュボードの見た目の 3 行）・1.4（カレンダー：見出しの深さ・土日・線の時刻・設定の小窓／ガント：案件の行・見た目の設定／ダッシュボード：置き場所・次の区切りの言葉・フォルダごとにまとめる）。doc-21 の 3.2（MyworkSettings に gantt.look・calendar・dashboard.groupByFolder、設定の 1 か所の原則）・3.4（calendar-settings.ts・gantt.ts・dashboard.ts の関数）。
 <!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-18 08:55・M16）
+
+- 判定: 合格（必須 0 件）
+- 見たもの: 実装メモ・最終要約まで。`git diff b87bf84..716610f`（`src/bridge/dashboard.ts`・`src/obsidian/views/DashboardView.ts`・`src/settings/settings.ts`・テスト・doc-20・doc-21）。dashboard ライブラリの `BoardTab.svelte`（取っ手と `sortable`）、markdownParser の `diffDays`（`a - b`）と `sortBoardRows`（sortMode の順）を読んだ。テスト: `npm run test:unit` 457 件すべて通る（35 files）。`npm run check` 終了コード 0。`npm run test:obs -- --spec tests/obs-e2e/dashboard.e2e.ts` 終了コード 0・10 passing（ログは scratchpad の obs-dashboard.log）。
+- まとめ: AC1〜AC8 を満たす。`nextMilestoneText` の 4 つの形、`orderByFolder` の安定な並び（sortMode の順のあとに適用）、`location`・`folder` の値は単体で確かめた。置き場所を押すとファイルが開くこと、次の区切りの文字、「フォルダごとにまとめる」の開き直しは E2E で確かめた。「待ち」の文字は parser の値をそのまま渡しており、作り直しはない（grep で確認）。`groupByFolder` は `plugin.settings.dashboard` の 1 か所だけで、写しはない（`memory` の `db.groupByFolder` は部品の既定の口で、このリポジトリは使わない）。doc-20 の 1.2・1.4、doc-21 の 3.2・3.4 は task の内容と合っている。まとめているあいだのドラッグ止めは、実装（`sortable: false`）と部品（取っ手を出さない）の両方で止まっていることを確かめた。指摘は任意のみ。実装 AI が報告した 7 か条の違反 2 件は、task にも差分にも記録がなく、書き方を確かめられない。合否には数えず、記録だけにする。
+
+#### 001 ドラッグ止めを確かめるテストがないことについて（任意）
+
+- 事実: まとめているとき `sortable: false` を渡すのは `src/obsidian/views/DashboardView.ts`（`shownBoard`）。部品も、まとめているとき取っ手を出さない（dashboard の `BoardTab.svelte` の `showHandle={!grouped}`）。二重に止まっている。ただし、単体テストも E2E（`tests/obs-e2e/dashboard.e2e.ts` の 3）も、取っ手が出ないことは確かめていない。
+- 影響: 今の実装では止まっている。テストがないので、後で壊れても気づきにくい。
+- 直し方（任意）: E2E の 3 に「まとめているあいだは、案件の取っ手（`db-handle`）が出ない」を 1 件足す。
+- OK の条件: 取っ手がないことを E2E で確かめる。または、見送りの理由。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
+
+#### 002 次の区切りの言い回しを、parser の関数と別に作っていることについて（任意）
+
+- 事実: markdownParser の `display/chips.ts` の `nextMilestoneText`（`11/20 あと 10 日`）と、このリポジトリの `nextMilestoneText`（`次の区切り 11/20 ・ あと 10 日`）は、日数の数え方（`diffDays`）を共有し、言い回しは別。task が、このリポジトリの関数として指定している。
+- 影響: 今は食い違わない。parser の言い回しや日数の決まりを変えても、このリポジトリの文は追従しない。
+- 直し方（任意）: 今のままでよい（task の指定どおり）。見送ってよい。
+- OK の条件: 見送りの理由を書けば OK。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:

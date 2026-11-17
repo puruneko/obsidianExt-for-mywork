@@ -1,13 +1,13 @@
 ---
 id: TASK-58
 title: ガントに、案件の行をいつも渡し、見た目の設定を覚える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 23:34'
+updated_date: '2026-11-17 23:55'
 labels:
   - gantt
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-15
 dependencies: []
 references:
@@ -112,3 +112,47 @@ ordinal: 58000
 - 設定ページを開いたままガントの小窓を操作しても、設定ページの欄は自動では描き直されない（開き直すと出る。E2E は開き直しで確かめた）。
 - 期待が変わった既存のテスト: bridge-gantt.test.ts、gantt.e2e.ts（案件の行の分、行数・深さが 1 つ増える）。
 <!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-18 08:55・M16）
+
+- 判定: 合格（必須 0 件）
+- 見たもの: 実装メモ・最終要約まで。`git diff b7a2b1d..dbf8a07`（`src/bridge/gantt.ts`・`src/obsidian/views/GanttView.ts`・`src/settings/settings.ts`・`src/obsidian/setting-tab.ts`・テスト）。ganttchart の `src/rows/look.ts`・`src/components/FilterMenu.svelte`・`dist/index.js`、markdownParser の `ProjectNode.heading`（`doc.headings` の添字）を読んで確かめた。テスト: `npm run test:unit` 457 件すべて通る（35 files）。`npm run check` 終了コード 0。`npm run test:obs -- --spec tests/obs-e2e/gantt.e2e.ts` 終了コード 0・13 passing（ログは scratchpad の obs-gantt.log）。
+- まとめ: AC1〜AC7 を満たす。案件の行の位置・plan・閉じた案件の扱いは、単体と E2E（案件の行とバーの数）で確かめた。見た目の設定は `plugin.settings.gantt.look` の 1 か所だけで、設定ページと小窓が同じ値を読み書きする（写しはない）。案件の行の枠は plan を書き換える経路がない（Alt＋ドラッグは子の日付だけを動かす）。範囲外・空の扱い（`validGanttLook`・設定ページの赤い文・E2E）は task どおり。指摘は任意のみ。実装 AI が報告した 7 か条の違反 2 件は、task にも差分にも記録がなく、書き方を確かめられない。合否には数えず、記録だけにする。
+
+#### 001 小窓の ＋・− で、3 項目すべてが gantt.look に入ることについて（任意）
+
+- 事実: 実機の build が使う ganttchart は `dist/index.js`（`node_modules/svelte-gantt-lib` の symlink）。その小窓の処理は、押すと `rowPx`・`fontPx`・`indentPx` の 3 つを返す（`onLookChange(... { rowPx: p.rowPx, fontPx: p.fontPx, indentPx: p.indentPx })`）。ganttchart の committed src の `FilterMenu.svelte` は、変えた 1 項目だけを `stepLook` で返す。dist は git 管理外で、src と食い違っている。
+- 影響: ＋ か − を 1 回押すと、既定と同じ数（24・12・18）も設定に書かれる。既定の数が後で変わっても、この 3 つは変わらない。見た目は今と同じで、受け入れ基準の外。
+- 直し方（任意）: `GanttView.ts` の `onLookChange` で、`GANTT_LOOK_SPEC` の既定と同じ数の項目を外してから保存する。dist と src の食い違いは ganttchart 側の確かめ事項（ここでは直さない）。
+- OK の条件: 小窓の ＋ を 1 回押したあと、設定の `gantt.look` に既定と同じ項目が残らないこと。または、見送りの理由。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
+
+#### 002 既定の数字と、描き方・範囲の写しについて（任意）
+
+- 事実: 設定ページは「空なら既定（24）」と出す（`GANTT_LOOK_SPEC.rowPx.def`）。ganttchart は look に行の高さがないとき `GANTT_LAYOUT.rowPx`（24.5px。`src/rows/layout.ts:6`）で描く（`src/rows/look.ts` の `resolveLook`）。範囲と既定の数（`GANTT_LOOK_SPEC`）は、ganttchart の `LOOK_SPEC` の写し。`LOOK_SPEC` は ganttchart の公開の型に出ていない（`dist/index.d.ts`）。
+- 影響: 空のときの実際の行の高さは 24.5px で、設定ページの「24」とずれる。実害は小さい。ganttchart の範囲を変えたとき、ここが合わなくなる。
+- 直し方（任意）: 今のままでもよい。ずれを文言に出すなら、設定ページの「既定（24）」を ganttchart の作りに合わせて書き直す。範囲の写しは、ganttchart が公開したら、そこから読む形にする。
+- OK の条件: 見送りの理由を書けば OK。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
+
+#### 003 設定ページを開いたままガントの小窓を操作したとき、欄が描き直されないことについて（任意）
+
+- 事実: 実装メモのとおり、設定ページの欄は、開いたままの小窓の操作では描き直されない。設定ページは開いたときに `plugin.settings` から描く（doc-21 の 2.2 の節）。E2E は開き直しで確かめた。
+- 判断（必須にしない）: 受け入れ基準は「どちらで変えても、もう片方に出る」。値の置き場所は 1 か所で、設定ページを開き直せば必ず出る。Obsidian の設定画面は開いている間、後ろのビューを操作できない（モーダル。推測。実機で確かめる項目に入れた）。そのため、開いたまま操作する場面は通常は起きない。
+- 直し方（任意。やるなら）: `applySettings` のあとに、設定ページが開いていれば描き直す（`setting-tab.ts` の `display()` を呼ぶ）。
+- OK の条件: 上の理由で、見送りを OK にする。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
