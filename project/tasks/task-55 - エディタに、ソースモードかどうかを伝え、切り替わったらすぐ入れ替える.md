@@ -1,13 +1,13 @@
 ---
 id: TASK-55
 title: エディタに、ソースモードかどうかを伝え、切り替わったらすぐ入れ替える
-status: Implemented
+status: In Progress
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 11:15'
+updated_date: '2026-11-17 11:20'
 labels:
   - editor
-  - 'review:changes-requested'
+  - 'review:unreviewed'
 milestone: m-14
 dependencies: []
 references:
@@ -77,32 +77,32 @@ ordinal: 55000
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
-7 か条（governance-001）:
-1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て要約の行だけを読む。
-2. ファイルの編集は編集ツールだけ。sed -i・cat >・python のヒアドキュメントで書かない。編集と検証を 1 つのコマンドにしない。
-3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
-4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
-5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを一時フォルダで直接動かして確かめる。
-6. 実装を始めるとき date を確かめ、目安を書く。目安の 2 倍を過ぎたら止まりの報告。
-7. 長い出力を取り込まない（git diff --stat・grep -l・grep -c を使う）。
+レビュー-001 の直し（7 か条は governance-001 と同じ。テストに | をつながない・編集は編集ツールだけ・1 回に 1 つ・2 回で止まる・別プログラムは直接動かす・目安を書く・長い出力を取らない）
 
-目安 90 分（開始 19:42）
+目安 60 分（開始 20:16）
 
-計画:
-- 変えるファイル: src/features/source-mode.ts（新規・isSourceState 純粋関数）、tests/unit/source-mode.test.ts（新規）、src/obsidian/editor-host.ts（isSourceMode を足す）、src/obsidian/source-mode.ts（新規・layout-change・onLayoutReady で setSourceMode）、src/main.ts（登録 1 行）、tests/obs-e2e/source-mode.e2e.ts（新規・実機）。
-- 順番: (1) isSourceState と単体テスト (2) editor-host の isSourceMode (3) 切り替えの受け取り (4) 実機 E2E を書いて Ctrl+クリックの確かめを記録 (5) 全件。
+直すこと:
+1. AC6（必須 001）: 各対象の前に .mw-panel が 0 個であることを確かめ、1 個以上なら閉じてから Ctrl+クリックする。取り直した結果で、最終要約とお知らせ-001 を書き直す。
+2. AC2（必須 002）: ソースモードの E2E で、mw-lt-label と .mw-chips が 0 件であることを assert する。AC3 でライブプレビューに戻ったら、どちらも 1 つ以上に戻ることも assert する。
+3. 任意 003: リンクも「パネルが出ない」を判定に含める（continue を外す）。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-実装メモ（2026-11-17）:
-- 変えたもの: src/features/source-mode.ts（isSourceState・純粋関数）、src/obsidian/editor-host.ts（isSourceMode を追加。持ち主が MarkdownView のときだけ getState().source を読む。差し込みの小さなエディタは false）、src/obsidian/source-mode.ts（新規。layout-change・active-leaf-change・onLayoutReady で、開いている md の全部の EditorView に setSourceMode）、src/main.ts（registerSourceMode を 1 行）。
-- 判断: モードは getState().source だけを見る（task の記述どおり。mode は見ない）。判断: editorInfoField は MarkdownFileInfo 型のため、instanceof MarkdownView で持ち主を判定した。
-- 判断: 切り替えの受け取りは、layout-change で足りた（コマンド editor:toggle-source の後の追加の受け取りは不要だった）。
-- テスト: 単体 tests/unit/source-mode.test.ts 4 件・editor-host.test.ts 通過。実機 tests/obs-e2e/source-mode.e2e.ts 5 件通過（AC2・AC3・AC4・AC5・AC6）。
-- AC6 の記録: お知らせ-001 に書いた（リンクの Ctrl+クリックでパネルが出た。ほかの 3 つは期待どおり）。
-- 未了: 全件の E2E と npm run test:unit・check・build は M15 の最後にまとめて実施する（TASK-57 の後）。
+実装メモ（2026-11-17・初回）:
+- 変えたもの: src/features/source-mode.ts（isSourceState）、src/obsidian/editor-host.ts（isSourceMode）、src/obsidian/source-mode.ts（layout-change・active-leaf-change・起動直後に setSourceMode）、src/main.ts（registerSourceMode）。
+- 判断: モードは getState().source だけを見る。editorInfoField（MarkdownFileInfo 型）の持ち主は instanceof MarkdownView で判定。
+- テスト: 単体 source-mode.test.ts 4 件・editor-host.test.ts。実機 source-mode.e2e.ts。
+
+レビュー-001 の直し（2026-11-17・2 回目）:
+- AC6（必須 001）: 対象ごとに、押す前に .mw-panel とピッカーが 0 個であることを確かめる（closeHelpers。開いていれば、タスクより上の見出しを普通にクリックして閉じ、閉じたことを確かめる）。対象ごとに md のタブを前に出す（activateMdLeaf）。
+- 原因の訂正: 前の版の「リンクでパネルが出る」は、タスクの題で開いたパネルを閉じずに次の対象を押したため。製品のコードは変えていない。取り直した結果: リンクはパネルもピッカーも出ず、Obsidian がリンク先を開いた（期待どおり）。
+- 途中の失敗（記録）: タグの Ctrl+クリックで Obsidian の検索などの欄が前に出て md が前から外れ、タスクの題の位置が取れなかった（Escape を外したため戻らなかった）。activateMdLeaf で直した。
+- AC2（必須 002）: ラベル（mw-lt-label）とチップ（.mw-chips）が 0 件であることを、ソースモードで assert。切り替え前には、ラベルが 1 つ以上あることを確かめる（確認メモ: の行を spec の本文に 1 行足した）。AC3 で、ライブプレビューに戻したらラベルが 1 つ以上に戻ることを assert。チップは、既定の表示ではライブでも出ないことがあるので、ライブの確かめは入れていない。
+- 任意 003: リンクも、パネルもピッカーも出ないことを assert する（continue を外した）。
+- 確かめ: source-mode.e2e.ts を 3 回通した（5 件）。npm run check 終了コード 0。
+- 残り: 全件 E2E（レビュー-001 の直しのあと、最後に 1 回）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -162,12 +162,13 @@ ordinal: 55000
 
 ## コミュニケーション
 
-### お知らせ-001 ソースモードの Ctrl+クリックの実機の結果（期待と違うもの）
-- 内容: 実機の E2E（`tests/obs-e2e/source-mode.e2e.ts` の AC6）で、ソースモードの Ctrl+クリックを 4 つの対象で記録した（直していない）。
+### お知らせ-001 ソースモードの Ctrl+クリックの実機の結果（レビュー-001 の直しで訂正・2026-11-17）
+- 内容: 実機の E2E（`tests/obs-e2e/source-mode.e2e.ts` の AC6）で、ソースモードの Ctrl+クリックを 4 つの対象で記録した。各対象の前に、開いているプロパティパネルとピッカーが 0 個であることを確かめてから押す。
   - URL（`https://example.com`）: ピッカーもパネルも出ない。期待どおり。
   - タグ（`#タグの例`）: ピッカーもパネルも出ない。期待どおり。
   - タスクの題（`資料を作る`）: プロパティパネルが出る。期待どおり。
-  - リンク（`[[ソースモードの確かめ先]]` の文字）: **期待と違う。** プロパティパネルが出て、ピッカーは出ない。前に出ているファイルは元の md のまま（Obsidian のリンク移動は起きていない）。推測: `source-click.ts` の `handle` は、リンクの範囲（`obsidianOwnRanges`）に入ったら何もせず戻る作りなので、範囲の判定が外れている（押した位置の文字が、リンクの範囲の外として読まれた）のが原因らしい。根拠: コードの順番（範囲の判定が先）。確かめ方: 行の中の「リンクの文字の真ん中」と「`]]` の上」で、Ctrl+クリックの結果を比べる（テストの座標は、文字の矩形の真ん中）。
-- 対応しなかった理由: task の「期待と違ったら、直さずに書く」（代わりの案は別の issue）に従った。リンクの判定は E2E でしていない（記録のみ）。
-- 仮定: リンクの上でパネルが出ても、リンク・URL・タグのふつうのクリックには影響しない（ふつうのクリックはカーソルを置くだけ）。直すなら、markdownEditor の `source-click.ts` の判定の順番（`obsidianOwnRanges` の範囲に入る位置を、タスクの行より先に見る）を見直す別の issue にする。
-- 選択肢: A. このまま（パネルが出るのを許す）。B. 別の issue で、リンク・URL・タグの上では何もしないようにする（推奨。Obsidian のリンク移動を優先する E3 の表の対策どおり）。
+  - リンク（`[[ソースモードの確かめ先]]` の文字）: ピッカーもパネルも出ない。Obsidian がリンク先（`ソースモードの確かめ先.md`）を開く。期待どおり。
+- 訂正（前の版の記録は取り消す）: 前の版で「リンクでパネルが出る」と書いたのは、この E2E の手順の誤り。タスクの題の Ctrl+クリックで開いたパネルを閉じずに、次の対象（リンク）を押していたため、残っていたパネルが押し先に重なった。製品のコードのずれではない（source-click.ts の判定の順番は、リンク・URL・タグを先に見る形のまま。製品の変更はしていない）。
+- 直したこと: 各対象の前に、パネル（`.mw-panel`）とピッカーが 0 個であることを確かめる（開いていれば、タスクより上の見出しを普通にクリックして閉じ、閉じたことを確かめる）。タグの Ctrl+クリックで Obsidian の検索などの欄が前に出て、md のタブが前から外れたので、対象ごとに md のタブを前に出し直す。リンクの判定を E2E で外さず、「パネルもピッカーも出ない」を assert する（任意 003）。
+- 対応しなかった理由: なし（製品の動きは期待どおりで、直す対象はない）。
+- 仮定: 実機の確かめは、この E2E の手順（対象ごとに閉じてから押す）で行った。ふつうのクリック（カーソルを置くだけ）は、この E2E では見ていない（AC5 で、ピッカーが出ないことを確かめている）。

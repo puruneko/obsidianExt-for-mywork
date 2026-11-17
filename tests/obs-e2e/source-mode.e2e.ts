@@ -10,6 +10,7 @@ const TEXT = [
   '- [ ] 資料を作る',
   '  - @実施日時: 2026-11-17T10:00',
   '  - 参照 [[ソースモードの確かめ先]] と https://example.com と #タグの例',
+  '  - 確認メモ: 来週までに返事をもらう',
   '- [!] 幹事に確認 ##依頼',
   '',
 ].join('\n')
@@ -20,7 +21,14 @@ const CTRL = ''
 const SETTLE_MS = 600
 
 /** 開いている md の葉（タブ）の、いまの状態（状態の箱の数・ソースモードの印・ビューの source の値） */
-async function leafInfo(i: number): Promise<{ file: string | null; boxes: number; sourceMark: number; source: boolean } | null> {
+async function leafInfo(i: number): Promise<{
+  file: string | null
+  boxes: number
+  labels: number
+  chips: number
+  sourceMark: number
+  source: boolean
+} | null> {
   return browser.execute((idx: number) => {
     const leaf = (window as any).__srcLeaves?.[idx]
     if (!leaf) return null
@@ -28,6 +36,9 @@ async function leafInfo(i: number): Promise<{ file: string | null; boxes: number
     return {
       file: leaf.view?.file?.path ?? null,
       boxes: root.querySelectorAll('[data-testid="mw-state"]').length,
+      // 種類のラベル（ラベルの表）と、期限などのチップ。ソースモードでは出さない（E3 の 1）
+      labels: root.querySelectorAll('[data-testid="mw-lt-label"]').length,
+      chips: root.querySelectorAll('.mw-chips').length,
       sourceMark: root.querySelectorAll('.mw-source').length,
       source: leaf.view?.getState?.().source === true,
     }
@@ -118,6 +129,33 @@ async function helpersNow(): Promise<{ picker: number; panel: number; activeFile
   })
 }
 
+/** 元の md のタブを前に出す（タグの Ctrl+クリックで、Obsidian の検索などの欄が前に出て、md が前から外れるため） */
+async function activateMdLeaf(): Promise<void> {
+  await browser.execute(() => {
+    const w = window as any
+    w.app.workspace.setActiveLeaf(w.__srcLeaves[0], { focus: true })
+    return null
+  })
+}
+
+/**
+ * 開いているプロパティパネル・日付ピッカーを、すべて閉じる（閉じたことを確かめてから戻る）。
+ * パネルは、パネルの外の mousedown で閉じる（Escape は入力欄にフォーカスがあるときだけ効く）。
+ * そのため、タスクより上の見出し（# ソースモードの確かめ）を普通にクリックして閉じる。
+ */
+async function closeHelpers(): Promise<void> {
+  if ((await helpersNow()).picker > 0) {
+    await browser.keys(['Escape'])
+    await browser.waitUntil(async () => (await helpersNow()).picker === 0, { timeout: 3000, interval: 100, timeoutMsg: 'ピッカーが閉じない' })
+  }
+  if ((await helpersNow()).panel > 0) {
+    const heading = await pointOf('# ソースモードの確かめ')
+    expect(heading).not.toBeNull()
+    await plainClick(heading!)
+    await browser.waitUntil(async () => (await helpersNow()).panel === 0, { timeout: 3000, interval: 100, timeoutMsg: 'プロパティパネルが閉じない' })
+  }
+}
+
 describe('ソースモードの伝え方（TASK-55）', function () {
   before(async () => {
     await installShadowQuery()
@@ -141,7 +179,9 @@ describe('ソースモードの伝え方（TASK-55）', function () {
     await deleteVaultFile(TARGET)
   })
 
-  it('AC2: ソースモードに切り替えると、すぐ、状態の箱が消え、エディタに mw-source が付き、[ ] の文字がそのまま見える', async () => {
+  it('AC2: ソースモードに切り替えると、すぐ、状態の箱・ラベル・チップが消え、エディタに mw-source が付き、[ ] の文字がそのまま見える', async () => {
+    // 数える道具が効くことを、先にライブプレビューで確かめる（種類のラベルは「##依頼」の行に出る）
+    expect((await leafInfo(0))?.labels ?? 0).toBeGreaterThan(0)
     await toggleSourceIn(0)
     await browser.waitUntil(
       async () => {
@@ -150,6 +190,9 @@ describe('ソースモードの伝え方（TASK-55）', function () {
       },
       { timeout: 3000, interval: 100, timeoutMsg: 'ソースモードに切り替えても、箱が消えない・mw-source が付かない' },
     )
+    const src = await leafInfo(0)
+    expect(src?.labels).toBe(0)
+    expect(src?.chips).toBe(0)
     expect(await lineText('資料を作る')).toContain('[ ]')
   })
 
@@ -162,6 +205,7 @@ describe('ソースモードの伝え方（TASK-55）', function () {
       },
       { timeout: 3000, interval: 100, timeoutMsg: 'ライブプレビューに戻っても、箱が戻らない' },
     )
+    expect((await leafInfo(0))?.labels ?? 0).toBeGreaterThan(0)
   })
 
   it('AC5: ソースモードで @実施日時 の値を Ctrl+クリックすると日付ピッカーが出て、ふつうのクリックでは出ない', async () => {
@@ -257,24 +301,30 @@ describe('ソースモードの伝え方（TASK-55）', function () {
     const record: Record<string, unknown>[] = []
 
     for (const t of targets) {
+      // 前の対象の補助（パネル）が残っていると、次の対象の位置に重なって、押した先がパネルになる。そこで、毎回閉じてから押す
+      await activateMdLeaf()
+      await closeHelpers()
+      const before = await helpersNow()
+      expect({ 対象: t.label, パネル: before.panel }).toEqual({ 対象: t.label, パネル: 0 })
+      expect({ 対象: t.label, ピッカー: before.picker }).toEqual({ 対象: t.label, ピッカー: 0 })
+
       const p = await pointOf(t.text)
-      expect(p).not.toBeNull()
+      if (p === null) throw new Error(`対象の位置が取れない: ${t.label}（${t.text}）`)
       await ctrlClick(p!)
       await browser.pause(SETTLE_MS)
       const now = await helpersNow()
       record.push({ 対象: t.label, 期待パネル: t.expectPanel, ピッカー: now.picker, パネル: now.panel, 前に出ているファイル: now.activeFile })
-      // 補助を閉じ、リンクで別のファイルに移ったときは、元の md に戻す
-      await browser.keys(['Escape'])
-      await browser.pause(SETTLE_MS)
+      // リンクで別のファイルに移ったときは、元の md に戻してから、補助を閉じる
+      await activateMdLeaf()
       if (now.activeFile !== FILE) await openFile(FILE)
+      await closeHelpers()
       await browser.waitUntil(async () => ((await leafInfo(0))?.sourceMark ?? 0) > 0, { timeout: 3000, interval: 100 })
     }
     // 記録（Ctrl+クリックの既定の動きは、Obsidian 側の結果。テストの出力に残し、最終要約に書く）
     console.log('[ソースモードの Ctrl+クリックの記録]', JSON.stringify(record))
     // 判定（記録の後に行う。期待と違えば、記録の行で、どの対象かが分かる）。
-    // リンクは判定しない：リンクの上で、こちらのパネルが出ることがある（TASK-55 の AC6。期待と違えば、直さずに記録して `お知らせ` に書く）
+    // リンク・URL・タグは、こちらの補助を出さない（Obsidian に任せる）。タスクの題は、プロパティパネルを出す
     for (const r of record) {
-      if (r['対象'] === 'リンク') continue
       if (r['期待パネル']) expect(r['パネル']).toBeGreaterThan(0)
       else {
         expect({ 対象: r['対象'], ピッカー: r['ピッカー'] }).toEqual({ 対象: r['対象'], ピッカー: 0 })
