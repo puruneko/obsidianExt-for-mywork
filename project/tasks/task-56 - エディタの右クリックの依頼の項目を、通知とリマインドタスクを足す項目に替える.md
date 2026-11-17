@@ -116,6 +116,10 @@ ordinal: 56000
 - テスト: 単体 commands.test.ts（id・scope・キーなし）6 件、menu.test.ts 9 件通過。実機 tests/obs-e2e/commands.e2e.ts 14 件通過（新しい describe『通知とリマインドタスク（TASK-56）』の 4 件を含む）。新しく書いた E2E は 3 回通した（governance-005）。
 - AC5: grep -rn 'RequestButton|requestAction|依頼した|催促した|返事あり|受け取った' src が 0 件。
 - 未了: 全件の実行は M15 の最後にまとめて 1 回（TASK-57 の後）。
+
+レビュー後の直し（レビュー-001 の任意 001・2026-11-17。Done のまま）:
+- 完了・中止のタスクでは、コマンド「通知を追加」「リマインドタスクを追加」も足さない（右クリックと同じ条件）。判定は src/bridge/menu.ts の notifyTargetAt（task／closed／none）。closed のときは『終わったタスクには使えません』を出し、md は変えない。タスクでない行は、従来どおり『タスクの行で使ってください』。
+- 確かめ: 単体 menu.test.ts（notifyTargetAt の 3 件）13 件通過。実機 commands.e2e.ts（終わったタスクの場合を 1 件足した）を 3 回通した。全件は M15 の最後に 1 回。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

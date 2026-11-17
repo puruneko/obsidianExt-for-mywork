@@ -192,7 +192,7 @@ describe('既定のキーの衝突', () => {
 describe('通知とリマインドタスク（TASK-56）', () => {
   // 案件の fixture は他の spec と共有するので、この spec の中だけで使う md を作る
   const FILE = 'タスク追加テスト.md'
-  const TEXT = ['# 通知の確かめ', '- [ ] 資料を作る', '- [!] 幹事に確認 ##依頼', '- 普通の項目', ''].join('\n')
+  const TEXT = ['# 通知の確かめ', '- [ ] 資料を作る', '- [!] 幹事に確認 ##依頼', '- 普通の項目', '- [x] 終わった作業', ''].join('\n')
 
   before(async () => {
     await writeVaultFile(FILE, TEXT)
@@ -245,6 +245,20 @@ describe('通知とリマインドタスク（TASK-56）', () => {
         ),
       { timeout: 3000, interval: 100, timeoutMsg: '「タスクの行で使ってください」が出ない' },
     )
+  })
+
+  it('AC4・レビュー-001: 終わったタスクでコマンド「通知を追加」を使うと、「終わったタスクには使えません」が出て、md は変わらない', async () => {
+    const line = await cursorTo('終わった作業')
+    await runCommand('mywork:add-notify')
+    await browser.waitUntil(
+      async () =>
+        browser.execute(() =>
+          Array.from(document.querySelectorAll('.notice')).some((n) => (n.textContent ?? '').includes('終わったタスクには使えません')),
+        ),
+      { timeout: 3000, interval: 100, timeoutMsg: '「終わったタスクには使えません」が出ない' },
+    )
+    expect(await lineText(line)).toBe('- [x] 終わった作業')
+    expect(await lineText(line + 1)).not.toContain('@通知')
   })
 
   it('AC4: 右クリックの項目（依頼の 4 つの言葉）は、どのタスクにも出ない', async () => {

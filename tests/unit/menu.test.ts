@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { parseDocument } from 'mywork-md-parser'
-import { menuEntriesForLine } from '../../src/bridge/menu'
+import { menuEntriesForLine, notifyTargetAt } from '../../src/bridge/menu'
 
 const path = '案件/社内システム.md'
 const text = readFileSync(resolve(__dirname, '../../tests/obs-e2e/vault', path), 'utf8')
@@ -15,6 +15,26 @@ const lineOf = (s: string) => {
   return i
 }
 const labels = (line: number) => menuEntriesForLine(doc, line).map((e) => e.label)
+
+describe('notifyTargetAt（通知の 2 つのコマンドの判定。TASK-56 のレビュー-001）', () => {
+  it('終わっていないタスクは task（右クリックの項目と同じ条件）', () => {
+    const d = parseDocument('# 案件\n- [ ] 資料を作る\n- [!] 幹事に確認 ##依頼\n', 'a.md')
+    expect(notifyTargetAt(d, d.lines.findIndex((l) => l.text.includes('資料を作る')))).toBe('task')
+    expect(notifyTargetAt(d, d.lines.findIndex((l) => l.text.includes('幹事に確認')))).toBe('task')
+  })
+
+  it('完了・中止のタスクは closed（コマンドでも足さない）', () => {
+    const d = parseDocument('# 案件\n- [x] 終わったもの\n', 'a.md')
+    expect(notifyTargetAt(d, d.lines.findIndex((l) => l.text.includes('終わったもの')))).toBe('closed')
+  })
+
+  it('タスクでない行（ふつうの項目・見出し・空白）は none', () => {
+    const d = parseDocument('# 案件\n- 普通の項目\n\n', 'a.md')
+    expect(notifyTargetAt(d, d.lines.findIndex((l) => l.text.includes('普通の項目')))).toBe('none')
+    expect(notifyTargetAt(d, 0)).toBe('none')
+    expect(notifyTargetAt(d, 2)).toBe('none')
+  })
+})
 
 describe('menuEntriesForLine（右クリックの項目）', () => {
   it('タスクの行：プロパティ・種類 ▸・状態 ▸・通知を追加・リマインドタスクを追加', () => {

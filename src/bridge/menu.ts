@@ -80,3 +80,15 @@ export function menuEntriesForLine(doc: MdDocument, line: number): MenuEntry[] {
   }
   return []
 }
+
+/**
+ * line（0 始まり）の行に、通知の 2 つ（通知を追加・リマインドタスクを追加）を使えるか。
+ * - 'task'：終わっていないタスク（右クリックの項目と同じ条件）
+ * - 'closed'：完了・中止のタスク（右クリックには出さない。コマンドでも足さない。TASK-56 のレビュー-001）
+ * - 'none'：タスクでない行
+ */
+export function notifyTargetAt(doc: MdDocument, line: number): 'task' | 'closed' | 'none' {
+  const item = itemAtLine(doc, line)
+  if (item?.role !== 'task') return 'none'
+  return item.state !== null && STATES[item.state].closed ? 'closed' : 'task'
+}

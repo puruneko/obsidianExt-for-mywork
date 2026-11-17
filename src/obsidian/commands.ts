@@ -12,7 +12,7 @@ import { NormalizeModal } from './modals/normalize'
 import { VIEW_TYPE_CALENDAR } from './views/CalendarView'
 import { VIEW_TYPE_KANBAN } from './views/KanbanView'
 import { VIEW_TYPE_GANTT } from './views/GanttView'
-import { menuEntriesForLine, type MenuAction, type MenuEntry } from '../bridge/menu'
+import { menuEntriesForLine, notifyTargetAt, type MenuAction, type MenuEntry } from '../bridge/menu'
 import { insertTemplate, pickTemplate, runNewProject } from './templates'
 import { archiveProject, ownFile } from './shelf-ops'
 import { createMeetingNote, startMeeting } from './meeting'
@@ -27,6 +27,20 @@ const notReady = () => new Notice('準備中です')
 
 /** 通知・リマインドタスクを、タスクの行でないところで使ったときの知らせ（画面の文字） */
 const NOT_TASK_LINE = 'タスクの行で使ってください'
+/** 通知・リマインドタスクを、終わったタスクで使ったときの知らせ（右クリックの項目と同じく出さない） */
+const NOT_OPEN_TASK = '終わったタスクには使えません'
+
+/**
+ * 通知・リマインドタスクを、カーソルのタスクに足す（右クリックの項目と同じ条件）。
+ * タスクでない行・終わったタスクでは、足さずに知らせるだけ。
+ */
+function runNotifyCommand(view: EditorView, add: (view: EditorView) => boolean): void {
+  const doc = view.state.field(docField, false)
+  const line = view.state.doc.lineAt(view.state.selection.main.head).number - 1
+  const target = doc ? notifyTargetAt(doc, line) : 'none'
+  if (target === 'closed') new Notice(NOT_OPEN_TASK)
+  else if (target === 'none' || !add(view)) new Notice(NOT_TASK_LINE)
+}
 
 /** Obsidian の Editor の中の CodeMirror の EditorView（公開された型にはない） */
 function cmOf(editor: Editor): EditorView | null {
@@ -47,12 +61,8 @@ const EDITOR_PLUGIN_COMMANDS: Record<string, (plugin: MyworkPlugin, view: Editor
     view.dispatch({ changes: change, selection: { anchor: cursor }, scrollIntoView: true, userEvent: 'input.mywork.memo' })
   },
   // カーソルのタスクに、通知（@通知）・リマインドタスクを足す（右クリックの項目と同じ）。タスクの行でなければ知らせるだけ
-  'add-notify': (_plugin, view) => {
-    if (!addNotifyAtCursor(view)) new Notice(NOT_TASK_LINE)
-  },
-  'add-reminder-task': (_plugin, view) => {
-    if (!addReminderTaskAtCursor(view)) new Notice(NOT_TASK_LINE)
-  },
+  'add-notify': (_plugin, view) => runNotifyCommand(view, addNotifyAtCursor),
+  'add-reminder-task': (_plugin, view) => runNotifyCommand(view, addReminderTaskAtCursor),
 }
 
 /** エディタに依らないコマンドのうち、中身があるもの */
