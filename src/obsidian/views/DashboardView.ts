@@ -7,7 +7,7 @@ import { ScopeController } from '../scope-controller'
 import type { EditorView } from '@codemirror/view'
 import { parseDocument, renumberPriorities, resolveUnknown, setState, type QueryConditions } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
-import { conditionsFromVM, projectKey, toBoardVM, toMyViewVM, toNowVM, toWeeklyVM } from '../../bridge/dashboard'
+import { conditionsFromVM, orderByFolder, projectKey, toBoardVM, toMyViewVM, toNowVM, toWeeklyVM } from '../../bridge/dashboard'
 import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
 import { applyToFile, readCurrentText } from '../apply'
 import { clearSchedules, pickDayFor } from '../carry-ops'
@@ -129,13 +129,24 @@ export class MyworkDashboardView extends ItemView {
     const now = toNowVM(index, clock, plugin.settings)
     const myView = toMyViewVM(index, clock, plugin.settings, this.working)
     const weekly = toWeeklyVM(index, clock, plugin.settings)
+    const groupByFolder = plugin.settings.dashboard.groupByFolder
+    const narrowed = sc === 'all' ? board : narrowBoardVM(board, index, sc, clock)
+    // フォルダごとにまとめるとき：フォルダの名前の順 → その中は今の並び。まとめているあいだは、ドラッグでの並べ替えを止める
+    const shownBoard = groupByFolder ? { ...narrowed, projects: orderByFolder(narrowed.projects).map((p) => ({ ...p, sortable: false })) } : narrowed
     const props = {
       tab: this.tab,
-      board: sc === 'all' ? board : narrowBoardVM(board, index, sc, clock),
+      board: shownBoard,
       now: sc === 'all' ? now : narrowNowVM(now, index, sc, clock),
       myView: sc === 'all' ? myView : narrowMyViewVM(myView, index, sc, clock),
       weekly: sc === 'all' ? weekly : narrowWeeklyVM(weekly, index, sc, clock),
       sortMode: plugin.settings.dashboard.sortMode,
+      // 値は plugin.settings.dashboard.groupByFolder の 1 か所だけ（設定ページと同じデータ）
+      groupByFolder,
+      onGroupByFolderChange: (on: boolean) => {
+        plugin.settings.dashboard.groupByFolder = on
+        void plugin.saveAll()
+        this.refresh()
+      },
       memory: plugin.memory,
       renderMarkdown: (el: HTMLElement, md: string, sourcePath: string) => {
         void MarkdownRenderer.render(this.app, md, el, sourcePath, this)

@@ -5,6 +5,7 @@ import {
   boardHint,
   boardRow,
   contextRows,
+  diffDays,
   firstDate,
   isOverdue,
   parseQueryBlock,
@@ -54,6 +55,40 @@ export function parseTaskKey(id: string): { path: string; line: number } | null 
   if (i <= 0) return null
   const line = Number(id.slice(i + 1))
   return Number.isInteger(line) && line >= 0 ? { path: id.slice(0, i), line } : null
+}
+
+/** 'YYYY-MM-DD' → 'M/D'（月・日の頭の 0 を付けない。年は出さない） */
+const monthDayOf = (ymd: string): string => `${Number(ymd.slice(5, 7))}/${Number(ymd.slice(8, 10))}`
+
+/**
+ * 次の区切りの文字（ダッシュボードの案件の行の右端）。date は区切りの期限（YYYY-MM-DD）。
+ * 2 日以上あと → `次の区切り 11/20 ・ あと 4 日`／あした → `・ あした`／今日 → `・ 今日`／過ぎた → `・ 3 日超過`
+ */
+export function nextMilestoneText(date: string, today: string): string {
+  const days = diffDays(date, today)
+  const when = days >= 2 ? `あと ${days} 日` : days === 1 ? 'あした' : days === 0 ? '今日' : `${-days} 日超過`
+  return `次の区切り ${monthDayOf(date)} ・ ${when}`
+}
+
+/** 案件ファイルのフォルダ（パスの、最後の '/' より前）。Vault の直下は '' */
+export function folderOf(path: string): string {
+  const i = path.lastIndexOf('/')
+  return i < 0 ? '' : path.slice(0, i)
+}
+
+/**
+ * フォルダの名前の順（文字コードの順。'' が最初）に並べる。同じフォルダの中は、元の並びのまま（安定）。
+ * 「フォルダごとにまとめる」のとき、案件の並び（sortMode の順）をこの順に直して部品へ渡す。
+ */
+export function orderByFolder<T extends { folder?: string }>(projects: readonly T[]): T[] {
+  return projects
+    .map((p, i) => ({ p, i }))
+    .sort((a, b) => {
+      const fa = a.p.folder ?? ''
+      const fb = b.p.folder ?? ''
+      return fa < fb ? -1 : fa > fb ? 1 : a.i - b.i
+    })
+    .map((x) => x.p)
 }
 
 /** 案件の id（案件の見出し 1 の行） */
@@ -123,8 +158,13 @@ function toProjectVM(index: VaultIndex, row: BoardRow, clock: Clock, settings: M
     id: projectKey(p),
     name: p.name,
     target: target(p.path, p.line),
+    // 置き場所（Vault からのパス。押すとそのファイルを開く）とフォルダ（Vault の直下は ''）
+    location: { text: p.path, target: target(p.path, 0) },
+    folder: folderOf(p.path),
     chips: row.chips,
-    nextMilestone: m ? { text: m.text, title: m.title, overdue: m.overdue, target: target(p.path, m.line) } : null,
+    nextMilestone: m
+      ? { text: nextMilestoneText(firstDate(m.due), clock.today), title: m.title, overdue: m.overdue, target: target(p.path, m.line) }
+      : null,
     goal: row.goal,
     tasks: row.activeTasks.map((a) => toTaskVM(a.ref, clock, settings)),
     moreCount: row.moreCount,

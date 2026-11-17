@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, boardRow, projectStatus, statusCopyText, boardHint, type Clock } from 'mywork-md-parser'
-import { toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM } from '../../src/bridge/dashboard'
+import { folderOf, nextMilestoneText, orderByFolder, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
 
 const clock: Clock = { today: '2026-11-10', now: '2026-11-10T10:40' }
@@ -33,7 +33,8 @@ describe('toBoardVM：案件', () => {
   it('chips・nextMilestone・goal・moreCount は boardRow と同じ値', () => {
     expect(main.chips).toEqual(row.chips)
     expect(main.nextMilestone).toEqual({
-      text: row.nextMilestone!.text,
+      // 言葉つき（今日 11/10・区切りの期限 11/20 → あと 10 日）。title・overdue・target は boardRow のまま
+      text: '次の区切り 11/20 ・ あと 10 日',
       title: row.nextMilestone!.title,
       overdue: row.nextMilestone!.overdue,
       target: { path: '案件/社内システム.md', line: row.nextMilestone!.line },
@@ -94,5 +95,67 @@ describe('ほかのタブの空の VM', () => {
     expect(emptyNowVM()).toEqual({ reminders: [], today: [], doing: [], doneToday: [] })
     expect(emptyMyViewVM().groups).toEqual([])
     expect(emptyWeeklyVM().unowned).toEqual([])
+  })
+})
+
+describe('nextMilestoneText（今日は 2026-11-16）', () => {
+  const today = '2026-11-16'
+  it('AC2: 2 日以上あと・あした・今日・過ぎた、の 4 つの形', () => {
+    expect(nextMilestoneText('2026-11-20', today)).toBe('次の区切り 11/20 ・ あと 4 日')
+    expect(nextMilestoneText('2026-11-18', today)).toBe('次の区切り 11/18 ・ あと 2 日')
+    expect(nextMilestoneText('2026-11-17', today)).toBe('次の区切り 11/17 ・ あした')
+    expect(nextMilestoneText('2026-11-16', today)).toBe('次の区切り 11/16 ・ 今日')
+    expect(nextMilestoneText('2026-11-13', today)).toBe('次の区切り 11/13 ・ 3 日超過')
+    expect(nextMilestoneText('2026-11-15', today)).toBe('次の区切り 11/15 ・ 1 日超過')
+  })
+  it('月・日の頭の 0 は付けず、年をまたいでも年は出さない', () => {
+    expect(nextMilestoneText('2027-01-05', '2026-12-30')).toBe('次の区切り 1/5 ・ あと 6 日')
+  })
+})
+
+describe('案件の置き場所とフォルダ（TASK-60）', () => {
+  it('AC1: 総務/行事.md の案件 → location.text が総務/行事.md・target は line 0・folder が 総務。直下の 行事.md → folder は \'\'。深いフォルダはそのまま', () => {
+    const index = new VaultIndex(settings.parser)
+    index.setFile('総務/行事.md', '# 運動会\n## タスク\n- [ ] a\n# 忘年会\n## タスク\n- [ ] b\n')
+    index.setFile('行事.md', '# 直下の案件\n## タスク\n- [ ] c\n')
+    index.setFile('総務/2026/行事.md', '# 深い案件\n## タスク\n- [ ] d\n')
+    const vm = toBoardVM(index, clock, settings)
+    const by = (name: string) => vm.projects.find((p) => p.name === name)!
+    expect(by('運動会').location).toEqual({ text: '総務/行事.md', target: { path: '総務/行事.md', line: 0 } })
+    expect(by('運動会').folder).toBe('総務')
+    // 1 つのファイルに案件が 2 つ：同じ location・folder
+    expect(by('忘年会').location?.text).toBe('総務/行事.md')
+    expect(by('忘年会').folder).toBe('総務')
+    expect(by('直下の案件').location?.text).toBe('行事.md')
+    expect(by('直下の案件').folder).toBe('')
+    expect(by('深い案件').folder).toBe('総務/2026')
+  })
+
+  it('区切りのない案件は nextMilestone が null', () => {
+    const index = new VaultIndex(settings.parser)
+    index.setFile('案件/x.md', '# 区切りなし\n## タスク\n- [ ] a\n')
+    expect(toBoardVM(index, clock, settings).projects[0].nextMilestone).toBeNull()
+  })
+
+  it('folderOf：最後の / より前', () => {
+    expect(folderOf('総務/行事.md')).toBe('総務')
+    expect(folderOf('行事.md')).toBe('')
+    expect(folderOf('a/b/c.md')).toBe('a/b')
+  })
+})
+
+describe('orderByFolder', () => {
+  it('AC3: 経理・総務・\'\'・総務 の順の 4 件 → \'\'・経理・総務（元の 2 番目）・総務（元の 4 番目）。元の順を保つ', () => {
+    const src = [
+      { id: 'a', folder: '経理' },
+      { id: 'b', folder: '総務' },
+      { id: 'c', folder: '' },
+      { id: 'd', folder: '総務' },
+    ]
+    expect(orderByFolder(src).map((p) => p.id)).toEqual(['c', 'a', 'b', 'd'])
+    expect(src.map((p) => p.id)).toEqual(['a', 'b', 'c', 'd']) // 元は変えない
+  })
+  it('folder がない案件は \'\' として扱う', () => {
+    expect(orderByFolder([{ id: 'x', folder: '経理' }, { id: 'y' }]).map((p) => p.id)).toEqual(['y', 'x'])
   })
 })

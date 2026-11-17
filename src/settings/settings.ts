@@ -57,6 +57,8 @@ export interface MyworkSettings {
     sortMode: 'priority' | 'nextMilestone' | 'standard'
     views: SavedViewData[]
     currentView: string
+    /** 案件をフォルダごとにまとめる（案件タブの「見え方」） */
+    groupByFolder: boolean
   }
   recentShelves: string[]
 }
@@ -76,7 +78,7 @@ export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSe
   ics: { mode: 'manual', folder: '外部予定/', url: '' },
   gantt: { writeTarget: 'plan', scale: 'day', look: {} },
   calendar: { showWeekend: true, showLineTime: false },
-  dashboard: { sortMode: 'standard', views: [], currentView: '' },
+  dashboard: { sortMode: 'standard', views: [], currentView: '', groupByFolder: false },
   recentShelves: [],
 })
 

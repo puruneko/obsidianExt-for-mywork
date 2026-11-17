@@ -244,3 +244,79 @@ describe('ダッシュボード（案件タブ）', () => {
     )
   })
 })
+
+describe('ダッシュボード：置き場所・次の区切りの言葉・フォルダごとにまとめる（TASK-60）', () => {
+  const groupOn = () => browser.execute(() => (window as any).app.plugins.plugins['mywork'].settings.dashboard.groupByFolder as boolean)
+
+  before(async () => {
+    await browser.waitUntil(
+      async () => browser.execute(() => (window as any).app.plugins.plugins['mywork'].index.index.projects().length >= 3),
+      { timeout: 5000, interval: 100 },
+    )
+    await browser.execute(async () => {
+      const p = (window as any).app.plugins.plugins['mywork']
+      p.settings.dashboard.groupByFolder = false
+      await p.applySettings()
+      return null
+    })
+    await openDashboard()
+  })
+
+  after(async () => {
+    await browser.execute(async () => {
+      const p = (window as any).app.plugins.plugins['mywork']
+      p.settings.dashboard.groupByFolder = false
+      await p.applySettings()
+      return null
+    })
+  })
+
+  it('1（AC4）: 案件の名前の右に置き場所（案件/社内システム.md）が出て、押すとそのファイルが開く', async () => {
+    const texts = await browser.execute(() =>
+      ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-location"]')).map((e) => (e.textContent ?? '').trim()),
+    )
+    expect(texts).toContain(SHELF)
+    await clickIn('勤怠システムの更新', '[data-testid="db-location"]')
+    await browser.waitUntil(async () => (await activeCursor()).path === SHELF, { timeout: 5000, interval: 100, timeoutMsg: '案件ファイルが開かない' })
+    await openDashboard()
+  })
+
+  it('2（AC5）: 区切りのある案件の右端の文字が「次の区切り 」で始まり、あと・あした・今日・超過のどれかを含む', async () => {
+    const texts = await browser.execute(() =>
+      ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-next"]')).map((e) => (e.textContent ?? '').trim()),
+    )
+    expect(texts.length).toBeGreaterThan(0)
+    for (const t of texts) {
+      expect(t).toMatch(/^次の区切り \d+\/\d+ ・ (あと \d+ 日|あした|今日|\d+ 日超過)$/)
+    }
+  })
+
+  it('3（AC6）: 「見え方 ▾」→「フォルダごとにまとめる」→ フォルダの見出しが出る。設定に覚えられ、開き直しても同じ', async () => {
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-view-open"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-group-folder"]')), {
+      timeout: 3000,
+      interval: 100,
+      timeoutMsg: '見え方の小窓が開かない',
+    })
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-group-folder"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(async () => groupOn(), { timeout: 3000, interval: 100, timeoutMsg: 'groupByFolder が true にならない' })
+    const folders = () =>
+      browser.execute(() => ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-folder"]')).map((e) => (e.textContent ?? '').trim()))
+    await browser.waitUntil(async () => (await folders()).length > 0, { timeout: 3000, interval: 100, timeoutMsg: 'フォルダの見出しが出ない' })
+    expect(await folders()).toContain('案件')
+    // 開き直しても、まとめたまま
+    await browser.execute(() => {
+      ;(window as any).app.workspace.detachLeavesOfType('mywork-dashboard')
+      return null
+    })
+    await openDashboard()
+    await browser.waitUntil(async () => (await folders()).length > 0, { timeout: 3000, interval: 100, timeoutMsg: '開き直したら、まとめていない' })
+    expect(await groupOn()).toBe(true)
+  })
+})

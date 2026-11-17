@@ -97,14 +97,17 @@ export interface MyworkSettings {
   layoutRules: LayoutRulesPatch            // {}
   notifications: boolean                   // true
   ics: { mode: 'manual' | 'url'; folder: string; url: string }   // { 'manual', '外部予定/', '' }
-  gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour' }
-  dashboard: { sortMode: 'priority' | 'nextMilestone' | 'standard'; views: SavedViewData[]; currentView: string }
+  gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour'; look: { rowPx?: number; fontPx?: number; indentPx?: number } }   // look は {}（M16 の TASK-58。範囲 20〜40・10〜16・8〜32 の数だけ残す）
+  calendar: { showWeekend: boolean; showLineTime: boolean }        // { true, false }（M16 の TASK-59）
+  dashboard: { sortMode: 'priority' | 'nextMilestone' | 'standard'; views: SavedViewData[]; currentView: string; groupByFolder: boolean }   // groupByFolder は false（M16 の TASK-60）
   recentShelves: string[]
 }
 export const DEFAULT_SETTINGS: Readonly<MyworkSettings>
 export function mergeSettings(saved: unknown): { settings: MyworkSettings; errors: string[] }
 //   保存された値を既定にかぶせる。型の違う項目は既定のまま（errors に入れる）。知らない項目は捨てる
 ```
+
+**設定の値は `plugin.settings` の 1 か所だけが持つ**（M16）。ガントの「表示」の小窓・カレンダーの「設定」の小窓や「土日」ボタン・ダッシュボードの「見え方」と、Obsidian の設定ページは、同じ値を読み書きする（小窓のための写しを作らない）。小窓で変えたら `settings` を書き換えて保存し、`refresh()` で描き直す。設定ページは開いたときに `settings` から描く。カレンダーの小窓の 5 行と、小窓の値を設定に入れる変換は `src/bridge/calendar-settings.ts`（`calendarSettingItems`・`applyCalendarSetting`）。
 
 プラグインのデータの形：`{ settings: MyworkSettings; remember: Record<string, unknown>; notified: Record<string, string> }`。
 
@@ -126,12 +129,19 @@ export class IndexService {
 // calendar.ts
 export function toCalendarItems(index: VaultIndex, range: { from: string; to: string }, clock: Clock, ics: IcsEvent[], settings: MyworkSettings): CalendarItem[]
 export function calendarMoveToChanges(index: VaultIndex, id: string, to: MoveTarget): { path: string; changes: TextChange[] } | null
-// gantt.ts
+// calendar-settings.ts（M16 の TASK-59。小窓の 5 行：営業時間・昼休み・線の予定に時刻を出す・今日やるに出す行の数・月の表示の 1 日に出す行の数）
+export function calendarSettingItems(s: MyworkSettings): CalendarSettingItem[]
+export function applyCalendarSetting(s: MyworkSettings, key: string, value: unknown): void   // 知らない key・型の違う値・範囲の外は何もしない
+// （toCalendarItems は md の予定に headingDepth＝属す見出しのレベルを入れる。見出しなし・ICS は入れない）
+// gantt.ts（どのモードでも、案件ごとにいちばん上に isProject の行。plan は案件の @想定期間。中の行は深さ 1 から）
 export function toGanttRows(index: VaultIndex, mode: { type: 'project'; project: ProjectNode } | { type: 'shelf'; path: string }, clock: Clock): GanttRow[]
 export function ganttSpanToChanges(index: VaultIndex, id: string, target: 'plan' | 'schedule', span: GanttSpan): { path: string; changes: TextChange[] } | null
 // kanban.ts
 export function toKanbanCards(index: VaultIndex, clock: Clock): KanbanCard[]
-// dashboard.ts
+// dashboard.ts（M16 の TASK-60：案件の VM に location・folder、nextMilestone.text は言葉つき）
+export function nextMilestoneText(date: string, today: string): string   // 次の区切り 11/20 ・ あと 4 日／あした／今日／3 日超過
+export function folderOf(path: string): string                            // 最後の '/' より前。Vault の直下は ''
+export function orderByFolder<T extends { folder?: string }>(projects: readonly T[]): T[]   // フォルダの名前の順（'' が最初）。同じフォルダの中は元の順
 export function toBoardVM(index: VaultIndex, clock: Clock, settings: MyworkSettings): BoardVM
 export function toNowVM(index: VaultIndex, clock: Clock): NowVM
 export function toMyViewVM(index: VaultIndex, clock: Clock, settings: MyworkSettings, current: string, conditions: QueryConditions): MyViewVM
