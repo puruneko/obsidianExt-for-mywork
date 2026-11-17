@@ -1,10 +1,10 @@
 ---
 id: TASK-55
 title: エディタに、ソースモードかどうかを伝え、切り替わったらすぐ入れ替える
-status: In Progress
+status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 11:20'
+updated_date: '2026-11-17 11:32'
 labels:
   - editor
   - 'review:unreviewed'
@@ -71,7 +71,7 @@ ordinal: 55000
 - [x] #4 2 つのタブで、モードが別々に効く（実機の E2E）
 - [x] #5 ソースモードで、`@実施日時` の値の Ctrl+クリックで日付ピッカーが出て、ふつうのクリックでは出ない（実機の E2E）
 - [x] #6 リンク・URL・タグ・タスクの題の Ctrl+クリックで起きたことが、最終要約に書いてある。期待と違うものがあれば、`## コミュニケーション` の `お知らせ` に書いてある
-- [ ] #7 `npm run test:unit`・`npm run check`・`npm run build` が終了コード 0。実機の E2E の全件が通る
+- [x] #7 `npm run test:unit`・`npm run check`・`npm run build` が終了コード 0。実機の E2E の全件が通る
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -108,13 +108,12 @@ ordinal: 55000
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-最終要約（TASK-55・2026-11-17）:
-- したこと: エディタに、Obsidian のエディタがソースモードかを伝え、切り替わったら、開いている md のエディタすべてに伝え直す（layout-change・active-leaf-change・起動直後）。判定は isSourceState（単体）と EditorHost.isSourceMode（editorInfoField の持ち主が MarkdownView のときだけ、getState().source を読む）。
-- 確かめ方（コマンドと結果）: npm run test:unit 34 ファイル・413 件通過。npm run check 終了コード 0。npm run build 終了コード 0。tests/obs-e2e/source-mode.e2e.ts（実機）5 件通過（AC2 箱の消え・mw-source・[ ] の表示／AC3 戻り／AC4 2 つのタブ別々／AC5 日付ピッカーの Ctrl+クリック・ふつうのクリックでは出ない／AC6 記録）。
-- 基準とテストの対応: AC1 → source-mode.test.ts。AC2〜AC5 → source-mode.e2e.ts の各 it。AC6 → 同 spec の記録（console に出る）と お知らせ-001。
-- Ctrl+クリックの実機の記録（直していない）: URL・タグ・タスクの題は期待どおり。リンクでは、プロパティパネルが出て、Obsidian のリンク移動は起きなかった（期待と違う。お知らせ-001 に書いた）。
-- 仕様から外れた判断: リンクの判定は E2E で固めていない（記録のみ）。E2E の判定は、記録の後に行う形にした。
-- 残っていること: 全件の E2E は、M15 の最後にまとめて 1 回動かす（TASK-57 の後）。リンクの Ctrl+クリックの件は別の issue（お知らせ-001 の選択肢）。
+最終要約（TASK-55・レビュー-001 の直しのあと・2026-11-17）:
+- したこと: エディタに、Obsidian のエディタがソースモードかを伝え、切り替わったら開いている md のエディタすべてに伝え直す（layout-change・active-leaf-change・起動直後）。
+- レビュー-001 の直し: AC6 は、対象ごとにパネル・ピッカーが 0 個であることを確かめてから押すように直した（閉じる・md のタブを前に出す helper を足した）。取り直した結果、リンクは期待どおり（パネルもピッカーも出ず、Obsidian がリンク先を開く）。前の版の『リンクでパネルが出る』は、前の対象のパネルを閉じずに押した手順の誤り。製品のコードは変えていない。AC2 は、ラベル（mw-lt-label）とチップ（.mw-chips）が 0 件を assert。任意 003（リンクの判定）も入れた。
+- 確かめ方（コマンドと結果）: npm run test:unit 34 ファイル・433 件通過。npm run check 終了コード 0。npm run build 終了コード 0。実機の全件（npm run test:obs）30 spec・30 件すべて通過。source-mode.e2e.ts は 3 回通した。
+- 基準とテストの対応: AC1 → source-mode.test.ts。AC2 → source-mode.e2e.ts の AC2（箱・ラベル・チップ・mw-source・[ ]）。AC3 → AC3（戻り・ラベルが 1 つ以上に戻る）。AC4 → 2 つのタブの it。AC5 → 日付ピッカーの it。AC6 → 対象ごとの記録（console の『ソースモードの Ctrl+クリックの記録』）と、お知らせ-001（訂正済み）。AC7 → 上の全件。
+- 残っていること: なし（TASK-57 のレビュー-001 の 002 は任意で、最終要約に書いた）。
 <!-- SECTION:FINAL_SUMMARY:END -->
 
 ## レビュー

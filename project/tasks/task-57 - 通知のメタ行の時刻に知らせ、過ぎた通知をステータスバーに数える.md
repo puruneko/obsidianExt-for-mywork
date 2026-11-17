@@ -4,7 +4,7 @@ title: 通知のメタ行の時刻に知らせ、過ぎた通知をステータ�
 status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 11:26'
+updated_date: '2026-11-17 11:32'
 labels:
   - notify
   - 'review:changes-requested'
@@ -132,13 +132,12 @@ ordinal: 57000
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-最終要約（TASK-57・2026-11-17）:
+最終要約（TASK-57・レビュー-001 の直しのあと・2026-11-17）:
 - したこと: 通知（@通知）を、今日の時刻に 1 回知らせる（リマインドと同じ仕組み）。知らせの文は『通知：題（時刻）』。過ぎた通知（日付が今日より前）は、ステータスバーの『リマインド n』に数える（1 タスク 1 件）。完了・中止は数えない。md は書き換えない。
-- 確かめ方（コマンドと結果）: npm run test:unit 34 ファイル・428 件通過。npm run check 終了コード 0。npm run build 終了コード 0。実機の全件（npm run test:obs）30 spec・30 件すべて通過（Spec Files: 30 passed, 30 total）。reminders.e2e.ts の新しい 2 場面は 3 回通した。
-- 基準とテストの対応: AC1 → reminders.test.ts（@通知）と reminders.e2e.ts の AC1。AC2 → reminders.test.ts（2 つの通知）。AC3 → statusbar.test.ts と reminders.e2e.ts の AC3（移り先は、過ぎたもののうちいちばん古い 1 件）。AC4 → reminders.test.ts・statusbar.test.ts（完了・中止）。AC5 → 既存の reminders・statusbar の単体と E2E が通る。AC6 → 下の節。
-- doc の節（AC6）: doc-20『1.3 キーとコマンド』（表に『通知を追加』『リマインドタスクを追加』の 2 行。右クリックの項目の列挙。ソースモードの段落を追加）、『1.7 リマインドと通知』（1 つ目と 2 つ目の箇条）、『A2 依頼とリマインド』の『依頼の流れ』（今の決まりへの注記）。doc-21『3.5』（isSourceMode の行）と『obsidian/』の一覧（source-mode.ts）。
-- 仕様から外れた判断: 過ぎた通知の行は、自動で消さない（md を書き換えない）。同じ日に行を足して行番号がずれると、同じ日のうちにもう 1 回知らせることがある（リマインドと同じ制限。直していない）。
-- 残っていること: リンクの Ctrl+クリックでパネルが出る件（TASK-55 のお知らせ-001。別の issue の選択肢）。
+- レビュー-001 の直し（必須 001）: @通知 の id を <パス>|<タスクの題>|<時刻> にした（行番号に頼らない）。上に行を足しても、同じ通知を 2 回知らせない（単体で確かめた）。同じ題・同じ時刻が同じファイルに 2 つあるときは、上から #2・#3 で区別する。E2E の notified のキーも合わせた。
+- 既知の制限（直していない）: (a) 題を直すと、同じ通知をもう一度知らせる（題が id の一部）。(b) 同じ題・時刻の通知のうち上のものを完了にすると、残りの番号がずれ、同じ日にもう 1 回知らせることがある。(c) ##リマインド の id（<パス>#<行>）は行番号のまま（守ることの範囲外。別 issue にする）。
+- 確かめ方（コマンドと結果）: npm run test:unit 34 ファイル・433 件通過。npm run check 終了コード 0。npm run build 終了コード 0。実機の全件 30 spec・30 件すべて通過。reminders.e2e.ts は 3 回通した。
+- 基準とテストの対応: AC1 → reminders.test.ts（@通知）と reminders.e2e.ts の AC1。AC2 → reminders.test.ts（2 つの通知）。AC3 → statusbar.test.ts と reminders.e2e.ts の AC3。AC4 → 完了・中止の単体。AC5 → 既存の reminders・statusbar の単体と E2E。AC6 → doc-20（1.3・1.7・A2 の注記）、doc-21（3.5・obsidian/）。AC7 → 上の全件。
 <!-- SECTION:FINAL_SUMMARY:END -->
 
 ## レビュー
