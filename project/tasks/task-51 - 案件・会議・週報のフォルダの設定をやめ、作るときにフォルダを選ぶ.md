@@ -4,9 +4,10 @@ title: 案件・会議・週報のフォルダの設定をやめ、作るとき�
 status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 10:28'
+updated_date: '2026-11-17 10:32'
 labels:
   - folders
+  - 'review:changes-requested'
 milestone: m-13
 dependencies: []
 references:
@@ -131,6 +132,23 @@ ordinal: 51000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 設定の 3 フォルダ（案件・会議・週報）をなくし、作るときにフォルダを選ぶ形にした（folders.ts・folder-field.ts・新しい案件の「置くフォルダ」の行・会議メモと週報の初めてだけの小窓・しまう先と分けるは同じフォルダ）。確かめ: 単体 30 ファイル 367 件通過・npm run check と build が終了コード 0・grep が 0 件・実機 folders.e2e 6 件ほか。前からの A-13 は 単体 17→0・型 20→0・実機 10 spec→0 に直した（原因は parser M9 のほか、dashboard の見え方メニュー化と editor のメタ情報の既定 ON）。TASK-56 の変えること 1 を先に入れた（お知らせ-001）。残り: 実機 E2E 全件で calendar-look の AC3・AC4 が失敗（TASK-50 以降の別の原因。質問-001）のため AC9 は未チェック。doc-20 の 1.2・1.11・1.12・案件の棚の節、doc-21 の 3.2 を直した。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-17 20:10・M14）
+
+- 判定: 差し戻し（OK でない必須 1 件）
+- 見たもの: `git diff 33b14a7 HEAD`（c9a495f〜48269d4）。単体 409 件通過・`npm run check` 終了コード 0（1 回目は隣の markdownEditor の dist 作り直しと重なって失敗。同じ入力の再実行で 0）・`npm run build` 0。実機 folders 6 passing・scope 11・scope-apply 4・calendar-look 4 passing。`grep -rn "projectFolder\|meetingFolder\|weeklyReportFolder" src` 0 件。TASK-56 の「変えること 1」（menu.ts・commands.ts）は指示どおり（通知 2 つは終わっていないタスクだけ・`状態` の後ろ・`会議メモを作る` はその後ろ。依頼の 4 つは消えた）。コマンド 2 つ（add-notify・add-reminder-task）は TASK-56 の範囲として M15 で見る。`mywork-common` は task 52 が `mywork-common/svelte` の使用と package.json への追加を指示しており（governance-102 の 6 章の範囲内）、リンクだけで問題なし。
+- まとめ: AC1〜AC8 は満たす。言葉（案件／案件ファイル／フォルダ。「案件フォルダ」なし）・`置くフォルダ`・`変える…`・`（Vault の直下）`・`例：イベント`・`総務/イベント.md ができます` は task のとおり。A-13 の直しのうち、dashboard の「見え方 ▾」・editor のメタ情報 OFF・hiddenHeadings の既定の直しは、確かめる内容を保っていて弱めていない。calendar-look の AC3 だけ、「両方を確かめる」になっていない。
+
+#### 001 calendar-look AC3 が「下に入る」の場合を確かめていないことについて（必須）
+
+`tests/obs-e2e/calendar-look.e2e.ts` の AC3 は、メニューの高さと窓の高さから `fitsBelow` を決め、片方の期待だけを調べる。押す位置が窓の中央（y ≒ 487、窓 650px、メニュー 265px）に固定なので、いつも「下に入らない」側だけが動き、元の期待（上端が y+2）は一度も確かめられない。質問-001 の対応（指揮 AI）は「下に入るとき・入らないときの両方を確かめる」で、窓を高くして逃げないこと、期待を弱めないことだった。今は、下に入る場合の元の期待が実質的に消えている。
+直し方の案: 同じ it の中で 2 回右クリックする。1 回目は列の上のほう（メニューが下に入る y。例: 列の上端から 40px）→ 上端が y+2 と 4px 以内。Escape で閉じて、2 回目は今の位置 → 下端が y−2 と 4px 以内。`fitsBelow` の分岐は消して、どちらも `expect` を直に書く（どちらかが成り立たなければ落ちる形）。
+OK の条件: 下に入る位置と入らない位置の両方で、それぞれの期待が必ず実行され、通ること。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 

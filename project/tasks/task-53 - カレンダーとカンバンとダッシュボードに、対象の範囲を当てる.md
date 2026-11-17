@@ -1,13 +1,13 @@
 ---
 id: TASK-53
 title: カレンダーとカンバンとダッシュボードに、対象の範囲を当てる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 10:28'
+updated_date: '2026-11-17 10:32'
 labels:
-  - 'review:unreviewed'
   - scope
+  - 'review:approved'
 milestone: m-13
 dependencies:
   - TASK-52
@@ -115,6 +115,21 @@ export function scopeKeys(index: VaultIndex, scope: Scope, clock: Clock, alwaysP
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 3 つのビューに範囲を当てた（scope-apply.ts。カレンダーは _calendar.md・_その他.md・取り込んだ予定をいつも残す。ダッシュボードは 4 つのタブ共通）。確かめ: 単体 scope-apply.test 13 件、実機 scope-apply.e2e 3 件（3 回通過）。AC6（絞っているときのドラッグ・チェックの実機の確かめ）は足していないので未チェック。AC8 は calendar-look の別件で未チェック。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-17 20:10・M14）
+
+- 判定: 合格（必須 0 件）
+- 見たもの: `git diff 33b14a7 HEAD`（8bf849d・48269d4。コードは f41ee3f とまとまっている）。単体 409 件通過・check 0・build 0。実機 scope-apply 4 passing（AC6 の場面を含む）・scope 11 passing。
+- まとめ: AC1〜AC8 を満たす。絞る処理は `bridge/scope-apply.ts`・`features/scope.ts` の Obsidian に触れない関数にあり、橋渡しの関数は変えていない。3 つのビューとも、書き込みは `plugin.index.index`（全体の索引）から行い、絞った結果は表示と右クリックの項目引きだけに使っている。`scopeKeys`・`scopeProjects`・`scopeTasks` に渡す clock は `plugin.host.getClock()`（呼ぶたびに `new Date()` から作る今日）で正しい。カレンダーは `_calendar.md`・`_その他.md` と取り込んだ予定をいつも残す。AC6 の実機の確かめ（フォルダ 会議/ に絞ったカレンダーで、ドラッグで `T15:00/15:30`・チェックで `[x]`、ほかのファイルは不変）が足されている。
+
+#### 001 AC6 の確かめが「含む」の比較であることについて（任意）
+
+AC6 の E2E は、書き換えたファイルに `@実施日時: <今日>T15:00/15:30` と `- [x] 範囲の試験の作業` が含まれることと、ほかの 2 ファイルが不変なことを見る。書き換えたファイル全体の期待の文（ほかの行が変わっていないこと）までは見ていない。書き込みの道を変えていないので合否には数えない。余裕があれば、ドラッグ後・チェック後のファイル全文を `toBe` で確かめるとよい。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 

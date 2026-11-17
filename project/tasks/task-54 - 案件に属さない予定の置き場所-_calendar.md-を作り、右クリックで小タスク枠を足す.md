@@ -4,10 +4,10 @@ title: 案件に属さない予定の置き場所 _calendar.md を作り、右�
 status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 10:28'
+updated_date: '2026-11-17 10:32'
 labels:
-  - 'review:unreviewed'
   - calendar
+  - 'review:changes-requested'
 milestone: m-13
 dependencies:
   - TASK-53
@@ -122,3 +122,20 @@ export function addToCalendarFile(text: string | null, month: string /* 'YYYY-MM
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 「小タスク枠を追加」を空いた時間の右クリックに足し、_calendar.md の月の見出しの下に書く（addToCalendarFile・applyToFile・通知）。確かめ: 単体 calendar-file.test 12 件、実機 calendar-menu.e2e 17 件。文書: doc-20 の 1.2・1.4・1.6・1.10・1.11・案件の棚の表・ツリー、doc-21 の 3.2・3.4・3.4.1 を直した。AC8 は calendar-look の別件で未チェック。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-17 20:10・M14）
+
+- 判定: 差し戻し（OK でない必須 1 件）
+- 見たもの: `git diff 33b14a7 HEAD`（7d19657・48269d4）。単体 409 件（calendar-file 12 件を含む）通過・check 0・build 0。実機 calendar-look 4 passing。確かめ用に `calendar-menu.e2e.ts` を一時的に写し、開き直しをやめた形で 1 回動かした（写しは消した）。
+- まとめ: AC1〜AC3・AC5〜AC8 は満たす。メニューの並び（`今日やるから選んで入れる…` の直下に `小タスク枠を追加`）・`addToCalendarFile` の 5 つの例・通知の文・`_calendar.md` が案件に出ないこと・doc の節の番号は問題なし。AC4 だけ、実機の使い方で満たさない。
+
+#### 001 開いているカレンダーに、足した小タスク枠が出ないことについて（必須）
+
+AC4 は「足した枠が、カレンダーのその時間帯に、題『小タスク枠』で出る」。task の E2E の場面 3・4 と手順 4（「カレンダーに、その枠が出る（索引の反映で、`refresh()`）」）は、押したカレンダーのままで枠が出ることを求めている。実装メモの判断は「開いたばかりのカレンダーに md を足すと描かれない。原因は未調査」で、`calendar-menu.e2e.ts:253-262` はカレンダーを閉じて開き直してから確かめている。これは問題を避けた確かめ方。レビューで、開き直しをやめた同じ流れを動かすと、`PROBE: 開いたままのカレンダーに小タスク枠が出ない`（5 秒待っても `data-role="quickSlot"` の四角が DOM にない）で落ちた（再現あり）。実際に使う人は、右クリックで足したのに枠が見えず、足せていないと思って何度も押すおそれがある。
+原因の調べ方の案（推測: 根拠は実装メモの「items にはある」）: (1) `addQuickSlot` の `this.refresh()` と索引の `onChange` の、どちらが新しい `_calendar.md` を拾った後に動くか（`vault.create` の直後は索引にまだない可能性）。(2) `handle.update(props)` で、新しい `_calendar.md#…` の予定が描かれない（`this.items` の中身と `data-id` の差、`narrowPlan`・`_calendar.md` の扱い）。calendar の部品が update で新しい id を描かないなら、実装メモに書いて common ではなく calendar-for-mywork 側の指摘として `## コミュニケーション` に書く。
+OK の条件: カレンダーを開いたまま 小タスク枠を追加 して、閉じ開きなしで `_calendar.md#…`・`data-role="quickSlot"` の四角が 5 秒以内に出る E2E が通る（開き直しの手順は外す）。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
