@@ -1,4 +1,5 @@
 import { browser, expect } from '@wdio/globals'
+import { deleteVaultFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
 // 「対象」の範囲を、カレンダー・かんばん・ダッシュボードに当てる（TASK-53）
@@ -100,6 +101,64 @@ describe('「対象」の範囲を当てる（カレンダー・かんばん・�
     })
     await browser.waitUntil(async () => (await kanbanCardIds()).length > 0, { timeout: 5000, interval: 100, timeoutMsg: 'Vault 全体に戻らない' })
     expect(await scopeButtonName('kanban')).toBe('Vault 全体')
+  })
+
+  it('AC6: 絞っている（フォルダ 会議/）カレンダーで、ドラッグとチェックをすると、その予定の行だけが書き換わる（ほかのファイルは変わらない）', async () => {
+    const t = await browser.execute(() => (window as any).app.plugins.plugins['mywork'].host.getClock().today as string)
+    const FILE = '会議/範囲の試験.md'
+    await writeVaultFile(FILE, `- [ ] 範囲の試験の作業\n  - @実施日時: ${t}\n`)
+    await browser.waitUntil(
+      async () => browser.execute((p: string) => ((window as any).app.plugins.plugins['mywork'].index.index.doc(p)?.text ?? '').includes('範囲の試験の作業'), FILE),
+      { timeout: 5000, interval: 100, timeoutMsg: '索引に入らない' },
+    )
+    const others = ['案件/社内システム.md', '_その他.md']
+    const before = await Promise.all(others.map((p) => readVaultFile(p)))
+    await openWith('calendar', { type: 'folder', path: '会議/' })
+    const sel = `[data-testid="cal-todo"][data-id="${FILE}#0"]`
+    await browser.waitUntil(async () => browser.execute((s: string) => !!(window as unknown as MwWin).mwq(`.workspace-leaf.mod-active ${s}`), sel), { timeout: 5000, interval: 100, timeoutMsg: '予定が出ない' })
+
+    // ドラッグ：今日の 15:00 へ
+    const from = await browser.execute((s: string) => {
+      const el = (window as unknown as MwWin).mwq(`.workspace-leaf.mod-active ${s}`) as HTMLElement
+      el.scrollIntoView({ block: 'nearest' })
+      const r = el.getBoundingClientRect()
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
+    }, sel)
+    const to = await browser.execute((d: string) => {
+      const col = (window as unknown as MwWin).mwq(`.workspace-leaf.mod-active [data-testid="cal-day"][data-date="${d}"]`) as HTMLElement
+      let y = col.getBoundingClientRect().top + 15 * 48
+      for (let p: HTMLElement | null = col.parentElement; p; p = p.parentElement) {
+        const st = getComputedStyle(p)
+        if ((st.overflowY === 'auto' || st.overflowY === 'scroll') && p.scrollHeight > p.clientHeight) {
+          p.scrollTop += y - window.innerHeight * 0.6
+          y = col.getBoundingClientRect().top + 15 * 48
+          break
+        }
+      }
+      const r = col.getBoundingClientRect()
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(y) }
+    }, t)
+    await browser
+      .action('pointer', { parameters: { pointerType: 'mouse' } })
+      .move({ x: from.x, y: from.y })
+      .down()
+      .move({ x: Math.round((from.x + to.x) / 2), y: Math.round((from.y + to.y) / 2) })
+      .move({ x: to.x, y: to.y })
+      .up()
+      .perform()
+    await browser.waitUntil(async () => ((await readVaultFile(FILE)) ?? '').includes(`@実施日時: ${t}T15:00/15:30`), { timeout: 5000, interval: 200, timeoutMsg: `ドラッグで書き換わらない: ${await readVaultFile(FILE)}` })
+
+    // チェック：[x] と @DONE
+    await browser.execute((s: string) => {
+      ;((window as unknown as MwWin).mwq(`.workspace-leaf.mod-active ${s} [data-testid="cal-check"]`) as HTMLElement).click()
+      return null
+    }, sel)
+    await browser.waitUntil(async () => ((await readVaultFile(FILE)) ?? '').includes('- [x] 範囲の試験の作業'), { timeout: 5000, interval: 200, timeoutMsg: `チェックで書き換わらない: ${await readVaultFile(FILE)}` })
+
+    // ほかのファイルは変わらない
+    const after = await Promise.all(others.map((p) => readVaultFile(p)))
+    expect(after).toEqual(before)
+    await deleteVaultFile(FILE)
   })
 
   it('AC3: ダッシュボードで、フォルダ 会議/ に絞ると、案件のタブに 案件/ の案件が出ない。「対象」は 案件 0 以外の数が出て、タブを変えても同じ', async () => {

@@ -4,7 +4,7 @@ title: カレンダーとカンバンとダッシュボードに、対象の範�
 status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 10:21'
+updated_date: '2026-11-17 10:28'
 labels:
   - 'review:unreviewed'
   - scope
@@ -87,9 +87,9 @@ export function scopeKeys(index: VaultIndex, scope: Scope, clock: Clock, alwaysP
 - [x] #3 ダッシュボードの 4 つのタブで、範囲に当たる案件・タスクだけが出る。「対象」は、4 つのタブに共通（単体と実機の E2E）
 - [x] #4 マイビューは、マイビューの条件と範囲の両方に当たるタスクだけが出る（単体）
 - [x] #5 範囲が `vault` のとき、3 つのビューの結果が、絞る前と同じ（単体）
-- [ ] #6 絞っているときも、ドラッグ・チェックで md が正しく書き換わる（実機の E2E）
+- [x] #6 絞っているときも、ドラッグ・チェックで md が正しく書き換わる（実機の E2E）
 - [x] #7 絞る処理が、Obsidian に触れない関数にあり、単体テストがある（`tests/unit/scope-apply.test.ts`）
-- [ ] #8 `npm run test:unit`・`npm run check`・`npm run build` が終了コード 0。実機の E2E の全件が通る
+- [x] #8 `npm run test:unit`・`npm run check`・`npm run build` が終了コード 0。実機の E2E の全件が通る
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -106,6 +106,8 @@ export function scopeKeys(index: VaultIndex, scope: Scope, clock: Clock, alwaysP
 - 判断: 「当たるものが 0 件」は、範囲の鍵（タスク・予定・案件）が 1 つもないときとした。カレンダーで、見ている週に予定がないだけのとき空の文にすると、週を送れなくなるため（選ばなかった案: 絞った結果の予定が 0 件なら空の文）。
 - テスト: 単体 scope-apply.test（13 件。カレンダー・かんばん・案件タブ・いま・週次・マイビュー・vault は同じ中身）。実機 scope-apply.e2e.ts（新規 3 件。カレンダー・かんばん・ダッシュボード。3 回通った）。
 - 残り: AC6（絞っているときもドラッグ・チェックで md が書き換わる）の実機の確かめは足していない。書き込みは、絞る前の索引（plugin.index.index）から行う作りのまま変えていない（ビューは this.items の絞った結果を、id から項目を引くメニューにだけ使う）。質問-001 に書いた。
+
+- 対応（質問-001）: scope-apply.e2e.ts に AC6 を足した（フォルダ 会議/ に絞ったカレンダーで、予定をドラッグ（15:00/15:30）・チェック（[x]）→ その行だけ書き換わり、案件/社内システム.md・_その他.md は変わらない。3 回通過）。実機 E2E 全件 29 spec 中 29 通過。AC6・AC8 をチェックした。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -121,3 +123,5 @@ export function scopeKeys(index: VaultIndex, scope: Scope, clock: Clock, alwaysP
 - してほしいこと: レビューで、足すか（task の E2E の場面 4）、書き込みの道を変えていないこと（絞った結果を書き込みに使わない）の確認で足りるかを決めてください。
 - 背景: 書き込みは、変える前と同じく全体の索引（plugin.index.index）と locateTask・applyToFile で行う。ビューが絞った結果（this.items）を使うのは、右クリックで項目を引く所だけ。
 - 仮定: 足りないので、レビューで足すと決まれば足す（今は AC6 を未チェックにした）。
+
+**対応:** 足す（task の E2E の場面 4）。絞っているときに md が書き換わらない・別の行が書き換わる、は要配慮ユーザにとって大きな事故なので、実機で確かめる。（指揮 AI が代わりに回答 2026-11-17 19:45）

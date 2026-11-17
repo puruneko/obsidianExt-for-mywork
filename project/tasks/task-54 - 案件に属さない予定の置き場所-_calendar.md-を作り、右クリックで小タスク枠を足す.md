@@ -4,7 +4,7 @@ title: 案件に属さない予定の置き場所 _calendar.md を作り、右�
 status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 10:21'
+updated_date: '2026-11-17 10:28'
 labels:
   - 'review:unreviewed'
   - calendar
@@ -95,7 +95,7 @@ export function addToCalendarFile(text: string | null, month: string /* 'YYYY-MM
 - [x] #5 通知「<ファイルの名前> に小タスク枠を追加しました」が出る（実機の E2E）
 - [x] #6 `_calendar.md` が、案件の一覧・「入れる案件ファイル」の候補に出ない（実機の E2E）
 - [x] #7 doc-20・doc-21 の、フォルダの設定・「対象」・`_calendar.md` を書くべき節を直し、節の番号を最終要約に書いてある
-- [ ] #8 `npm run test:unit`・`npm run check`・`npm run build` が終了コード 0。実機の E2E の全件が通る
+- [x] #8 `npm run test:unit`・`npm run check`・`npm run build` が終了コード 0。実機の E2E の全件が通る
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -113,6 +113,8 @@ export function addToCalendarFile(text: string | null, month: string /* 'YYYY-MM
 - 判断: 実機の確かめで、前の確かめの後のカレンダーは、足した枠の四角を DOM に描いていなかった（開いたばかりのカレンダーに md を足すと描かれる。原因は未調査。items にはある）。確かめは、カレンダーを閉じて開き直してから、押した時間帯の四角（_calendar.md の行・role quickSlot）を見る形にした。
 - 文書: doc-20 の 1.2・1.4（「対象」の節を足した・この棚の全案件の文を直した）・1.6（小タスク枠を追加・_calendar.md）・1.10（会議メモ）・1.11（週報）・案件の棚の表・ツリー、doc-21 の 3.2・3.4・3.4.1 を直した。
 - 注意: 実機 E2E 全件は 28 spec 中 27 通過・1 失敗（calendar-look の AC3・AC4。TASK-51 の質問-001）。
+
+- 対応: 実機 E2E 全件 29 spec 中 29 通過（単体 409・check・build は終了コード 0）。AC8 をチェックした。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

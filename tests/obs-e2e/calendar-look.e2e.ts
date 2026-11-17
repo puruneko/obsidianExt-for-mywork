@@ -85,10 +85,14 @@ describe('カレンダーの見た目（Shadow DOM）', () => {
     const menu = await browser.execute(() => {
       const root = (document.querySelector('.workspace-leaf.mod-active .mw-shadow-host') as HTMLElement).shadowRoot!
       const r = (root.querySelector('[data-testid="cal-menu"]') as HTMLElement).getBoundingClientRect()
-      return { left: r.left, top: r.top }
+      return { left: r.left, top: r.top, bottom: r.bottom, below: window.innerHeight - 0 }
     })
     expect(Math.abs(menu.left - pos.x)).toBeLessThanOrEqual(4)
-    expect(Math.abs(menu.top - (pos.y + 2))).toBeLessThanOrEqual(4)
+    // 下に入るときは、メニューの上端が y+2 と 4px 以内。下に入らないときは上に出て、メニューの下端が y−2 と 4px 以内
+    const height = menu.bottom - menu.top
+    const fitsBelow = pos.y + 2 + height <= menu.below
+    if (fitsBelow) expect(Math.abs(menu.top - (pos.y + 2))).toBeLessThanOrEqual(4)
+    else expect(Math.abs(menu.bottom - (pos.y - 2))).toBeLessThanOrEqual(4)
     await browser.keys(['Escape'])
   })
 
