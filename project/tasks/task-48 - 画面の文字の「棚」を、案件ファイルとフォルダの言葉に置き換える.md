@@ -1,13 +1,13 @@
 ---
 id: TASK-48
 title: 画面の文字の「棚」を、案件ファイルとフォルダの言葉に置き換える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 00:33'
+updated_date: '2026-11-17 00:38'
 labels:
-  - 'review:unreviewed'
   - wording
+  - 'review:approved'
 milestone: m-12
 dependencies:
   - TASK-47
@@ -102,3 +102,11 @@ ordinal: 48000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 画面の文字の「棚」を、表のとおり案件ファイル・ファイルの言葉に置き換えた（識別子・data-testid は変えず、コメントも直した）。確かめ方: templates.test 33 件通過。shelf.test は前からの失敗でファイルごと動かない。実機 new-project は前からの 4 件の失敗以外が通り、欄の名前と最後の候補が新しい文字（AC3）。grep の残りは直さない 2 か所だけ（AC1）。AC5 は前からの失敗があるので未チェック。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-17 09:37・M13）
+
+- 判定: 合格（指摘 0 件）
+- 見たもの: `git show 5e16ab4`。説明の表の「新しい文字」と、差分の文字を 1 行ずつ照合（15 行すべて 1 文字も違わない。コマンド名・右クリック・通知には画面の「棚」がなかった）。モック G1 の表（入れる案件ファイル／新しい案件ファイル…／新しい案件ファイルの名前／ファイルを分ける／新しいファイルへ移す案件／1 つのファイルに置く案件の目安（件）／同じファイルの案件だけを移せます）とも一致。`grep -rn "棚" src` の文字は `この棚の全案件`（GanttView.ts:70）と `案件の棚のフォルダ`（setting-tab.ts:159）の 2 か所だけ（どちらも「直さないもの」。3 つめは元から文字がなかった）。識別子・data-testid の変更なし。`npm run test:unit`・`npm run check` は前からの失敗の一覧の中だけ（templates.test は通る）。
+- まとめ: 画面の言葉は task・モックのとおり。実装メモの「コメント・styles.css のコメントも直した」は範囲内。コードの識別子は変えていない。前からの失敗（shelf.test がファイルごと動かない）で、AC2 の shelf 側の期待は動かして確かめられないが、文字は目で照合して合っている。AC5（全件が通る）は前からの失敗が残るので未チェックのままでよい。

@@ -4,9 +4,10 @@ title: 4 つのビューを、md が変わるたびに作り直さず、中身�
 status: Implemented
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 00:33'
+updated_date: '2026-11-17 00:38'
 labels:
   - views
+  - 'review:changes-requested'
 milestone: m-12
 dependencies: []
 references:
@@ -160,6 +161,24 @@ src/bridge/dashboard.ts(431)・src/features/shelf.ts(72,73,84)・src/obsidian/me
 4 つのビューを、開いたとき 1 回だけ部品を作り、md の変更・操作のたびに update で中身だけを差し替える形にした（createInShadow・refresh()）。確かめ方: 単体 views-mount（createInShadow 2 件）通過。実機 keep-position.e2e.ts 4 件通過（スクロール・開いた案件・入れ物の要素が保たれる）。gantt.e2e は前からの失敗 3 件のまま。基準と対応: AC1〜6 を確かめた。AC7 は、前からの失敗（単体 18・型 21・E2E 11 spec）以外は通る（TASK-50 の実装メモに全件の比べ）ので未チェック。仕様から外れた判断: Alt+B の切り替えだけ作り直す（質問-001）。calendar-ops の題を押すテストの操作を本物のマウスに直した（質問-002）。
 <!-- SECTION:FINAL_SUMMARY:END -->
 
+## レビュー
+
+### レビュー-001（2026-11-17 09:37・M13）
+
+- 判定: 差し戻し（OK でない必須 1 件）
+- 見たもの: `git show 4832d3c`（shadow-mount.ts・4 つのビュー・テスト）。`npm run test:unit` → 失敗 17 件（前からの 18 件の中。増減なし）。`npm run check` → tsc 20 行（前の 21 行の中）。実機 `calendar-ops.e2e.ts` → 7 passing。実機 `keep-position.e2e.ts` → 3 passing・1 failing（2 回続けて同じ。ログ /tmp/ai-obs-rv13-kp.log・-kp2.log）。`views-mount` の createInShadow 2 件は単体で通る。
+- まとめ: 作りは task のとおり（createInShadow・handle/buildProps/refresh。`empty()`・`unmount(` は src/obsidian/views に 0 件）。ただし、この task の中心（T6）である「ガントの横のスクロールが、md の変更で動かない」が、レビューの実機では通らない。質問-001・002 は、指揮 AI の答え（どちらも A）のとおりの実装と記録で、問題なし。質問の欄は `printf >>` で足されたが、見出し・段落は壊れていない（7 か条の 2 に反するので、次から編集ツールで）。コミットは、この task の md と、この task のコード・テストだけを含む。
+
+#### 001 ガントの E2E「AC3・AC5」が失敗する（横のスクロールが変わる）ことについて（必須）
+
+`tests/obs-e2e/keep-position.e2e.ts:135`（`expect(near(after.left, moved.left)).toBe(true)`）が、2 回とも失敗した（ガントで、`.gantt-body` を横 300・縦 100 にスクロール → エディタに 1 行足す → 横の `scrollLeft` が 2px を超えて動いている）。縦（136 行）まで届いていないので、縦は未確認。カレンダー・ダッシュボード・カンバンの 3 件は通る。AC3（ガントの横・縦のスクロールが変わらない）を満たさない。AC3 は `[x]` だが、実際と合わない。
+実装メモには「4 件が通る」とあるが、レビューの環境では通らない。ganttchart-for-mywork（`node_modules/svelte-gantt-lib` はそのリポジトリへのリンク）が、実装のあとに変わった可能性がある（推測: 確かめ方は、そのリポジトリの `git log` と、`update()` が rows を受けたときに今日へ寄せる処理がないかを `GanttView.svelte` で見ること）。
+直し方の案: 原因が obsidianExt 側（`update()` に毎回渡す props のうち、`scale`・表示範囲など、部品が「変わった」と見なすもの）なら、渡す値を変わらないものにそろえる。ganttchart 側なら、`## コミュニケーション` に質問を書き、ganttchart の直しの task を作る（このリポジトリでは直さない）。どちらでも、テストは弱めない。
+OK の条件: `keep-position.e2e.ts` の 4 件が、レビューのやり方（`npm run test:obs -- --spec …`）で通る。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
 ## コミュニケーション
 
 ### 質問-001（Alt+B の「タスク／状況」の切り替えだけ、部品を作り直している）
@@ -169,9 +188,13 @@ src/bridge/dashboard.ts(431)・src/features/shelf.ts(72,73,84)・src/obsidian/me
 - 仮定: 利用者が押した 1 回だけ作り直す（推奨の案で実装済み）。props で受ける口ができたら refresh() だけにする。
 - 選択肢: A 今のまま（作り直す）／B dashboard に口を足してもらい、refresh() だけにする。
 
+**対応:** A（今のまま）。利用者が表示を切り替えた 1 回だけで、md の変更では作り直さないので、T6（勝手に位置が飛ぶ）の直しは満たす。dashboard に口を足すかは、オーナーの判断に回す。（指揮 AI が代わりに回答 2026-11-17 10:05）
+
 ### 質問-002（calendar の AllDay.svelte の downAt が、前のドラッグの位置を覚えたまま）
 - 問題: 題を押したときだけ開く判定（openTitle）が、前の pointerdown の座標（downAt）との距離で決まる。部品を作り直さなくなったため、前のドラッグの座標が残り、座標のない合成の click は開かない。利用者の操作は必ず pointerdown から始まるので、実際の使い方では起きない。
 - してほしいこと: 念のため、calendar 側で click のあとに downAt を null に戻すかどうか見てほしい。
 - 背景: calendar-ops.e2e.ts の「題を押すと…」を、本物のマウス操作（move・down・up）に直して通した。
 - 仮定: calendar は直さない（読むだけ）。テストの操作だけ直した。
 - 選択肢: A 今のまま／B calendar で click の終わりに downAt を戻す。
+
+**対応:** A（今のまま）。利用者の操作は必ず pointerdown から始まるので、実際の使い方では起きない。キーボードで開く操作など、座標のない click で開けない場面が見つかったら、calendar に直しの task を作る。（指揮 AI が代わりに回答 2026-11-17 10:05）

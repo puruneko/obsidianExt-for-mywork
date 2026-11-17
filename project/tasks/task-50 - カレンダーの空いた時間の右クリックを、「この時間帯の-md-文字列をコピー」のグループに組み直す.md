@@ -1,13 +1,13 @@
 ---
 id: TASK-50
 title: カレンダーの空いた時間の右クリックを、「この時間帯の md 文字列をコピー」のグループに組み直す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 00:33'
+updated_date: '2026-11-17 00:38'
 labels:
-  - 'review:unreviewed'
   - calendar
+  - 'review:approved'
 milestone: m-12
 dependencies:
   - TASK-49
@@ -135,3 +135,12 @@ clip.ts（ClipKind・time/quick・quickSlotLines・pasteAdjust）→ CalendarVie
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 空いた時間の右クリックを「この時間帯の md 文字列をコピー」の見出し＋時間・作業・会議・枠・リマインド・小タスクに組み直した（clip.ts の time・quick・quickSlotLines、通知はコピーしました）。確かめ方: clip.test 15 件・calendar-menu.e2e 15 件通過。grep の 2 件は 0 件。文書の直し: doc-20 の 1.2・1.4・1.6・1.8・1.10・1.11、doc-21 の 2 章のツリーと 3.4。M13 の全件の比べは実装メモ。AC8 は前からの失敗があるので未チェック。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-17 09:40・M13）
+
+- 判定: 合格（指摘 0 件）
+- 見たもの: `git show 114d8e6`（clip.ts・CalendarView.ts・テスト・doc-20/21・main.js・styles.css）。メニューを、task の表とモック 16 の「改修案」に照合: 見出し「この時間帯の md 文字列をコピー」（header: true・押せない）→ 時間・作業・会議・枠・リマインド・小タスク → 区切りの下に「今日やるから選んで入れる…」。文字・順ともモックと一致。通知「コピーしました。貼りたい md の場所で Ctrl+V」（3 秒）。「小タスク枠の行を写す」は消えた（TASK-54 の分は足していない）。`quickSlotLines` の 1 行目は `- 小タスク枠 ##小タスク枠`。実機 `calendar-menu.e2e.ts` → 15 passing（ログ /tmp/ai-obs-rv13-cm.log）。単体 `clip.test.ts` は `npm run test:unit` の中で通る（失敗 17 件はすべて前からの一覧の中）。
+- まとめ: AC1〜7 を満たす。作業・会議・枠・リマインドの文字は変わっていない。time は `lastClip` に覚えない（task のとおり）。判断（アイコン cal・work・meet・block・bell・quick）は task の表のとおり。doc-20 の 1.2・1.4・1.6・1.8・1.10・1.11、doc-21 の 2 章・3.4 の直しは、最終要約の節番号どおり。コミットに main.js・styles.css（ビルドの生成物）が入っているが、コミットの本文に書いてあり、task の md もこの task の分だけ。AC8 は前からの失敗が残るので未チェックのままでよい。
+- 実機でしか確かめられないこと: メニューの見た目（見出しの行の灰色・太さ・アイコンの並び・区切り線の位置）。OK とした。手順は最終報告に書く。

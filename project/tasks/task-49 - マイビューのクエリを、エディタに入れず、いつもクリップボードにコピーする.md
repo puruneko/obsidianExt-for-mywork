@@ -1,13 +1,13 @@
 ---
 id: TASK-49
 title: マイビューのクエリを、エディタに入れず、いつもクリップボードにコピーする
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-16 14:00'
-updated_date: '2026-11-17 00:33'
+updated_date: '2026-11-17 00:38'
 labels:
-  - 'review:unreviewed'
   - dashboard
+  - 'review:approved'
 milestone: m-12
 dependencies:
   - TASK-48
@@ -86,3 +86,11 @@ onPasteAsBlock → onCopyQuery。pasteAsBlock() を copyQuery() に作り替え�
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 「クエリをコピー」を、いつもクリップボードに入れるだけにした（onCopyQuery・copyQuery。エディタ処理を削除）。確かめ方: myview.e2e.ts 8 件通過（md が変わらない・クリップボードが task-query の囲み・エディタなしでも同じ）。grep は 0 件（AC4）。AC5 は前からの失敗があるので未チェック。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-17 09:40・M13）
+
+- 判定: 合格（指摘 0 件）
+- 見たもの: `git show 9aac13e`。`grep -rn "pasteAsBlock\|onPasteAsBlock\|エディタがないのでコピーしました" src` が 0 件。実機 `myview.e2e.ts` → 8 passing（ログ /tmp/ai-obs-rv13-mv.log）。`npm run check` で DashboardView.ts の onPasteAsBlock の型エラーが消え、増えた行なし。モック D2（ボタン「クエリをコピー」・知らせ「コピーしました。md の入れたい場所に貼り付けてください」・エディタには書かない）と照合。
+- まとめ: copyQuery は task のとおり（いつもクリップボードのみ・Notice は失敗時の「コピーできませんでした」だけ）。E2E は、押したあとの md の不変・クリップボード `task-query` の囲み・エディタなしでも同じ・部品の知らせの文字がモックと同じ、を確かめている。判断「説明の E2E 4（Ctrl+V で一覧が出る）を入れない」は、同じ spec の次のテストが囲みの表示を確かめており妥当。ボタンの見出し文字そのもの（「クエリをコピー」）は dashboard 側の spec が持つ（このリポジトリのテストは data-testid で押す）。AC5 は前からの失敗が残るので未チェックのままでよい。
