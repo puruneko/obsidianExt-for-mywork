@@ -141,6 +141,31 @@ describe('toGanttRows：棚モード（この棚の全案件）', () => {
   })
 })
 
+describe('toGanttRows：projects モード（「対象」で絞った案件。TASK-52）', () => {
+  const projects = index.projects().filter((p) => p.path === SHELF && !p.closed)
+
+  it('AC3: keys が null なら、棚モードと同じ形（案件をまとまりの行にして、その下に案件の行）。閉じた案件は出ない', () => {
+    const rows = toGanttRows(index, { type: 'projects', projects: index.projects().filter((p) => p.path === SHELF), keys: null }, clock)
+    expect(rows).toEqual(toGanttRows(index, { type: 'shelf', path: SHELF }, clock))
+  })
+
+  it('AC3: 案件 2 つ・keys が 1 つのタスクだけ → 行は、案件 2 つの行と、そのタスクと、そのタスクの親のまとまりだけ', () => {
+    const keys = new Set([idOf('帳票レイアウト確認')])
+    const rows = toGanttRows(index, { type: 'projects', projects, keys }, clock)
+    expect(rows.map((r) => r.title)).toEqual(['新基幹システム導入', '設計フェーズ', '帳票レイアウト確認', '勤怠システムの更新'])
+    expect(rows.filter((r) => r.depth === 0).map((r) => r.title)).toEqual(['新基幹システム導入', '勤怠システムの更新'])
+  })
+
+  it('keys が空の集まりなら、案件の行だけが残る', () => {
+    const rows = toGanttRows(index, { type: 'projects', projects, keys: new Set() }, clock)
+    expect(rows.map((r) => r.title)).toEqual(['新基幹システム導入', '勤怠システムの更新'])
+  })
+
+  it('案件が 0 件なら空', () => {
+    expect(toGanttRows(index, { type: 'projects', projects: [], keys: null }, clock)).toEqual([])
+  })
+})
+
 describe('ganttSpanToChanges：なぞった・動かした期間を書く', () => {
   const text = readFileSync(resolve(vault, SHELF), 'utf8')
 

@@ -203,7 +203,7 @@ describe('ガント', () => {
       return null
     })
     await openGantt()
-    expect(await browser.execute(() => ((window as unknown as MwWin).mwq('[data-testid="mw-gantt-empty"]')?.textContent ?? '').trim())).toBe(
+    expect(await browser.execute(() => ((window as unknown as MwWin).mwq('[data-testid="mw-view-empty"]')?.textContent ?? '').trim())).toBe(
       '案件の中にカーソルを置いてから開いてください',
     )
     expect((await rowIds()).length).toBe(0)
@@ -253,13 +253,25 @@ describe('ガント', () => {
     await closeGantt()
   })
 
-  it('右上の「この棚の全案件」で、棚の全部の案件（閉じた案件を除く）が案件ごとのまとまりの行で出る', async () => {
+  it('「対象」→「いま開いているファイル」で、そのファイルの全部の案件（閉じた案件を除く）が案件ごとのまとまりの行で出る（前の「この棚の全案件」）', async () => {
     await open(SHELF)
     await cursorTo('画面一覧の作成')
     await openGantt()
     await waitRows(7)
+    // 「対象」の行（ビューの部品の外）のボタンを押し、メニューの「いま開いているファイル」を選ぶ
     await browser.execute(() => {
-      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active .view-action[aria-label="この棚の全案件"]') as HTMLElement).click()
+      const host = document.querySelector('.mw-gantt-host .mw-scope-host') as HTMLElement
+      ;(host.shadowRoot!.querySelector('[data-testid="mw-scope-button"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(async () => browser.execute(() => !!(document.querySelector('.mw-gantt-host .mw-scope-host') as HTMLElement).shadowRoot!.querySelector('[data-testid="mw-scope-menu"]')), {
+      timeout: 3000,
+      interval: 100,
+      timeoutMsg: '「対象」のメニューが開かない',
+    })
+    await browser.execute(() => {
+      const root = (document.querySelector('.mw-gantt-host .mw-scope-host') as HTMLElement).shadowRoot!
+      ;(root.querySelector('[data-testid="mw-scope-item"][data-id="file"]') as HTMLElement).click()
       return null
     })
     // 案件 2 つ（新基幹システム導入・勤怠システムの更新）＋ 7 ＋ 1 行
@@ -268,6 +280,8 @@ describe('ガント', () => {
     expect(ids).toContain(await idOf(SHELF, '# 新基幹システム導入'))
     expect(ids).toContain(await idOf(SHELF, '# 勤怠システムの更新'))
     expect(ids).not.toContain(await idOf(SHELF, '# 古い案件'))
+    // 範囲はビューごとに覚えている。あとの確かめは「いまの案件」なので、戻しておく
+    await browser.execute(() => (window as any).app.plugins.plugins['mywork'].memory.set('gantt.scope', { type: 'project' }))
     await closeGantt()
   })
 })

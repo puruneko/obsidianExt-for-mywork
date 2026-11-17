@@ -141,6 +141,12 @@ export type ClipKind = 'time' | 'work' | 'meeting' | 'block' | 'remind' | 'quick
 export function clipText(kind: ClipKind, slot: { date: string; start: string; end: string }): string   // doc-20 の 1.6 の表
 export function quickSlotLines(slot: { date: string; start: string; end: string }): string[]   // 小タスク枠の 2 行（題は「小タスク枠」。M14 の TASK-54 が使う）
 export function pasteAdjust(pasted: string, lastClip: string | null, lineIndent: string): { text: string; cursorOffset: number } | null
+// scope-apply.ts（M14 の TASK-53。「対象」の範囲を、各ビューの結果へ当てる。vault のときは呼ばない）
+export function narrowCalendarItems(items: CalendarItem[], index: VaultIndex, scope: Scope | null, clock: Clock, alwaysPaths: string[]): CalendarItem[]
+export function narrowKanbanCards(cards: KanbanCard[], index: VaultIndex, scope: Scope | null, clock: Clock): KanbanCard[]
+export function narrowBoardVM / narrowNowVM / narrowMyViewVM / narrowWeeklyVM(vm, index: VaultIndex, scope: Scope | null, clock: Clock)
+// calendar-file.ts（M14 の TASK-54。_calendar.md への書き足し）
+export function addToCalendarFile(text: string | null, month: string /* 'YYYY-MM' */, lines: string[]): string
 // time.ts
 export function toCalTime(v: TimeValue, role: CalRole): CalTime
 export function fromMoveTarget(t: MoveTarget): TimeValue
@@ -154,6 +160,12 @@ export function fromGanttSpan(s: GanttSpan): TimeValue
 ### 3.4.1 features/*.ts（純粋。どれも Obsidian に触れない）
 
 ```ts
+// scope.ts（M14 の TASK-52・53。「対象」の覚え方。doc-20 の 1.4）
+export type SavedScope = { type: 'vault' } | { type: 'folder'; path: string } | { type: 'query'; name: string } | { type: 'file' } | { type: 'project' }
+export function defaultScope(view: ViewName): SavedScope; export function parseSavedScope(v: unknown, view: ViewName): SavedScope
+export function resolveScope(saved: SavedScope, ctx: ScopeContext): Scope | null   // parser の Scope にする
+export function scopeKeys(index: VaultIndex, scope: Scope | null, clock: Clock, alwaysPaths: string[]): { tasks: Set<string>; projects: Set<string>; paths: Set<string> | null }
+// folders.ts（M14 の TASK-51。作るときに選ぶフォルダ。鍵 folder.project・folder.meeting・folder.weekly）
 // statusbar.ts
 export function statusText(index: VaultIndex, clock: Clock): { main: string; reminders: number }   // main '超過 1 ・ 今日 1'
 // reminders.ts（TASK-9 の説明に決まり）

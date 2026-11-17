@@ -1,6 +1,9 @@
 import { ItemView, MarkdownRenderer, Notice, type WorkspaceLeaf } from 'obsidian'
 import { createDashboard, cssText, type ConditionVM, type DashboardProps, type JumpTarget, type Tab } from 'svelte-dashboard-lib'
 import { createInShadow, type ViewHandle } from '../shadow-mount'
+import { narrowBoardVM, narrowMyViewVM, narrowNowVM, narrowWeeklyVM } from '../../bridge/scope-apply'
+import { mountScopeBar, type ScopeBar } from '../scope-bar'
+import { ScopeController } from '../scope-controller'
 import type { EditorView } from '@codemirror/view'
 import { parseDocument, renumberPriorities, resolveUnknown, setState, type QueryConditions } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
@@ -31,6 +34,10 @@ const BOARD_MODE_KEY = 'db.mode:board'
 export class MyworkDashboardView extends ItemView {
   private handle: ViewHandle<DashboardProps> | null = null
   private stopWatching: (() => void) | null = null
+  private stopFile: (() => void) | null = null
+  private bar: ScopeBar | null = null
+  /** 「対象」の動き（ItemView の scope は Obsidian のキーの範囲なので、別の名前） */
+  private scopeCtl: ScopeController | null = null
   /** マイビューで、チップを変えたがまだ保存していない条件（ビューを選ぶと捨てる） */
   private working: QueryConditions | null = null
 
@@ -55,14 +62,23 @@ export class MyworkDashboardView extends ItemView {
 
   async onOpen(): Promise<void> {
     this.contentEl.addClass('mw-dashboard-host')
+    // 1 段上の「対象」の行（ビューの部品の外。4 つのタブに共通）。部品の入れ物は、その下の bar.body に作る（TASK-52）
+    this.bar = mountScopeBar(this.contentEl)
+    this.scopeCtl = new ScopeController(this.plugin, 'dashboard', this.bar, () => this.refresh())
     this.stopWatching = this.plugin.index.onChange(() => this.refresh())
+    this.stopFile = this.scopeCtl.watchFile(() => this.refresh())
     this.refresh()
   }
 
   async onClose(): Promise<void> {
     this.stopWatching?.()
     this.stopWatching = null
+    this.stopFile?.()
+    this.stopFile = null
     this.unmountView()
+    this.bar?.destroy()
+    this.bar = null
+    this.scopeCtl = null
   }
 
   /** 今のタブ（覚えておいた値。なければ案件タブ） */
@@ -93,10 +109,12 @@ export class MyworkDashboardView extends ItemView {
 
   /** 部品は 1 回だけ作り、以後は update で VM だけを差し替える（TASK-47。タブ・開いた案件を動かさない） */
   refresh(): void {
+    if (!this.bar || !this.scopeCtl) return
+    this.scopeCtl.render()
     const props = this.buildProps()
     if (this.handle) this.handle.update(props)
     // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-33）
-    else this.handle = createInShadow<DashboardProps>(this.contentEl, createDashboard, props, cssText)
+    else this.handle = createInShadow<DashboardProps>(this.bar.body, createDashboard, props, cssText)
   }
 
   /** 部品に渡す props（VM）を作る */
@@ -104,12 +122,19 @@ export class MyworkDashboardView extends ItemView {
     const plugin = this.plugin
     const index = plugin.index.index
     const clock = plugin.host.getClock()
+    // 「対象」で絞る（見せるものだけ。書き込みは、いつも全体の索引から）。4 つのタブに共通。
+    // 当たるものがなくても空の文は出さず、部品をそのまま出す（タブが見えなくなると戻れないため。「対象」のボタンが 案件 0 になる）
+    const sc = this.scopeCtl!.dashboardScope()
+    const board = toBoardVM(index, clock, plugin.settings)
+    const now = toNowVM(index, clock, plugin.settings)
+    const myView = toMyViewVM(index, clock, plugin.settings, this.working)
+    const weekly = toWeeklyVM(index, clock, plugin.settings)
     const props = {
       tab: this.tab,
-      board: toBoardVM(index, clock, plugin.settings),
-      now: toNowVM(index, clock, plugin.settings),
-      myView: toMyViewVM(index, clock, plugin.settings, this.working),
-      weekly: toWeeklyVM(index, clock, plugin.settings),
+      board: sc === 'all' ? board : narrowBoardVM(board, index, sc, clock),
+      now: sc === 'all' ? now : narrowNowVM(now, index, sc, clock),
+      myView: sc === 'all' ? myView : narrowMyViewVM(myView, index, sc, clock),
+      weekly: sc === 'all' ? weekly : narrowWeeklyVM(weekly, index, sc, clock),
       sortMode: plugin.settings.dashboard.sortMode,
       memory: plugin.memory,
       renderMarkdown: (el: HTMLElement, md: string, sourcePath: string) => {

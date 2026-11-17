@@ -205,8 +205,9 @@ export default class MyworkPlugin extends Plugin {
     if (opts.editor) this.refreshEditors()
     for (const type of [VIEW_TYPE_DASHBOARD, VIEW_TYPE_CALENDAR, VIEW_TYPE_KANBAN, VIEW_TYPE_GANTT]) {
       for (const leaf of this.app.workspace.getLeavesOfType(type)) {
-        const view = leaf.view as { render?: () => void }
-        view.render?.()
+        // TASK-47 で render() は refresh() になった（設定を変えたら、中身だけを差し替える）
+        const view = leaf.view as { refresh?: () => void }
+        view.refresh?.()
       }
     }
   }

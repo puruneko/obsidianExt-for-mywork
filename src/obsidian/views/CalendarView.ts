@@ -1,12 +1,16 @@
-import { ItemView, Notice, type WorkspaceLeaf } from 'obsidian'
+import { ItemView, Notice, TFile, type WorkspaceLeaf } from 'obsidian'
+import { addToCalendarFile, monthOf } from '../../bridge/calendar-file'
 import { createCalendar, cssText, type CalendarItem, type CalendarProps, type MenuItem, type MenuTarget, type MoveTarget } from 'svelte-calendar-lib'
 import { createInShadow, type ViewHandle } from '../shadow-mount'
+import { narrowCalendarItems } from '../../bridge/scope-apply'
+import { mountScopeBar, type ScopeBar } from '../scope-bar'
+import { ScopeController } from '../scope-controller'
 import { DEFAULT_LAYOUT_RULES, mergeLayoutRules } from 'mywork-design-tokens'
 import { formatTime, itemAtLine, japaneseHolidays, setProperty, setState, todayEntries, type TextChange } from 'mywork-md-parser'
 import { setLockAt } from '../lock-ops'
 import { createMeetingNote } from '../meeting'
 import { clearSchedules, pickDayFor } from '../carry-ops'
-import { clipText, type ClipKind } from '../../bridge/clip'
+import { clipText, quickSlotLines, type ClipKind } from '../../bridge/clip'
 import { writeClipboard } from '../clipboard'
 import { ConfirmModal } from '../modals/confirm'
 import { PickTodayModal } from '../modals/pick-today'
@@ -23,7 +27,7 @@ import {
 } from '../../bridge/calendar'
 import { taskKey } from '../../bridge/dashboard'
 import { MSG_LOCKED, lockedAt } from '../../bridge/lock'
-import { applyToFile } from '../apply'
+import { applyToFile, readCurrentText } from '../apply'
 import { openAtLine } from '../navigate'
 import { locateLine, locateTask } from '../task-locate'
 import type MyworkPlugin from '../../main'
@@ -45,6 +49,10 @@ const ANCHOR_KEY = 'cal.anchor'
 export class MyworkCalendarView extends ItemView {
   private handle: ViewHandle<CalendarProps> | null = null
   private stopWatching: (() => void) | null = null
+  private stopFile: (() => void) | null = null
+  private bar: ScopeBar | null = null
+  /** 「対象」の動き（ItemView の scope は Obsidian のキーの範囲なので、別の名前） */
+  private scopeCtl: ScopeController | null = null
   private view: CalendarProps['view']
   private anchorDate: string
   /** いま出している予定（右クリックで、id から予定を引く） */
@@ -75,32 +83,58 @@ export class MyworkCalendarView extends ItemView {
 
   async onOpen(): Promise<void> {
     this.contentEl.addClass('mw-calendar-host')
+    // 1 段上の「対象」の行（ビューの部品の外）。部品の入れ物は、その下の bar.body に作る（TASK-52）
+    this.bar = mountScopeBar(this.contentEl)
+    this.scopeCtl = new ScopeController(this.plugin, 'calendar', this.bar, () => this.refresh())
     this.stopWatching = this.plugin.index.onChange(() => this.refresh())
+    this.stopFile = this.scopeCtl.watchFile(() => this.refresh())
     this.refresh()
   }
 
   async onClose(): Promise<void> {
     this.stopWatching?.()
     this.stopWatching = null
+    this.stopFile?.()
+    this.stopFile = null
     this.handle?.destroy()
     this.handle = null
+    this.bar?.destroy()
+    this.bar = null
+    this.scopeCtl = null
   }
 
   /** 部品は 1 回だけ作り、以後は update で予定だけを差し替える（TASK-47。縦のスクロールを動かさない） */
   refresh(): void {
-    const props = this.buildProps()
+    if (!this.bar || !this.scopeCtl) return
+    this.scopeCtl.render()
+    const built = this.buildProps()
+    // 範囲に当たるものがないときだけ、部品を外して空の文を出す（当たるものができたら、また作る）
+    if ('empty' in built) {
+      this.handle?.destroy()
+      this.handle = null
+      this.items = []
+      this.bar.showEmpty(built.empty, () => this.scopeCtl?.resetToVault())
+      return
+    }
+    this.bar.clearEmpty()
+    const props = built.props
     if (this.handle) this.handle.update(props)
     // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-32）
-    else this.handle = createInShadow<CalendarProps>(this.contentEl, createCalendar, props, cssText)
+    else this.handle = createInShadow<CalendarProps>(this.bar.body, createCalendar, props, cssText)
   }
 
-  /** 部品に渡す props（予定・表示・日）を作る */
-  private buildProps(): CalendarProps {
+  /** 部品に渡す props（予定・表示・日）を作る。範囲に当たるものがなければ、空の文（empty） */
+  private buildProps(): { props: CalendarProps } | { empty: string } {
     const plugin = this.plugin
     const clock = plugin.host.getClock()
     const range = calendarRange(this.view, this.anchorDate)
     const settings = plugin.settings
-    this.items = toCalendarItems(plugin.index.index, range, clock, [], settings)
+    // 「対象」で絞る（見せるものだけ。書き込みは、いつも全体の索引から）。`_calendar.md`・`_その他.md` の予定と、取り込んだ予定は、いつも出す
+    const always = [settings.parser.otherFile, settings.parser.calendarFile]
+    const plan = this.scopeCtl!.narrowPlan(always)
+    if (plan.type === 'empty') return { empty: plan.text }
+    const all = toCalendarItems(plugin.index.index, range, clock, [], settings)
+    this.items = plan.type === 'scope' ? narrowCalendarItems(all, plugin.index.index, plan.scope, clock, always) : all
     const props = {
       items: this.items,
       contextMenu: (t: MenuTarget) => this.menuItems(t),
@@ -131,7 +165,7 @@ export class MyworkCalendarView extends ItemView {
         this.refresh()
       },
     } satisfies CalendarProps
-    return props
+    return { props }
   }
 
   /**
@@ -222,6 +256,8 @@ export class MyworkCalendarView extends ItemView {
           copy('リマインド', 'bell', 'remind'),
           copy('小タスク', 'quick', 'quick'),
           { label: '今日やるから選んで入れる…', run: () => this.pickToday(slot), separatorBefore: true },
+          // 案件に属さない小タスク枠を、_calendar.md の月の見出しの下に足す（TASK-54）
+          { label: '小タスク枠を追加', run: () => void this.addQuickSlot(slot) },
         ]
       }
       case 'item': {
@@ -284,6 +320,32 @@ export class MyworkCalendarView extends ItemView {
     return todayEntries(this.plugin.index.index, clock.today, clock)
       .filter((e) => e.carriedDays >= 1)
       .map((e) => taskKey(e.ref.path, e.ref.item.line))
+  }
+
+  /**
+   * 小タスク枠を追加：`_calendar.md`（設定 parser.calendarFile。Vault の直下）の、押した日の月の見出し `## YYYY-MM` の下に、小タスク枠の 2 行を足す。
+   * ファイルがなければ作る。あれば、今の文字（開いていればエディタの文字）との差を 1 回の変更で入れる（取り消しが効く）。案件ファイルには書かない。
+   */
+  private async addQuickSlot(slot: { date: string; start: string; end: string }): Promise<void> {
+    const path = this.plugin.settings.parser.calendarFile
+    const lines = quickSlotLines(slot)
+    const file = this.app.vault.getAbstractFileByPath(path)
+    if (file instanceof TFile) {
+      const now = await readCurrentText(this.app, path)
+      if (now === null) return
+      const next = addToCalendarFile(now, monthOf(slot.date), lines)
+      // 前と後ろの同じ部分を除いた、1 か所の変更にする
+      let a = 0
+      while (a < now.length && a < next.length && now[a] === next[a]) a += 1
+      let b = 0
+      while (b < now.length - a && b < next.length - a && now[now.length - 1 - b] === next[next.length - 1 - b]) b += 1
+      const ok = await applyToFile(this.app, path, [{ from: a, to: now.length - b, insert: next.slice(a, next.length - b) }])
+      if (!ok) return void new Notice(`${path} を書き換えられませんでした`)
+    } else {
+      await this.app.vault.create(path, addToCalendarFile(null, monthOf(slot.date), lines))
+    }
+    new Notice(`${path} に小タスク枠を追加しました`, 2000)
+    this.refresh()
   }
 
   /** 今日やるから選んで入れる：選んだタスクの @実施日時 を、その時間に書き換える */

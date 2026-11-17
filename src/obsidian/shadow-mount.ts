@@ -9,8 +9,15 @@ const HOST_CSS = ':host { all: initial; display: block; height: 100%; font-famil
  * 外（Obsidian・テーマ・スニペット）の CSS は中に入らない。--mw-… などの変数は document から受け継がれる。
  * 返す値は mount の結果（unmount に渡す）。描き直すときは、unmount してから container を empty() にする。
  */
-export function mountInShadow(container: HTMLElement, component: unknown, props: Record<string, unknown>, cssText: string): Record<string, unknown> {
-  const { target } = buildShadowHost(container, cssText)
+export function mountInShadow(
+  container: HTMLElement,
+  component: unknown,
+  props: Record<string, unknown>,
+  cssText: string,
+  /** 入れ物の class。ビューの部品の入れ物（.mw-shadow-host）と区別したいもの（「対象」の行）は、別の名前にする */
+  hostClass = 'mw-shadow-host',
+): Record<string, unknown> {
+  const { target } = buildShadowHost(container, cssText, hostClass)
   return mount(component as never, { target, props }) as Record<string, unknown>
 }
 
@@ -43,10 +50,10 @@ export function createInShadow<P>(
 }
 
 /** 入れ物（.mw-shadow-host）を作り、CSS を入れ、部品を描く先（target）を返す。mountInShadow と createInShadow の共通の部分 */
-function buildShadowHost(container: HTMLElement, cssText: string): { host: HTMLElement; target: HTMLElement } {
+function buildShadowHost(container: HTMLElement, cssText: string, hostClass = 'mw-shadow-host'): { host: HTMLElement; target: HTMLElement } {
   const doc = container.ownerDocument
   const host = doc.createElement('div')
-  host.className = 'mw-shadow-host'
+  host.className = hostClass
   host.style.height = '100%'
   container.appendChild(host)
   const root = host.attachShadow({ mode: 'open' })
