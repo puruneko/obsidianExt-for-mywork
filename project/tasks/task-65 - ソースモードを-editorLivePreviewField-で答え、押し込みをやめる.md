@@ -1,15 +1,15 @@
 ---
 id: TASK-65
 title: ソースモードを editorLivePreviewField で答え、押し込みをやめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-19 11:17'
-updated_date: '2026-11-19 14:52'
+updated_date: '2026-11-19 14:57'
 labels:
   - source-mode
-  - 'review:unreviewed'
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
+  - 'review:approved'
 milestone: m-18
 dependencies:
   - TASK-63
@@ -104,6 +104,14 @@ ordinal: 65000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 確かめたこと: 1) markdownEditor の dist（node_modules の参照先）の host.d.ts に readSourceMode が 1 件。2) 単体 npm run test:unit 453 passed・0 failed。3) npm run check 終了コード 0。4) npm run build 終了コード 0。5) tests/obs-e2e/source-mode.e2e.ts（既存の AC2〜AC6 と、新しい場面 1〜4）を 3 回続けて 9 passing・0 failing。やったこと: editor-host.ts に readSourceMode（editorLivePreviewField を読む）を足し、isSourceMode はそれを返す。押し込み（src/obsidian/source-mode.ts）と main.ts の登録、isSourceState（src/features/source-mode.ts）と単体テストを消す。doc-21 のファイル一覧と ObsidianEditorHost の説明を直す。仕様から外れた判断: なし。残っていること: AC5 のレビュー、AC6 の E2E 全件（マイルストーン完了の前に 1 回。お知らせ-004）、doc-20 の 1.3 の段落（お知らせ-001）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-19 23:56・M19）
+
+- 判定: 合格（必須 0 件・任意 0 件）
+- 見たもの: 実装メモの着手時の確認（`node_modules/mywork-md-editor/dist/host.d.ts` に readSourceMode が 1 件）。`git show bbcea1c`（editor-host.ts・main.ts・削除の 2 ファイル・doc-21・source-mode.e2e.ts）。markdownEditor の `src/state/source-mode.ts`（取引のたびに readSourceMode を読む）。`grep` で registerSourceMode・syncSourceMode・setSourceMode・isSourceState が src・tests に残っていないことを確かめた。`npm run test:obs -- --spec tests/obs-e2e/source-mode.e2e.ts` → 終了コード 0、9 passing・0 failing。`npm run check` → 終了コード 0（0 errors）。単体は commands・nested-keys の 2 ファイルで 12 passed（全件の 453 件は実装 AI の記録）。
+- まとめ: AC1〜AC4 と AC6 を満たす（AC6 の全件 E2E は、TASK-68 の時点の記録 227 passing・0 failing を確かめた）。AC5 もコードと doc で満たす（src/obsidian/source-mode.ts なし、main.ts に registerSourceMode なし、doc-21 は readSourceMode に直っている）。レビューで見ること（新しいタブ・分割・既定のモード）は、場面 2〜4 の実機の E2E で、ソースモードの葉の状態の箱が 0 個のまま。判断 `?? true` は実装メモにあり妥当。AC5 のチェックは付けていない（レビュー AI は AC のチェックをしない。指揮 AI か実装 AI が `--check-ac`）。
 
 ## コミュニケーション
 
