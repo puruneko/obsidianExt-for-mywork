@@ -68,7 +68,7 @@ tags:
 | 表示：全部／見出しだけ／タスクだけ／いまのタスク | Alt+1〜4 | `setLens` |
 | 状態を次へ／前へ | Alt+S／Alt+Shift+S | `cycleStateCommand(1 / -1)` |
 | 決まった書き方の候補 | Alt+K | `openKeywordSuggest` |
-| カーソルの場所の補助を開く（日付・プロパティ） | Alt+Space | `openHelperAtCursor`（日時の値の中は日付ピッカー、タスクの行はプロパティパネル。ソースモードでも同じ） |
+| カーソルの場所の補助を開く（日付・プロパティ） | Ctrl+Alt+Space | `openHelperAtCursor`（日時の値の中は日付ピッカー、タスクの行はプロパティパネル。ソースモードでも同じ）。Windows 11 の Alt+Space（ウィンドウのメニュー）とぶつかるため、Ctrl+Alt+Space にした（2026-11-20 のオーナーの指示） |
 | カーソルの場所の候補を開く | Ctrl+Space | `openSuggestAtCursor`（打ちかけの ## の候補 → 項目の ## の候補 → 決まった書き方の候補。ソースモードでも同じ） |
 | ライブプレビューとソースモードを切り替える | Ctrl+Shift+Space | 編集の画面でだけ動く（Obsidian の「ソースモードの切り替え」と同じ動き。読む画面では何もしない） |
 | メタ行を開く・たたむ | Ctrl+Shift+M | `toggleMetaLines` |

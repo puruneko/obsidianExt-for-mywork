@@ -2,7 +2,7 @@ import { browser, expect } from '@wdio/globals'
 import { deleteVaultFile, openFile, writeVaultFile } from './helpers/obsidian-helpers'
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
-// Alt+Space（補助）・Ctrl+Space（候補）・Ctrl+Shift+Space（ライブプレビュー⇄ソースモード）。TASK-66。
+// Ctrl+Alt+Space（補助）・Ctrl+Space（候補）・Ctrl+Shift+Space（ライブプレビュー⇄ソースモード）。TASK-66。
 // テスト用の md は、テストの中で作って消す。キーは既定のキー（WebDriver の keys）で押す。
 const FILE = 'キーの確かめ.md'
 const TEXT = ['# キーの確かめ', '- [ ] 資料を作る', '  - @期限: 2026-11-17', ''].join('\n')
@@ -57,7 +57,7 @@ async function closeHelpers(): Promise<void> {
   }
 }
 
-describe('キー（Alt+Space・Ctrl+Space・Ctrl+Shift+Space）', () => {
+describe('キー（Ctrl+Alt+Space・Ctrl+Space・Ctrl+Shift+Space）', () => {
   before(async () => {
     await installShadowQuery()
     await writeVaultFile(FILE, TEXT)
@@ -71,10 +71,10 @@ describe('キー（Alt+Space・Ctrl+Space・Ctrl+Shift+Space）', () => {
     await deleteVaultFile(FILE)
   })
 
-  it('場面 1：ライブプレビューで、期限の値の中にカーソルを置いて Alt+Space → 日付ピッカーが出る', async () => {
-    await cursorIn('@期限:', 'value')
-    await browser.keys(['Alt', ' '])
-    await browser.waitUntil(async () => (await helpersNow()).picker > 0, { timeout: 3000, interval: 100, timeoutMsg: 'Alt+Space で日付ピッカーが出ない（ライブプレビュー）' })
+  it('場面 1：ライブプレビューで、期限の値の中にカーソルを置いて Ctrl+Alt+Space → 日付ピッカーが出る', async () => {
+await cursorIn('@期限:', 'value')
+    await browser.keys(['Control', 'Alt', ' '])
+    await browser.waitUntil(async () => (await helpersNow()).picker > 0, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Alt+Space で日付ピッカーが出ない（ライブプレビュー）' })
     await closeHelpers()
   })
 
@@ -93,13 +93,13 @@ describe('キー（Alt+Space・Ctrl+Space・Ctrl+Shift+Space）', () => {
     await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Shift+Space でライブプレビューに戻らない' })
   })
 
-  it('場面 1・2（ソースモード）：ソースモードでも、Alt+Space で日付ピッカー、Ctrl+Space で候補が出る', async () => {
+  it('場面 1・2（ソースモード）：ソースモードでも、Ctrl+Alt+Space で日付ピッカー、Ctrl+Space で候補が出る', async () => {
     await browser.keys(['Control', 'Shift', ' '])
     await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100 })
 
     await cursorIn('@期限:', 'value')
-    await browser.keys(['Alt', ' '])
-    await browser.waitUntil(async () => (await helpersNow()).picker > 0, { timeout: 3000, interval: 100, timeoutMsg: 'Alt+Space で日付ピッカーが出ない（ソースモード）' })
+    await browser.keys(['Control', 'Alt', ' '])
+    await browser.waitUntil(async () => (await helpersNow()).picker > 0, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Alt+Space で日付ピッカーが出ない（ソースモード）' })
     await closeHelpers()
 
     await cursorIn('資料を作る', 'end')
