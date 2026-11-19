@@ -3,7 +3,7 @@ id: doc-4
 title: governance-004_implementation-rules
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-10-24 00:00'
+updated_date: '2026-11-19 10:50'
 tags:
   - governance
   - 'governance:active'
@@ -21,6 +21,7 @@ issue を実装するときに読む。テストは governance-005 も読む。�
 3. 状態を `In Progress` にし（差し戻された issue〔ラベル `review:changes-requested`〕も、直す前に `In Progress` にする）、今のコードを調べてから `--plan` に計画（変えるファイル・順番・確かめ方）を書く。
 4. リポジトリの外のファイルを変える issue は、変える前にオーナーの確認を取る。
 5. **plan と issue に書かれた難易度・推奨モデルを確認し、Haiku 5.5（medium）相当で迷わない品質で実装することを目標にする**（103 の 11.6）。判断が要る箇所があれば、着手前に `## コミュニケーション` で質問する。
+6. **issue のラベルに `implementationDifficulty:<整数>` と `reviewDifficulty:<整数>` があるか確認し、なければ追加・更新する**（マイルストーンの難易度から判断するか、issue 単体で試算する。基準は 103 の 11.5 と同じ）。
 
 ## 2. 範囲と書き方（104 の 2〜5 章）
 

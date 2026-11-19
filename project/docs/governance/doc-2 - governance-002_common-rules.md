@@ -3,7 +3,7 @@ id: doc-2
 title: governance-002_common-rules
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-10-24 00:00'
+updated_date: '2026-11-19 10:50'
 tags:
   - governance
   - 'governance:active'

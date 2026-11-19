@@ -3,10 +3,10 @@ id: doc-16
 title: governance-901_reserved
 type: guide
 created_date: '2026-10-25 00:00'
-updated_date: '2026-10-25 00:00'
+updated_date: '2026-11-19 10:50'
 tags:
   - governance
-  - 'governance:reserved'
+  - 'governance:dropped'
 ---
 # 予備（doc-16）
 

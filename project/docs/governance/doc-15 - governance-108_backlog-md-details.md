@@ -3,7 +3,7 @@ id: doc-15
 title: governance-108_backlog-md-details
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-10-24 00:00'
+updated_date: '2026-11-19 10:50'
 tags:
   - governance
   - 'governance:active'
@@ -25,7 +25,7 @@ tags:
   |---|---|
   | `backlog_directory` | `"project"`（`project/` の md はすべて Backlog.md の管理対象） |
   | `task_prefix` | `"task"`（issue の ID は `TASK-<n>`） |
-  | `statuses` | `["To Do", "In Progress", "Implemented", "Done", "Cancelled"]`（レビューの状態は、別の軸のラベル `review:unreviewed`・`review:reviewing`・`review:changes-requested`・`review:approved`。意味と遷移は governance-102 の 11 章） |
+  | `statuses` | `["To Do", "In Progress", "Implemented", "Done", "Cancelled"]`（レビューの状態は、別の軸のラベル `review:unreviewed`・`review:reviewing`・`review:changes-requested`・`review:approved`。意味と遷移は governance-102 の 11 章。実装難易度・レビュー難易度は `implementationDifficulty:<整数>`・`reviewDifficulty:<整数>` のラベルで管理。基準は governance-103 の 11.5） |
   | `filesystem_only` | `true` |
   | `auto_commit` | `false` |
   | `remote_operations` / `check_active_branches` / `auto_open_browser` | `false` |
