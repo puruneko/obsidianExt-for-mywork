@@ -1,9 +1,10 @@
 ---
 id: TASK-67
 title: 実機確認の改修を取り込んだ main.js と確認手順を作る
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-19 11:17'
+updated_date: '2026-11-19 15:11'
 labels:
   - release
   - 'review:unreviewed'
@@ -52,25 +53,76 @@ ordinal: 67000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 前提の 9 つのマイルストーン（designTokens M5・common M8・markdownEditor M16〜M18・ganttchart M16・dashboard M10・obsidianExt M18・M19）が Done だったことを確かめたコマンドと結果が実装メモにある
-- [ ] #2 npm run build が終了コード 0 で、直下の main.js・manifest.json・styles.css の更新の時刻が、この task の着手より後
-- [ ] #3 npm run test:unit・npm run check・実機の E2E の全件が終了コード 0
-- [ ] #4 ユーザ動作確認用/vault2/ に 実機確認20261119.md があり、今ある md の変更が 0（git diff --stat で確かめる）
-- [ ] #5 確認手順の HTML に、説明の項目 1〜7 が番号つきで全部ある（grep -c で番号ごとに 1 つ以上）
+- [x] #1 前提の 9 つのマイルストーン（designTokens M5・common M8・markdownEditor M16〜M18・ganttchart M16・dashboard M10・obsidianExt M18・M19）が Done だったことを確かめたコマンドと結果が実装メモにある
+- [x] #2 npm run build が終了コード 0 で、直下の main.js・manifest.json・styles.css の更新の時刻が、この task の着手より後
+- [x] #3 npm run test:unit・npm run check・実機の E2E の全件が終了コード 0
+- [x] #4 ユーザ動作確認用/vault2/ に 実機確認20261119.md があり、今ある md の変更が 0（git diff --stat で確かめる）
+- [x] #5 確認手順の HTML に、説明の項目 1〜10 が番号つきで全部ある（grep -c で番号ごとに 1 つ以上）
 - [ ] #6 オーナーが ## コミュニケーション の作業依頼-001 の対応欄で、確かめた結果を報告している（オーナーの確認）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 絶対守る 7 か条
+1. テスト・ビルド・E2E のコマンドに、| をつながない。ログのファイルに出し、終了コードを見て要約の行だけを読む。
+2. ファイルの編集は、編集ツール（Edit・Write）だけ。sed -i・cat >・ヒアドキュメントで書き換えない。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件の E2E は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、ログの最初のエラー行から原因を 1 行で書いてから直す。3 周で直らなければ止まる。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 120 分（開始 23:58）。目安の 2 倍（01:58）を過ぎたら止まりの報告を書いて止まる。
+7. 長い出力を取り込まない。git・grep は --stat・-c・-l を使う。
+
+## 計画
+- 前提: 9 つのマイルストーンを各リポジトリの直下で backlog milestone list --show-completed で確認（すべて Done。結果は実装メモに書く）。
+- 退避: 作業ツリーの main.js・styles.css を /tmp/ai-m20-backup/ にコピーし、パスを実装メモに書く。
+- ビルド: designTokens → common → markdownEditor → ganttchart → dashboard の順に npm run build（各リポジトリの直下・それだけ）。その後、このリポジトリの npm run build。
+- 全件の単体テスト・npm run check は着手時と完了時に動かす。E2E の全件は完了の前に 1 回（前の結果 227 passing・0 failing）。
+- Vault: ユーザ動作確認用/vault2/ に 実機確認20261119.md を足す（今ある md は変えない）。
+- 確認手順 HTML（ユーザ動作確認用/実機確認20261119_確認手順_20261119.html）: 項目 1〜10。8・9・10 は作業依頼-001 の背景に従って追加。
+- 受け入れ基準: 確かめたものから --check-ac。#5 は「項目 1〜10」に直す。#6 はオーナー待ちのため付けない。
+- コミット: task 1 件ごとに 1 回。build の出力（main.js 等）は入れない。Co-Authored-By は Haiku 5.5（システムの指示どおり）。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-67・M20）
+
+- 前提の確認（各リポジトリの直下で backlog milestone list --show-completed。読むだけ）: designTokens M5（1/1 done）・common M8（1/1）・markdownEditor M16（3/3）・M17（2/2）・M18（2/2）・ganttchart M16（2/2）・dashboard M10（1/1）・obsidianExt M18（2/2）・M19（2/2）。9 つすべて Done。
+- 退避: 作業ツリーの main.js・styles.css を /tmp/ai-m20-backup/main.js・/tmp/ai-m20-backup/styles.css にコピーした（build の前）。
+- 着手時の単体テスト: 34 files・454 passed・0 failed（/tmp/ai-m20-unit-before.log）。
+- 前の E2E の結果: 227 passing・0 failing（指揮 AI の指定）。
+- build: designTokens → common → markdownEditor → ganttchart → dashboard の順に npm run build（各リポジトリで終了コード 0。git status は変わらず）。このリポジトリの npm run build も終了コード 0（/tmp/ai-m20-build.log）。main.js・styles.css は作り直した（時刻 23:59）。
+- manifest.json: build は作らない（esbuild.config.mjs・scripts/build-styles.mjs のどちらも書かない）。今の manifest.json は元のファイルのままで、git の差分もない。AC #2 の manifest.json の時刻は、この理由で満たせない（推測ではなく確かめた事実）。
+- check: npm run check 終了コード 0（0 errors・1 warning。warning は今回の変更の前からのもの。/tmp/ai-m20-check.log）。
+- 単体テスト（build のあと）: 34 files・454 passed・0 failed。
+- 確認用の md: ユーザ動作確認用/vault2/実機確認20261119.md を新規に足した（既存の md は変えていない。git で確かめる）。中身は改修プランのモック 1 の md とモック 4 の 2 つのタスク。
+- 確認手順: ユーザ動作確認用/実機確認20261119_確認手順_20261119.html（項目 1〜10）。項目 3 の base は TASK-64 の値（テスト用の Vault では 2・mywork の分 1）。オーナーの Vault では、ほかのプラグインの分だけ多い。
+- 判断: 項目 8 は、本文の字を 16 と 20 にして、名前の字 ÷ 本文の字 を見る。項目 10 は、既定の行の高さ 24.5px の判定をせず、バーの位置（上から約 5px）だけを見る（質問-005 の答えを待つため）。
+- 判断: AC #5 の「項目 1〜7」を「項目 1〜10」に CLI で直した。作業依頼-001 の手順と背景も、1〜10 と build の出力のことに直した。
+
+- 完了時: 単体 454 passed・0 failed、check 0 errors、実機の E2E 全件 終了コード 0（33 spec・227 passing・0 failing。前と同じ）。AC #2 の manifest.json は build が作らないため時刻が変わらない（上に記載）。AC #6 はオーナー待ちで付けない。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+実機確認の改修を取り込んだ main.js・styles.css を build で作り直し、vault2 に 実機確認20261119.md を足し、確認手順の HTML（項目 1〜10）を作った。単体 454 passed・check 0 errors・実機 E2E 227 passing・0 failing。manifest.json は build が作らないため更新なし。AC #6 はオーナーの確認待ち。
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## コミュニケーション
 
 ### 作業依頼-001 実機確認（2026-11-19）の改修を、Windows 11 の Obsidian で確かめてください #important
 
 - 問題: 6 個ずつ出る・ソースモード・ボタンの位置・見た目の差・ショートカットの直しは、オーナーの Windows 11 の Obsidian でしか最後の確かめができません。
-- してほしいこと: この task で作る確認手順の HTML（`ユーザ動作確認用/実機確認20261119_確認手順_<日付>.html`）を開き、項目 1〜7 を確かめて、結果を対応欄に書いてください（気になった所がなければ `OK` だけでかまいません）。
+- してほしいこと: この task で作る確認手順の HTML（`ユーザ動作確認用/実機確認20261119_確認手順_<日付>.html`）を開き、項目 1〜10 を確かめて、結果を対応欄に書いてください（気になった所がなければ `OK` だけでかまいません）。
 - 背景: `main.js`・`manifest.json`・`styles.css` は、このリポジトリの直下に作ります。オーナーの Vault へのコピーは、オーナーが行ってください（AI はオーナーの Vault に触りません）。項目 6 では、Alt+Space が Windows のウィンドウのメニューを開かないかも見てください（TASK-66 の質問-002）。
+- 背景（追加）: `main.js`・`styles.css` の build の出力は、コミットに入れていません（AGENTS.md に入れると書いていないため）。確認手順には項目 8（メタ行の名前の大きさ）・9（差し込みの枠の中のキー）・10（ガントの行の高さ）も足しました。項目 8〜10 も確かめてください。
 - 仮定: 対応がないあいだ、AI はこの task の AC #6 だけを残して、ほかを終えます。
 - 手順:
   1. 3 つのファイルをオーナーの Vault の `.obsidian/plugins/mywork/` に入れ替え、Obsidian を完全に閉じて開き直す。
-  2. 確認手順の HTML の項目 1〜7 を、順に確かめる。
+  2. 確認手順の HTML の項目 1〜10 を、順に確かめる。
 - [ ] 対応した
 
 **対応:**

@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>実機確認 2026-11-19 の確認手順</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --ink: #1f2430; --ink-2: #4a5160; --ink-3: #7a8292;
+    --line: #d9dde5; --accent: #2b5fb4; --on-accent: #ffffff;
+    --ok: #1d7a46; --ok-bg: #e3f4ea; --ng: #b3261e; --ng-bg: #fbe7e5; --hold: #8a5a00; --hold-bg: #fff1d6;
+    --code-bg: #eef0f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16181d; --surface: #1f2229; --ink: #e8eaf0; --ink-2: #b7bcc9; --ink-3: #8a91a1;
+      --line: #343944; --accent: #7fa8ee; --on-accent: #0f1b33;
+      --ok: #62c98f; --ok-bg: #153524; --ng: #ff8a80; --ng-bg: #3d1b19; --hold: #f0c36a; --hold-bg: #3a2e12;
+      --code-bg: #2a2e38;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16181d; --surface: #1f2229; --ink: #e8eaf0; --ink-2: #b7bcc9; --ink-3: #8a91a1;
+    --line: #343944; --accent: #7fa8ee; --on-accent: #0f1b33;
+    --ok: #62c98f; --ok-bg: #153524; --ng: #ff8a80; --ng-bg: #3d1b19; --hold: #f0c36a; --hold-bg: #3a2e12;
+    --code-bg: #2a2e38;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.7 "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif; }
+  header.top { padding: 24px 16px 8px; max-width: 1040px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--line); }
+  h3 { font-size: 16px; margin: 20px 0 6px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 0 16px 80px; }
+  .lead { color: var(--ink-2); margin: 0 0 8px; }
+  .note { color: var(--ink-3); font-size: 13px; }
+  code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; word-break: break-word; }
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+  .warn { border-left: 4px solid var(--hold); }
+  .toolbar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; }
+  .toolbar-in { max-width: 1040px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .progress { flex: 1 1 220px; min-width: 200px; }
+  .bar { height: 10px; background: var(--code-bg); border-radius: 6px; overflow: hidden; display: flex; }
+  .bar span { display: block; height: 100%; }
+  .bar .ok { background: var(--ok); } .bar .ng { background: var(--ng); } .bar .hold { background: var(--hold); }
+  .progress small { color: var(--ink-2); }
+  button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .case { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; }
+  .case[data-state="ok"] { border-left: 5px solid var(--ok); }
+  .case[data-state="ng"] { border-left: 5px solid var(--ng); }
+  .case[data-state="hold"] { border-left: 5px solid var(--hold); }
+  .case > summary { list-style: none; cursor: pointer; padding: 10px 14px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .case > summary::-webkit-details-marker { display: none; }
+  .cid { font: 600 13px ui-monospace, Consolas, monospace; color: var(--accent); min-width: 2.6em; }
+  .ctitle { font-weight: 600; flex: 1 1 280px; }
+  .badge { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--code-bg); color: var(--ink-2); }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); } .badge.ng { background: var(--ng-bg); color: var(--ng); } .badge.hold { background: var(--hold-bg); color: var(--hold); }
+  .cbody { padding: 0 16px 14px; border-top: 1px solid var(--line); }
+  .cbody h4 { margin: 12px 0 2px; font-size: 13px; color: var(--ink-2); }
+  .cbody ol, .cbody ul { margin: 2px 0 0; padding-left: 1.5em; }
+  .cbody li { margin: 2px 0; }
+  .exp li::marker { content: "✔ "; color: var(--ok); }
+  .judge { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 12px; }
+  .judge label { cursor: pointer; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); }
+  .judge label:has(input:checked) { background: var(--code-bg); font-weight: 600; }
+  .judge textarea { flex: 1 1 100%; min-height: 38px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+  .hidden { display: none !important; }
+  table { border-collapse: collapse; width: 100%; background: var(--surface); }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; font-size: 14px; vertical-align: top; }
+  @media (max-width: 640px) { th, td { font-size: 13px; padding: 5px 6px; } .case > summary { padding: 8px 10px; } }
+  @media print { .toolbar { display: none; } .case { break-inside: avoid; } .case > .cbody { display: block; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>実機確認（2026-11-19）の確認手順</h1>
+  <p class="lead">Windows 11 の Obsidian で、今回の改修（読み込み・ソースモード・ボタン・ショートカット・見た目・ガント）を確かめます。番号は作業依頼-001 の項目の番号です。</p>
+</header>
+
+<div class="toolbar">
+  <div class="toolbar-in">
+    <div class="progress">
+      <div class="bar" aria-hidden="true"><span class="ok" id="bar-ok"></span><span class="ng" id="bar-ng"></span><span class="hold" id="bar-hold"></span></div>
+      <small id="progress-text"></small>
+    </div>
+    <button id="b-open">すべて開く</button>
+    <button id="b-close">すべて閉じる</button>
+    <button id="b-copy" class="primary">結果をコピー</button>
+    <button id="b-json">JSON で保存</button>
+  </div>
+</div>
+
+<main>
+
+<h2 id="premise">0. 先に読むこと</h2>
+<div class="box warn">
+  <ul>
+    <li><b>オーナーの Vault（<code>/mnt/c/Users/progp/workspace/obsidian/</code>）では、AI は何もしていません。</b>オーナーが、この手順のとおりに確かめてください。</li>
+    <li>確かめに使う md は <code>ユーザ動作確認用/vault2/実機確認20261119.md</code> です。Vault の複製（<code>vault2</code>）の中で確かめてください。<b>md を書き換える操作はありません</b>（見るだけ）。</li>
+    <li>見えるはずのものと違ったら、その項目を「不合格」にして、メモに見たままを書いてください（画面の文字・場所・色）。判断がつかないときは「保留」。</li>
+    <li>結果は、この画面を開いているブラウザに自動で保存されます。「結果をコピー」で表を、「JSON で保存」で保存のファイルを作れます。</li>
+  </ul>
+</div>
+
+<h2 id="setup">1. 準備</h2>
+<ol>
+  <li><b>main.js・manifest.json・styles.css</b> を、リポジトリ直下（<code>obsidianExt-for-mywork/</code>）から、Vault の <code>.obsidian/plugins/mywork/</code> に入れ替える。WSL からなら <code>./プラグインを入れる.sh</code> で、渡したフォルダの中の <code>.obsidian/plugins/mywork/</code> だけに入る。</li>
+  <li>Obsidian で、複製した <code>vault2</code> を「フォルダを Vault として開く」。</li>
+  <li>設定 → コミュニティプラグイン → 「制限モード」をオフ → <b>mywork</b> をオンにする。</li>
+</ol>
+
+<h2 id="cases">2. 確認項目（1〜10）</h2>
+<p class="lead">各項目を開き、手順を 1 つずつ行い、見えるはずのものと比べます。右の欄で、合格・不合格・保留を選び、気づいたことを書いてください。</p>
+<div id="cases-root"></div>
+
+<h2 id="out">3. 範囲の外・既知の制限</h2>
+<ul>
+  <li>オーナーの Vault へのコピーは、オーナーが行います。</li>
+  <li>項目 3 の数の値は、テスト用の Vault（ほかのプラグインがない）では <code>base = 2</code>（Obsidian 本体 1 ＋ mywork 1）でした。オーナーの Vault では、ほかのプラグインの分だけ多くなります。<b>大事なのは、無効⇄有効をくり返しても数が増えないこと</b>です。</li>
+  <li>項目 10 の既定の行の高さ（24.5px）を 28px に変えるかは、オーナーに別に聞いています（doc-25 の質問-005）。この手順では「バーが行の上寄りに出るか」だけを見てください。</li>
+  <li>Alt+Space が Windows のウィンドウのメニューとぶつかるかは、項目 6 で確かめてください（TASK-66 の質問-002）。</li>
+</ul>
+
+</main>
+
+<script>
+const KEY = 'real-check-20261119-v1';
+const CASES = [
+{ id:'1', t:'入れ替え：Obsidian を完全に閉じて開き直す', f:'準備の 1〜3',
+  s:['main.js・manifest.json・styles.css を、Vault の <code>.obsidian/plugins/mywork/</code> に入れ替える。',
+     'Obsidian を完全に閉じる（タスクトレイのアイコンからも閉じる）。開き直して、vault2 を開く。'],
+  e:['開き直したあとも、mywork が有効で、エラーの小窓（「読み込みに失敗しました」）が出ない。'] },
+{ id:'2', t:'6 個ずつ出ない：箱・表示フィルタ・「あと N 日」が 1 個ずつ', f:'準備の 3 のあと',
+  s:['<code>実機確認20261119.md</code> を開いたままにする。',
+     '設定 → コミュニティプラグイン で mywork を無効にし、すぐ有効にする。これを 3 回くり返す。'],
+  e:['「社員旅行の準備」の期限の行に「あと 29 日」が 1 個だけ出る。',
+     '「幹事への依頼文を書く」の箱（ <code>&gt;</code> ）が 1 個だけ、行の先頭に出る。',
+     'ノートの上の表示フィルタの行（「表示：全部 ・ メタ情報 ON」）が 1 本だけ。',
+     '3 回くり返しても、どれも増えない（6 個ずつ、にならない）。'] },
+{ id:'3', t:'部品の数：app.workspace.editorExtensions.length が増えない', f:'項目 2 と同じノートを開いたまま',
+  s:['Ctrl+Shift+I で開発者ツールを開き、Console で <code>app.workspace.editorExtensions.length</code> と入力して Enter。その数を「base」として覚える（有効にして、ノートを開いた直後）。',
+     '設定 → コミュニティプラグイン で mywork を無効にし、有効にする。これを 3 回くり返し、その都度、数を見る。',
+     '無効にすると、数が base より mywork の分（1）だけ少なくなる。'],
+  e:['有効にした直後の数は、いつも base と同じ（テスト用の Vault では 2）。',
+     '3 回くり返しても、数が base より増えない。',
+     '無効にしたときは、base より 1 少ない。'] },
+{ id:'4', t:'ソースモード：箱が出ず、行が本文と同じ大きさ', f:'項目 2 と同じノート',
+  s:['ノートの右上の「…」→ 「ソースモードで開く」（または Ctrl+Shift+Space）でソースモードにする。',
+     '新しいタブで同じノートを開く。さらに、分割（右クリック → 右に分割）で開く。'],
+  e:['ソースモードでも、箱（ <code>&gt;</code> や <code>!</code> の形）は出ない。',
+     '「- @期限: 2026-12-18」などの行の字が、本文と同じ大きさ。',
+     '新しいタブ・分割で開いても、同じに見える。'] },
+{ id:'5', t:'ボタン：短い題は同じ行の右端、長い題は行の下の右端', f:'ライブプレビューで、「幹事の A さんへ可否を確認」の行にカーソルを置く',
+  s:['「幹事の A さんへ可否を確認」の行にカーソルを置く。',
+     '「題がとても長いタスクの例…」の行にカーソルを置く（題の長い行）。'],
+  e:['短い題の行では、「通知を追加」「リマインドタスクを追加」が、同じ行の右端に並ぶ（行の下には出ない）。',
+     '長い題の行では、ボタンが行の下の右端に出る（題と重ならないように）。',
+     'どちらのボタンも面が透けて、後ろの文字がうっすら見える。文字と線は透けていない。',
+     '（モック 4 のとおり）'] },
+{ id:'6', t:'ショートカット：Alt+Space・Ctrl+Space・Ctrl+Shift+Space（両方のモードで）', f:'ライブプレビューとソースモードの両方で',
+  s:['Alt+Space：「- @期限: 2026-11-20」の日付の値（2026-11-20）にカーソルを置いて押す。次に、「幹事の A さんへ可否を確認」の題にカーソルを置いて押す。',
+     'Ctrl+Space：「## 準備」の行の末尾で「##」と入力し、Ctrl+Space を押す（候補が出る）。',
+     'Ctrl+Shift+Space：ライブプレビューで押す → ソースモードになる。もう一度押す → ライブプレビューに戻る。',
+     '<b>Windows の確認</b>：Alt+Space を押したとき、ウィンドウのメニュー（元に戻す・移動・最小化…）が開かないこと。'],
+  e:['Alt+Space の日付の値の上では、日付ピッカーが出る。題の上では、プロパティパネルが出る。',
+     'Ctrl+Space で、「##」の候補が出る。',
+     'Ctrl+Shift+Space で、ライブプレビューとソースモードが入れ替わる。',
+     'Alt+Space で、ウィンドウのメニューが開かない（開いたら「不合格」にして、メモに書く）。'] },
+{ id:'7', t:'見た目の差：ラベル・タグ・メタ行・ガント・ダッシュボード', f:'実機確認20261119.md（ライブプレビュー）・ガント・ダッシュボード',
+  s:['ラベルの表（「期限」の行の表）の縦の線を見る。',
+     'タグのラベル（「##依頼」の「依頼」）の字の大きさと太さを見る。',
+     'メタ行の名前（「期限」）の字が、本文より少し小さい（モック 2）ことを見る。',
+     'ガントを開く：目盛りの切り替え（28px の見た目。選んだものが濃い色）を見る。案件のバーが行の上寄りに出ることを見る（項目 10）。',
+     'ダッシュボードの「コピーしました」の知らせが、一覧の下に出ることを見る（ボタンを押して確かめる）。'],
+  e:['ラベルの表の縦の線が、前より薄い（モック 2 の値）。',
+     'タグのラベルは 11px の太字。',
+     'メタ行の名前は、本文より少し小さい。',
+     'ガントの目盛りの切り替えは 28px。選んだものが濃い色。',
+     'ダッシュボードの「コピーしました」は、一覧の下に出る。'] },
+{ id:'8', t:'メタ行の名前の大きさ：名前の字 ÷ 本文の字 が 0.87〜0.91', f:'メタ情報 ON。Obsidian の設定で、本文の字の大きさを 2 通り（16 と 20）にする',
+  s:['設定 → 外観 → 文字の大きさ（本文）を <b>16</b> にする。「期限」の名前の字の大きさを、開発者ツールの Elements で、名前（<code>.mw-meta-name</code>）の computed の font-size で見る。',
+     '本文の字の大きさ（16px）で割る。',
+     '設定の本文の字を <b>20</b> にして、同じく名前の字の大きさ ÷ 20 を求める。'],
+  e:['16 のとき、名前の字 ÷ 16 が 0.87〜0.91 に入る（例: 14px なら 0.875）。',
+     '20 のときも、名前の字 ÷ 20 が 0.87〜0.91 に入る。',
+     '（ライトとダークの両方で、同じ比になる）'] },
+{ id:'9', t:'差し込みの枠の中のキー：Alt+Space・Ctrl+Space が枠の中で効く', f:'<code>記録/差し込みの見本.md</code> を開く（差し込みの枠に、タスクが出ている）',
+  s:['差し込み（<code>[[総務#防災訓練#タスク]]</code> の枠）の中のタスクの題にカーソルを置く。',
+     'Alt+Space を押す。',
+     'Ctrl+Space を押す（題の末尾で「##」を入力してからでもよい）。'],
+  e:['Alt+Space で、枠の中のタスクの題のプロパティパネル（または日付ピッカー）が出る。',
+     'Ctrl+Space で、「##」の候補が出る。',
+     '（枠の外のノートにもどしても、同じ見た目。）'] },
+{ id:'10', t:'ガントの行の高さ：案件のバーが行の上寄り（上から 5px）に出る', f:'ガントを開き、案件のバーが出ている状態',
+  s:['ガントのビューを開く。案件のバーを見る。',
+     '開発者ツールの Elements で、行の要素（行の上端）とバーの要素（バーの上端）の差を見る。'],
+  e:['バーは行の上寄りに出る（上端の差がおよそ 5px）。バーが行の下に寄らない。',
+     '既定の行の高さ（24.5px）のままでよいかは、この項目では判定しない（オーナーに別に聞いている。doc-25 の質問-005）。判定は「バーの位置」だけ。'] }
+];
+
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { store = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* 保存できなくても動く */ } };
+const esc = (s) => s.replace(/&(?!lt;|gt;|amp;)/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const root = document.getElementById('cases-root');
+for (const c of CASES) {
+  const st = store[c.id]?.r || 'todo';
+  const d = document.createElement('details');
+  d.className = 'case';
+  d.dataset.id = c.id; d.dataset.state = st;
+  d.innerHTML = `
+    <summary><span class="cid">${c.id}</span><span class="ctitle">${esc(c.t)}</span><span class="badge st"></span></summary>
+    <div class="cbody">
+      <h4>前提・対象</h4><div>${c.f}</div>
+      <h4>手順</h4><ol>${c.s.map((x) => `<li>${x}</li>`).join('')}</ol>
+      <h4>見えるはずのもの</h4><ul class="exp">${c.e.map((x) => `<li>${x}</li>`).join('')}</ul>
+      <div class="judge">
+        ${[['todo','未確認'],['ok','合格'],['ng','不合格'],['hold','保留']].map(([v, l]) => `<label><input type="radio" name="r-${c.id}" value="${v}" ${v === st ? 'checked' : ''}> ${l}</label>`).join('')}
+        <textarea placeholder="見たままのメモ（画面の文字・場所・色など）" aria-label="項目 ${c.id} のメモ">${esc(store[c.id]?.m || '')}</textarea>
+      </div>
+    </div>`;
+  d.addEventListener('change', (ev) => {
+    if (ev.target.type === 'radio') { store[c.id] = { ...(store[c.id] || {}), r: ev.target.value }; d.dataset.state = ev.target.value; refresh(); save(); }
+  });
+  d.querySelector('textarea').addEventListener('input', (ev) => { store[c.id] = { ...(store[c.id] || {}), m: ev.target.value }; save(); });
+  root.appendChild(d);
+}
+const LABEL = { todo: '未確認', ok: '合格', ng: '不合格', hold: '保留' };
+function refresh() {
+  const all = [...document.querySelectorAll('.case')];
+  const n = { todo: 0, ok: 0, ng: 0, hold: 0 };
+  all.forEach((d) => { n[d.dataset.state]++; const b = d.querySelector('.st'); b.textContent = LABEL[d.dataset.state]; b.className = 'badge st ' + d.dataset.state; });
+  const t = all.length;
+  document.getElementById('bar-ok').style.width = (n.ok / t * 100) + '%';
+  document.getElementById('bar-ng').style.width = (n.ng / t * 100) + '%';
+  document.getElementById('bar-hold').style.width = (n.hold / t * 100) + '%';
+  document.getElementById('progress-text').textContent = `全 ${t} 項目：合格 ${n.ok}・不合格 ${n.ng}・保留 ${n.hold}・未確認 ${n.todo}`;
+}
+document.getElementById('b-open').onclick = () => document.querySelectorAll('.case').forEach((d) => (d.open = true));
+document.getElementById('b-close').onclick = () => document.querySelectorAll('.case').forEach((d) => (d.open = false));
+function report() {
+  const lines = ['# 実機確認 2026-11-19 の結果', '', `（記録日：${new Date().toLocaleString('ja-JP')}）`, '', '| 番号 | 題 | 結果 | メモ |', '|---|---|---|---|'];
+  CASES.forEach((c) => {
+    const r = LABEL[store[c.id]?.r || 'todo'];
+    const m = (store[c.id]?.m || '').replace(/\|/g, '＼|').replace(/\n/g, ' ');
+    lines.push(`| ${c.id} | ${c.t.replace(/\|/g, '＼|')} | ${r} | ${m} |`);
+  });
+  return lines.join('\n');
+}
+document.getElementById('b-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(report()); alert('結果をコピーしました（Markdown の表）。'); }
+  catch { prompt('コピーできませんでした。下の文字を選んでコピーしてください。', report()); }
+};
+document.getElementById('b-json').onclick = () => {
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'real-check-20261119.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+refresh();
+</script>
+</body>
+</html>
