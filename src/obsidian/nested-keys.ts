@@ -18,11 +18,15 @@ export interface NestedBinding {
   run: Command
 }
 
-/** 既定のキー（Obsidian の書き方）を、CodeMirror のキーの書き方にする。Mod はそのまま（Ctrl か Cmd） */
+/**
+ * 既定のキー（Obsidian の書き方）を、CodeMirror のキーの書き方にする。Mod はそのまま（Ctrl か Cmd）。
+ * 空白の文字（' '）は CodeMirror の書き方で Space（TASK-66。CodeMirror は Space を空白として読む）。
+ */
 export function cmKeyOf(h: HotkeySpec): string {
   const order = ['Ctrl', 'Alt', 'Shift', 'Mod'] as const
   const mods = order.filter((m) => h.modifiers.includes(m))
-  return [...mods, h.key].join('-')
+  const key = h.key === ' ' ? 'Space' : h.key
+  return [...mods, key].join('-')
 }
 
 /** 中のエディタに入れるキーの表：エディタの中のコマンドのうち、既定のキーがあるものすべて（表の順） */

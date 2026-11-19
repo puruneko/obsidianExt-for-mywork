@@ -1,4 +1,4 @@
-import { Notice, type Editor, type Menu, type MenuItem } from 'obsidian'
+import { MarkdownView, Notice, type Editor, type Menu, type MenuItem } from 'obsidian'
 import type { EditorView } from '@codemirror/view'
 import { setKind } from 'mywork-md-parser'
 import { addNotifyAtCursor, addReminderTaskAtCursor, applyTextChanges, docField, openPropertyPanel, resolveUnknownAt, setStateCommand } from 'mywork-md-editor'
@@ -63,6 +63,16 @@ const EDITOR_PLUGIN_COMMANDS: Record<string, (plugin: MyworkPlugin, view: Editor
   // カーソルのタスクに、通知（@通知）・リマインドタスクを足す（右クリックの項目と同じ）。タスクの行でなければ知らせるだけ
   'add-notify': (_plugin, view) => runNotifyCommand(view, addNotifyAtCursor),
   'add-reminder-task': (_plugin, view) => runNotifyCommand(view, addReminderTaskAtCursor),
+  // ライブプレビューとソースモードを切り替える（Obsidian の「ソースモードの切り替え」editor:toggle-source と同じ動き）。
+  // 編集の画面（view.getMode() が 'source'。ライブプレビューとソースモードの両方）だけ動き、読む画面では何もしない（質問-001 の A）
+  'toggle-source-mode': (plugin) => {
+    const view = plugin.app.workspace.getActiveViewOfType(MarkdownView)
+    if (!view || view.getMode() !== 'source') return
+    const state = view.getState()
+    state.source = !state.source
+    void view.leaf.setViewState({ type: 'markdown', state, active: true })
+    plugin.app.workspace.requestSaveLayout()
+  },
 }
 
 /** エディタに依らないコマンドのうち、中身があるもの */
