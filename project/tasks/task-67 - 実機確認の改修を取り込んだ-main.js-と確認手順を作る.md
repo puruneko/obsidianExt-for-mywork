@@ -4,12 +4,12 @@ title: 実機確認の改修を取り込んだ main.js と確認手順を作る
 status: Implemented
 assignee: []
 created_date: '2026-11-19 11:17'
-updated_date: '2026-11-19 15:16'
+updated_date: '2026-11-19 15:17'
 labels:
   - release
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
-  - 'review:changes-requested'
+  - 'review:unreviewed'
 milestone: m-19
 dependencies:
   - TASK-64
@@ -54,7 +54,7 @@ ordinal: 67000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 前提の 9 つのマイルストーン（designTokens M5・common M8・markdownEditor M16〜M18・ganttchart M16・dashboard M10・obsidianExt M18・M19）が Done だったことを確かめたコマンドと結果が実装メモにある
-- [x] #2 npm run build が終了コード 0 で、直下の main.js・manifest.json・styles.css の更新の時刻が、この task の着手より後
+- [x] #2 npm run build が終了コード 0 で、直下の main.js・styles.css の更新の時刻が、この task の着手より後（manifest.json は build が作らないので対象外）
 - [x] #3 npm run test:unit・npm run check・実機の E2E の全件が終了コード 0
 - [x] #4 ユーザ動作確認用/vault2/ に 実機確認20261119.md があり、今ある md の変更が 0（git diff --stat で確かめる）
 - [x] #5 確認手順の HTML に、説明の項目 1〜10 が番号つきで全部ある（grep -c で番号ごとに 1 つ以上）
@@ -103,6 +103,8 @@ ordinal: 67000
 - 判断: AC #5 の「項目 1〜7」を「項目 1〜10」に CLI で直した。作業依頼-001 の手順と背景も、1〜10 と build の出力のことに直した。
 
 - 完了時: 単体 454 passed・0 failed、check 0 errors、実機の E2E 全件 終了コード 0（33 spec・227 passing・0 failing。前と同じ）。AC #2 の manifest.json は build が作らないため時刻が変わらない（上に記載）。AC #6 はオーナー待ちで付けない。
+
+- レビュー-001 対応: 必須 001（項目 2 の「あと N 日」を日付で変わる書き方に）・必須 002（確認用 md に「ラベルの行」「MTGメモ」の節を足し、項目 7 にガント・ダッシュボードの開き方と「クエリをコピー」を書いた）・任意 003〜005（長い題の幅・## の打ち方・モック 3・WSL の引数・doc-25 のパス）を直した。AC #2 の文を、manifest.json は対象外に直した。コードは変えていない（E2E の再実行なし）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
