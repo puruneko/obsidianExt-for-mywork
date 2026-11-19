@@ -4,12 +4,12 @@ title: 実機確認の改修を取り込んだ main.js と確認手順を作る
 status: Implemented
 assignee: []
 created_date: '2026-11-19 11:17'
-updated_date: '2026-11-19 15:11'
+updated_date: '2026-11-19 15:16'
 labels:
   - release
-  - 'review:unreviewed'
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
+  - 'review:changes-requested'
 milestone: m-19
 dependencies:
   - TASK-64
@@ -110,6 +110,53 @@ ordinal: 67000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 実機確認の改修を取り込んだ main.js・styles.css を build で作り直し、vault2 に 実機確認20261119.md を足し、確認手順の HTML（項目 1〜10）を作った。単体 454 passed・check 0 errors・実機 E2E 227 passing・0 failing。manifest.json は build が作らないため更新なし。AC #6 はオーナーの確認待ち。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-20 00:15・M20）
+
+- 判定: 差し戻し（必須 2 件。`review:changes-requested`）
+- 見たもの: コミット 7991e0e の 3 ファイル（task・確認用 md・確認手順 HTML）、AC #1〜#5、確認手順の項目 1〜10 が指すもの（md の中身・ソースのクラス名・コマンド・ファイル）、実装 AI のログ（`/tmp/ai-m20-*.log`・`/tmp/ai-obs.log`）。前提の 9 マイルストーンは `backlog milestone list --show-completed` で Done を確かめた。
+- まとめ: AC #1・#3・#4・#5 は満たす。AC #2 は manifest.json の部分を満たせない（task の決まりの誤り。下の注）。確認手順の項目 2 と 7 に、確認する日・見る場所で合わなくなる、または指すものがない箇所があり、オーナーが手順だけで迷わず確かめられないため差し戻す。
+
+注（AC #2 の判定）: `package.json` の `build` は `esbuild.config.mjs` と `scripts/build-styles.mjs` だけを実行し、manifest.json は作らない。manifest.json の更新時刻は 2026-11-15 10:43 のまま。main.js と styles.css の時刻は 2026-11-20 00:06:10 で、着手（23:58）より後。よって AC #2 は manifest.json の部分について言えない。原因は task の決まり（build が作らない manifest.json を AC に入れた）の誤りで、実装 AI の誤りではない。
+
+#### 001 項目 2 の「あと 29 日」について（必須）
+
+- 場所: 確認手順 HTML（`ユーザ動作確認用/実機確認20261119_確認手順_20261119.html`）項目 2 の「見えるはずのもの」の 1 行目。
+- 事実: 「あと N 日」は、表示する日（今日）から期限までの日数（`markdownEditor-for-mywork/src/decorate/meta-show.ts:66`）。期限 2026-12-18 は、2026-11-20 に確かめると「あと 28 日」。「29」は 2026-11-19 のモック 1 の値。
+- どうなれば OK: 手順だけを見て、確かめる日の実際の表示と照らして判定できる書き方になっている。
+
+#### 002 項目 7 の指すもの（ラベルの表・ダッシュボード・ガント）について（必須）
+
+- 場所: 確認手順 HTML 項目 7 の手順 1・4・5 と「見えるはずのもの」の 1・2・5。
+- 事実: (a)「ラベルの表（「期限」の行の表）」は確認用 md（`ユーザ動作確認用/vault2/実機確認20261119.md`）にない。`- @期限: 2026-12-18` はメタ行で、ラベルの表の対象外（`markdownParser-for-mywork/src/model/keyword.ts:12` の LABEL_BAD_START が `@` で始まる行を外す）。md に「ラベル：値」の行も表もない。(b) ダッシュボードの「コピーしました」を出すボタンの名前と、ダッシュボード・ガントの開き方が手順に書かれていない（「ボタンを押して確かめる」のみ）。実際のコマンドは「ダッシュボードを開く」「ガントを開く」（`obsidianExt-for-mywork/src/bridge/commands.ts`）。「コピーしました」はダッシュボードのマイビューの「クエリをコピー」（dashboard の task-14）。
+- どうなれば OK: 項目 7 の各行が、確認用 md か、手順に書いた開き方で実際に見つかるものを指している。
+
+#### 003 項目 5 の長い題について（任意）
+
+- 事実: 通知のボタンは、題の文字と重なるときだけ行の下の右端に移る（`markdownEditor-for-mywork/src/remind/remind.ts` の 2〜3 行目・99〜101 行目）。ウィンドウが広いと、長い題でも同じ行の右端に残る。
+- 確認: 「行の下」の期待が、画面の幅に左右されることが手順に書かれていない。
+
+#### 004 項目 6 の Ctrl+Space の手順について（任意）
+
+- 事実: 「## 準備」の行の末尾に「##」を続けて打つと「準備##」になる。## の候補の打ちかけは、空白のあとの ## が条件（`markdownEditor-for-mywork/src/suggest/ext-tags.ts:87`）。
+- どうなれば OK: 手順の打ち方が、候補の出る条件（空白のあとに ##）に合っている。
+
+#### 005 参照のモック番号と測り方について（任意）
+
+- 事実: 項目 7 の「ラベルの表の縦の線（モック 2 の値）」の値は、報告 HTML の E2（モック 3）。「28px」は目盛りの切り替えの高さ（モック 8・plan の T9）で、測り方が書かれていない。項目 1 の WSL の手順は、`./プラグインを入れる.sh` の引数（確認用 Vault のフォルダ）の書式が書かれていない。項目 10 の「doc-25 の質問-005」は、`__workspace/project/docs/specs/20261119/doc-25 - knowledge-001_orchestration-log-20261119.md` の 96 行目のこと。
+- どうなれば OK: 参照のモック番号が合い、測り方と参照先の実在するパスが手順に書かれている。
+
+### 確かめたこと（指摘なし）
+
+- md（`実機確認20261119.md`）は task の md（モック 1 と 4 の内容）と一致する。モック 1 の画面には「## 準備」の見出しが出ていないが、task の決まりどおりで、確認の値には影響しない。
+- 項目 3 の base = 2・mywork の分 = 1 は TASK-64 の記録と一致する。
+- 項目 8 の `.mw-meta-name` の font-size は 0.89em（`obsidianExt-for-mywork/styles.css` の 110 行目）。
+- 項目 9 の `[[総務#防災訓練#タスク]]` は、`案件/総務.md` の「# 防災訓練」と「## タスク」に当たる。
+- 項目 10（質問-005）・項目 6（コマンドとキー）は実在する。
+- 単体 454 passed・check 0 errors（1 warning は前からのもの）・E2E 33 spec passed（`/tmp/ai-obs.log`）。全件は再実行していない。
+- vault2 は新しい md 1 件を足しただけで、既存の md は変わっていない（コミットの差分で確認）。
 
 ## コミュニケーション
 
