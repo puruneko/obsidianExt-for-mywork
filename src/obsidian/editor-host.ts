@@ -19,7 +19,19 @@ export function clockFromDate(d: Date): Clock {
  * エディタの部品は Obsidian に依存しないので、ファイル・設定・時計はすべてここから渡す。
  */
 export class ObsidianEditorHost implements EditorHost {
+  private active = true
+
   constructor(private readonly plugin: MyworkPlugin) {}
+
+  /** 読み込みの失敗・無効化のあとに呼ぶ。以後 isActive() は false になり、エディタの部品は何もしない */
+  deactivate(): void {
+    this.active = false
+  }
+
+  /** プラグインがまだ動いているか（markdownEditor の EditorHost の isActive?() に答える） */
+  isActive(): boolean {
+    return this.active
+  }
 
   /** そのエディタ（state）が開いているファイルのパス。Obsidian ではエディタごとにファイルが違う */
   getPath(state?: EditorState): string {

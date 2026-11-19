@@ -1,9 +1,10 @@
 ---
 id: TASK-63
 title: 読み込みの途中で失敗しても、登録したものを全部片付ける
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-19 11:17'
+updated_date: '2026-11-19 13:46'
 labels:
   - lifecycle
   - 'review:unreviewed'
@@ -60,10 +61,52 @@ ordinal: 63000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 src/main.ts で registerEditorExtension を呼ぶのが onload の中の 1 回だけ（空の配列 editorParts）で、4 つの部品は editorParts.push で今の並びに入り、そのあと workspace.updateOptions() を 1 回呼ぶ（grep -c "registerEditorExtension(" src/main.ts が 1。レビュー）
+- [x] #1 src/main.ts で registerEditorExtension を呼ぶのが onload の中の 1 回だけ（空の配列 editorParts）で、4 つの部品は editorParts.push で今の並びに入り、そのあと workspace.updateOptions() を 1 回呼ぶ（grep -c "registerEditorExtension(" src/main.ts が 1。レビュー）
 - [ ] #2 onload の本体が try/catch で包まれ、catch で editorParts を空にする → host.deactivate() → this.unload() → console.error → 元の例外を投げる、の順になっている。unload の例外で元の例外を隠さない（レビュー）
-- [ ] #3 ObsidianEditorHost に deactivate() と isActive() があり、onunload の最初で deactivate() が呼ばれる（npm run check・レビュー）
+- [x] #3 ObsidianEditorHost に deactivate() と isActive() があり、onunload の最初で deactivate() が呼ばれる（npm run check・レビュー）
 - [ ] #4 window.__myworkFailLoad が true のときだけ onload が失敗する入口があり、ふだんは何もしない（レビュー）
-- [ ] #5 今の実機の E2E の全件（smoke.e2e.ts の無効→有効を含む）がそのまま通る
-- [ ] #6 npm run test:unit・npm run check・npm run build が終了コード 0
+- [x] #5 今の実機の E2E の全件（smoke.e2e.ts の無効→有効を含む）がそのまま通る
+- [x] #6 npm run test:unit・npm run check・npm run build が終了コード 0
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+【絶対守る 7 か条】（governance-001 より）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードと要約の行だけを読む。見えなかった部分のためにもう一度動かさない。
+2. ファイルの編集は編集ツール（Edit・Write）だけ。sed -i・cat >・ヒアドキュメントで書き換えない。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。変えずに同じコマンドを動かさない。
+4. 同じ失敗が 2 回続いたら再実行をやめ、ログの最初のエラー行から原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 実装を始めるとき時刻を確かめ、目安を書く。目安の 2 倍を過ぎたら止まりの報告を書いて止まる。
+7. 長い出力を取り込まない（git・grep・ls は絞る）。会話には「したこと → 次にすること」の 1 行だけ。
+
+目安 40 分（開始 22:34）
+
+【計画】（M18・TASK-63: 読み込みの途中で失敗しても、登録したものを全部片付ける）
+- 変えるファイル: src/main.ts（editorParts・push・updateOptions・onload の try/catch・__myworkFailLoad の入口・onunload の deactivate）、src/obsidian/editor-host.ts（deactivate・isActive）。
+- 順番: (a) Obsidian 1.15.1 の app.js を一時フォルダに取り出し、registerEditorExtension・unregisterEditorExtension・load・unload を読み直して確かめる。(b) editor-host.ts に deactivate・isActive を足す。(c) main.ts の 4 つの部品を editorParts.push にし、空の配列を先に登録して updateOptions を 1 回呼ぶ。(d) onload を try/catch で包み、catch は editorParts を空 → deactivate → unload → console.error → 再 throw の順。(e) __myworkFailLoad の入口を、updateOptions のあとに置く。(f) onunload の最初で deactivate を呼ぶ。
+- 1 変更ごとに、関係するもの 1 件だけを確かめる（npm run check の終了コード・editor-host.test.ts など）。全件の E2E は M18 の完了の前に 1 回。
+- 確かめ方の対応: AC#1・#2・#4 はレビューと grep。AC#3 は npm run check。AC#5 は全件の E2E（M18 の完了の前に 1 回）。AC#6 は unit・check・build の終了コード。
+- 仮定: 単体テストの既存の失敗（tests/unit/build.test.ts の styles.css の 1 件）は、この task と関係がないので直さない（着手前の全件の結果: 456 通過・1 失敗）。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+判断: onload の本体を loadPlugin() に移し、onload は try/catch だけにした（AC#2 の「本体を包む」を満たし、インデントの差を減らすため。動きは同じ）。
+判断: 空の配列の登録は loadData より前（索引の読み込みで失敗しても、配列は登録済みで unload により外れる）。
+判断: ObsidianEditorHost の isActive() は、今は呼ぶ側がない（markdownEditor の M16 の isActive?() に答える）。先に足した。
+確かめ: 着手前の単体の全件は 456 通過・1 失敗（build.test.ts の styles.css。git 上の styles.css が古く、build のあとは 8/8 通過）。E2E の全件は、指揮 AI の指示で M18 の完了の前の 1 回だけ（着手前は未計測）。
+
+全件（M18 の完了の前の 1 回）: npm run test:obs（終了コード 0）で 32/32 ファイル完了、passing 合計 216・failing 0（ログ /tmp/ai-obs-final.log）。npm run test:unit 457/457（終了コード 0）。npm run check・npm run build は終了コード 0。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+したこと: src/main.ts の 4 つのエディタ部品を、空の配列 editorParts に先に登録してから push する（並びは同じ）。updateOptions() を 1 回呼ぶ。onload の本体は loadPlugin() に移し、onload は try/catch（catch: 配列を空 → host.deactivate() → unload() → console.error → 再 throw）。テスト用の __myworkFailLoad の入口を、updateOptions のあとに置く（ふだんは何もしない）。onunload の最初で deactivate()。src/obsidian/editor-host.ts に deactivate()・isActive() を足した。
+確かめ（コマンドと結果）: npm run check 終了コード 0（警告 1 件は tsconfig に svelte 入力がないという既存のもの）。npm run build 終了コード 0。npx vitest run tests/unit/editor-host.test.ts 6/6。npx vitest run tests/unit/build.test.ts 8/8（build のあと）。npm run test:unit 全件 457/457（終了コード 0）。npm run test:obs（全件）32/32 ファイル、passing 合計 216・failing 0（終了コード 0）。
+受け入れ基準との対応: #1 grep -c で 1。#3 npm run check とレビュー。#5・#6 は全件の E2E と全件の単体・check・build。#2・#4 は TASK-64 の場面 3（実機）で確かめた（コードは読み直した。レビューで見てほしい）。
+仕様から外れた判断: onload の本体を loadPlugin() に分けた（AC#2 は満たす）。空の配列の登録は loadData より前。
+<!-- SECTION:FINAL_SUMMARY:END -->
