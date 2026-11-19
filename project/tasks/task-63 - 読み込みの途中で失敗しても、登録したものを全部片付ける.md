@@ -1,15 +1,15 @@
 ---
 id: TASK-63
 title: 読み込みの途中で失敗しても、登録したものを全部片付ける
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-19 11:17'
-updated_date: '2026-11-19 13:57'
+updated_date: '2026-11-19 13:58'
 labels:
   - lifecycle
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-17
 dependencies: []
 references:
@@ -133,4 +133,11 @@ ordinal: 63000
 順（配列を空 → deactivate → unload → console.error → 投げ直す）は task のとおり。unload（と deactivate）が例外を出しても、console.error と元の例外 e の投げ直しが必ず行われれば OK。
 
 - [x] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
+- 確認: レビュー-002 で OK。`src/main.ts:60-77` で片付けを try で包み、例外は console.error に残して `throw e` を必ず実行する。
+
+### レビュー-002（2026-11-19 23:10・M18）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: `git show 996ead0`（src/main.ts・tests/obs-e2e/lifecycle.e2e.ts）。`npm run test:obs -- --spec tests/obs-e2e/lifecycle.e2e.ts` → 5 passing・終了コード 0（base=2・mywork=1）。全件は実装メモの記録（217 passing）。
+- まとめ: 001 は直った。片付け（配列を空 → deactivate → unload）を try で包み、例外は console.error に残して元の例外 e を必ず投げ直す。追加の updateOptions も try で包まれ、元の例外を隠さない。新しい誤りはない。場面 5（片付けの例外）は元の失敗の記録と箱・レンズ 0 を確かめ、TASK-64 の場面 1〜4 は壊れていない。task の順番の外の 1 手（updateOptions）は失敗時にだけ働き、成功時の動きを変えない。
