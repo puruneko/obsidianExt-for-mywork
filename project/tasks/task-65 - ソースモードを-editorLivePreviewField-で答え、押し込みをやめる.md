@@ -4,7 +4,7 @@ title: ソースモードを editorLivePreviewField で答え、押し込みを�
 status: Implemented
 assignee: []
 created_date: '2026-11-19 11:17'
-updated_date: '2026-11-19 14:31'
+updated_date: '2026-11-19 14:52'
 labels:
   - source-mode
   - 'review:unreviewed'
@@ -66,7 +66,7 @@ ordinal: 65000
 - [x] #3 分割で開いたライブプレビューの葉では箱が出て、Obsidian の既定のモードをソースにして開いたノートでは箱が 0 個（実機の E2E。設定はテストの最後に戻す）
 - [x] #4 今の source-mode.e2e.ts の AC2・AC3 がそのまま通る（実機の E2E）
 - [ ] #5 src/obsidian/source-mode.ts がなく、src/main.ts に registerSourceMode がなく、doc-21 のソースモードの伝え方の説明が readSourceMode に直っている（レビュー）
-- [ ] #6 npm run test:unit・npm run check・npm run build・実機の E2E の全件が終了コード 0
+- [x] #6 npm run test:unit・npm run check・npm run build・実機の E2E の全件が終了コード 0
 <!-- AC:END -->
 
 ## Implementation Plan

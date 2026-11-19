@@ -4,7 +4,7 @@ title: Alt+Space・Ctrl+Space・Ctrl+Shift+Space のコマンドを割り当て�
 status: Implemented
 assignee: []
 created_date: '2026-11-19 11:17'
-updated_date: '2026-11-19 14:43'
+updated_date: '2026-11-19 14:52'
 labels:
   - keys
   - 'review:unreviewed'
@@ -74,7 +74,7 @@ ordinal: 66000
 - [x] #3 場面 3・4（Ctrl+Shift+Space で source が true ⇄ false に変わり、読む画面では変わらない）が通る（実機の E2E）
 - [x] #4 場面 5（app.commands.commands に 3 つのコマンドがある）が通る（実機の E2E）
 - [x] #5 ホットキーの key の書き方（' ' か 'Space' か）を app.js で確かめた結果が実装メモにある
-- [ ] #6 npm run test:unit・npm run check・npm run build・実機の E2E の全件が終了コード 0
+- [x] #6 npm run test:unit・npm run check・npm run build・実機の E2E の全件が終了コード 0
 <!-- AC:END -->
 
 ## Implementation Plan

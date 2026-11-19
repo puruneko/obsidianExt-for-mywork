@@ -45,13 +45,25 @@ async function waitFrame(includes: string): Promise<void> {
   await browser.waitUntil(async () => (await frameText()).includes(includes), { timeout: 8000, interval: 200, timeoutMsg: `差し込みの枠に「${includes}」が出ない（出ている文字: ${await frameText()}）` })
 }
 
-/** 枠の中の、text を含む行をクリックして、中のエディタにカーソルを置く（行の終わりへ） */
+/**
+ * 枠の中の、text を含む行の、text の最初の文字の中央をクリックして、中のエディタにカーソルを置く（呼ぶ側で End を押して行の終わりへ）。
+ * 行の右端は使わない。カーソルのタスクの行の右端に、通知のボタンが重なって出るため（markdownEditor の TASK-43。押すとリマインドを追加する。TASK-68）。
+ */
 async function clickInFrame(text: string): Promise<void> {
   const p = await browser.execute((t: string) => {
     const body = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-body"]') as HTMLElement
     const line = Array.from(body.querySelectorAll('.cm-line')).find((l) => (l.textContent ?? '').includes(t)) as HTMLElement
-    const r = line.getBoundingClientRect()
-    return { x: Math.round(r.right - 4), y: Math.round(r.top + r.height / 2) }
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT)
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      const at = (n.textContent ?? '').indexOf(t[0])
+      if (at < 0) continue
+      const range = document.createRange()
+      range.setStart(n, at)
+      range.setEnd(n, at + 1)
+      const r = range.getBoundingClientRect()
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
+    }
+    throw new Error(`行の中に文字が見つからない: ${t}`)
   }, text)
   await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p.x, y: p.y }).down().up().perform()
 }
