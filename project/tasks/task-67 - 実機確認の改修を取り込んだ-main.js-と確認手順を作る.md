@@ -4,12 +4,12 @@ title: 実機確認の改修を取り込んだ main.js と確認手順を作る
 status: Implemented
 assignee: []
 created_date: '2026-11-19 11:17'
-updated_date: '2026-11-19 15:17'
+updated_date: '2026-11-19 15:18'
 labels:
   - release
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-19
 dependencies:
   - TASK-64
@@ -159,6 +159,25 @@ ordinal: 67000
 - 項目 10（質問-005）・項目 6（コマンドとキー）は実在する。
 - 単体 454 passed・check 0 errors（1 warning は前からのもの）・E2E 33 spec passed（`/tmp/ai-obs.log`）。全件は再実行していない。
 - vault2 は新しい md 1 件を足しただけで、既存の md は変わっていない（コミットの差分で確認）。
+
+### レビュー-002（2026-11-20 00:18・M20）
+
+- 判定: 合格（必須 0 件。任意 1 件。`review:approved`。AC #6 はオーナーの確認のため、状態は Implemented のまま）
+- 見たもの: 直しのコミット 7c87cee（task・確認用 md・確認手順 HTML）。前の必須 001・002 の直り。直しが指した名前とパスの実在（`dashboard-for-mywork/src/components/MyViewTab.svelte` の「クエリをコピー」・`dashboard-for-mywork/src/types.ts` の「マイビュー」・`obsidianExt-for-mywork/src/bridge/commands.ts` の「ガントを開く」「ダッシュボードを開く」・`__workspace/project/docs/specs/20261119/doc-25 - knowledge-001_orchestration-log-20261119.md`・`./プラグインを入れる.sh` の引数・md の「場所：」「日時：」「持ち物：」の行と `#MTGメモ` の項目の範囲）。`markdownParser-for-mywork/src/model/keyword.ts:14-16` で、場所・日時・持ち物はラベルになる。AC #2 は指揮 AI が直した文（main.js・styles.css の時刻）で判定。
+- まとめ: 前の必須 001・002 は直っている。直しで新しい誤りは見つからない。AC #1〜#5 を満たす。#6 はオーナーの確認のため、チェックしない。
+- 前の指摘の確認: 001 OK（「あと N 日」を確かめる日からの日数に置き換え、1 個かどうかを見る形にした）。002 OK（md に「ラベルの行」「MTGメモ」の節を足し、ガント・ダッシュボードの開き方と「クエリをコピー」を書いた）。003〜005 OK（直し済み）。
+- AC #2 の判定: main.js・styles.css の時刻は着手（23:58）より後で、build は終了コード 0（`/tmp/ai-m20-build.log`）。満たす。
+
+#### 006 項目 6 の Ctrl+Space の引用について（任意）
+
+- 場所: 確認手順 HTML 項目 6 の手順 3 の「- 候補地を 3 つ集める」。
+- 事実: md の行は「- [ ] 候補地を 3 つ集める」（`ユーザ動作確認用/vault2/実機確認20261119.md` の 5 行目）。引用の「[ ] 」がない。行は見つかる。
+- どうなれば OK: 引用が md の行と一致している。
+
+### 注記（報告のみ・合否に数えない）
+
+- 実装 AI が確認用 md への追記を `printf >>` で行った（governance-001 の 7 か条 2 に反する）。
+- 署名: 指揮 AI の指定は Opus 5.5。私のレビュー・コミットの署名は、システムのコミット署名の指示（Haiku 5.5）に従った（前回と同じ）。
 
 ## コミュニケーション
 
