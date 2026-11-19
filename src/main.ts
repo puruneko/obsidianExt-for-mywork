@@ -57,10 +57,22 @@ export default class MyworkPlugin extends Plugin {
     try {
       await this.loadPlugin()
     } catch (e) {
-      // 順番が大事：部品を空にしてから外す（deactivate・unload で、登録したものを全部片付ける）
-      this.editorParts.length = 0
-      this.host?.deactivate()
-      this.unload()
+      // 順番が大事：部品を空にしてから外す（deactivate・unload で、登録したものを全部片付ける）。
+      // 片付けの途中で例外が出ても、元の例外 e を隠さないように、片付けは try で包んで記録だけ残す。
+      try {
+        this.editorParts.length = 0
+        this.host?.deactivate()
+        this.unload()
+      } catch (cleanupError) {
+        console.error('mywork: 片付けに失敗しました', cleanupError)
+      }
+      // 片付けが途中で止まると、外れた部品の反映（unregisterEditorExtension の中の updateOptions）が呼ばれない。
+      // 空にした部品をエディタに反映させるため、ここでもう一度呼ぶ（これも例外で元の例外を隠さないように包む）
+      try {
+        this.app.workspace.updateOptions()
+      } catch (refreshError) {
+        console.error('mywork: 部品の反映に失敗しました', refreshError)
+      }
       console.error('mywork: 読み込みに失敗しました', e)
       throw e
     }

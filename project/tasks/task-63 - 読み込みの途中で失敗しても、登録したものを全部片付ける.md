@@ -4,12 +4,12 @@ title: 読み込みの途中で失敗しても、登録したものを全部片�
 status: Implemented
 assignee: []
 created_date: '2026-11-19 11:17'
-updated_date: '2026-11-19 13:48'
+updated_date: '2026-11-19 13:57'
 labels:
   - lifecycle
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
-  - 'review:changes-requested'
+  - 'review:unreviewed'
 milestone: m-17
 dependencies: []
 references:
@@ -62,7 +62,7 @@ ordinal: 63000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 src/main.ts で registerEditorExtension を呼ぶのが onload の中の 1 回だけ（空の配列 editorParts）で、4 つの部品は editorParts.push で今の並びに入り、そのあと workspace.updateOptions() を 1 回呼ぶ（grep -c "registerEditorExtension(" src/main.ts が 1。レビュー）
-- [ ] #2 onload の本体が try/catch で包まれ、catch で editorParts を空にする → host.deactivate() → this.unload() → console.error → 元の例外を投げる、の順になっている。unload の例外で元の例外を隠さない（レビュー）
+- [x] #2 onload の本体が try/catch で包まれ、catch で editorParts を空にする → host.deactivate() → this.unload() → console.error → 元の例外を投げる、の順になっている。unload の例外で元の例外を隠さない（レビュー）
 - [x] #3 ObsidianEditorHost に deactivate() と isActive() があり、onunload の最初で deactivate() が呼ばれる（npm run check・レビュー）
 - [x] #4 window.__myworkFailLoad が true のときだけ onload が失敗する入口があり、ふだんは何もしない（レビュー）
 - [x] #5 今の実機の E2E の全件（smoke.e2e.ts の無効→有効を含む）がそのまま通る
@@ -81,14 +81,14 @@ ordinal: 63000
 6. 実装を始めるとき時刻を確かめ、目安を書く。目安の 2 倍を過ぎたら止まりの報告を書いて止まる。
 7. 長い出力を取り込まない（git・grep・ls は絞る）。会話には「したこと → 次にすること」の 1 行だけ。
 
-目安 40 分（開始 22:34）
+目安 30 分（開始 22:48・差し戻しの直し）
 
-【計画】（M18・TASK-63: 読み込みの途中で失敗しても、登録したものを全部片付ける）
-- 変えるファイル: src/main.ts（editorParts・push・updateOptions・onload の try/catch・__myworkFailLoad の入口・onunload の deactivate）、src/obsidian/editor-host.ts（deactivate・isActive）。
-- 順番: (a) Obsidian 1.15.1 の app.js を一時フォルダに取り出し、registerEditorExtension・unregisterEditorExtension・load・unload を読み直して確かめる。(b) editor-host.ts に deactivate・isActive を足す。(c) main.ts の 4 つの部品を editorParts.push にし、空の配列を先に登録して updateOptions を 1 回呼ぶ。(d) onload を try/catch で包み、catch は editorParts を空 → deactivate → unload → console.error → 再 throw の順。(e) __myworkFailLoad の入口を、updateOptions のあとに置く。(f) onunload の最初で deactivate を呼ぶ。
-- 1 変更ごとに、関係するもの 1 件だけを確かめる（npm run check の終了コード・editor-host.test.ts など）。全件の E2E は M18 の完了の前に 1 回。
-- 確かめ方の対応: AC#1・#2・#4 はレビューと grep。AC#3 は npm run check。AC#5 は全件の E2E（M18 の完了の前に 1 回）。AC#6 は unit・check・build の終了コード。
-- 仮定: 単体テストの既存の失敗（tests/unit/build.test.ts の styles.css の 1 件）は、この task と関係がないので直さない（着手前の全件の結果: 456 通過・1 失敗）。
+【計画】（TASK-63 の差し戻し 001 の直し。レビュー記録は ## レビュー・コミット d348843）
+- 必須 001: src/main.ts の onload の catch で、this.unload()（と deactivate）が例外を出しても、console.error と元の例外 e の投げ直しを必ず行う。順は今のまま（配列を空 → deactivate → unload → console.error → throw）。
+- 確かめ: 可能なら実機の E2E で、unload が例外を出す場合を再現する。Obsidian の Component.unload が、登録した片付けの例外を外へ出すかを、asar で先に読んで確かめる。出すなら、lifecycle.e2e.ts の場面 3 の後に、片付けの関数を一時的に例外にする場面を足す（ふだんの動きは変えない。ほかの E2E のファイルは変えない）。
+- 任意（レビューの参考）: 場面 3 に、ビュー（viewRegistry に mywork のビューの種類が残らない）とコマンド（app.commands.commands に mywork: が残らない）の確かめを足す。
+- 順番: (a) catch の修正（Edit 1 回）→ npm run check。(b) Component.unload の asar の読み直し。(c) 必要なら lifecycle.e2e.ts に場面を足す（Edit 1 回）→ 1 ファイルを 3 回。(d) 全件の単体と E2E を 1 回ずつ（M18 の完了の前）。(e) 反映の印とコミット（新しいコミット。amend しない）。
+- 仮定: 差し戻しの review:changes-requested は外し、review:unreviewed に戻す。Done と review:approved は付けない。
 <!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
@@ -100,15 +100,23 @@ ordinal: 63000
 確かめ: 着手前の単体の全件は 456 通過・1 失敗（build.test.ts の styles.css。git 上の styles.css が古く、build のあとは 8/8 通過）。E2E の全件は、指揮 AI の指示で M18 の完了の前の 1 回だけ（着手前は未計測）。
 
 全件（M18 の完了の前の 1 回）: npm run test:obs（終了コード 0）で 32/32 ファイル完了、passing 合計 216・failing 0（ログ /tmp/ai-obs-final.log）。npm run test:unit 457/457（終了コード 0）。npm run check・npm run build は終了コード 0。
+
+差し戻し 001 の直し（レビュー記録は ## レビュー・d348843）:
+- catch の中の片付け（配列を空 → deactivate → unload）を try で包み、例外は console.error（片付けに失敗しました）に残して、元の例外 e を必ず投げ直す。順は今のまま。
+- 実機の E2E で、片付けの例外を再現（lifecycle.e2e.ts の場面 5。workspace.unregisterEditorExtension を一時的に例外にして、読み込みを失敗させる）。確かめ: 元の例外の文言が console.error に残る・箱 0・レンズ 0・残った配列は空・後片付け後に部品が base に戻る。
+- 場面 5 で見つかった点: 片付けが途中で止まると updateOptions が呼ばれず、空にした部品が表示に残る。catch の末尾（片付けのあと、読み込みの console.error の前）で updateOptions を包んで呼ぶように直した（例外は refresh の console.error に残す）。
+- 任意の確かめ（レビューの参考）: 場面 1 に、ビュー 4 つ・mywork: のコマンドが実際にあること（陽性の対照）。場面 3 に、ビュー・コマンドが残らないこと。
+- 全件（M18 の完了の前の 1 回・rework 後）: npm run test:obs 終了コード 0、32/32 ファイル、passing 合計 217・failing 0。npm run test:unit 457/457。npm run check 終了コード 0。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-したこと: src/main.ts の 4 つのエディタ部品を、空の配列 editorParts に先に登録してから push する（並びは同じ）。updateOptions() を 1 回呼ぶ。onload の本体は loadPlugin() に移し、onload は try/catch（catch: 配列を空 → host.deactivate() → unload() → console.error → 再 throw）。テスト用の __myworkFailLoad の入口を、updateOptions のあとに置く（ふだんは何もしない）。onunload の最初で deactivate()。src/obsidian/editor-host.ts に deactivate()・isActive() を足した。
-確かめ（コマンドと結果）: npm run check 終了コード 0（警告 1 件は tsconfig に svelte 入力がないという既存のもの）。npm run build 終了コード 0。npx vitest run tests/unit/editor-host.test.ts 6/6。npx vitest run tests/unit/build.test.ts 8/8（build のあと）。npm run test:unit 全件 457/457（終了コード 0）。npm run test:obs（全件）32/32 ファイル、passing 合計 216・failing 0（終了コード 0）。
-受け入れ基準との対応: #1 grep -c で 1。#3 npm run check とレビュー。#5・#6 は全件の E2E と全件の単体・check・build。#2・#4 は TASK-64 の場面 3（実機）で確かめた（コードは読み直した。レビューで見てほしい）。
-仕様から外れた判断: onload の本体を loadPlugin() に分けた（AC#2 は満たす）。空の配列の登録は loadData より前。
+したこと: src/main.ts の 4 つのエディタ部品を、空の配列 editorParts に先に登録してから push する（並びは同じ）。updateOptions() を 1 回呼ぶ。onload の本体は loadPlugin() に移し、onload は try/catch。catch は、配列を空 → host.deactivate() → unload() の順（try で包む）→ 片付けの例外は console.error → updateOptions()（try で包む）→ 読み込みの console.error → 元の例外を投げ直す。__myworkFailLoad の入口を、updateOptions のあとに置く（ふだんは何もしない）。onunload の最初で deactivate()。src/obsidian/editor-host.ts に deactivate()・isActive() を足した。
+確かめ（コマンドと結果）: npm run check 終了コード 0（警告 1 件は tsconfig に svelte 入力がないという既存のもの）。npm run build 終了コード 0。npx vitest run tests/unit/editor-host.test.ts 6/6。npm run test:unit 全件 457/457（終了コード 0）。npm run test:obs（全件）32/32 ファイル、passing 合計 217・failing 0（終了コード 0）。lifecycle.e2e.ts は 3 回通過（5 passing）。
+受け入れ基準との対応: #1 grep -c で 1。#2 は場面 5 の実機の確かめ（片付けの例外のときも元の例外が残り、部品が残らない）。#3 npm run check とレビュー。#4 は場面 3 の実機の確かめ。#5・#6 は全件の E2E と全件の単体・check・build。
+仕様から外れた判断: onload の本体を loadPlugin() に分けた（AC#2 は満たす）。空の配列の登録は loadData より前。updateOptions を catch の末尾で 1 回余分に呼ぶ（場面 5 で必要と分かったため。順番は、配列を空 → deactivate → unload の後ろに置いた）。
+残っていること: なし（レビュー AI の確認待ち）。lifecycle.e2e.ts は TASK-64 のファイルだが、差し戻しの任意の確かめをこの直しで足した（TASK-64 の受け入れ基準は変えていない）。
 <!-- SECTION:FINAL_SUMMARY:END -->
 
 ## レビュー
@@ -124,5 +132,5 @@ ordinal: 63000
 `src/main.ts:60-65` の catch は `this.unload()`（63 行）を try/catch で包んでいない。`unload()` が例外を出すと、`console.error`（64 行）も `throw e`（65 行）も実行されず、`unload` の例外が外に出て元の例外 `e` が失われる。AC#2「unload の例外で元の例外を隠さない」と、説明の場合分け「catch の中の unload が例外を出した → console.error を出して、元の例外 e を投げる」を満たさない。
 順（配列を空 → deactivate → unload → console.error → 投げ直す）は task のとおり。unload（と deactivate）が例外を出しても、console.error と元の例外 e の投げ直しが必ず行われれば OK。
 
-- [ ] 反映した（実装 AI）
+- [x] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
