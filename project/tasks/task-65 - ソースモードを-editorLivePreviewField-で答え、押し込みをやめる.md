@@ -1,9 +1,10 @@
 ---
 id: TASK-65
 title: ソースモードを editorLivePreviewField で答え、押し込みをやめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-19 11:17'
+updated_date: '2026-11-19 14:31'
 labels:
   - source-mode
   - 'review:unreviewed'
@@ -60,10 +61,68 @@ ordinal: 65000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 着手のときに、markdownEditor の dist に readSourceMode があることを確かめ、確かめたコマンドと結果が実装メモにある
-- [ ] #2 ソースモードで .cm-line.mw-meta-app・.cm-line.mw-quote-line・.cm-line.mw-raw-line の行が 0 本、状態の箱が 0 個。新しいタブで同じファイルをソースモードで開いた葉でも同じ（実機の E2E）
-- [ ] #3 分割で開いたライブプレビューの葉では箱が出て、Obsidian の既定のモードをソースにして開いたノートでは箱が 0 個（実機の E2E。設定はテストの最後に戻す）
-- [ ] #4 今の source-mode.e2e.ts の AC2・AC3 がそのまま通る（実機の E2E）
+- [x] #1 着手のときに、markdownEditor の dist に readSourceMode があることを確かめ、確かめたコマンドと結果が実装メモにある
+- [x] #2 ソースモードで .cm-line.mw-meta-app・.cm-line.mw-quote-line・.cm-line.mw-raw-line の行が 0 本、状態の箱が 0 個。新しいタブで同じファイルをソースモードで開いた葉でも同じ（実機の E2E）
+- [x] #3 分割で開いたライブプレビューの葉では箱が出て、Obsidian の既定のモードをソースにして開いたノートでは箱が 0 個（実機の E2E。設定はテストの最後に戻す）
+- [x] #4 今の source-mode.e2e.ts の AC2・AC3 がそのまま通る（実機の E2E）
 - [ ] #5 src/obsidian/source-mode.ts がなく、src/main.ts に registerSourceMode がなく、doc-21 のソースモードの伝え方の説明が readSourceMode に直っている（レビュー）
 - [ ] #6 npm run test:unit・npm run check・npm run build・実機の E2E の全件が終了コード 0
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 絶対守る 7 か条（governance-001 から写す）
+1. テスト・ビルド・E2E のコマンドに「|」をつながない。ログのファイルに出し、終了コードを見て要約の行だけを読む。見えない部分のためにテストをもう一度動かさない。
+2. ファイルの編集は編集ツール（Edit・Write）だけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告を書いて止まる。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 実装を始めるとき date で時刻を確かめ、目安を書く。目安の 2 倍を過ぎたら止まりの報告を書いて止まる。
+7. 長い出力を取り込まない（git・grep・ls は絞る）。
+
+目安 60 分（開始 23:27）
+
+## 着手時の確認（実装メモ）
+- markdownEditor の dist（node_modules/mywork-md-editor は markdownEditor の直下へのシンボリックリンク）: grep -c readSourceMode の host.d.ts が 1。openHelperAtCursor・openSuggestAtCursor は commands.d.ts と index.d.ts に 1 ずつ。build は動かさなくてよい（dist は 23:21 のビルドのまま）。
+- 単体の全件（前の結果）: 35 files・457 passed・0 failed（終了コード 0）。
+- E2E の全件（前の結果）: 217 passing・0 failing（オーナーの指示の値。完了の前に 1 回だけ動かす）。
+
+## 作る順（1 回に 1 つ）
+1. src/obsidian/editor-host.ts に readSourceMode(state) を足す。isSourceMode は readSourceMode を返す。E2E の source-mode.e2e.ts の AC2・AC3 で確かめる。
+2. src/obsidian/source-mode.ts と src/main.ts の registerSourceMode を消す。isSourceState と単体テストは、ほかで使っていないことを grep で確かめてから消す。
+3. source-mode.e2e.ts に場面 1〜4 を足し、この 1 ファイルを 3 回通す。
+4. doc-21（development-001_architecture）の伝え方の説明を直す。
+5. 単体・check・build・この spec を確かめてから、TASK-65 を 1 件コミットする。
+
+## 判断
+- 読む値は、ライブプレビュー（editorLivePreviewField）が false のときだけソースモード。値がない state はライブプレビューとして扱う（?? true）。
+<!-- SECTION:PLAN:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+確かめたこと: 1) markdownEditor の dist（node_modules の参照先）の host.d.ts に readSourceMode が 1 件。2) 単体 npm run test:unit 453 passed・0 failed。3) npm run check 終了コード 0。4) npm run build 終了コード 0。5) tests/obs-e2e/source-mode.e2e.ts（既存の AC2〜AC6 と、新しい場面 1〜4）を 3 回続けて 9 passing・0 failing。やったこと: editor-host.ts に readSourceMode（editorLivePreviewField を読む）を足し、isSourceMode はそれを返す。押し込み（src/obsidian/source-mode.ts）と main.ts の登録、isSourceState（src/features/source-mode.ts）と単体テストを消す。doc-21 のファイル一覧と ObsidianEditorHost の説明を直す。仕様から外れた判断: なし。残っていること: AC5 のレビュー、AC6 の E2E 全件（マイルストーン完了の前に 1 回。お知らせ-004）、doc-20 の 1.3 の段落（お知らせ-001）。
+<!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+### お知らせ-001 doc-20 の 1.3 の「ソースモード」の段落が、押し込みの説明のまま残っています
+
+- 背景: doc-20（spec-001）の 1.3 の「エディタのソースモード（M15 の TASK-55）」の段落は、`setSourceMode` を呼ぶ押し込みの説明のままです。この task の範囲は doc-21 なので、spec には触っていません（今の作りは、部品が `readSourceMode` で `editorLivePreviewField` を読む）。
+- 仮定: spec の段落は、同じ 1.3 の表を直す TASK-66 の中で直します。範囲の外なら、お知らせください。
+
+### お知らせ-002 単体テスト tests/unit/source-mode.test.ts を消しました
+
+- 背景: `isSourceState` は、押し込み（`src/obsidian/source-mode.ts`）と `ObsidianEditorHost` の `isSourceMode` でだけ使っていました。両方をやめたので、`src/features/source-mode.ts` と単体テスト 4 件を消しました（単体は 457 → 453 件。失敗 0）。
+- 仮定: 機能がなくなったので、テストも消すのが正しいと判断しました（task の手順 2 のとおり）。
+
+### お知らせ-003 build が main.js と styles.css を書き換えます（オーナーの未コミットの差分）
+
+- 背景: `npm run build`（`npm run test:obs` の前にも動く）が、tracked の main.js・styles.css を書き換えます。着手の時点の未コミットの差分（main.js 138 行・styles.css 4 行）は、scratchpad に退避しました（owner-main.js.bak・owner-styles.css.bak）。コミットには入れていません。
+- 仮定: 作業の最後に、退避したオーナーの版を main.js・styles.css に戻します。
+
+### お知らせ-004 実機の E2E の全件は、マイルストーンの完了の前に 1 回だけ動かします
+
+- 背景: オーナーの指示により、全件（前の結果 217 passing・0 failing）は完了の前に 1 回です。この task の AC6 のうち E2E の全件は、TASK-66 のあとの全件の結果で付けます（それまでは未チェック）。
+- 仮定: AC6 の単体・check・build は、この task で確かめました。

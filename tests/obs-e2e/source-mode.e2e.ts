@@ -333,3 +333,171 @@ describe('ソースモードの伝え方（TASK-55）', function () {
     }
   })
 })
+
+// ---- TASK-65 の場面 1〜4：部品が、取引のたびに Obsidian の値（editorLivePreviewField）を読む ----
+const FILE2 = 'ソースモードの場面.md'
+// 小さい字の行（アプリの項目・引用・raw）を、ライブプレビューで必ず出す md（場面 1 で 0 本になることを、0 の前に数えて確かめる）
+const TEXT2 = [
+  '# ソースモードの場面',
+  '- [ ] 資料を作る',
+  '  - @DONE: 2026-11-17',
+  '    > 引用の例',
+  '- [ ] 生の項目 ##raw',
+  '  - 生の行の例',
+  '',
+].join('\n')
+
+/** 場面の葉（__t65 に入れた名前）の、状態の箱・小さい字の行の数・ソースモードの印と値 */
+async function sceneInfo(key: string): Promise<{ boxes: number; meta: number; quote: number; raw: number; mark: number; source: boolean } | null> {
+  return browser.execute((k: string) => {
+    const leaf = (window as any).__t65?.[k]
+    if (!leaf) return null
+    const root = leaf.containerEl as HTMLElement
+    return {
+      boxes: root.querySelectorAll('[data-testid="mw-state"]').length,
+      meta: root.querySelectorAll('.cm-line.mw-meta-app').length,
+      quote: root.querySelectorAll('.cm-line.mw-quote-line').length,
+      raw: root.querySelectorAll('.cm-line.mw-raw-line').length,
+      mark: root.querySelectorAll('.mw-source').length,
+      source: leaf.view?.getState?.().source === true,
+    }
+  }, key)
+}
+
+/** 場面の葉を前に出して、コマンド「ソースモードを切り替え」（editor:toggle-source）を実行する */
+async function toggleLeaf(key: string): Promise<void> {
+  await browser.execute((k: string) => {
+    const w = window as any
+    w.app.workspace.setActiveLeaf(w.__t65[k], { focus: true })
+    w.app.commands.executeCommandById('editor:toggle-source')
+    return null
+  }, key)
+}
+
+describe('TASK-65 場面 1〜4：ソースモードの値を、部品が取引のたびに読む', function () {
+  before(async () => {
+    await writeVaultFile(FILE2, TEXT2)
+    await openFile(FILE2)
+    await browser.execute(() => {
+      ;(window as any).__t65 = { first: (window as any).app.workspace.activeLeaf }
+      return null
+    })
+    // ライブプレビューで、数える道具が効くことを先に確かめる（箱・アプリの項目・引用・raw の行が 1 本以上）
+    await browser.waitUntil(
+      async () => {
+        const info = await sceneInfo('first')
+        return info !== null && info.boxes > 0 && info.meta > 0 && info.quote > 0 && info.raw > 0
+      },
+      { timeout: 5000, interval: 200, timeoutMsg: 'ライブプレビューで、箱・アプリの項目・引用・raw の行が出ない（場面の前提）' },
+    )
+  })
+
+  after(async () => {
+    await browser.execute(() => {
+      const w = window as any
+      for (const [k, leaf] of Object.entries(w.__t65 ?? {})) {
+        if (k !== 'first') (leaf as any).detach()
+      }
+      return null
+    })
+    await deleteVaultFile(FILE2)
+  })
+
+  it('場面 1: ソースモードの葉では、小さい字の行（アプリの項目・引用・raw）が 0 本、状態の箱が 0 個', async () => {
+    await toggleLeaf('first')
+    await browser.waitUntil(
+      async () => {
+        const info = await sceneInfo('first')
+        return info !== null && info.source && info.mark > 0 && info.boxes === 0
+      },
+      { timeout: 3000, interval: 100, timeoutMsg: '場面 1：ソースモードに切り替えても、箱が消えない' },
+    )
+    const info = await sceneInfo('first')
+    expect({ 箱: info?.boxes, アプリの項目: info?.meta, 引用: info?.quote, raw: info?.raw }).toEqual({ 箱: 0, アプリの項目: 0, 引用: 0, raw: 0 })
+  })
+
+  it('場面 2: 新しいタブで同じファイルをソースモードで開いた葉でも、場面 1 と同じ', async () => {
+    await browser.execute(async (path: string) => {
+      const w = window as any
+      const leaf = w.app.workspace.getLeaf('tab')
+      await leaf.openFile(w.app.vault.getAbstractFileByPath(path), { state: { mode: 'source', source: true } })
+      w.__t65.tab = leaf
+      return null
+    }, FILE2)
+    await browser.waitUntil(
+      async () => {
+        const info = await sceneInfo('tab')
+        return info !== null && info.source && info.mark > 0
+      },
+      { timeout: 5000, interval: 200, timeoutMsg: '場面 2：新しいタブがソースモードで開かない' },
+    )
+    const info = await sceneInfo('tab')
+    expect({ 箱: info?.boxes, アプリの項目: info?.meta, 引用: info?.quote, raw: info?.raw }).toEqual({ 箱: 0, アプリの項目: 0, 引用: 0, raw: 0 })
+    await browser.execute(() => {
+      const w = window as any
+      w.__t65.tab.detach()
+      delete w.__t65.tab
+      return null
+    })
+  })
+
+  it('場面 3: 分割で開いたライブプレビューの葉では箱が出て、ソースモードの葉（場面 1）は 0 個のまま', async () => {
+    await browser.execute(async (path: string) => {
+      const w = window as any
+      const leaf = w.app.workspace.getLeaf('split')
+      await leaf.openFile(w.app.vault.getAbstractFileByPath(path), { state: { mode: 'source', source: false } })
+      w.__t65.split = leaf
+      return null
+    }, FILE2)
+    await browser.waitUntil(
+      async () => {
+        const live = await sceneInfo('split')
+        return live !== null && !live.source && live.boxes > 0
+      },
+      { timeout: 5000, interval: 200, timeoutMsg: '場面 3：分割の葉が、ライブプレビューで箱を出さない' },
+    )
+    expect((await sceneInfo('first'))?.boxes).toBe(0)
+    await browser.execute(() => {
+      const w = window as any
+      w.__t65.split.detach()
+      delete w.__t65.split
+      return null
+    })
+  })
+
+  it('場面 4: Obsidian の既定のモードをソースにして新しく開いたノートは、場面 1 と同じ（設定は最後に元の値へ戻す）', async () => {
+    const prev = await browser.execute(() => (window as any).app.vault.getConfig('livePreview'))
+    try {
+      await browser.execute(() => {
+        ;(window as any).app.vault.setConfig('livePreview', false)
+        return null
+      })
+      await browser.execute(async (path: string) => {
+        const w = window as any
+        const leaf = w.app.workspace.getLeaf('tab')
+        await leaf.openFile(w.app.vault.getAbstractFileByPath(path))
+        w.__t65.defaultSource = leaf
+        return null
+      }, FILE2)
+      await browser.waitUntil(
+        async () => {
+          const info = await sceneInfo('defaultSource')
+          return info !== null && info.source && info.mark > 0
+        },
+        { timeout: 5000, interval: 200, timeoutMsg: '場面 4：既定のモードをソースにしても、新しいノートがソースモードで開かない' },
+      )
+      const info = await sceneInfo('defaultSource')
+      expect({ 箱: info?.boxes, アプリの項目: info?.meta, 引用: info?.quote, raw: info?.raw }).toEqual({ 箱: 0, アプリの項目: 0, 引用: 0, raw: 0 })
+    } finally {
+      await browser.execute((value: unknown) => {
+        const w = window as any
+        w.app.vault.setConfig('livePreview', value)
+        if (w.__t65.defaultSource) {
+          w.__t65.defaultSource.detach()
+          delete w.__t65.defaultSource
+        }
+        return null
+      }, prev)
+    }
+  })
+})

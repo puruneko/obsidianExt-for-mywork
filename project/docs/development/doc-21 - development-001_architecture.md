@@ -56,7 +56,6 @@ src/
 │   ├── apply.ts               3.5 applyToFile
 │   ├── editor-host.ts         3.5 ObsidianEditorHost
 │   ├── commands.ts            コマンド・キー・右クリック
-│   ├── source-mode.ts         ソースモードを、開いている md のエディタすべてに伝える（layout-change・active-leaf-change・起動直後。M15 の TASK-55）
 │   ├── views/                 CalendarView.ts・GanttView.ts・KanbanView.ts・DashboardView.ts（ItemView に Svelte の部品を、開いたとき 1 回だけ作る。`createInShadow` で `createGantt` などを呼び、md の変更・操作のたびに `refresh()` → `handle.update(props)` で中身だけを差し替える。作り直さない。TASK-47）
 │   ├── modals/                新しい案件（入れる案件ファイルを選ぶ）・案件ジャンプ・書き留める・書き方をそろえる・日を選ぶ・確かめ
 │   ├── setting-tab.ts         設定画面
@@ -208,7 +207,8 @@ export async function applyToFile(app: App, path: string, changes: TextChange[])
 export class ObsidianEditorHost implements EditorHost {
   constructor(plugin: MyworkPlugin)
   getPath(state?: EditorState): string     // state.field(editorInfoField, false)?.file?.path ?? ''
-  isSourceMode(state?: EditorState): boolean  // 持ち主（editorInfoField）が MarkdownView のときだけ、getState().source を isSourceState（src/features/source-mode.ts）で読む。差し込みの小さなエディタは false（M15 の TASK-55）
+  readSourceMode(state: EditorState): boolean  // 部品が取引のたびに呼ぶ。持ち主（editorInfoField）が MarkdownView でなければ false（差し込みの小さなエディタ）。そうでなければ !(state.field(editorLivePreviewField, false) ?? true)。Obsidian の公開の値を読むので、押し込み（setSourceMode）は使わない（TASK-65）
+  isSourceMode(state?: EditorState): boolean  // readSourceMode を返す（readSourceMode のない部品の読み方）。state がなければ false
   // getClock：PC の今の時刻（地方時）。markdownParser の Clock の形で返す：{ today: 'YYYY-MM-DD', now: 'YYYY-MM-DDTHH:MM' }（now は日付つき。'HH:MM' だけを入れると、parser は now.slice(11, 16) で時刻を読めず、過ぎた判定が黙って狂う）
   // getSettings：設定から作る（EditorSettings。dateHintPatterns は MyworkSettings にないので DEFAULT_EDITOR_SETTINGS.dateHintPatterns をそのまま使う）・getIndex：IndexService.index
   // readFile／writeFile：Vault の cachedRead／modify・onFileChanged：Vault の modify・openFile：workspace.openLinkText と行へ移る・notify：Notice・remember：プラグインのデータ

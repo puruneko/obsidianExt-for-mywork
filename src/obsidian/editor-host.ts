@@ -1,10 +1,9 @@
-import { MarkdownView, Notice, TFile, editorInfoField } from 'obsidian'
+import { MarkdownView, Notice, TFile, editorInfoField, editorLivePreviewField } from 'obsidian'
 import type { EditorState } from '@codemirror/state'
 import type { Clock, VaultIndex } from 'mywork-md-parser'
 import { DEFAULT_EDITOR_SETTINGS } from 'mywork-md-editor'
 import type { EditorHost, EditorSettings } from 'mywork-md-editor'
 import type MyworkPlugin from '../main'
-import { isSourceState } from '../features/source-mode'
 
 const pad = (n: number) => String(n).padStart(2, '0')
 
@@ -39,13 +38,18 @@ export class ObsidianEditorHost implements EditorHost {
   }
 
   /**
-   * そのエディタ（state）がソースモードか。エディタの持ち主（editorInfoField）が MarkdownView のときだけ、その state を読む。
-   * 差し込みの中の小さなエディタは持ち主が MarkdownView ではないので、false（ライブプレビューの形）になる。
-   * editorInfoField は公開の型にあるが、モードを表す値（source）は公開の型にないため、getState() の値を isSourceState で読む。
+   * そのエディタ（state）がソースモードか。取引のたびに、Obsidian の公開の値（editorLivePreviewField）を読む（TASK-65）。
+   * ライブプレビューの値が false のときだけ、ソースモード。値がない state はライブプレビューとして扱う。
+   * エディタの持ち主（editorInfoField）が MarkdownView でないとき（差し込みの中の小さなエディタ）は、false（今と同じ）。
    */
+  readSourceMode(state: EditorState): boolean {
+    if (!(state.field(editorInfoField, false) instanceof MarkdownView)) return false
+    return !(state.field(editorLivePreviewField, false) ?? true)
+  }
+
+  /** 部品が readSourceMode を使わないときの読み方。state がないときは false（ライブプレビュー） */
   isSourceMode(state?: EditorState): boolean {
-    const owner = state?.field(editorInfoField, false)
-    return owner instanceof MarkdownView && isSourceState(owner.getState())
+    return state ? this.readSourceMode(state) : false
   }
 
   getClock(): Clock {
