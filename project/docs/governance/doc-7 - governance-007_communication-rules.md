@@ -3,7 +3,7 @@ id: doc-7
 title: governance-007_communication-rules
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-11-19 10:50'
+updated_date: '2026-11-19 12:25'
 tags:
   - governance
   - 'governance:active'
