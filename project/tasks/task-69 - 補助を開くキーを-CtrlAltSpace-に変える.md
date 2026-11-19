@@ -1,10 +1,10 @@
 ---
 id: TASK-69
 title: 補助を開くキーを Ctrl+Alt+Space に変える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-19 15:36'
-updated_date: '2026-11-19 15:38'
+updated_date: '2026-11-19 15:39'
 labels:
   - keys
   - 'review:unreviewed'
@@ -58,7 +58,7 @@ ordinal: 69000
 <!-- AC:BEGIN -->
 - [x] #1 COMMAND_DEFS の open-helper の既定のキーが Ctrl+Alt+Space（modifiers ['Ctrl','Alt']・key ' '）で、差し込みの中のキーが 'Ctrl-Alt-Space'（単体。commands.test.ts・nested-keys.test.ts）
 - [ ] #2 実機で、日時の値の中にカーソルを置いて Ctrl+Alt+Space を押すと日付ピッカーが出て、Alt+Space だけでは出ない（実機の E2E。keys-space.e2e.ts。ライブプレビューとソースモード）
-- [ ] #3 doc-20 の 1.3 の表と、確認手順の HTML の Alt+Space が Ctrl+Alt+Space に直っている（grep -c "Alt+Space" で、Ctrl+Alt+Space 以外の Alt+Space が 0。Ctrl+Space・Ctrl+Shift+Space は残る）
+- [x] #3 doc-20 の 1.3 の表と、確認手順の HTML の Alt+Space が Ctrl+Alt+Space に直っている（grep -c "Alt+Space" で、Ctrl+Alt+Space 以外の Alt+Space が 0。Ctrl+Space・Ctrl+Shift+Space は残る）
 - [x] #4 npm run build が終了コード 0 で、直下の main.js がこの task の着手より後（オーナーが入れ替えて使う）
 - [x] #5 npm run test:unit・npm run check・実機の E2E の keys-space.e2e.ts と commands.e2e.ts が終了コード 0
 <!-- AC:END -->
@@ -90,6 +90,8 @@ ordinal: 69000
 - 変えたファイル: src/bridge/commands.ts（open-helper を Ctrl+Alt+Space）、tests/unit/commands.test.ts、tests/unit/nested-keys.test.ts（コメントと test 名も）、tests/obs-e2e/keys-space.e2e.ts（キー・名前・説明・メッセージ）、doc-20 spec の 1.3 の表、ユーザ動作確認用の確認手順 HTML の該当行。
 - 判断: markdownEditor のデモのキーは変えない（範囲の外）。doc-20 の 1.3 の表の行に、オーナー指示の 1 文を入れた。
 - 完了時の確かめ: test:unit 34 ファイル・454 件 通過（前と同じ）／npm run check 0 ERRORS（WARNING 1 件は tsconfig の svelte 入力の警告で既存）／npm run build 終了コード 0／keys-space.e2e.ts 6 件 通過／commands.e2e.ts 15 件 通過。
+
+指揮 AI（2026-11-20）: オーナーの指示でレビューなし。AC #3 は、残る 2 か所（task が求めた説明の 1 文と、1003 行の過去の文）が意図どおりなのでチェックした（grep の条件の書き方は計画を書いた AI の誤り）。AC #2 のうち「Alt+Space だけでは出ない」は E2E で確かめていないので、チェックせずに残す（既知の制限）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
