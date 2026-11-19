@@ -1,15 +1,15 @@
 ---
 id: TASK-66
 title: Alt+Space・Ctrl+Space・Ctrl+Shift+Space のコマンドを割り当てる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-19 11:17'
-updated_date: '2026-11-19 14:52'
+updated_date: '2026-11-19 14:57'
 labels:
   - keys
-  - 'review:unreviewed'
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
+  - 'review:approved'
 milestone: m-18
 dependencies: []
 references:
@@ -119,6 +119,23 @@ AC5（app.js の確かめ）: 一時フォルダ（scratchpad）に asar（obsid
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 確かめたこと: 1) 単体の全件 454 passed・0 failed（TASK-65 のあとの 453 に、AC1 の 1 件を足した）。2) npm run check 終了コード 0。3) npm run build 終了コード 0。4) keys-space.e2e.ts（場面 1〜5）6 passing・0 failing を 3 回続けて通した。5) commands.e2e.ts 15 passing（表の既定のキーの確かめを含む）。6) E2E の全件: 226 passing・1 failing（include.e2e.ts の「枠の中のタスクの題を変えると、0.5 秒ほど後に元のファイルが変わる」。単独でも同じ 2 回。issue TASK-68 を起票。AC6 は未チェック）。やったこと: COMMAND_DEFS に open-helper（Alt+Space）・open-suggest（Ctrl+Space）・toggle-source-mode（Ctrl+Shift+Space）を足し、EDITOR_COMMANDS に補助・候補、EDITOR_PLUGIN_COMMANDS に toggle-source-mode（編集の画面だけ動く。読む画面では何もしない）を足した。cmKeyOf の空白の文字を Space にそろえた（CodeMirror の書き方）。nested-keys の単体の期待を更新した。doc-20 の 1.3 の表に 3 行を足し、ソースモードの段落を直した。仕様から外れた判断: なし（質問-001・002 は A のとおり）。残っていること: AC6（TASK-68 のあと、全件の E2E を付ける）。TASK-65 の AC6 も同じ理由で未チェック。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-19 23:56・M19）
+
+- 判定: 合格（必須 0 件・任意 1 件）
+- 見たもの: 実装メモの AC5（app.js の確かめ）。`markdownEditor-for-mywork/.obsidian-cache/obsidian-app/obsidian-1.15.1.asar` を読み取りだけで見た（取り出していない）。`isMatch` は `r === e.vkey || r.toLowerCase() === e.key.toLowerCase()` で、keyCode 32 の vkey は空白の文字。よって既定のキー `' '` で合い、`'Space'` では合わない。`node_modules/@codemirror/view` の normalizeKeyName は "Space" を空白に直すので、cmKeyOf の変更は動きを変えない。`git show 6aea56c`（commands.ts・editor-commands.ts・nested-keys.ts・doc-20）。`npx vitest run tests/unit/commands.test.ts tests/unit/nested-keys.test.ts` → 終了コード 0、12 passed。`npm run test:obs -- --spec tests/obs-e2e/keys-space.e2e.ts` → 終了コード 0、6 passing・0 failing。`npm run test:obs -- --spec tests/obs-e2e/commands.e2e.ts` → 終了コード 0、15 passing・0 failing。
+- まとめ: AC1〜AC5 を満たす。AC6 は関係する spec と build（test:obs の build が通った）・check を確かめた（全件は TASK-68 の時点の記録）。質問-001 の A（読む画面では何もしない）は、`toggle-source-mode` の `view.getMode() !== 'source'` の return と、場面 4 の実機の確認で一致。質問-002 の A（Alt+Space のまま）は、COMMAND_DEFS の `alt(' ')` で一致。Windows のウィンドウのメニューとの衝突は実機でしか分からず、TASK-67 の項目 6 で確かめることになっている。
+
+#### 001 差し込みの中で Alt+Space・Ctrl+Space を実機で確かめていないことについて（任意）
+
+- 事実: `nestedBindings()` は open-helper（Alt-Space）・open-suggest（Ctrl-Space）を含む（`src/obsidian/nested-keys.ts`。単体 nested-keys.test.ts で確認）。task の場合分け「差し込みの中の小さなエディタにフォーカス → 中のエディタに効く」の経路は入っている。しかし keys-space.e2e.ts の場面 1〜5 に差し込みの枠はなく、実機で効いたかは確かめていない。
+- 根拠: 枠の中の Alt+S・Alt+P は include.e2e.ts で通っており（同じ経路）、Alt+Space・Ctrl+Space も同じ経路で動く見込みは高い。そのため必須にはしない。
+- どうなれば OK: 差し込みの枠の中で、Alt+Space が日付ピッカー（日時の値）かプロパティパネル（題）を出し、Ctrl+Space が候補を出すことを、実機で 1 回確かめる。E2E を足すか、M20 の確認手順（TASK-67 の項目 6）に入れる。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 
