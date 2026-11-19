@@ -1,13 +1,13 @@
 ---
 id: TASK-68
 title: include.e2e.ts の「枠の中のタスクの題を変えると、0.5 秒ほど後に元のファイルが変わる」が失敗する原因を調べて直す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-19 14:43'
-updated_date: '2026-11-19 14:52'
+updated_date: '2026-11-19 14:57'
 labels:
   - test
-  - 'review:unreviewed'
+  - 'review:approved'
 dependencies: []
 priority: high
 ordinal: 68000
@@ -66,3 +66,11 @@ ordinal: 68000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 原因（事実）: include の右端クリックが、カーソルのタスク行の右端に出る「リマインドタスクを追加」のボタンに当たった（markdownEditor の TASK-43 で、ボタンが行の下の右端から行の右端に変わった。dist 23:21）。直し方: テストのクリック位置を、題の最初の文字の中央に変えた。確かめる中身（題を変えると元のファイルに同じ文字が入る）は変えていない。確かめたこと: include.e2e.ts を 3 回通した（6 passing・0 failing）。全件の E2E は 227 passing・0 failing（前 217 passing・0 failing に、TASK-65・66 の新しい場面 10 件を足した）。npm run check 終了コード 0。単体の全件は 454 passed・0 failed（前回の確認）。副産物: TASK-65・TASK-66 の AC6（全件の E2E が 0 failing）をチェックした。一時の確認用 spec（zz-probe-68）は作って消した（コミットなし）。残っていること: レビュー（AC2 の確かめる中身を弱めていないこと）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-19 23:56）
+
+- 判定: 合格（必須 0 件・任意 0 件）
+- 見たもの: `git show cc6bc75 -- tests/obs-e2e/include.e2e.ts`（変わったのは clickInFrame の中身だけ。expect の文字列は変わらず）。`npm run test:obs -- --spec tests/obs-e2e/include.e2e.ts` → 終了コード 0、6 passing・0 failing。実装メモの原因（probe の記録）は読んだが、markdownEditor の TASK-43 の中身は別リポジトリなので読んでいない。全件 227 passing は実装 AI の記録（レビューでは再実行していない）。マイルストーンなし。
+- まとめ: AC1 は単独の再現で確かめた。AC2: 確かめる中身（題を変えると元のファイルが `# 元の案件\n## タスク\n- [ ] 元のタスクX\n` と完全一致する）と、Alt+S・Alt+Shift+S・Alt+P の確かめは変わっていない。変えたのは右端のクリックを題の 1 文字目の中央にしたことだけで、End 以降は同じ。AC3 は実装 AI の記録どおり。AC2 のチェックは付けていない（レビュー AI は AC のチェックをしない）。
