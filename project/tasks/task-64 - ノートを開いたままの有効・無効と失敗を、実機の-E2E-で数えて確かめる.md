@@ -1,16 +1,16 @@
 ---
 id: TASK-64
 title: ノートを開いたままの有効・無効と失敗を、実機の E2E で数えて確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-19 11:17'
-updated_date: '2026-11-19 13:46'
+updated_date: '2026-11-19 13:48'
 labels:
   - lifecycle
   - test
-  - 'review:unreviewed'
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
+  - 'review:approved'
 milestone: m-17
 dependencies:
   - TASK-63
@@ -115,3 +115,12 @@ ordinal: 64000
 受け入れ基準との対応: #1〜#4 は lifecycle.e2e.ts の場面 1〜4（実機）でチェック済み。#5 は base と mywork の値（実装メモ）。#6 は全件の E2E と check。
 残っていること: なし（M18 の 2 件は Implemented。Done と review:approved はレビュー AI が付ける）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-19 22:58・M18）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: `git show b500791`（tests/obs-e2e/lifecycle.e2e.ts）。`npm run test:obs -- --spec tests/obs-e2e/lifecycle.e2e.ts` → 4 passing・終了コード 0（base=2・mywork=1。実装メモと一致）。全件の結果は実装メモ（216 passing・check・unit 457）。
+- まとめ: AC#1〜#6 を満たす。場面 3 は失敗後に extensions=無効時の数・箱 0・レンズ 0 を確かめ、finally と after で `__myworkFailLoad` を false に戻す。待ちは waitUntil で sleep なし。数の期待は定数でなく差で決めている。
+- 参考（合否に数えない）: 場面 3 が数えるのはエディタの部品・箱・レンズで、ビュー・コマンド・イベントは数えていない。なお失敗の入口はコマンド登録より前なので、この経路ではコマンドは登録されない。TASK-63 の差し戻しで catch が直れば、場面 3 の結果は変わらない見込み（推測）。
