@@ -4,12 +4,12 @@ title: 読み込みの途中で失敗しても、登録したものを全部片�
 status: Implemented
 assignee: []
 created_date: '2026-11-19 11:17'
-updated_date: '2026-11-19 13:46'
+updated_date: '2026-11-19 13:48'
 labels:
   - lifecycle
-  - 'review:unreviewed'
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
+  - 'review:changes-requested'
 milestone: m-17
 dependencies: []
 references:
@@ -64,7 +64,7 @@ ordinal: 63000
 - [x] #1 src/main.ts で registerEditorExtension を呼ぶのが onload の中の 1 回だけ（空の配列 editorParts）で、4 つの部品は editorParts.push で今の並びに入り、そのあと workspace.updateOptions() を 1 回呼ぶ（grep -c "registerEditorExtension(" src/main.ts が 1。レビュー）
 - [ ] #2 onload の本体が try/catch で包まれ、catch で editorParts を空にする → host.deactivate() → this.unload() → console.error → 元の例外を投げる、の順になっている。unload の例外で元の例外を隠さない（レビュー）
 - [x] #3 ObsidianEditorHost に deactivate() と isActive() があり、onunload の最初で deactivate() が呼ばれる（npm run check・レビュー）
-- [ ] #4 window.__myworkFailLoad が true のときだけ onload が失敗する入口があり、ふだんは何もしない（レビュー）
+- [x] #4 window.__myworkFailLoad が true のときだけ onload が失敗する入口があり、ふだんは何もしない（レビュー）
 - [x] #5 今の実機の E2E の全件（smoke.e2e.ts の無効→有効を含む）がそのまま通る
 - [x] #6 npm run test:unit・npm run check・npm run build が終了コード 0
 <!-- AC:END -->
@@ -110,3 +110,19 @@ ordinal: 63000
 受け入れ基準との対応: #1 grep -c で 1。#3 npm run check とレビュー。#5・#6 は全件の E2E と全件の単体・check・build。#2・#4 は TASK-64 の場面 3（実機）で確かめた（コードは読み直した。レビューで見てほしい）。
 仕様から外れた判断: onload の本体を loadPlugin() に分けた（AC#2 は満たす）。空の配列の登録は loadData より前。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-19 22:55・M18）
+
+- 判定: 差し戻し（OK でない必須 1 件）
+- 見たもの: `git show aec78ca`（src/main.ts・src/obsidian/editor-host.ts）。`grep -c "registerEditorExtension(" src/main.ts` → 1。`npm run test:obs -- --spec tests/obs-e2e/lifecycle.e2e.ts` → 4 passing（終了コード 0。base=2・mywork=1）。全件の結果は実装メモ（216 passing・unit 457・check・build）。
+- まとめ: AC#1・#3・#4・#5・#6 は満たす（AC#4 はレビューでチェックした。`src/main.ts:109-111`、updateOptions の直後・ふだんは何もしない）。AC#2 の catch の順は合っているが、unload の例外で元の例外を隠す。判断（loadPlugin() への分割・空の配列を loadData より前に置く）は動きが task と同じで妥当。
+
+#### 001 catch の中の unload の例外で、元の例外を隠すことについて（必須）
+
+`src/main.ts:60-65` の catch は `this.unload()`（63 行）を try/catch で包んでいない。`unload()` が例外を出すと、`console.error`（64 行）も `throw e`（65 行）も実行されず、`unload` の例外が外に出て元の例外 `e` が失われる。AC#2「unload の例外で元の例外を隠さない」と、説明の場合分け「catch の中の unload が例外を出した → console.error を出して、元の例外 e を投げる」を満たさない。
+順（配列を空 → deactivate → unload → console.error → 投げ直す）は task のとおり。unload（と deactivate）が例外を出しても、console.error と元の例外 e の投げ直しが必ず行われれば OK。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
