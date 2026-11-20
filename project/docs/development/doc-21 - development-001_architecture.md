@@ -40,7 +40,7 @@ src/
 │   ├── gantt.ts               3.4
 │   ├── kanban.ts              3.4
 │   ├── dashboard.ts           3.4
-│   ├── clip.ts                3.4 カレンダーの右クリックで写す文字・貼ったときの判定
+│   ├── clip.ts                3.4 カレンダーの右クリックでコピーする文字・貼ったときの判定
 │   └── time.ts                TimeValue と各ビューの時間の形の変換
 ├── features/                  純粋な関数（単体テスト）
 │   ├── reminders.ts           知らせる対象を選ぶ
@@ -56,8 +56,8 @@ src/
 │   ├── apply.ts               3.5 applyToFile
 │   ├── editor-host.ts         3.5 ObsidianEditorHost
 │   ├── commands.ts            コマンド・キー・右クリック
-│   ├── views/                 CalendarView.ts・GanttView.ts・KanbanView.ts・DashboardView.ts（ItemView に Svelte の部品を mount）
-│   ├── modals/                新しい案件・棚を選ぶ・案件ジャンプ・書き留める・書き方をそろえる・日を選ぶ・確かめ
+│   ├── views/                 CalendarView.ts・GanttView.ts・KanbanView.ts・DashboardView.ts（ItemView に Svelte の部品を、開いたとき 1 回だけ作る。`createInShadow` で `createGantt` などを呼び、md の変更・操作のたびに `refresh()` → `handle.update(props)` で中身だけを差し替える。作り直さない。TASK-47）
+│   ├── modals/                新しい案件（入れる案件ファイルを選ぶ）・案件ジャンプ・書き留める・書き方をそろえる・日を選ぶ・確かめ
 │   ├── setting-tab.ts         設定画面
 │   ├── statusbar.ts  notifier.ts  ics-import.ts  task-query.ts  meeting.ts  shelf-ops.ts  paste.ts
 └── types.ts
@@ -87,7 +87,7 @@ import type { LayoutRulesPatch } from 'mywork-design-tokens'
 export interface SavedViewData { name: string; conditions: QueryConditions; builtin: boolean }
 export interface MyworkSettings {
   parser: ParserSettings
-  weeklyReportFolder: string               // '週報/'
+  // 案件・会議・週報のフォルダは設定にしない（M14）。作るときに選び、plugin.memory の folder.project・folder.meeting・folder.weekly に覚える
   quickDays: QuickDayPreset[]; dateHintEnabled: boolean; askGoalOnStart: boolean
   shelfOpenLimit: number                   // 10
   templateFolder: string                   // ''
@@ -96,14 +96,17 @@ export interface MyworkSettings {
   layoutRules: LayoutRulesPatch            // {}
   notifications: boolean                   // true
   ics: { mode: 'manual' | 'url'; folder: string; url: string }   // { 'manual', '外部予定/', '' }
-  gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour' }
-  dashboard: { sortMode: 'priority' | 'nextMilestone' | 'standard'; views: SavedViewData[]; currentView: string }
+  gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour'; look: { rowPx?: number; fontPx?: number; indentPx?: number } }   // look は {}（M16 の TASK-58。範囲 20〜40・10〜16・8〜32 の数だけ残す）
+  calendar: { showWeekend: boolean; showLineTime: boolean }        // { true, false }（M16 の TASK-59）
+  dashboard: { sortMode: 'priority' | 'nextMilestone' | 'standard'; views: SavedViewData[]; currentView: string; groupByFolder: boolean }   // groupByFolder は false（M16 の TASK-60）
   recentShelves: string[]
 }
 export const DEFAULT_SETTINGS: Readonly<MyworkSettings>
 export function mergeSettings(saved: unknown): { settings: MyworkSettings; errors: string[] }
 //   保存された値を既定にかぶせる。型の違う項目は既定のまま（errors に入れる）。知らない項目は捨てる
 ```
+
+**設定の値は `plugin.settings` の 1 か所だけが持つ**（M16）。ガントの「表示」の小窓・カレンダーの「設定」の小窓や「土日」ボタン・ダッシュボードの「見え方」と、Obsidian の設定ページは、同じ値を読み書きする（小窓のための写しを作らない）。小窓で変えたら `settings` を書き換えて保存し、`refresh()` で描き直す。設定ページは開いたときに `settings` から描く。カレンダーの小窓の 5 行と、小窓の値を設定に入れる変換は `src/bridge/calendar-settings.ts`（`calendarSettingItems`・`applyCalendarSetting`）。
 
 プラグインのデータの形：`{ settings: MyworkSettings; remember: Record<string, unknown>; notified: Record<string, string> }`。
 
@@ -125,21 +128,35 @@ export class IndexService {
 // calendar.ts
 export function toCalendarItems(index: VaultIndex, range: { from: string; to: string }, clock: Clock, ics: IcsEvent[], settings: MyworkSettings): CalendarItem[]
 export function calendarMoveToChanges(index: VaultIndex, id: string, to: MoveTarget): { path: string; changes: TextChange[] } | null
-// gantt.ts
+// calendar-settings.ts（M16 の TASK-59。小窓の 5 行：営業時間・昼休み・線の予定に時刻を出す・今日やるに出す行の数・月の表示の 1 日に出す行の数）
+export function calendarSettingItems(s: MyworkSettings): CalendarSettingItem[]
+export function applyCalendarSetting(s: MyworkSettings, key: string, value: unknown): void   // 知らない key・型の違う値・範囲の外は何もしない
+// （toCalendarItems は md の予定に headingDepth＝属す見出しのレベルを入れる。見出しなし・ICS は入れない）
+// gantt.ts（どのモードでも、案件ごとにいちばん上に isProject の行。plan は案件の @想定期間。中の行は深さ 1 から）
 export function toGanttRows(index: VaultIndex, mode: { type: 'project'; project: ProjectNode } | { type: 'shelf'; path: string }, clock: Clock): GanttRow[]
 export function ganttSpanToChanges(index: VaultIndex, id: string, target: 'plan' | 'schedule', span: GanttSpan): { path: string; changes: TextChange[] } | null
 // kanban.ts
 export function toKanbanCards(index: VaultIndex, clock: Clock): KanbanCard[]
-// dashboard.ts
+// dashboard.ts（M16 の TASK-60：案件の VM に location・folder、nextMilestone.text は言葉つき）
+export function nextMilestoneText(date: string, today: string): string   // 次の区切り 11/20 ・ あと 4 日／あした／今日／3 日超過
+export function folderOf(path: string): string                            // 最後の '/' より前。Vault の直下は ''
+export function orderByFolder<T extends { folder?: string }>(projects: readonly T[]): T[]   // フォルダの名前の順（'' が最初）。同じフォルダの中は元の順
 export function toBoardVM(index: VaultIndex, clock: Clock, settings: MyworkSettings): BoardVM
 export function toNowVM(index: VaultIndex, clock: Clock): NowVM
 export function toMyViewVM(index: VaultIndex, clock: Clock, settings: MyworkSettings, current: string, conditions: QueryConditions): MyViewVM
 export function toWeeklyVM(index: VaultIndex, clock: Clock): WeeklyVM
 export function conditionsFromVM(c: ConditionVM[]): QueryConditions
 // clip.ts
-export type ClipKind = 'work' | 'meeting' | 'block' | 'remind' | 'quickSlot'
+export type ClipKind = 'time' | 'work' | 'meeting' | 'block' | 'remind' | 'quick'
 export function clipText(kind: ClipKind, slot: { date: string; start: string; end: string }): string   // doc-20 の 1.6 の表
+export function quickSlotLines(slot: { date: string; start: string; end: string }): string[]   // 小タスク枠の 2 行（題は「小タスク枠」。M14 の TASK-54 が使う）
 export function pasteAdjust(pasted: string, lastClip: string | null, lineIndent: string): { text: string; cursorOffset: number } | null
+// scope-apply.ts（M14 の TASK-53。「対象」の範囲を、各ビューの結果へ当てる。vault のときは呼ばない）
+export function narrowCalendarItems(items: CalendarItem[], index: VaultIndex, scope: Scope | null, clock: Clock, alwaysPaths: string[]): CalendarItem[]
+export function narrowKanbanCards(cards: KanbanCard[], index: VaultIndex, scope: Scope | null, clock: Clock): KanbanCard[]
+export function narrowBoardVM / narrowNowVM / narrowMyViewVM / narrowWeeklyVM(vm, index: VaultIndex, scope: Scope | null, clock: Clock)
+// calendar-file.ts（M14 の TASK-54。_calendar.md への書き足し）
+export function addToCalendarFile(text: string | null, month: string /* 'YYYY-MM' */, lines: string[]): string
 // time.ts
 export function toCalTime(v: TimeValue, role: CalRole): CalTime
 export function fromMoveTarget(t: MoveTarget): TimeValue
@@ -153,6 +170,12 @@ export function fromGanttSpan(s: GanttSpan): TimeValue
 ### 3.4.1 features/*.ts（純粋。どれも Obsidian に触れない）
 
 ```ts
+// scope.ts（M14 の TASK-52・53。「対象」の覚え方。doc-20 の 1.4）
+export type SavedScope = { type: 'vault' } | { type: 'folder'; path: string } | { type: 'query'; name: string } | { type: 'file' } | { type: 'project' }
+export function defaultScope(view: ViewName): SavedScope; export function parseSavedScope(v: unknown, view: ViewName): SavedScope
+export function resolveScope(saved: SavedScope, ctx: ScopeContext): Scope | null   // parser の Scope にする
+export function scopeKeys(index: VaultIndex, scope: Scope | null, clock: Clock, alwaysPaths: string[]): { tasks: Set<string>; projects: Set<string>; paths: Set<string> | null }
+// folders.ts（M14 の TASK-51。作るときに選ぶフォルダ。鍵 folder.project・folder.meeting・folder.weekly）
 // statusbar.ts
 export function statusText(index: VaultIndex, clock: Clock): { main: string; reminders: number }   // main '超過 1 ・ 今日 1'
 // reminders.ts（TASK-9 の説明に決まり）
@@ -184,6 +207,8 @@ export async function applyToFile(app: App, path: string, changes: TextChange[])
 export class ObsidianEditorHost implements EditorHost {
   constructor(plugin: MyworkPlugin)
   getPath(state?: EditorState): string     // state.field(editorInfoField, false)?.file?.path ?? ''
+  readSourceMode(state: EditorState): boolean  // 部品が取引のたびに呼ぶ。持ち主（editorInfoField）が MarkdownView でなければ false（差し込みの小さなエディタ）。そうでなければ !(state.field(editorLivePreviewField, false) ?? true)。Obsidian の公開の値を読むので、押し込み（setSourceMode）は使わない（TASK-65）
+  isSourceMode(state?: EditorState): boolean  // readSourceMode を返す（readSourceMode のない部品の読み方）。state がなければ false
   // getClock：PC の今の時刻（地方時）。markdownParser の Clock の形で返す：{ today: 'YYYY-MM-DD', now: 'YYYY-MM-DDTHH:MM' }（now は日付つき。'HH:MM' だけを入れると、parser は now.slice(11, 16) で時刻を読めず、過ぎた判定が黙って狂う）
   // getSettings：設定から作る（EditorSettings。dateHintPatterns は MyworkSettings にないので DEFAULT_EDITOR_SETTINGS.dateHintPatterns をそのまま使う）・getIndex：IndexService.index
   // readFile／writeFile：Vault の cachedRead／modify・onFileChanged：Vault の modify・openFile：workspace.openLinkText と行へ移る・notify：Notice・remember：プラグインのデータ

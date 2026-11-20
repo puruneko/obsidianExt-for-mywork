@@ -3,7 +3,7 @@ id: doc-3
 title: governance-003_planning-rules
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-10-24 00:00'
+updated_date: '2026-11-19 12:25'
 tags:
   - governance
   - 'governance:active'
@@ -36,6 +36,7 @@ issue は、**軽量モデルが issue と参照先だけを読んで、推測�
 - 受け入れ基準: 1 つに 1 つの事実。状態の作り方・期待する値・確かめる層（単体 / E2E / オーナーの確認）を書く。「適切に」と書かない。
 - 参照（doc は節まで）・依存・優先度・ラベル・マイルストーン。
 - テストの例（入力と期待する出力）か E2E の場面。
+- **ラベルに実装難易度・レビュー難易度を整数で付ける**（`implementationDifficulty:3`・`reviewDifficulty:4` の形。難易度の基準は 103 の 11.5 と同じ。マイルストーンの難易度から判断するか、issue 単体で試算する）。
 - 書かないもの: 作業の段取り（`--plan` は着手した AI が書く）・`## レビュー` の節。
 
 ## 5. 2 件以上まとめて作るとき（103 の 11 章。必ず）
@@ -52,4 +53,5 @@ issue は、**軽量モデルが issue と参照先だけを読んで、推測�
 ## 6. 作った後（103 の 8・10 章）
 
 - `backlog task view TASK-<n> --plain` で表示を、`backlog doctor` で依存の循環がないことを確かめる。
+- ラベルに `implementationDifficulty:<整数>` と `reviewDifficulty:<整数>` が付いていることを確認する。
 - 103 の 10 章のチェックリストで確かめる。

@@ -13,6 +13,49 @@ for (const f of FILES) index.setFile(f, readFileSync(resolve(vault, f), 'utf8'))
 
 const at = (now: string) => ({ today: now.slice(0, 10), now })
 
+describe('pastReminders：@通知（TASK-57。いま 2026-11-17 10:00）', () => {
+  const now = at('2026-11-17T10:00')
+  const titles = (idx: VaultIndex) => pastReminders(idx, now).map((t) => t.item.title)
+
+  it('きのうの @通知 のあるタスクは 1 件。押すと（先頭）そのタスクへ移る', () => {
+    const idx = new VaultIndex()
+    idx.setFile('a.md', '- [ ] きのうの作業\n  - @通知: 2026-11-16T09:00\n')
+    expect(titles(idx)).toEqual(['きのうの作業'])
+    expect(statusText(idx, now).reminders).toBe(1)
+  })
+
+  it('今日の @通知 は数えない（今日の分は、知らせるほうが扱う）', () => {
+    const idx = new VaultIndex()
+    idx.setFile('a.md', '- [ ] 今日の作業\n  - @通知: 2026-11-17T09:00\n')
+    expect(titles(idx)).toEqual([])
+    expect(statusText(idx, now).reminders).toBe(0)
+  })
+
+  it('完了・中止のタスクの @通知 は数えない', () => {
+    const idx = new VaultIndex()
+    idx.setFile('a.md', '- [x] 終わった\n  - @通知: 2026-11-16T09:00\n')
+    expect(titles(idx)).toEqual([])
+  })
+
+  it('1 つのタスクに過ぎた通知が 3 つあっても、1 件として数える（いちばん古い時刻の順）', () => {
+    const idx = new VaultIndex()
+    idx.setFile('a.md', '- [ ] 多い\n  - @通知: 2026-11-15T09:00\n  - @通知: 2026-11-16T09:00\n  - @通知: 2026-11-14T09:00\n')
+    expect(titles(idx)).toEqual(['多い'])
+    expect(statusText(idx, now).reminders).toBe(1)
+  })
+
+  it('リマインドと @通知 が同じタスクにあれば、1 件。並びは、いちばん古い時刻の順', () => {
+    const idx = new VaultIndex()
+    idx.setFile(
+      'a.md',
+      '- [ ] 通知だけ\n  - @通知: 2026-11-16T12:00\n- [ ] 両方 ##リマインド\n  - @実施日時: 2026-11-16T08:00\n  - @通知: 2026-11-15T10:00\n',
+    )
+    // 「両方」は 1 件（いちばん古い 11/15 10:00 で並ぶ）
+    expect(titles(idx)).toEqual(['両方', '通知だけ'])
+    expect(statusText(idx, now).reminders).toBe(2)
+  })
+})
+
 describe('statusText', () => {
   it('今日 11/10（10:40）：超過 1 ・ 今日 1、過ぎたリマインドは 0', () => {
     expect(statusText(index, at('2026-11-10T10:40'))).toEqual({ main: '超過 1 ・ 今日 1', reminders: 0 })

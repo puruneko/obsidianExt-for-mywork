@@ -26,11 +26,26 @@ describe('コマンドの表（doc-20 の 1.3）', () => {
     expect(byId['toggle-meta-lines']).toBe('Ctrl+Shift+m')
   })
 
+  it('AC1（TASK-66）：補助・候補・ソースモードの 3 つが、エディタのコマンドで、キーは Space（キーの値は空白の文字）', () => {
+    const byId = Object.fromEntries(COMMAND_DEFS.map((d) => [d.id, d]))
+    expect(byId['open-helper']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Ctrl', 'Alt'], key: ' ' } })
+    expect(byId['open-suggest']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Ctrl'], key: ' ' } })
+    expect(byId['toggle-source-mode']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Ctrl', 'Shift'], key: ' ' } })
+  })
+
   it('キーのないコマンドは、新しい案件・テンプレート・差し込み・書き留める など', () => {
     const none = COMMAND_DEFS.filter((d) => !d.hotkey).map((d) => d.id)
     expect(none).toEqual(
       expect.arrayContaining(['new-project', 'insert-template', 'insert-include', 'quick-capture', 'normalize-style', 'insert-memo']),
     )
+  })
+
+  it('通知を追加・リマインドタスクを追加は、エディタのコマンドで、キーは付けない（TASK-56）', () => {
+    const byId = Object.fromEntries(COMMAND_DEFS.map((d) => [d.id, d]))
+    expect(byId['add-notify']).toMatchObject({ name: '通知を追加', scope: 'editor' })
+    expect(byId['add-notify'].hotkey).toBeUndefined()
+    expect(byId['add-reminder-task']).toMatchObject({ name: 'リマインドタスクを追加', scope: 'editor' })
+    expect(byId['add-reminder-task'].hotkey).toBeUndefined()
   })
 
   it('hotkeyId は Mod を Ctrl として、修飾キーの順に関わらず同じ文字にする', () => {

@@ -11,6 +11,7 @@
     "test:obs": "npm run build && wdio run wdio.conf.mts"
   },
   "dependencies": {
+    "mywork-common": "file:../common-for-mywork",
     "mywork-design-tokens": "file:../designTokens-for-mywork",
     "mywork-md-parser": "file:../markdownParser-for-mywork",
     "mywork-md-editor": "file:../markdownEditor-for-mywork",

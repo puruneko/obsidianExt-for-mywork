@@ -70,7 +70,8 @@ describe('ダッシュボード（案件タブ）', () => {
   })
 
   it('案件タブが出て、開いている案件（新基幹システム導入・勤怠システムの更新）が並ぶ。閉じた案件は件数だけ', async () => {
-    expect((await projectNames()).sort()).toEqual(['勤怠システムの更新', '新基幹システム導入'])
+    // 古い書き方.md（案件/ の外）の「旧案件」も案件（M14：フォルダで決めない）
+    expect((await projectNames()).sort()).toEqual(['勤怠システムの更新', '新基幹システム導入', '旧案件'])
     const closed = await browser.execute(() => (window as unknown as MwWin).mwq('[data-testid="db-closed"]')?.textContent ?? '')
     expect(closed).toContain('閉じた案件 1 件')
   })
@@ -85,7 +86,11 @@ describe('ダッシュボード（案件タブ）', () => {
 
   it('勤怠システムの更新の取っ手を新基幹システム導入の上へドラッグすると、優先度が書き換わる', async () => {
     await openDashboard()
-    // 並びを「優先度」にする（取っ手は優先度のときだけ動く）
+    // 並びを「優先度」にする（取っ手は優先度のときだけ動く）。並びは「見え方 ▾」のメニューの中にある
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-view-open"]') as HTMLElement).click()
+      return null
+    })
     await browser.execute(() => {
       ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-sort"]') as HTMLElement).click()
       return null
@@ -140,7 +145,8 @@ describe('ダッシュボード（案件タブ）', () => {
     // 次の区切りのない案件の「＋区切りを置く」を探す
     const target = await browser.execute(() => {
       const rows = ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]'))
-      const row = rows.find((r) => r.querySelector('.db-add-milestone'))
+      // 案件ファイル（SHELF）の案件だけを対象にする（古い書き方.md の「旧案件」は別のファイル）
+      const row = rows.find((r) => r.querySelector('.db-add-milestone') && (r.querySelector('.db-project-name')?.textContent ?? '').trim() !== '旧案件')
       return row ? (row.querySelector('.db-project-name')?.textContent ?? '').trim() : null
     })
     expect(target).not.toBeNull()
@@ -207,7 +213,11 @@ describe('ダッシュボード（案件タブ）', () => {
       w.require('electron').clipboard.writeText('')
       return null
     })
-    // 案件ごとのコピーは「状況」の表示のときの行にある。全部コピーは、案件タブの上にある
+    // 案件ごとのコピーは「状況」の表示のときの行にある。全部コピーは、「見え方 ▾」のメニューの中にある
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-view-open"]') as HTMLElement).click()
+      return null
+    })
     await browser.execute(() => {
       ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-copy"][data-scope="all"]') as HTMLElement).click()
       return null
@@ -232,5 +242,81 @@ describe('ダッシュボード（案件タブ）', () => {
       async () => browser.execute(() => ((window as unknown as MwWin).mwqa('.suggestion-item')).some((e) => (e.textContent ?? '').includes('古い案件'))),
       { timeout: 3000, interval: 100 },
     )
+  })
+})
+
+describe('ダッシュボード：置き場所・次の区切りの言葉・フォルダごとにまとめる（TASK-60）', () => {
+  const groupOn = () => browser.execute(() => (window as any).app.plugins.plugins['mywork'].settings.dashboard.groupByFolder as boolean)
+
+  before(async () => {
+    await browser.waitUntil(
+      async () => browser.execute(() => (window as any).app.plugins.plugins['mywork'].index.index.projects().length >= 3),
+      { timeout: 5000, interval: 100 },
+    )
+    await browser.execute(async () => {
+      const p = (window as any).app.plugins.plugins['mywork']
+      p.settings.dashboard.groupByFolder = false
+      await p.applySettings()
+      return null
+    })
+    await openDashboard()
+  })
+
+  after(async () => {
+    await browser.execute(async () => {
+      const p = (window as any).app.plugins.plugins['mywork']
+      p.settings.dashboard.groupByFolder = false
+      await p.applySettings()
+      return null
+    })
+  })
+
+  it('1（AC4）: 案件の名前の右に置き場所（案件/社内システム.md）が出て、押すとそのファイルが開く', async () => {
+    const texts = await browser.execute(() =>
+      ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-location"]')).map((e) => (e.textContent ?? '').trim()),
+    )
+    expect(texts).toContain(SHELF)
+    await clickIn('勤怠システムの更新', '[data-testid="db-location"]')
+    await browser.waitUntil(async () => (await activeCursor()).path === SHELF, { timeout: 5000, interval: 100, timeoutMsg: '案件ファイルが開かない' })
+    await openDashboard()
+  })
+
+  it('2（AC5）: 区切りのある案件の右端の文字が「次の区切り 」で始まり、あと・あした・今日・超過のどれかを含む', async () => {
+    const texts = await browser.execute(() =>
+      ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-next"]')).map((e) => (e.textContent ?? '').trim()),
+    )
+    expect(texts.length).toBeGreaterThan(0)
+    for (const t of texts) {
+      expect(t).toMatch(/^次の区切り \d+\/\d+ ・ (あと \d+ 日|あした|今日|\d+ 日超過)$/)
+    }
+  })
+
+  it('3（AC6）: 「見え方 ▾」→「フォルダごとにまとめる」→ フォルダの見出しが出る。設定に覚えられ、開き直しても同じ', async () => {
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-view-open"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-group-folder"]')), {
+      timeout: 3000,
+      interval: 100,
+      timeoutMsg: '見え方の小窓が開かない',
+    })
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-group-folder"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(async () => groupOn(), { timeout: 3000, interval: 100, timeoutMsg: 'groupByFolder が true にならない' })
+    const folders = () =>
+      browser.execute(() => ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-folder"]')).map((e) => (e.textContent ?? '').trim()))
+    await browser.waitUntil(async () => (await folders()).length > 0, { timeout: 3000, interval: 100, timeoutMsg: 'フォルダの見出しが出ない' })
+    expect(await folders()).toContain('案件')
+    // 開き直しても、まとめたまま
+    await browser.execute(() => {
+      ;(window as any).app.workspace.detachLeavesOfType('mywork-dashboard')
+      return null
+    })
+    await openDashboard()
+    await browser.waitUntil(async () => (await folders()).length > 0, { timeout: 3000, interval: 100, timeoutMsg: '開き直したら、まとめていない' })
+    expect(await groupOn()).toBe(true)
   })
 })

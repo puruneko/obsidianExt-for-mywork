@@ -1,12 +1,13 @@
-import { ItemView, MarkdownRenderer, MarkdownView, Notice, type WorkspaceLeaf } from 'obsidian'
-import { unmount } from 'svelte'
-import { DashboardView, cssText, type ConditionVM, type DashboardProps, type JumpTarget, type Tab } from 'svelte-dashboard-lib'
-import { mountInShadow } from '../shadow-mount'
+import { ItemView, MarkdownRenderer, Notice, type WorkspaceLeaf } from 'obsidian'
+import { createDashboard, cssText, type ConditionVM, type DashboardProps, type JumpTarget, type Tab } from 'svelte-dashboard-lib'
+import { createInShadow, type ViewHandle } from '../shadow-mount'
+import { narrowBoardVM, narrowMyViewVM, narrowNowVM, narrowWeeklyVM } from '../../bridge/scope-apply'
+import { mountScopeBar, type ScopeBar } from '../scope-bar'
+import { ScopeController } from '../scope-controller'
 import type { EditorView } from '@codemirror/view'
 import { parseDocument, renumberPriorities, resolveUnknown, setState, type QueryConditions } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
-import { conditionsFromVM, projectKey, toBoardVM, toMyViewVM, toNowVM, toWeeklyVM } from '../../bridge/dashboard'
-import { planIncludeInsert } from '../../features/jump'
+import { conditionsFromVM, orderByFolder, projectKey, toBoardVM, toMyViewVM, toNowVM, toWeeklyVM } from '../../bridge/dashboard'
 import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
 import { applyToFile, readCurrentText } from '../apply'
 import { clearSchedules, pickDayFor } from '../carry-ops'
@@ -31,8 +32,12 @@ const BOARD_MODE_KEY = 'db.mode:board'
  * 索引が変わったら VM を作り直し、部品を作り直して渡す（部品の props は作り直しで渡す）。
  */
 export class MyworkDashboardView extends ItemView {
-  private instance: Record<string, unknown> | null = null
+  private handle: ViewHandle<DashboardProps> | null = null
   private stopWatching: (() => void) | null = null
+  private stopFile: (() => void) | null = null
+  private bar: ScopeBar | null = null
+  /** 「対象」の動き（ItemView の scope は Obsidian のキーの範囲なので、別の名前） */
+  private scopeCtl: ScopeController | null = null
   /** マイビューで、チップを変えたがまだ保存していない条件（ビューを選ぶと捨てる） */
   private working: QueryConditions | null = null
 
@@ -57,14 +62,23 @@ export class MyworkDashboardView extends ItemView {
 
   async onOpen(): Promise<void> {
     this.contentEl.addClass('mw-dashboard-host')
-    this.stopWatching = this.plugin.index.onChange(() => this.render())
-    this.render()
+    // 1 段上の「対象」の行（ビューの部品の外。4 つのタブに共通）。部品の入れ物は、その下の bar.body に作る（TASK-52）
+    this.bar = mountScopeBar(this.contentEl)
+    this.scopeCtl = new ScopeController(this.plugin, 'dashboard', this.bar, () => this.refresh())
+    this.stopWatching = this.plugin.index.onChange(() => this.refresh())
+    this.stopFile = this.scopeCtl.watchFile(() => this.refresh())
+    this.refresh()
   }
 
   async onClose(): Promise<void> {
     this.stopWatching?.()
     this.stopWatching = null
+    this.stopFile?.()
+    this.stopFile = null
     this.unmountView()
+    this.bar?.destroy()
+    this.bar = null
+    this.scopeCtl = null
   }
 
   /** 今のタブ（覚えておいた値。なければ案件タブ） */
@@ -72,38 +86,67 @@ export class MyworkDashboardView extends ItemView {
     return this.plugin.memory.get<Tab>(TAB_KEY) ?? 'board'
   }
 
-  /** 開くタブを決めて描き直す（コマンドから使う） */
+  /** 開くタブを決めて、中身を差し替える（コマンドから使う） */
   showTab(tab: Tab): void {
     this.plugin.memory.set(TAB_KEY, tab)
-    this.render()
+    this.refresh()
   }
 
   /** 案件タブの表示を タスク ⇄ 状況 に切り替える（Alt+B のもう一度） */
   toggleBoardMode(): void {
     const now = this.plugin.memory.get<string>(BOARD_MODE_KEY)
     this.plugin.memory.set(BOARD_MODE_KEY, now === 'status' ? 'task' : 'status')
-    this.render()
+    // 案件タブの「タスク／状況」は、dashboard の部品の中の状態で、props ではなく memory から 1 回だけ読む。
+    // 利用者が押したコマンドの結果なので、この 1 回だけ部品を作り直して反映する（md の変更では作り直さない）
+    this.unmountView()
+    this.refresh()
   }
 
   private unmountView(): void {
-    if (this.instance) void unmount(this.instance)
-    this.instance = null
+    this.handle?.destroy()
+    this.handle = null
   }
 
-  /** VM を作り直して、部品を mount し直す */
-  render(): void {
-    this.unmountView()
-    this.contentEl.empty() // 入れ物（Shadow DOM のホスト）も作り直す（TASK-33）
+  /** 部品は 1 回だけ作り、以後は update で VM だけを差し替える（TASK-47。タブ・開いた案件を動かさない） */
+  refresh(): void {
+    if (!this.bar || !this.scopeCtl) return
+    this.scopeCtl.render()
+    const props = this.buildProps()
+    if (this.handle) this.handle.update(props)
+    // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-33）
+    else this.handle = createInShadow<DashboardProps>(this.bar.body, createDashboard, props, cssText)
+  }
+
+  /** 部品に渡す props（VM）を作る */
+  private buildProps(): DashboardProps {
     const plugin = this.plugin
     const index = plugin.index.index
     const clock = plugin.host.getClock()
+    // 「対象」で絞る（見せるものだけ。書き込みは、いつも全体の索引から）。4 つのタブに共通。
+    // 当たるものがなくても空の文は出さず、部品をそのまま出す（タブが見えなくなると戻れないため。「対象」のボタンが 案件 0 になる）
+    const sc = this.scopeCtl!.dashboardScope()
+    const board = toBoardVM(index, clock, plugin.settings)
+    const now = toNowVM(index, clock, plugin.settings)
+    const myView = toMyViewVM(index, clock, plugin.settings, this.working)
+    const weekly = toWeeklyVM(index, clock, plugin.settings)
+    const groupByFolder = plugin.settings.dashboard.groupByFolder
+    const narrowed = sc === 'all' ? board : narrowBoardVM(board, index, sc, clock)
+    // フォルダごとにまとめるとき：フォルダの名前の順 → その中は今の並び。まとめているあいだは、ドラッグでの並べ替えを止める
+    const shownBoard = groupByFolder ? { ...narrowed, projects: orderByFolder(narrowed.projects).map((p) => ({ ...p, sortable: false })) } : narrowed
     const props = {
       tab: this.tab,
-      board: toBoardVM(index, clock, plugin.settings),
-      now: toNowVM(index, clock, plugin.settings),
-      myView: toMyViewVM(index, clock, plugin.settings, this.working),
-      weekly: toWeeklyVM(index, clock, plugin.settings),
+      board: shownBoard,
+      now: sc === 'all' ? now : narrowNowVM(now, index, sc, clock),
+      myView: sc === 'all' ? myView : narrowMyViewVM(myView, index, sc, clock),
+      weekly: sc === 'all' ? weekly : narrowWeeklyVM(weekly, index, sc, clock),
       sortMode: plugin.settings.dashboard.sortMode,
+      // 値は plugin.settings.dashboard.groupByFolder の 1 か所だけ（設定ページと同じデータ）
+      groupByFolder,
+      onGroupByFolderChange: (on: boolean) => {
+        plugin.settings.dashboard.groupByFolder = on
+        void plugin.saveAll()
+        this.refresh()
+      },
       memory: plugin.memory,
       renderMarkdown: (el: HTMLElement, md: string, sourcePath: string) => {
         void MarkdownRenderer.render(this.app, md, el, sourcePath, this)
@@ -113,7 +156,7 @@ export class MyworkDashboardView extends ItemView {
       onSortModeChange: (m: DashboardProps['sortMode']) => {
         plugin.settings.dashboard.sortMode = m
         void plugin.saveAll()
-        this.render()
+        this.refresh()
       },
       onReorder: (ids: string[]) => void this.reorder(ids),
       onAddMilestone: (projectId: string) => this.askMilestone(projectId),
@@ -135,13 +178,12 @@ export class MyworkDashboardView extends ItemView {
       onReorderViews: (names: string[]) => this.reorderMyViews(names),
       onConditionsChange: (c: ConditionVM[]) => {
         this.working = conditionsFromVM(c)
-        this.render()
+        this.refresh()
       },
       onSaveView: (name: string, c: ConditionVM[]) => this.saveMyView(name, conditionsFromVM(c)),
-      onPasteAsBlock: (c: ConditionVM[]) => void this.pasteAsBlock(conditionsFromVM(c)),
+      onCopyQuery: (c: ConditionVM[]) => void this.copyQuery(conditionsFromVM(c)),
     } satisfies DashboardProps
-    // Shadow DOM の中に描く。Obsidian・テーマの CSS は入らない（TASK-33）
-    this.instance = mountInShadow(this.contentEl, DashboardView, props, cssText)
+    return props
   }
 
   /** マイビューのタブを開き、名前のビューを選ぶ（カレンダーの小タスク枠から「小タスク」を開くときなど） */
@@ -155,7 +197,7 @@ export class MyworkDashboardView extends ItemView {
     this.plugin.settings.dashboard.currentView = name
     this.working = null
     void this.plugin.saveAll()
-    this.render()
+    this.refresh()
   }
 
   /** ビューのボタンを並べ替えたあと：設定の一覧（最初からあるビューも入れる）に残す */
@@ -163,7 +205,7 @@ export class MyworkDashboardView extends ItemView {
     const s = this.plugin.settings.dashboard
     s.views = reorderViews(s.views, names)
     void this.plugin.saveAll()
-    this.render()
+    this.refresh()
   }
 
   /** 名前を付けて保存する。同じ名前があれば上書きするか聞く。最初からあるビューの名前・9 つ目は保存しない */
@@ -183,27 +225,20 @@ export class MyworkDashboardView extends ItemView {
     s.currentView = name.trim()
     this.working = null
     void this.plugin.saveAll()
-    this.render()
+    this.refresh()
   }
 
   /**
-   * 「md に貼る」：最後にカーソルがあった Markdown のエディタの、カーソルの行（空でなければ次の行）に task-query の囲みを入れる。
-   * Markdown のエディタが開いていなければ、クリップボードに写す。
+   * 「クエリをコピー」：task-query の囲みの文字を、いつもクリップボードに入れるだけ（TASK-49）。エディタには何も書かない。
+   * 「コピーしました。md の入れたい場所に貼り付けてください」の知らせは、dashboard の部品がボタンの下に出すので、ここでは出さない。
+   * 書き込みに失敗したときだけ、知らせを出す。
    */
-  private async pasteAsBlock(conditions: QueryConditions): Promise<void> {
-    const block = taskQueryBlock(conditions)
-    const leaves = this.app.workspace.getLeavesOfType('markdown').filter((l) => l.view instanceof MarkdownView && l.view.file)
-    const cursor = this.plugin.cursor
-    const leaf = leaves.find((l) => (l.view as MarkdownView).file?.path === cursor?.path) ?? leaves[0]
-    const view = leaf?.view
-    if (!(view instanceof MarkdownView) || !view.file) {
-      await writeClipboard(block)
-      new Notice('エディタがないのでコピーしました')
-      return
+  private async copyQuery(conditions: QueryConditions): Promise<void> {
+    try {
+      await writeClipboard(taskQueryBlock(conditions))
+    } catch {
+      new Notice('コピーできませんでした')
     }
-    const line = cursor && cursor.path === view.file.path ? cursor.line : view.editor.getCursor().line
-    await applyToFile(this.app, view.file.path, [planIncludeInsert(view.editor.getValue(), line, block)])
-    new Notice('task-query の囲みを入れました', 2000)
   }
 
   /** ドラッグで並べ替えたあと：優先度を振り直し、ファイルごとに書き換える */

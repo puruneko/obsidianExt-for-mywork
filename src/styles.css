@@ -9,6 +9,51 @@
   display: none;
 }
 
+/*
+ * 4 つのビューの「対象」の行（TASK-52）。ビューの部品（Shadow DOM の入れ物）の外・上にある、拡張が持つ行。
+ * contentEl を縦に並べ、上に行（高さ 34px）、下に部品の入れ物（残りの高さ）を置く。
+ */
+.mw-view-host {
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+}
+.mw-scope-bar {
+  flex: none;
+  display: flex;
+  align-items: center;
+  height: 34px;
+  padding: 0 8px;
+  box-sizing: border-box;
+  background: var(--mw-surface-2);
+  border-bottom: 1px solid var(--mw-line-ui);
+}
+.mw-scope-bar-slot {
+  height: 26px;
+}
+.mw-view-body {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+/* 範囲に当たるものがないときの空の文（.mw-view-body の中） */
+.mw-view-empty {
+  padding: 16px;
+  color: var(--mw-ink-3);
+  font-size: 12px;
+}
+.mw-view-empty .mw-view-empty-reset {
+  margin-left: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  box-shadow: none;
+  color: var(--mw-accent);
+  font-size: inherit;
+  cursor: pointer;
+  text-decoration: underline;
+}
+
 /* ステータスバー：リマインド n（--mw-remind の文字）と 超過 n ・ 今日 n。どちらも押せる */
 .mw-statusbar .mw-status-reminder,
 .mw-statusbar .mw-status-main {
@@ -86,7 +131,7 @@
   margin-top: 12px;
 }
 
-/* 新しい案件の画面・選ぶ画面（名前と棚を聞く。2 択を聞く） */
+/* 新しい案件の画面・選ぶ画面（名前と入れる案件ファイルを聞く。2 択を聞く） */
 .mw-new-project .mw-np-row {
   display: flex;
   align-items: center;
@@ -102,6 +147,18 @@
   flex: 1;
 }
 .mw-new-project .mw-hidden {
+  display: none;
+}
+.mw-new-project .mw-folder-text {
+  flex: 1;
+}
+.mw-new-project .mw-np-path {
+  margin: -2px 0 8px 8em;
+  padding-left: 8px;
+  font-size: 12px;
+  color: var(--text-muted);
+}
+.mw-new-project .mw-np-path:empty {
   display: none;
 }
 .mw-np-error {
@@ -148,7 +205,7 @@
   font-size: 12px;
 }
 
-/* 棚を分ける画面と、棚の最初の行の上の知らせ */
+/* ファイルを分ける画面と、案件ファイルの最初の行の上の知らせ */
 .mw-split-hint {
   margin-bottom: 8px;
   color: var(--mw-ink-2);

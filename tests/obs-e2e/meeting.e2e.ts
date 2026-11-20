@@ -5,6 +5,8 @@ import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 // カレンダーは Shadow DOM の中に描く（TASK-32）。探すのは window.mwq・mwqa
 before(async () => {
   await installShadowQuery()
+  // 会議メモを置くフォルダは、作るときに選んで覚える（設定ではない）。ここでは覚えた状態から始める（初めて聞く場面は folders.e2e.ts）
+  await browser.execute(() => (window as any).app.plugins.plugins['mywork'].memory.set('folder.meeting', '会議/'))
 })
 
 const SHELF = '案件/会議試験.md'

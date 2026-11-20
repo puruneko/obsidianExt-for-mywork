@@ -1,7 +1,7 @@
-import { Notice, type Editor, type Menu, type MenuItem } from 'obsidian'
+import { MarkdownView, Notice, type Editor, type Menu, type MenuItem } from 'obsidian'
 import type { EditorView } from '@codemirror/view'
 import { setKind } from 'mywork-md-parser'
-import { applyTextChanges, docField, openPropertyPanel, requestButtonCommand, resolveUnknownAt, setStateCommand } from 'mywork-md-editor'
+import { addNotifyAtCursor, addReminderTaskAtCursor, applyTextChanges, docField, openPropertyPanel, resolveUnknownAt, setStateCommand } from 'mywork-md-editor'
 import { EDITOR_COMMANDS } from './editor-commands'
 import { commandTarget } from './nested-keys'
 import { COMMAND_DEFS } from '../bridge/commands'
@@ -12,16 +12,35 @@ import { NormalizeModal } from './modals/normalize'
 import { VIEW_TYPE_CALENDAR } from './views/CalendarView'
 import { VIEW_TYPE_KANBAN } from './views/KanbanView'
 import { VIEW_TYPE_GANTT } from './views/GanttView'
-import { menuEntriesForLine, type MenuAction, type MenuEntry } from '../bridge/menu'
+import { menuEntriesForLine, notifyTargetAt, type MenuAction, type MenuEntry } from '../bridge/menu'
 import { insertTemplate, pickTemplate, runNewProject } from './templates'
 import { archiveProject, ownFile } from './shelf-ops'
 import { createMeetingNote, startMeeting } from './meeting'
 import { openProjectJump } from './jump'
 import { exportWeeklyReport } from './weekly'
+import { FOLDER_KEYS } from '../features/folders'
+import { changeFolder } from './modals/folder-field'
 import type MyworkPlugin from '../main'
 
 /** 中身がまだない機能の返事（それぞれの task で本物にする） */
 const notReady = () => new Notice('準備中です')
+
+/** 通知・リマインドタスクを、タスクの行でないところで使ったときの知らせ（画面の文字） */
+const NOT_TASK_LINE = 'タスクの行で使ってください'
+/** 通知・リマインドタスクを、終わったタスクで使ったときの知らせ（右クリックの項目と同じく出さない） */
+const NOT_OPEN_TASK = '終わったタスクには使えません'
+
+/**
+ * 通知・リマインドタスクを、カーソルのタスクに足す（右クリックの項目と同じ条件）。
+ * タスクでない行・終わったタスクでは、足さずに知らせるだけ。
+ */
+function runNotifyCommand(view: EditorView, add: (view: EditorView) => boolean): void {
+  const doc = view.state.field(docField, false)
+  const line = view.state.doc.lineAt(view.state.selection.main.head).number - 1
+  const target = doc ? notifyTargetAt(doc, line) : 'none'
+  if (target === 'closed') new Notice(NOT_OPEN_TASK)
+  else if (target === 'none' || !add(view)) new Notice(NOT_TASK_LINE)
+}
 
 /** Obsidian の Editor の中の CodeMirror の EditorView（公開された型にはない） */
 function cmOf(editor: Editor): EditorView | null {
@@ -41,6 +60,19 @@ const EDITOR_PLUGIN_COMMANDS: Record<string, (plugin: MyworkPlugin, view: Editor
     const { change, cursor } = planMemo(line.from, line.text)
     view.dispatch({ changes: change, selection: { anchor: cursor }, scrollIntoView: true, userEvent: 'input.mywork.memo' })
   },
+  // カーソルのタスクに、通知（@通知）・リマインドタスクを足す（右クリックの項目と同じ）。タスクの行でなければ知らせるだけ
+  'add-notify': (_plugin, view) => runNotifyCommand(view, addNotifyAtCursor),
+  'add-reminder-task': (_plugin, view) => runNotifyCommand(view, addReminderTaskAtCursor),
+  // ライブプレビューとソースモードを切り替える（Obsidian の「ソースモードの切り替え」editor:toggle-source と同じ動き）。
+  // 編集の画面（view.getMode() が 'source'。ライブプレビューとソースモードの両方）だけ動き、読む画面では何もしない（質問-001 の A）
+  'toggle-source-mode': (plugin) => {
+    const view = plugin.app.workspace.getActiveViewOfType(MarkdownView)
+    if (!view || view.getMode() !== 'source') return
+    const state = view.getState()
+    state.source = !state.source
+    void view.leaf.setViewState({ type: 'markdown', state, active: true })
+    plugin.app.workspace.requestSaveLayout()
+  },
 }
 
 /** エディタに依らないコマンドのうち、中身があるもの */
@@ -49,6 +81,8 @@ const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
   'start-meeting': (plugin) => startMeeting(plugin),
   'quick-capture': (plugin) => openCapture(plugin),
   'export-weekly-report': (plugin) => void exportWeeklyReport(plugin),
+  'change-meeting-folder': (plugin) => void changeFolder(plugin, FOLDER_KEYS.meeting),
+  'change-weekly-folder': (plugin) => void changeFolder(plugin, FOLDER_KEYS.weekly),
   'project-jump': (plugin) => openProjectJump(plugin, 'jump'),
   // 案件ボード：案件タブで開く。前に出ているときにもう一度で、タスク ⇄ 状況
   'open-board': (plugin) => void plugin.toggleBoard(),
@@ -152,8 +186,11 @@ function runMenuAction(plugin: MyworkPlugin, action: MenuAction, cm: EditorView,
     case 'setState':
       setStateCommand(action.state)(cm)
       break
-    case 'request':
-      requestButtonCommand(action.button)(cm)
+    case 'addNotify':
+      addNotifyAtCursor(cm)
+      break
+    case 'addReminderTask':
+      addReminderTaskAtCursor(cm)
       break
     case 'resolveUnknown':
       resolveUnknownAt(cm, line)

@@ -26,6 +26,7 @@ import {
   toggleQuickDay,
   updateTagStyle,
 } from '../features/settings-input'
+import { GANTT_LOOK_SPEC } from '../settings/settings'
 import type MyworkPlugin from '../main'
 
 /** 種類の色の CSS 変数（線の色の見本に使う） */
@@ -156,7 +157,6 @@ export class MyworkSettingTab extends PluginSettingTab {
   private placeSection(el: HTMLElement): void {
     this.heading(el, '置き場所', 'place')
     const p = this.s.parser
-    this.textRow(el, { id: 'projectFolder', name: '案件の棚のフォルダ', value: p.projectFolder, parse: this.folderParse(true), apply: (v) => (p.projectFolder = v) })
     this.textRow(el, {
       id: 'otherFile',
       name: '案件でないもののファイル',
@@ -164,8 +164,6 @@ export class MyworkSettingTab extends PluginSettingTab {
       parse: (t) => (t.trim() === '' ? { ok: false, error: 'ファイルの名前を入れてください' } : { ok: true, value: t.trim() }),
       apply: (v) => (p.otherFile = v),
     })
-    this.textRow(el, { id: 'meetingFolder', name: '会議フォルダ', value: p.meetingFolder, parse: this.folderParse(true), apply: (v) => (p.meetingFolder = v) })
-    this.textRow(el, { id: 'weeklyReportFolder', name: '週報のフォルダ', value: this.s.weeklyReportFolder, parse: this.folderParse(false), apply: (v) => (this.s.weeklyReportFolder = v) })
   }
 
   // ---- 時間 ----
@@ -358,7 +356,7 @@ export class MyworkSettingTab extends PluginSettingTab {
     this.heading(el, '案件', 'shelf')
     this.textRow(el, {
       id: 'shelfOpenLimit',
-      name: '棚の開いている案件の目安（件）',
+      name: '1 つのファイルに置く案件の目安（件）',
       value: String(this.s.shelfOpenLimit),
       parse: (t) => {
         const n = parsePositiveInt(t)
@@ -427,8 +425,52 @@ export class MyworkSettingTab extends PluginSettingTab {
       b.buttonEl.setAttr('data-testid', 'mw-tag-add')
     })
 
+    this.ganttLook(el)
+    this.calendarLook(el)
     this.cssHelp(el)
     this.advanced(el)
+  }
+
+  /**
+   * カレンダーの見た目の 2 つ。値は plugin.settings.calendar の 1 か所だけ（カレンダーの「土日」ボタン・設定の小窓と同じデータ）。
+   * 営業時間・昼休み・行の数は、ほかの入力（時間・詳細）が同じデータを読み書きしている
+   */
+  private calendarLook(el: HTMLElement): void {
+    el.createEl('div', { text: 'カレンダーの見た目', cls: 'mw-subheading' })
+    this.switchRow(el, { id: 'calShowWeekend', name: '土日を出す', value: this.s.calendar.showWeekend, apply: (on) => (this.s.calendar.showWeekend = on) })
+    this.switchRow(el, { id: 'calShowLineTime', name: '線の予定に時刻を出す', value: this.s.calendar.showLineTime, apply: (on) => (this.s.calendar.showLineTime = on) })
+  }
+
+  /** ガントの見た目の 3 つ。値は plugin.settings.gantt.look の 1 か所だけ（ガントの「表示」の小窓と同じデータ）。空なら既定 */
+  private ganttLook(el: HTMLElement): void {
+    el.createEl('div', { text: 'ガントの見た目', cls: 'mw-subheading' })
+    for (const key of ['rowPx', 'fontPx', 'indentPx'] as const) {
+      const spec = GANTT_LOOK_SPEC[key]
+      const setting = new Setting(el).setName(spec.label).setDesc(`${spec.min}〜${spec.max}。空なら既定（${spec.def}）`)
+      const show = this.errorOf(setting, `gantt-${key}`)
+      setting.addText((t) => {
+        const current = () => this.s.gantt.look[key]
+        t.setValue(current() === undefined ? '' : String(current()))
+        t.inputEl.setAttr('data-testid', `mw-set-gantt-${key}`)
+        t.inputEl.setAttr('inputmode', 'numeric')
+        t.inputEl.addEventListener('change', () => {
+          const text = t.inputEl.value.trim()
+          if (text === '') {
+            delete this.s.gantt.look[key]
+          } else {
+            const n = /^\d+$/.test(text) ? Number(text) : NaN
+            if (!(n >= spec.min && n <= spec.max)) {
+              show(`${spec.min}〜${spec.max} の整数にしてください`)
+              t.setValue(current() === undefined ? '' : String(current())) // 前の値に戻す
+              return
+            }
+            this.s.gantt.look[key] = n
+          }
+          show(null)
+          void this.commit()
+        })
+      })
+    }
   }
 
   private drawTags(wrap: HTMLElement): void {

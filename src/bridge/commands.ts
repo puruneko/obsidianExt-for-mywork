@@ -33,6 +33,10 @@ export const COMMAND_DEFS: readonly CommandDef[] = [
   { id: 'state-next', name: '状態を次へ', hotkey: alt('s'), scope: 'editor' },
   { id: 'state-prev', name: '状態を前へ', hotkey: alt('s', ['Shift']), scope: 'editor' },
   { id: 'keyword-suggest', name: '決まった書き方の候補', hotkey: alt('k'), scope: 'editor' },
+  // キーの値は ' '（押した Space の KeyboardEvent.key。Obsidian の本体は 'Space' では一致しない。app.js で確かめた）
+  { id: 'open-helper', name: 'カーソルの場所の補助を開く（日付・プロパティ）', hotkey: { modifiers: ['Ctrl', 'Alt'], key: ' ' }, scope: 'editor' },
+  { id: 'open-suggest', name: 'カーソルの場所の候補を開く', hotkey: { modifiers: ['Ctrl'], key: ' ' }, scope: 'editor' },
+  { id: 'toggle-source-mode', name: 'ライブプレビューとソースモードを切り替える', hotkey: { modifiers: ['Ctrl', 'Shift'], key: ' ' }, scope: 'editor' },
   { id: 'toggle-meta-lines', name: 'メタ行を開く・たたむ', hotkey: { modifiers: ['Ctrl', 'Shift'], key: 'm' }, scope: 'editor' },
   { id: 'new-project', name: '新しい案件を作成', scope: 'app' },
   { id: 'insert-template', name: 'テンプレート：<名前>を入れる', scope: 'editor' },
@@ -40,11 +44,16 @@ export const COMMAND_DEFS: readonly CommandDef[] = [
   { id: 'quick-capture', name: 'すばやく書き留める', scope: 'app' },
   { id: 'normalize-style', name: '書き方をそろえる', scope: 'app' },
   { id: 'insert-memo', name: 'メモ帳を入れる', scope: 'editor' },
+  // タスクの行で使う（右クリックの「通知を追加」「リマインドタスクを追加」と同じ動き。キーは付けない）
+  { id: 'add-notify', name: '通知を追加', scope: 'editor' },
+  { id: 'add-reminder-task', name: 'リマインドタスクを追加', scope: 'editor' },
   { id: 'open-calendar', name: 'カレンダーを開く', scope: 'app' },
   { id: 'open-gantt', name: 'ガントを開く', scope: 'app' },
   { id: 'open-kanban', name: 'かんばんを開く', scope: 'app' },
   { id: 'open-dashboard', name: 'ダッシュボードを開く', scope: 'app' },
   { id: 'export-weekly-report', name: '週報を書き出す', scope: 'app' },
+  { id: 'change-meeting-folder', name: '会議メモを置くフォルダを変える', scope: 'app' },
+  { id: 'change-weekly-folder', name: '週報を置くフォルダを変える', scope: 'app' },
   { id: 'import-ics-now', name: 'ICS を今すぐ読む', scope: 'app' },
 ]
 

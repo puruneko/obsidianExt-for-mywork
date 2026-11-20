@@ -3,7 +3,7 @@ id: doc-18
 title: governance-903_reserved
 type: guide
 created_date: '2026-10-25 00:00'
-updated_date: '2026-10-25 00:00'
+updated_date: '2026-11-19 12:25'
 tags:
   - governance
   - 'governance:reserved'

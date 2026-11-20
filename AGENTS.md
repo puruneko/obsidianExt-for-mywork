@@ -24,6 +24,19 @@ for-mywork の Obsidian 拡張（プラグイン）。コマンド・キー・�
 良い例: timeout 300 uv run pytest -q > /tmp/ai-pytest.log 2>&1; echo "終了コード $?"; grep -E "^(FAILED|ERROR)|passed|failed" /tmp/ai-pytest.log | tail -20
 ```
 
+## ターミナルへの出力言語
+
+- **ターミナル（会話）への出力はすべて日本語で行う。**
+- 英語のエラーメッセージ・ログ・コマンド出力をそのまま貼り付けるときは、要点を日本語で要約してから貼る（貼る場合も最小限に）。
+- 変数名・関数名・ファイル名・技術用語は英語のままでもよいが、説明文は日本語にする。
+
+## 利用量制限・残クレジットの確認
+
+利用量制限または残クレジットを確認するときは、使っている AI ツールに応じて次のスクリプトを実行する。
+
+- **claudecode** を使っている場合: `~/.claude/scripts/usage-check.py`
+- **opencode** を使っている場合: `~/.opencode/scripts/usage-check.py`
+
 ## 文書と issue（Backlog.md で管理）
 
 `backlog.config.yml` の `backlog_directory` は `project`。`project/` の md はすべて Backlog.md の管理対象。

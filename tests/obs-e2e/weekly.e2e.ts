@@ -69,6 +69,12 @@ describe('週次タブと週報を書き出す', () => {
 
   before(async () => {
     await waitIndex()
+    // 週報を置くフォルダは、作るときに選んで覚える（設定ではない）。ここでは 週報/ を覚えた状態から始める（初めて聞く場面は folders.e2e.ts）
+    await browser.execute(async () => {
+      const app = (window as any).app
+      if (!app.vault.getAbstractFileByPath('週報')) await app.vault.createFolder('週報')
+      app.plugins.plugins['mywork'].memory.set('folder.weekly', '週報/')
+    })
     const t = await today()
     monday = mondayOf(t)
     const [, m, d] = t.split('-')
@@ -88,7 +94,7 @@ describe('週次タブと週報を書き出す', () => {
     expect(await partText('unowned')).toContain('健康診断の予約')
   })
 
-  it('コマンド「週報を書き出す」で <週報のフォルダ>/<月曜> 週報.md ができて開き、中身は週報の文字', async () => {
+  it('コマンド「週報を書き出す」で <覚えた週報のフォルダ>/<月曜> 週報.md ができて開き、中身は週報の文字', async () => {
     await browser.execute(() => {
       ;(window as any).app.commands.executeCommandById('mywork:export-weekly-report')
       return null

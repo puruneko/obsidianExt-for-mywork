@@ -41,7 +41,7 @@ export function checkTimeRange(start: string, end: string): { ok: true; start: s
   return { ok: true, start: s, end: e }
 }
 
-/** 1 以上の整数。そうでなければ null（棚の目安の数・作業の長さの初期値） */
+/** 1 以上の整数。そうでなければ null（1 つのファイルに置く案件の目安の数・作業の長さの初期値） */
 export function parsePositiveInt(text: string): number | null {
   const t = text.trim()
   if (!/^\d+$/.test(t)) return null

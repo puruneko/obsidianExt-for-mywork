@@ -123,7 +123,10 @@ export function toCalendarItems(
     // 小タスク枠（##小タスク枠）の項目は、パーサーでは種類が作業のままだが、見た目・長さは小タスクにする
     const kind = item.quickSlot ? 'quick' : item.kind
     const people = item.props.people?.value
+    // 属す見出しのレベル（1〜6）。見出しに属さない項目は入れない（TASK-59）
+    const headingLevel = item.heading === null ? undefined : index.doc(ref.path)?.headings[item.heading]?.level
     const base = {
+      ...(headingLevel !== undefined ? { headingDepth: headingLevel } : {}),
       title: item.title,
       shape: KINDS[kind],
       state: item.state ?? ('todo' as const),
@@ -194,6 +197,7 @@ export function toCalendarItems(
         shape: KINDS.meeting,
         rankKey: KINDS.meeting.rankKey,
         state: 'todo',
+        headingDepth: 1, // 会議メモの見出し 1 から作る予定は 1
         durationMin: durationOf('meeting'),
         ...(v.tentative ? { tentative: true } : {}),
         ...placeOf(path, h.line, h),

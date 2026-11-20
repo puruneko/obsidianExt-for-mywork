@@ -11,10 +11,36 @@ export interface SavedViewData {
   builtin: boolean
 }
 
+/** ガントの見た目（行の高さ・文字の大きさ・字下げの幅。px）。ない項目は ganttchart の既定 */
+export interface GanttLookSetting {
+  rowPx?: number
+  fontPx?: number
+  indentPx?: number
+}
+
+/** ガントの見た目の範囲と既定（設定ページの入力と、保存された値の確かめに使う。ganttchart の LOOK_SPEC と同じ値） */
+export const GANTT_LOOK_SPEC: Record<keyof GanttLookSetting, { label: string; def: number; min: number; max: number }> = {
+  rowPx: { label: '行の高さ（px）', def: 24, min: 20, max: 40 },
+  fontPx: { label: '文字の大きさ（px）', def: 12, min: 10, max: 16 },
+  indentPx: { label: '字下げの幅（px）', def: 18, min: 8, max: 32 },
+}
+
+/** 保存された見た目：数で、範囲に入る項目だけを残す。ほかは捨てる */
+export function validGanttLook(v: unknown): GanttLookSetting {
+  const out: GanttLookSetting = {}
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return out
+  const src = v as Record<string, unknown>
+  for (const key of Object.keys(GANTT_LOOK_SPEC) as (keyof GanttLookSetting)[]) {
+    const n = src[key]
+    const s = GANTT_LOOK_SPEC[key]
+    if (typeof n === 'number' && Number.isFinite(n) && n >= s.min && n <= s.max) out[key] = n
+  }
+  return out
+}
+
 /** 設定の全体（doc-20 の 1.2・doc-21 の 3.2）。設定画面は TASK-19 */
 export interface MyworkSettings {
   parser: ParserSettings
-  weeklyReportFolder: string
   quickDays: QuickDayPreset[]
   dateHintEnabled: boolean
   askGoalOnStart: boolean
@@ -25,11 +51,14 @@ export interface MyworkSettings {
   layoutRules: LayoutRulesPatch
   notifications: boolean
   ics: { mode: 'manual' | 'url'; folder: string; url: string }
-  gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour' }
+  gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour'; look: GanttLookSetting }
+  calendar: { showWeekend: boolean; showLineTime: boolean }
   dashboard: {
     sortMode: 'priority' | 'nextMilestone' | 'standard'
     views: SavedViewData[]
     currentView: string
+    /** 案件をフォルダごとにまとめる（案件タブの「見え方」） */
+    groupByFolder: boolean
   }
   recentShelves: string[]
 }
@@ -37,7 +66,6 @@ export interface MyworkSettings {
 /** 既定の設定。parser は markdownParser の既定のまま（置き場所・時間の値が doc-20 の 1.2 の表と同じ） */
 export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSettings>({
   parser: PARSER_DEFAULTS,
-  weeklyReportFolder: '週報/',
   quickDays: DEFAULT_EDITOR_SETTINGS.quickDays,
   dateHintEnabled: DEFAULT_EDITOR_SETTINGS.dateHintEnabled,
   askGoalOnStart: DEFAULT_EDITOR_SETTINGS.askGoalOnStart,
@@ -48,8 +76,9 @@ export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSe
   layoutRules: {},
   notifications: true,
   ics: { mode: 'manual', folder: '外部予定/', url: '' },
-  gantt: { writeTarget: 'plan', scale: 'day' },
-  dashboard: { sortMode: 'standard', views: [], currentView: '' },
+  gantt: { writeTarget: 'plan', scale: 'day', look: {} },
+  calendar: { showWeekend: true, showLineTime: false },
+  dashboard: { sortMode: 'standard', views: [], currentView: '', groupByFolder: false },
   recentShelves: [],
 })
 
@@ -100,6 +129,9 @@ function mergeInto(base: Record<string, unknown>, saved: Record<string, unknown>
     if (path === 'parser.lunch') {
       if (isLunch(sv)) base[key] = sv
       else errors.push(`${path}: { start, end } か null が必要です`)
+    } else if (path === 'gantt.look') {
+      // 範囲に入る数の項目だけ使い、ほかは捨てる（既定として読む）
+      base[key] = validGanttLook(sv)
     } else if (OPAQUE_OBJECTS.has(path)) {
       if (isPlainObject(sv)) base[key] = structuredClone(sv)
       else errors.push(`${path}: オブジェクトが必要です`)

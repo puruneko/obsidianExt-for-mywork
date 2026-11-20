@@ -9,7 +9,8 @@ import { fromGanttSpan, toGanttSpan } from '../../src/bridge/time'
 import { taskKey } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
 
-const settings = mergeSettings(undefined).settings
+// markdownParser の M9 で、見出し「タスク」を隠す既定がなくなった。この fixture の「## タスク」は隠す設定で確かめる
+const settings = mergeSettings({ parser: { hiddenHeadings: ['タスク'] } }).settings
 const clock: Clock = { today: '2026-11-10', now: '2026-11-10T15:10' }
 
 const vault = resolve(__dirname, '../obs-e2e/vault')
@@ -28,17 +29,28 @@ const idOf = (title: string): string => taskKey(SHELF, lineOf(title))
 const summary = (rows: GanttRow[]) => rows.map((r) => [r.title, r.depth, r.kind])
 
 describe('toGanttRows：案件モード（新基幹システム導入）', () => {
-  const rows = toGanttRows(index, { type: 'project', project: project('新基幹システム導入') }, clock)
+  const all = toGanttRows(index, { type: 'project', project: project('新基幹システム導入') }, clock)
+  // いちばん上は案件の行。案件の中の行は、その下（深さ 1 から）
+  const rows = all.slice(1)
+
+  it('AC1: いちばん上に案件の行（isProject・深さ 0）。2 行目は深さ 1 で、親は案件の行', () => {
+    expect(all[0]).toMatchObject({ kind: 'group', isProject: true, title: '新基幹システム導入', depth: 0, parentId: null })
+    expect(all[1]).toMatchObject({ depth: 1, parentId: all[0].id })
+  })
+
+  it('AC2: 案件に @想定期間 がなければ plan は null', () => {
+    expect(all[0].plan).toBeNull()
+  })
 
   it('設計フェーズ（group・区切り・期限 11/20）と 6 つのタスクを、md の上からの順・depth つきで返し、「タスク」「メモ」の見出しの行は返さない', () => {
     expect(summary(rows)).toEqual([
-      ['設計フェーズ', 0, 'group'],
-      ['帳票レイアウト確認', 1, 'task'],
-      ['画面一覧の作成', 1, 'task'],
-      ['Bさんに見積を依頼', 1, 'task'],
-      ['要件の確認', 1, 'task'],
-      ['Aさんにお礼を言う', 1, 'task'],
-      ['締め日を経理に確認', 1, 'task'],
+      ['設計フェーズ', 1, 'group'],
+      ['帳票レイアウト確認', 2, 'task'],
+      ['画面一覧の作成', 2, 'task'],
+      ['Bさんに見積を依頼', 2, 'task'],
+      ['要件の確認', 2, 'task'],
+      ['Aさんにお礼を言う', 2, 'task'],
+      ['締め日を経理に確認', 2, 'task'],
     ])
     expect(rows.map((r) => r.title)).not.toContain('タスク')
     expect(rows.map((r) => r.title)).not.toContain('メモ')
@@ -46,7 +58,7 @@ describe('toGanttRows：案件モード（新基幹システム導入）', () =>
 
   it('設計フェーズ：isMilestone・due は 11/20 の日付・shape と state は null', () => {
     const g = rows[0]
-    expect(g).toMatchObject({ id: idOf('設計フェーズ'), parentId: null, isMilestone: true, due: { type: 'date', date: '2026-11-20' }, shape: null, state: null })
+    expect(g).toMatchObject({ id: idOf('設計フェーズ'), parentId: all[0].id, isMilestone: true, due: { type: 'date', date: '2026-11-20' }, shape: null, state: null })
   })
 
   it('タスクの parentId は設計フェーズ。id は <パス>#<行>', () => {
@@ -82,16 +94,26 @@ describe('toGanttRows：案件モード（新基幹システム導入）', () =>
 })
 
 describe('toGanttRows：会議・小タスク枠・ほかの案件', () => {
-  it('勤怠システムの更新：タスクが 1 件（hidden の見出しの下。親なし・depth 0）', () => {
+  it('勤怠システムの更新：案件の行の下に、タスクが 1 件（hidden の見出しの下。親は案件の行・depth 1）', () => {
     const rows = toGanttRows(index, { type: 'project', project: project('勤怠システムの更新') }, clock)
-    expect(summary(rows)).toEqual([['端末の見積を取る', 0, 'task']])
-    expect(rows[0].parentId).toBeNull()
+    expect(summary(rows)).toEqual([
+      ['勤怠システムの更新', 0, 'group'],
+      ['端末の見積を取る', 1, 'task'],
+    ])
+    expect(rows[1].parentId).toBe(rows[0].id)
+  })
+
+  it('AC2: 案件の見出しの下に @想定期間 があれば、案件の行の plan にその期間が入る', () => {
+    const idx = new VaultIndex(settings.parser)
+    idx.setFile('案件/m.md', '# 案件M\n- @想定期間: 2026-11-10/2026-11-20\n## タスク\n- [ ] a\n')
+    const rows = toGanttRows(idx, { type: 'project', project: idx.projectsByName('案件M')[0] }, clock)
+    expect(rows[0]).toMatchObject({ isProject: true, plan: { type: 'dateRange', start: '2026-11-10', end: '2026-11-20' } })
   })
 
   it('会議の task は lockSchedule', () => {
     const idx = new VaultIndex(settings.parser)
     idx.setFile('案件/m.md', '# 案件M\n## タスク\n- [ ] 定例 ##会議\n  - @実施日時: 2026-11-12T10:00/11:00\n- [ ] 普通\n')
-    const rows = toGanttRows(idx, { type: 'project', project: idx.projectsByName('案件M')[0] }, clock)
+    const rows = toGanttRows(idx, { type: 'project', project: idx.projectsByName('案件M')[0] }, clock).slice(1)
     expect(rows[0]).toMatchObject({ title: '定例', lockSchedule: true })
     expect(rows[1].lockSchedule).toBeUndefined()
   })
@@ -99,7 +121,7 @@ describe('toGanttRows：会議・小タスク枠・ほかの案件', () => {
   it('チェックのない予定の行（小タスク枠）は kind が entry で、state は null', () => {
     const idx = new VaultIndex(settings.parser)
     idx.setFile('案件/m.md', '# 案件M\n## タスク\n- 小タスクの実施 ##小タスク枠\n  - @実施日時: 2026-11-12T16:00/16:30\n')
-    const rows = toGanttRows(idx, { type: 'project', project: idx.projectsByName('案件M')[0] }, clock)
+    const rows = toGanttRows(idx, { type: 'project', project: idx.projectsByName('案件M')[0] }, clock).slice(1)
     expect(rows).toHaveLength(1)
     expect(rows[0]).toMatchObject({ kind: 'entry', state: null, schedule: { type: 'timeRange', start: '16:00', end: '16:30' } })
   })
@@ -107,11 +129,11 @@ describe('toGanttRows：会議・小タスク枠・ほかの案件', () => {
   it('どの案件にもある見出し以外の見出し（## 準備）は、まとまりの行になり、その下の項目の親になる', () => {
     const idx = new VaultIndex(settings.parser)
     idx.setFile('案件/m.md', '# 案件M\n## 準備\n- [ ] a\n## タスク\n- [ ] b\n')
-    const rows = toGanttRows(idx, { type: 'project', project: idx.projectsByName('案件M')[0] }, clock)
+    const rows = toGanttRows(idx, { type: 'project', project: idx.projectsByName('案件M')[0] }, clock).slice(1)
     expect(summary(rows)).toEqual([
-      ['準備', 0, 'group'],
-      ['a', 1, 'task'],
-      ['b', 0, 'task'],
+      ['準備', 1, 'group'],
+      ['a', 2, 'task'],
+      ['b', 1, 'task'],
     ])
     expect(rows[1].parentId).toBe(rows[0].id)
   })
@@ -137,6 +159,31 @@ describe('toGanttRows：棚モード（この棚の全案件）', () => {
 
   it('棚でないファイルは空', () => {
     expect(toGanttRows(index, { type: 'shelf', path: '_その他.md' }, clock)).toEqual([])
+  })
+})
+
+describe('toGanttRows：projects モード（「対象」で絞った案件。TASK-52）', () => {
+  const projects = index.projects().filter((p) => p.path === SHELF && !p.closed)
+
+  it('AC3: keys が null なら、棚モードと同じ形（案件をまとまりの行にして、その下に案件の行）。閉じた案件は出ない', () => {
+    const rows = toGanttRows(index, { type: 'projects', projects: index.projects().filter((p) => p.path === SHELF), keys: null }, clock)
+    expect(rows).toEqual(toGanttRows(index, { type: 'shelf', path: SHELF }, clock))
+  })
+
+  it('AC3: 案件 2 つ・keys が 1 つのタスクだけ → 行は、案件 2 つの行と、そのタスクと、そのタスクの親のまとまりだけ', () => {
+    const keys = new Set([idOf('帳票レイアウト確認')])
+    const rows = toGanttRows(index, { type: 'projects', projects, keys }, clock)
+    expect(rows.map((r) => r.title)).toEqual(['新基幹システム導入', '設計フェーズ', '帳票レイアウト確認', '勤怠システムの更新'])
+    expect(rows.filter((r) => r.depth === 0).map((r) => r.title)).toEqual(['新基幹システム導入', '勤怠システムの更新'])
+  })
+
+  it('keys が空の集まりなら、案件の行だけが残る', () => {
+    const rows = toGanttRows(index, { type: 'projects', projects, keys: new Set() }, clock)
+    expect(rows.map((r) => r.title)).toEqual(['新基幹システム導入', '勤怠システムの更新'])
+  })
+
+  it('案件が 0 件なら空', () => {
+    expect(toGanttRows(index, { type: 'projects', projects: [], keys: null }, clock)).toEqual([])
   })
 })
 

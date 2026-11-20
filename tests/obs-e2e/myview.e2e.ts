@@ -52,6 +52,10 @@ async function click(selector: string): Promise<void> {
   }, selector)
 }
 
+async function clipboardText(): Promise<string> {
+  return browser.execute(() => (window as any).require('electron').clipboard.readText() as string)
+}
+
 async function noticeTexts(): Promise<string[]> {
   return browser.execute(() => ((window as unknown as MwWin).mwqa('.notice')).map((n) => n.textContent ?? ''))
 }
@@ -144,7 +148,7 @@ describe('ダッシュボードのマイビュー', () => {
     expect(saved).toEqual(['作業中だけ', '期限が近い', '相手待ち', 'わからない', '小タスク'])
   })
 
-  it('「md に貼る」で、最後にカーソルのあったエディタのカーソルの行に task-query の囲みが入る', async () => {
+  it('AC1・AC2: 「クエリをコピー」を押しても開いている md は変わらず、クリップボードに task-query の囲みが入る', async () => {
     await openFile(MEMO)
     await browser.waitUntil(
       async () => browser.execute((p: string) => (window as any).app.workspace.getLeavesOfType('markdown').some((l: any) => l.view.file?.path === p && !!l.view.editor?.getValue), MEMO),
@@ -157,9 +161,14 @@ describe('ダッシュボードのマイビュー', () => {
     await openMyView()
     await click('[data-testid="db-view"][data-name="作業中だけ"]')
     await browser.waitUntil(async () => (await resultTitles()).includes('マイビュー作業中'), { timeout: 3000, interval: 100 })
-    await click('[data-testid="db-paste"]')
-    await browser.waitUntil(async () => ((await readVaultFile(MEMO)) ?? '').includes('task-query'), { timeout: 5000, interval: 100, timeoutMsg: '囲みが入らない' })
-    expect(await readVaultFile(MEMO)).toBe('# メモ\n```task-query\n状態: 作業中\n```\n')
+    const before = await browser.execute(() => (window as any).app.workspace.getLeavesOfType('markdown')[0].view.editor.getValue() as string)
+    await click('[data-testid="db-copy-query"]')
+    await browser.waitUntil(async () => (await clipboardText()).startsWith('```task-query'), { timeout: 5000, interval: 100, timeoutMsg: `クリップボードが囲みにならない: ${await clipboardText()}` })
+    expect(await clipboardText()).toBe('```task-query\n状態: 作業中\n```')
+    // エディタの文字もファイルも、押す前のまま
+    const after = await browser.execute(() => (window as any).app.workspace.getLeavesOfType('markdown')[0].view.editor.getValue() as string)
+    expect(after).toBe(before)
+    expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
   })
 
   it('task-query の囲みが、閲覧の表示で結果の一覧になり、読めない行が灰色で出る。タスクの行を押すとそのファイルへ移る', async () => {
@@ -215,13 +224,18 @@ describe('ダッシュボードのマイビュー', () => {
     expect(await browser.execute(() => (window as unknown as MwWin).mwq('.workspace-leaf.mod-active .markdown-source-view .mw-task-query .mw-task-query-error')?.textContent)).toBe('読めない行：ほげ')
   })
 
-  it('エディタが 1 つもないときは、クリップボードに写して知らせる', async () => {
+  it('AC3: エディタが 1 つもなくても、同じようにクリップボードに入る（Obsidian の通知は出ない。知らせは部品がボタンの下に出す）', async () => {
     await browser.execute(() => {
       ;(window as any).app.workspace.detachLeavesOfType('markdown')
+      ;(window as any).require('electron').clipboard.writeText('')
       return null
     })
     await openMyView()
-    await click('[data-testid="db-paste"]')
-    await browser.waitUntil(async () => (await noticeTexts()).some((t) => t.includes('エディタがないのでコピーしました')), { timeout: 3000, interval: 100 })
+    await click('[data-testid="db-view"][data-name="作業中だけ"]')
+    await browser.waitUntil(async () => (await resultTitles()).includes('マイビュー作業中'), { timeout: 3000, interval: 100 })
+    await click('[data-testid="db-copy-query"]')
+    await browser.waitUntil(async () => (await clipboardText()).startsWith('```task-query'), { timeout: 3000, interval: 100, timeoutMsg: 'クリップボードに入らない' })
+    expect(await browser.execute(() => (window as unknown as MwWin).mwq('[data-testid="db-toast"]')?.textContent ?? '')).toBe('コピーしました。md の入れたい場所に貼り付けてください')
+    expect((await noticeTexts()).some((t) => t.includes('エディタがないのでコピーしました'))).toBe(false)
   })
 })

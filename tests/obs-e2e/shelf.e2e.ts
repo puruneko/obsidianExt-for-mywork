@@ -242,7 +242,7 @@ describe('棚の目安の知らせと分ける', () => {
     await browser.waitUntil(async () => (await noticeText()) === '', { timeout: 4000, interval: 100, timeoutMsg: '知らせが消えない' })
   })
 
-  it('同じ名前の棚があれば「同じ名前の棚があります」を出して、画面は開いたまま', async () => {
+  it('同じ名前のファイルがあれば「同じ名前のファイルがあります」を出して、画面は開いたまま', async () => {
     // 案件/分けた棚.md はもうある
     await browser.execute(() => {
       const p = (window as any).app.plugins.plugins['mywork']
@@ -269,7 +269,7 @@ describe('棚の目安の知らせと分ける', () => {
       return null
     })
     await browser.waitUntil(
-      async () => browser.execute(() => (document.querySelector('[data-testid="mw-split-error"]')?.textContent ?? '') === '同じ名前の棚があります'),
+      async () => browser.execute(() => (document.querySelector('[data-testid="mw-split-error"]')?.textContent ?? '') === '同じ名前のファイルがあります'),
       { timeout: 3000, interval: 100 },
     )
     expect(await browser.execute(() => !!document.querySelector('.mw-split'))).toBe(true)

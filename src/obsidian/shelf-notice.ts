@@ -6,7 +6,7 @@ import { shelfNoticeText } from '../features/shelf'
 import { openSplit } from './shelf-ops'
 import type MyworkPlugin from '../main'
 
-/** 棚の最初の行の上に出す灰色の知らせ「開いている案件 12 件 ・ 分ける」（「分ける」を押すと、分ける画面） */
+/** 案件ファイルの最初の行の上に出す灰色の知らせ「開いている案件 12 件 ・ 分ける」（「分ける」を押すと、分ける画面） */
 class ShelfNoticeWidget extends WidgetType {
   constructor(
     private readonly text: string,
@@ -44,8 +44,8 @@ class ShelfNoticeWidget extends WidgetType {
 }
 
 /**
- * 棚のファイルのとき、開いている（閉じていない）案件が目安（settings.shelfOpenLimit）を超えていれば、
- * 最初の行の上に知らせのブロックを出す。棚でないファイルでは何も出さない。
+ * 案件ファイルのとき、開いている（閉じていない）案件が目安（settings.shelfOpenLimit）を超えていれば、
+ * 最初の行の上に知らせのブロックを出す。案件ファイルでないファイルでは何も出さない。
  */
 export function shelfNotice(plugin: MyworkPlugin): Extension {
   const build = (state: EditorState): DecorationSet => {

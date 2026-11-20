@@ -3,7 +3,7 @@ id: doc-11
 title: governance-104_implementation-details
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-10-24 00:00'
+updated_date: '2026-11-19 12:25'
 tags:
   - governance
   - 'governance:active'
@@ -24,6 +24,7 @@ issue を受けて、コードを書くときの約束。
 4. 状態を `In Progress` にし（`review:changes-requested` の issue を直すときも同じ）、今のコードを調べてから、`--plan` に計画（変えるファイル・順番・確かめ方）を書く。
 5. このリポジトリの外のファイルを変える issue は、変える前にオーナーの確認を取る（governance-102 の 2 章）。
 6. **plan と issue に書かれた難易度・推奨モデルを確認し、Haiku 5.5（medium）相当で迷わない品質で実装することを目標にする**（103 の 11.6）。判断が要る箇所があれば、着手前に `## コミュニケーション` で質問する。
+7. **issue のラベルに `implementationDifficulty:<整数>` と `reviewDifficulty:<整数>` があるか確認し、なければ追加・更新する**（マイルストーンの難易度から判断するか、issue 単体で試算する。基準は 103 の 11.5 と同じ。推奨モデル・根拠は不要。整数のみでよい）。
 
 ## 2. 範囲を守る
 

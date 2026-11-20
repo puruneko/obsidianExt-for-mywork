@@ -1,4 +1,4 @@
-// 案件のテンプレートとプリセット、新しい案件の名前・棚の決まり（Obsidian に触れない。単体テストする）。
+// 案件のテンプレートとプリセット、新しい案件の名前・案件ファイルの決まり（Obsidian に触れない。単体テストする）。
 // 言葉と形は doc-20 の 1.8（元の spec の A3・5.1.1）。
 
 /** 案件の名前を入れる場所 */
@@ -83,27 +83,35 @@ export function validateProjectName(raw: string): { ok: true; name: string } | {
   return { ok: true, name }
 }
 
-/** 棚の候補の 1 つ。path が null なら「新しい棚…」 */
+/** 案件ファイルの候補の 1 つ。path が null なら「新しい案件ファイル…」 */
 export interface ShelfChoice {
   path: string | null
   label: string
 }
 
-export const NEW_SHELF_LABEL = '新しい棚…'
+export const NEW_SHELF_LABEL = '新しい案件ファイル…'
 
-/** 棚の候補の数（最近使った棚） */
+/** 案件ファイルの候補の数（最近使った案件ファイル） */
 export const RECENT_SHELF_LIMIT = 5
 
 /**
- * 棚の候補の並び：① 今開いている棚（棚のときだけ）② 最近使った棚（新しい順・5 つまで・今の棚と重ならない）③ 新しい棚…
- * 棚がひとつもなければ「新しい棚…」だけ。
+ * 案件ファイルの候補の並び：① 今開いている案件ファイル（案件ファイルのときだけ）② 最近使った案件ファイル（新しい順・5 つまで・今のファイルと重ならない）③ 残りの案件ファイル（パスの順）④ 新しい案件ファイル…
+ * 案件ファイルがひとつもなければ「新しい案件ファイル…」だけ。
  */
-export function shelfChoices(currentShelf: string | null, recent: readonly string[]): ShelfChoice[] {
+export function shelfChoices(currentShelf: string | null, recent: readonly string[], all: readonly string[] = []): ShelfChoice[] {
   const out: ShelfChoice[] = []
   if (currentShelf) out.push({ path: currentShelf, label: currentShelf })
   const seen = new Set<string>(currentShelf ? [currentShelf] : [])
+  let recentCount = 0
   for (const p of recent) {
-    if (out.length - (currentShelf ? 1 : 0) >= RECENT_SHELF_LIMIT) break
+    if (recentCount >= RECENT_SHELF_LIMIT) break
+    if (seen.has(p)) continue
+    seen.add(p)
+    recentCount++
+    out.push({ path: p, label: p })
+  }
+  // 残りの案件ファイル（Vault の中の、案件が 1 つ以上ある md）はパスの順
+  for (const p of [...all].sort()) {
     if (seen.has(p)) continue
     seen.add(p)
     out.push({ path: p, label: p })
@@ -112,30 +120,30 @@ export function shelfChoices(currentShelf: string | null, recent: readonly strin
   return out
 }
 
-/** 最近使った棚の記録を更新する：path を先頭に入れる（重なりは除く）。5 つまで */
+/** 最近使った案件ファイルの記録を更新する：path を先頭に入れる（重なりは除く）。5 つまで */
 export function pushRecentShelf(recent: readonly string[], path: string): string[] {
   return [path, ...recent.filter((p) => p !== path)].slice(0, RECENT_SHELF_LIMIT)
 }
 
 /**
- * 新しい棚の名前（`イベント`・`部署/イベント`）から、ファイルのパス（`案件/イベント.md`）を作る。
+ * 新しい案件ファイルの名前（`イベント`・`部署/イベント`）から、ファイルのパス（`案件/イベント.md`）を作る。
  * 前後の空白と最後の `.md` を除く。空・上の階層（..）・パスの始まりの `/` ・使えない文字は、エラーの文。
  */
-export function newShelfPath(rawName: string, projectFolder: string): { ok: true; path: string } | { ok: false; message: string } {
+export function newShelfPath(rawName: string, folder: string): { ok: true; path: string } | { ok: false; message: string } {
   const name = rawName.trim().replace(/\.md$/i, '')
-  if (name === '') return { ok: false, message: '棚の名前を入れてください' }
+  if (name === '') return { ok: false, message: 'ファイルの名前を入れてください' }
   if (name.startsWith('/') || name.split('/').some((s) => s === '' || s === '.' || s === '..')) {
-    return { ok: false, message: '棚の名前に使えない書き方です（/ の前後を空にしない・.. を使わない）' }
+    return { ok: false, message: 'ファイルの名前に使えない書き方です（/ の前後を空にしない・.. を使わない）' }
   }
-  if (/[\\:*?"<>|#^[\]]/.test(name)) return { ok: false, message: '棚の名前に使えない文字があります' }
-  const folder = projectFolder.endsWith('/') || projectFolder === '' ? projectFolder : `${projectFolder}/`
-  return { ok: true, path: `${folder}${name}.md` }
+  if (/[\\:*?"<>|#^[\]]/.test(name)) return { ok: false, message: 'ファイルの名前に使えない文字があります' }
+  const dir = folder.endsWith('/') || folder === '' ? folder : `${folder}/`
+  return { ok: true, path: `${dir}${name}.md` }
 }
 
 /**
- * 棚の最後に足す文字を作る。棚の最後の文字の後に、改行と空行 1 つで区切って block を入れる。
+ * 案件ファイルの最後に足す文字を作る。ファイルの最後の文字の後に、改行と空行 1 つで区切って block を入れる。
  * 最後が改行で終わっていなければ改行を 1 つ、さらに空行を 1 つ（改行が合わせて 2 つ）。すでに 2 つ以上の改行で終わっていれば足さない。
- * 棚が空なら、block だけ。返す blockLine は、足したあとの文字の中で block が始まる行（0 始まり）。
+ * ファイルが空なら、block だけ。返す blockLine は、足したあとの文字の中で block が始まる行（0 始まり）。
  */
 export function appendBlock(shelfText: string, block: string): { insert: string; blockLine: number } {
   if (shelfText === '') return { insert: block, blockLine: 0 }

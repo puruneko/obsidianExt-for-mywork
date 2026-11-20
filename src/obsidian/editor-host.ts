@@ -1,4 +1,4 @@
-import { MarkdownView, Notice, TFile, editorInfoField } from 'obsidian'
+import { MarkdownView, Notice, TFile, editorInfoField, editorLivePreviewField } from 'obsidian'
 import type { EditorState } from '@codemirror/state'
 import type { Clock, VaultIndex } from 'mywork-md-parser'
 import { DEFAULT_EDITOR_SETTINGS } from 'mywork-md-editor'
@@ -18,11 +18,38 @@ export function clockFromDate(d: Date): Clock {
  * エディタの部品は Obsidian に依存しないので、ファイル・設定・時計はすべてここから渡す。
  */
 export class ObsidianEditorHost implements EditorHost {
+  private active = true
+
   constructor(private readonly plugin: MyworkPlugin) {}
+
+  /** 読み込みの失敗・無効化のあとに呼ぶ。以後 isActive() は false になり、エディタの部品は何もしない */
+  deactivate(): void {
+    this.active = false
+  }
+
+  /** プラグインがまだ動いているか（markdownEditor の EditorHost の isActive?() に答える） */
+  isActive(): boolean {
+    return this.active
+  }
 
   /** そのエディタ（state）が開いているファイルのパス。Obsidian ではエディタごとにファイルが違う */
   getPath(state?: EditorState): string {
     return state?.field(editorInfoField, false)?.file?.path ?? ''
+  }
+
+  /**
+   * そのエディタ（state）がソースモードか。取引のたびに、Obsidian の公開の値（editorLivePreviewField）を読む（TASK-65）。
+   * ライブプレビューの値が false のときだけ、ソースモード。値がない state はライブプレビューとして扱う。
+   * エディタの持ち主（editorInfoField）が MarkdownView でないとき（差し込みの中の小さなエディタ）は、false（今と同じ）。
+   */
+  readSourceMode(state: EditorState): boolean {
+    if (!(state.field(editorInfoField, false) instanceof MarkdownView)) return false
+    return !(state.field(editorLivePreviewField, false) ?? true)
+  }
+
+  /** 部品が readSourceMode を使わないときの読み方。state がないときは false（ライブプレビュー） */
+  isSourceMode(state?: EditorState): boolean {
+    return state ? this.readSourceMode(state) : false
   }
 
   getClock(): Clock {

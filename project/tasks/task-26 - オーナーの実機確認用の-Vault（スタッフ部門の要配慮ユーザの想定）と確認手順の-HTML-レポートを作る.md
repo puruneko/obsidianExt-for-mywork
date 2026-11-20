@@ -1,12 +1,12 @@
 ---
 id: TASK-26
 title: オーナーの実機確認用の Vault（スタッフ部門の要配慮ユーザの想定）と確認手順の HTML レポートを作る
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-12 02:04'
-updated_date: '2026-11-12 02:15'
+updated_date: '2026-11-16 19:23'
 labels:
-  - 'review:unreviewed'
+  - 'review:approved'
 dependencies: []
 ordinal: 26000
 ---
@@ -79,3 +79,11 @@ ordinal: 26000
 - オーナーによる実機の確認と、結果の記録（確認レポート.html の結果欄）。
 - 実機の結果が期待値と違ったときは、見たままをメモに書いて知らせてほしい（不具合なら issue にする）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-17 04:40）
+
+- 判定: 合格（OK になっていない必須 0 件・任意 0 件）
+- 見たもの: issue・AC・実装メモ、`ユーザ動作確認用/` の中身（オーナーの Vault は読んでいない）、コミット 273e21b。`vault/` の md 20 ファイル（案件・会議・テンプレート・記録のフォルダ構成。状態・種類・##依頼・##リマインド・わからない・繰り返しがある）、`プラグインを入れる.sh`（入れ先は引数の `.obsidian/plugins/mywork/` だけ。main.js・manifest.json・styles.css の有無を確かめる）、確認レポート.html を node で読み、スクリプトの構文 OK・項目 182 件（A〜P の 163 件に、TASK-36 が足した Q の 19 件）。
+- まとめ: AC1・AC2・AC3 を満たす。AC2 の読み取りの数字は当時の実装メモのもので、いまの markdownParser（M9 後）では案件の数え方が変わっている可能性がある（推測。TASK-36 の質問-001）。オーナーの実機の確認（Vault へ入れて手順を試す）は、AC ではなく、オーナーが行うこと。合否には数えない。

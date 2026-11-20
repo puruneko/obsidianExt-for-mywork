@@ -1,5 +1,5 @@
 import { MarkdownView, Plugin, TFile, type TAbstractFile, type WorkspaceLeaf } from 'obsidian'
-import { Prec, Transaction } from '@codemirror/state'
+import { Prec, Transaction, type Extension } from '@codemirror/state'
 import { EditorView } from '@codemirror/view'
 import type { TextChange } from 'mywork-md-parser'
 import { myworkEditor, nestedEditorExtensions } from 'mywork-md-editor'
@@ -46,10 +46,43 @@ export default class MyworkPlugin extends Plugin {
   private readonly cursorListeners = new Set<() => void>()
   private remember: Record<string, unknown> = {}
   private notified: Record<string, string> = {}
+  /**
+   * エディタの部品の入れ物。空の配列を先に登録し、中身はあとから入れる（TASK-63）。
+   * 読み込みが途中で失敗したら、配列を空にして外す。Obsidian は、登録した配列の中身を失敗のあとも残すため。
+   */
+  private readonly editorParts: Extension[] = []
 
   async onload() {
+    try {
+      await this.loadPlugin()
+    } catch (e) {
+      // 順番が大事：部品を空にしてから外す（deactivate・unload で、登録したものを全部片付ける）。
+      // 片付けの途中で例外が出ても、元の例外 e を隠さないように、片付けは try で包んで記録だけ残す。
+      try {
+        this.editorParts.length = 0
+        this.host?.deactivate()
+        this.unload()
+      } catch (cleanupError) {
+        console.error('mywork: 片付けに失敗しました', cleanupError)
+      }
+      // 片付けが途中で止まると、外れた部品の反映（unregisterEditorExtension の中の updateOptions）が呼ばれない。
+      // 空にした部品をエディタに反映させるため、ここでもう一度呼ぶ（これも例外で元の例外を隠さないように包む）
+      try {
+        this.app.workspace.updateOptions()
+      } catch (refreshError) {
+        console.error('mywork: 部品の反映に失敗しました', refreshError)
+      }
+      console.error('mywork: 読み込みに失敗しました', e)
+      throw e
+    }
+  }
+
+  private async loadPlugin(): Promise<void> {
     // ビューの部品をバンドルに入れる（使うのは TASK-5・7）。Svelte が 1 つになることを確かめるため
     void VIEWS
+
+    // 空の配列を先に登録する（この時点では中身がないので、あとで入れ直しても例外にならず、片付けが必ず予約される）
+    this.registerEditorExtension(this.editorParts)
 
     const data: unknown = await this.loadData()
     const saved = isRecord(data) ? data : {}
@@ -71,16 +104,22 @@ export default class MyworkPlugin extends Plugin {
     // Obsidian のライブプレビューの飾りより先に効かせる。状態の箱が Obsidian のチェックボックスに負けないのは、
     // 優先（Prec）ではなく、箱を [c] の置き換えにしない部品の作り（markdownEditor の TASK-26）による。
     // Obsidian のチェックボックスは src/styles.css で隠す。
-    this.registerEditorExtension(Prec.highest(myworkEditor(this.host)))
-    // 棚の最初の行の上の「開いている案件 n 件 ・ 分ける」（docField を読むので、上の部品より後に登録する）
-    this.registerEditorExtension(shelfNotice(this))
+    this.editorParts.push(Prec.highest(myworkEditor(this.host)))
+    // 案件ファイルの最初の行の上の「開いている案件 n 件 ・ 分ける」（docField を読むので、上の部品より後に登録する）
+    this.editorParts.push(shelfNotice(this))
     // 差し込みの中の小さなエディタには Obsidian のホットキーが届かないので、既定のキーを外のエディタ経由で渡す
-    this.registerEditorExtension(nestedEditorExtensions.of(nestedKeymap()))
+    this.editorParts.push(nestedEditorExtensions.of(nestedKeymap()))
     this.registerView(VIEW_TYPE_DASHBOARD, (leaf) => new MyworkDashboardView(leaf, this))
     this.registerView(VIEW_TYPE_CALENDAR, (leaf) => new MyworkCalendarView(leaf, this))
     this.registerView(VIEW_TYPE_KANBAN, (leaf) => new MyworkKanbanView(leaf, this))
     this.registerView(VIEW_TYPE_GANTT, (leaf) => new MyworkGanttView(leaf, this))
     this.trackCursor()
+    // 部品をすべて入れたあとで、Obsidian に反映させる（空の配列に中身が入るのは、ここから）
+    this.app.workspace.updateOptions()
+    // テストのための失敗の入口（実機の E2E・TASK-64 だけが使う。ふだんは何もしない）
+    if ((window as unknown as { __myworkFailLoad?: boolean }).__myworkFailLoad) {
+      throw new Error('mywork: テストのための失敗')
+    }
     this.templates = new Templates(this)
     registerCommands(this)
     this.templates.watch()
@@ -96,6 +135,8 @@ export default class MyworkPlugin extends Plugin {
   }
 
   onunload() {
+    // 無効にする・読み込みに失敗したとき、エディタの部品は動きを止める（M18・TASK-63）
+    this.host?.deactivate()
     this.index?.unwatch()
     delete (window as unknown as { __mywork?: unknown }).__mywork
   }
@@ -161,7 +202,7 @@ export default class MyworkPlugin extends Plugin {
 
   /** Markdown のエディタのカーソルの場所を覚える（文字の変更・カーソルの移動・開いているタブの切り替えのとき） */
   private trackCursor(): void {
-    this.registerEditorExtension(
+    this.editorParts.push(
       EditorView.updateListener.of((update) => {
         if (!update.selectionSet && !update.docChanged) return
         const path = this.host.getPath(update.state)
@@ -205,8 +246,9 @@ export default class MyworkPlugin extends Plugin {
     if (opts.editor) this.refreshEditors()
     for (const type of [VIEW_TYPE_DASHBOARD, VIEW_TYPE_CALENDAR, VIEW_TYPE_KANBAN, VIEW_TYPE_GANTT]) {
       for (const leaf of this.app.workspace.getLeavesOfType(type)) {
-        const view = leaf.view as { render?: () => void }
-        view.render?.()
+        // TASK-47 で render() は refresh() になった（設定を変えたら、中身だけを差し替える）
+        const view = leaf.view as { refresh?: () => void }
+        view.refresh?.()
       }
     }
   }

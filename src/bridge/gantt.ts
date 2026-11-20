@@ -21,8 +21,12 @@ import { parseTaskKey, taskKey } from './dashboard'
 import { lockedAt } from './lock'
 import { fromGanttSpan, toGanttSpan } from './time'
 
-/** ガントに出す範囲：1 つの案件（カーソルのある案件）か、棚のファイルの全部の案件（閉じた案件を除く） */
-export type GanttMode = { type: 'project'; project: ProjectNode } | { type: 'shelf'; path: string }
+/** ガントに出す範囲：1 つの案件（カーソルのある案件）か、案件ファイルの全部の案件（閉じた案件を除く） */
+export type GanttMode =
+  | { type: 'project'; project: ProjectNode }
+  | { type: 'shelf'; path: string }
+  /** 「対象」で絞った案件（Vault 全体・フォルダ・条件）。keys が null でなければ、タスク・予定の行のうち id が keys にあるものだけを出す */
+  | { type: 'projects'; projects: ProjectNode[]; keys: Set<string> | null }
 
 type PropBag = Partial<Record<PropName, MetaLine>>
 
@@ -147,7 +151,7 @@ function projectRows(index: VaultIndex, p: ProjectNode, _clock: Clock, baseDepth
 /**
  * ガントの行。案件モードは、その案件の「タスク」の見出しの下のまとまり（区切りは isMilestone・期限つき）とタスクを、
  * md の上からの順・depth つきで返す（どの案件にもある見出し「タスク」「メモ」の行は返さない）。
- * 棚モードは、棚のファイルの閉じていない案件を、案件をまとまりの行にして並べる。
+ * 案件ファイルの全案件のモード（type: 'shelf'）は、案件ファイルの閉じていない案件を、案件をまとまりの行にして並べる。
  */
 /**
  * ガントの行（TASK-33）。行の元の md（項目・会議メモの見出し 1）が @EVENT_LOCK なら locked: true を付ける。
@@ -165,14 +169,40 @@ function rowLocked(index: VaultIndex, id: string): boolean {
 }
 
 function buildGanttRows(index: VaultIndex, mode: GanttMode, clock: Clock): GanttRow[] {
-  if (mode.type === 'project') return projectRows(index, mode.project, clock, 0, null)
+  if (mode.type === 'project') return projectsRows(index, [mode.project], null, clock, true)
+  if (mode.type === 'projects') return projectsRows(index, mode.projects, mode.keys, clock)
+  return projectsRows(index, index.projects().filter((x) => x.path === mode.path), null, clock)
+}
+
+/**
+ * 案件の並びを、案件をまとまりの行にして、その下に案件の中の行を並べる（閉じた案件は出さない）。
+ * keys が null でなければ、タスク・予定の行（kind が task・entry）のうち id が keys にないものを落とし、
+ * 子が 1 つもなくなったまとまりの行も落とす（案件の行は残す）。
+ */
+function projectsRows(index: VaultIndex, projects: readonly ProjectNode[], keys: Set<string> | null, clock: Clock, includeClosed = false): GanttRow[] {
   const out: GanttRow[] = []
-  for (const p of index.projects().filter((x) => x.path === mode.path && !x.closed)) {
+  for (const p of projects) {
+    if (p.closed && !includeClosed) continue
     const id = taskKey(p.path, p.line)
-    out.push({ id, parentId: null, depth: 0, kind: 'group', title: p.name, shape: null, state: null, plan: null, schedule: null, due: spanOf(p.due) })
-    out.push(...projectRows(index, p, clock, 1, id))
+    // 案件の @想定期間（見出し 1 のメタ行）。なければ null（ganttchart が配下の最小〜最大から作る）
+    const plan = spanOf(timeOf(index.doc(p.path)?.headings[p.heading]?.props ?? {}, 'plan'))
+    out.push({ id, parentId: null, depth: 0, kind: 'group', title: p.name, shape: null, state: null, plan, schedule: null, due: spanOf(p.due), isProject: true })
+    const rows = projectRows(index, p, clock, 1, id)
+    out.push(...(keys ? narrowRows(rows, keys, id) : rows))
   }
   return out
+}
+
+/** 行の並びを keys に当たるものだけにする：残るタスク・予定の行の親（まとまりの行）をたどって残す。案件の行（rootId）は呼ぶ側が持つ */
+function narrowRows(rows: GanttRow[], keys: Set<string>, rootId: string): GanttRow[] {
+  const byId = new Map(rows.map((r) => [r.id, r]))
+  const keep = new Set<string>()
+  for (const r of rows) {
+    if ((r.kind === 'task' || r.kind === 'entry') && keys.has(r.id)) {
+      for (let cur: GanttRow | undefined = r; cur && cur.id !== rootId; cur = cur.parentId ? byId.get(cur.parentId) : undefined) keep.add(cur.id)
+    }
+  }
+  return rows.filter((r) => keep.has(r.id))
 }
 
 /** 1 つの文書の中で、line の項目（案件の見出し 1 は期限だけ）の plan・schedule・due を value に書き換える変更。書けない行は null */

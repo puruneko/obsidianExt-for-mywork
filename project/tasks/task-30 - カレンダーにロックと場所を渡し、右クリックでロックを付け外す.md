@@ -4,7 +4,7 @@ title: カレンダーにロックと場所を渡し、右クリックでロッ�
 status: Implemented
 assignee: []
 created_date: '2026-11-13 04:46'
-updated_date: '2026-11-13 14:30'
+updated_date: '2026-11-16 19:23'
 labels:
   - calendar
   - 'review:approved'
@@ -180,7 +180,13 @@ ordinal: 30000
 - [x] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
 - 反映: 直し方の案のとおり、AC4 は TASK-22 の後に確かめる（質問-002 で、オーナーの選択（A を仮定）を待つ）。AC4 は未チェックのまま（画面に ICS の予定が出ないため、今は確かめられない）。
-- 確認:
+- 確認: レビュー-002 でも未確認。TASK-22 がまだ To Do（ICS の予定が画面に出ない）のため、OK は付けない（任意。合否に数えない）。
+
+### レビュー-002（2026-11-17 04:45・M10）
+
+- 判定: 合格（OK になっていない必須 0 件。任意 1 件は TASK-22 待ち）。状態は AC4 のため Implemented のまま。
+- 見たもの: 2026-11-17 の再レビュー。`git diff`（コミット 96a097d の `src/bridge/calendar.ts`・`lock.ts`・`lock-ops.ts`・`CalendarView.ts`・`carry-ops.ts`・単体・E2E）。単体 `bridge-calendar.test.ts` は失敗なし（全件では別の 18 件が失敗。下）。実機 `calendar-menu.e2e.ts` → 13 passing（終了コード 0。「予定のロック（TASK-30）」の AC3・AC5 を含む）。日付を書く道（カレンダーの移動・まとめて移動・日を選ぶ・予定から外す・今日やるから選ぶ・ガント）で `lockedAt()` を見ていることを grep で確かめた（M10 の「レビューで見ること」）。
+- まとめ: AC1・2・3・5 を満たす（再確認）。AC4 は TASK-22（ICS の表示）の後。`@EVENT_LOCK` の文字は `setEventLock` だけで作る。なお、いまの `npm run test:unit` は 18 件失敗・`npm run check` は 20 件のエラーで、`projectFolder`・`meetingFolder` や「タスク」見出しなど markdownParser の M9（2026-11-16）の変更によるもの。この task の変更の場所ではない（TASK-36 の質問-001）。
 
 ## コミュニケーション
 

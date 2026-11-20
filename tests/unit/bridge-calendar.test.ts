@@ -292,3 +292,29 @@ describe('ロックと場所（TASK-30）', () => {
     expect(byId(`${LOCK_FILE}#2#due`).where).toBe(`${LOCK_FILE} ・ 3 行目`)
   })
 })
+
+describe('toCalendarItems：headingDepth（TASK-59）', () => {
+  const at = (index: VaultIndex, id: string) => toCalendarItems(index, range, clock, [], settings).find((i) => i.id === id)
+
+  it('AC1: ### 幹事（レベル 3）の下のタスクの予定は headingDepth 3。## タスク の下は 2', () => {
+    const index = new VaultIndex(settings.parser)
+    index.setFile('案件/m.md', '# 案件M\n## タスク\n- [ ] 普通\n  - @実施日時: 2026-11-10\n### 幹事\n- [ ] 会場\n  - @実施日時: 2026-11-11\n')
+    expect(at(index, '案件/m.md#2')?.headingDepth).toBe(2)
+    expect(at(index, '案件/m.md#5')?.headingDepth).toBe(3)
+  })
+
+  it('AC1: 見出しのない md のタスクには headingDepth が入らない（undefined）', () => {
+    const index = new VaultIndex(settings.parser)
+    index.setFile('案件/n.md', '- [ ] 見出しなし\n  - @実施日時: 2026-11-10\n')
+    const item = at(index, '案件/n.md#0')
+    expect(item).toBeDefined()
+    expect(item?.headingDepth).toBeUndefined()
+  })
+
+  it('AC1: 取り込んだ予定（ICS）には入らない', () => {
+    const ics = [{ uid: 'u1', title: '取り込み', start: '2026-11-10T10:00', end: '2026-11-10T11:00', allDay: false }]
+    const items = toCalendarItems(new VaultIndex(settings.parser), range, clock, ics as never, settings)
+    expect(items).toHaveLength(1)
+    expect(items[0].headingDepth).toBeUndefined()
+  })
+})

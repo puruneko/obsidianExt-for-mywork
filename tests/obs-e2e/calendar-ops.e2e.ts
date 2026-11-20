@@ -167,10 +167,10 @@ describe('カレンダーの操作', () => {
 
   it('題を押すと、そのファイルが開いてカーソルがその行に来る', async () => {
     await waitFor(`[data-testid="cal-todo"][data-id="${SHELF}#${LINE}"] [data-testid="cal-todo-title"]`)
-    await browser.execute((s: string) => {
-      ;((window as unknown as MwWin).mwq(`.workspace-leaf.mod-active ${s}`) as HTMLElement).click()
-      return null
-    }, `[data-testid="cal-todo"][data-id="${SHELF}#${LINE}"] [data-testid="cal-todo-title"]`)
+    // 本物のマウスで押す（pointerdown → click）。部品は作り直さず使い続けるので、前のドラッグの押した位置が残っている。
+    // 合成の click() は座標が 0 で、「動いたあと」と見なされて押したことにならない（利用者の操作は、いつも pointerdown から始まる。TASK-47）
+    const title = await centerOf(`[data-testid="cal-todo"][data-id="${SHELF}#${LINE}"] [data-testid="cal-todo-title"]`)
+    await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: title.x, y: title.y }).down().up().perform()
     await browser.waitUntil(
       async () =>
         browser.execute(() => {

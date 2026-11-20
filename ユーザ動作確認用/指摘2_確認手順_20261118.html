@@ -1,0 +1,561 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>指摘 2 の確認手順</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --ink: #1f2430; --ink-2: #4a5160; --ink-3: #7a8292;
+    --line: #d9dde5; --accent: #2b5fb4; --on-accent: #ffffff;
+    --ok: #1d7a46; --ok-bg: #e3f4ea; --ng: #b3261e; --ng-bg: #fbe7e5; --hold: #8a5a00; --hold-bg: #fff1d6;
+    --code-bg: #eef0f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16181d; --surface: #1f2229; --ink: #e8eaf0; --ink-2: #b7bcc9; --ink-3: #8a91a1;
+      --line: #343944; --accent: #7fa8ee; --on-accent: #0f1b33;
+      --ok: #62c98f; --ok-bg: #153524; --ng: #ff8a80; --ng-bg: #3d1b19; --hold: #f0c36a; --hold-bg: #3a2e12;
+      --code-bg: #2a2e38;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16181d; --surface: #1f2229; --ink: #e8eaf0; --ink-2: #b7bcc9; --ink-3: #8a91a1;
+    --line: #343944; --accent: #7fa8ee; --on-accent: #0f1b33;
+    --ok: #62c98f; --ok-bg: #153524; --ng: #ff8a80; --ng-bg: #3d1b19; --hold: #f0c36a; --hold-bg: #3a2e12;
+    --code-bg: #2a2e38;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.7 "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif; }
+  header.top { padding: 24px 16px 8px; max-width: 1040px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--line); }
+  h3 { font-size: 16px; margin: 20px 0 6px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 0 16px 80px; }
+  p, li { color: var(--ink); }
+  .lead { color: var(--ink-2); margin: 0 0 8px; }
+  code, .code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; word-break: break-word; }
+  table { border-collapse: collapse; width: 100%; background: var(--surface); margin: 8px 0; }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; vertical-align: top; font-size: 14px; }
+  th { background: var(--code-bg); }
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+  .warn { border-left: 4px solid var(--hold); }
+  .note { color: var(--ink-3); font-size: 13px; }
+  .toolbar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; }
+  .toolbar-in { max-width: 1040px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .progress { flex: 1 1 220px; min-width: 200px; }
+  .bar { height: 10px; background: var(--code-bg); border-radius: 6px; overflow: hidden; display: flex; }
+  .bar span { display: block; height: 100%; }
+  .bar .ok { background: var(--ok); } .bar .ng { background: var(--ng); } .bar .hold { background: var(--hold); }
+  .progress small { color: var(--ink-2); }
+  select, button, input[type=search], textarea { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+  button { cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .cat-title { display: flex; align-items: baseline; gap: 10px; }
+  .cat-title small { color: var(--ink-3); font-weight: normal; font-size: 13px; }
+  .case { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; padding: 0; }
+  .case[data-state="ok"] { border-left: 5px solid var(--ok); }
+  .case[data-state="ng"] { border-left: 5px solid var(--ng); }
+  .case[data-state="hold"] { border-left: 5px solid var(--hold); }
+  .case > summary { list-style: none; cursor: pointer; padding: 10px 14px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .case > summary::-webkit-details-marker { display: none; }
+  .cid { font: 600 13px ui-monospace, Consolas, monospace; color: var(--accent); min-width: 4.4em; }
+  .ctitle { font-weight: 600; flex: 1 1 280px; }
+  .badge { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--code-bg); color: var(--ink-2); }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); } .badge.ng { background: var(--ng-bg); color: var(--ng); } .badge.hold { background: var(--hold-bg); color: var(--hold); }
+  .cbody { padding: 0 16px 14px; border-top: 1px solid var(--line); }
+  .cbody h4 { margin: 12px 0 2px; font-size: 13px; color: var(--ink-2); }
+  .cbody ol, .cbody ul { margin: 2px 0 0; padding-left: 1.5em; }
+  .cbody li { margin: 2px 0; }
+  .exp li::marker { content: "✔ "; color: var(--ok); }
+  .judge { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 12px; }
+  .judge label { cursor: pointer; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); }
+  .judge label:has(input:checked) { background: var(--code-bg); font-weight: 600; }
+  .judge textarea { flex: 1 1 100%; min-height: 38px; resize: vertical; }
+  .hidden { display: none !important; }
+  .tree { font: 13px/1.7 ui-monospace, Consolas, monospace; white-space: pre; overflow-x: auto; }
+  .new { color: var(--accent); font-weight: 600; }
+  .limit { border-left: 4px solid var(--hold); background: var(--hold-bg); border-radius: 6px; padding: 6px 10px; margin-top: 8px; font-size: 13px; }
+  @media (max-width: 640px) { th, td { font-size: 13px; padding: 5px 6px; } .case > summary { padding: 8px 10px; } }
+  @media print { .toolbar { display: none; } .case { break-inside: avoid; } .case > .cbody { display: block; } }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <h1>指摘 2 の改修の確認手順（2026-11-18）</h1>
+  <p class="lead">ユーザからの指摘 2（2026-11-15。29 項目）と、あとから決めた内容（C-001〜C-016 のうち画面で確かめられるもの）を、実機で確かめる手順です。手順どおりに操作し、見えるはずのものと同じかを見て、結果を記録します。</p>
+  <p class="note">項目の番号（G1・E2・C8 など）は、改修プラン（実機確認の指摘 2 改修プラン 版 2）の 1 章の表と同じです。「見えるはず」の中の「モック n」は、同じプランの、その画面の図の番号です。</p>
+</header>
+
+<div class="toolbar">
+  <div class="toolbar-in">
+    <div class="progress">
+      <div class="bar" aria-hidden="true"><span class="ok" id="bar-ok"></span><span class="ng" id="bar-ng"></span><span class="hold" id="bar-hold"></span></div>
+      <small id="progress-text"></small>
+    </div>
+    <select id="f-cat" aria-label="分類で絞る"><option value="">分類：すべて</option></select>
+    <select id="f-state" aria-label="結果で絞る">
+      <option value="">結果：すべて</option><option value="todo">未確認</option><option value="ok">合格</option><option value="ng">不合格</option><option value="hold">保留</option>
+    </select>
+    <input type="search" id="f-q" placeholder="語で絞る（例：E2、通知）" aria-label="語で絞る">
+    <button id="b-open">すべて開く</button><button id="b-close">すべて閉じる</button>
+    <button id="b-copy" class="primary">結果をコピー</button>
+    <button id="b-json">JSON で保存</button>
+    <button id="b-theme">明暗</button>
+  </div>
+</div>
+
+<main>
+
+<h2 id="premise">0. 先に読むこと</h2>
+<div class="box warn">
+  <ul>
+    <li><b>オーナーの Vault では試さないでください。</b>このフォルダの <code>vault2</code> を、別の場所に複製して使います。手順の中で md を書き換える確認（⚠ 書き換わる）は、複製の中でだけ行ってください。</li>
+    <li><b>日付は 2026-11-18（水）を基準にしています。</b>「きのう」「今日」の言い方は、この日のものです。別の日に確かめるときは、「きのう」の通知の見え方が変わります。</li>
+    <li><b>9:00 より後に確かめてください。</b>9:00 のリマインドや、通知の出方が時刻で変わるためです。</li>
+    <li>見えるはずのものと違ったら、その項目を「不合格」にして、メモに見たままを書いてください（画面の文字・場所・色）。「保留」は、判断がつかないときに使ってください。</li>
+    <li>結果は、この画面を開いているブラウザに自動で保存されます。「結果をコピー」で表を、「JSON で保存」で保存のファイルを作れます。</li>
+  </ul>
+</div>
+
+<h2 id="setup">1. 準備</h2>
+<ol>
+  <li><code>ユーザ動作確認用/vault2</code> を、Obsidian で開ける場所（例：<code>C:\Users\＜あなた＞\obsidian-check\vault2</code>）に<b>複製</b>する。</li>
+  <li>プラグインを入れる：WSL からなら <code>./プラグインを入れる.sh /mnt/c/Users/＜あなた＞/obsidian-check/vault2</code>（入れ先は、渡したフォルダの中の <code>.obsidian/plugins/mywork/</code> だけ）。Windows だけなら、リポジトリ直下の <code>main.js</code>・<code>manifest.json</code>・<code>styles.css</code> の 3 つを、複製した Vault の <code>.obsidian\plugins\mywork\</code> にコピーする。</li>
+  <li>Obsidian で、複製した <code>vault2</code> を「フォルダを Vault として開く」。</li>
+  <li>設定 → コミュニティプラグイン → 「制限モード」をオフ → 一覧の <b>mywork</b> をオンにする。</li>
+  <li>設定の mywork で、テンプレートのフォルダ <code>テンプレート/</code> と、案件テンプレートのファイル <code>案件テンプレート.md</code> が入っていることを見る（最初から入っている）。</li>
+</ol>
+
+<h2 id="tree">2. 確認用 Vault（vault2）の中身</h2>
+<p>今ある md は消していません。指摘 2 の確かめに必要な md を、<span class="new">今回足したもの</span>（3 つ）だけ増やしています。</p>
+<div class="box tree">vault2/
+├ はじめに.md ・ 無題.md ・ 無題 1.md ・ 確かめる観点.md ・ 案件テンプレート.md ・ _その他.md
+├ <span class="new">_calendar.md（今回足した。案件に属さない予定。小タスク枠の置き場所）</span>
+├ 案件/            見出し 1 の案件（ガントの見本・長い案件は 34 件のタスク）
+├ 部署メモ/        案件の md を案件フォルダの外に置いた例（G1・P1）
+│   ├ 庶務の引き継ぎ.md ・ 来期の企画.md
+│   └ <span class="new">社員旅行の幹事.md（今回足した。見出し 2 が「タスク」でない案件）</span>
+├ 会議/            会議メモ（「聞く：」・#MTGメモ）
+├ 記録/            差し込み・task-query の見本
+├ 書き方の見本/    01 タスクとメタ情報 ～ 07 古い書き方・書きかけ
+│   └ <span class="new">08 日時の記録と通知.md（今回足した。日時の記録 3 行・@通知）</span>
+├ カレンダーの見本/ 予定がぎっしりの週（長い題・重なり）・予定の多い月（12 月。水曜に 9 件）
+└ テンプレート/    月次チェック.md</div>
+
+<h2 id="cases">3. 指摘 2 の 29 項目</h2>
+<p class="lead">各項目を開き、手順を 1 つずつ行い、見えるはずのものと比べます。番号は、指摘 2 の項目の番号です。右下の記録欄で、合格・不合格・保留を選び、気づいたことを書いてください。</p>
+<div id="cases-root"></div>
+
+<h2 id="out">4. 範囲の外・既知の制限</h2>
+<ul>
+  <li>オーナーの Vault へのコピーは、オーナーが行います。このページの手順は、複製の中で行ってください。</li>
+  <li>次の指摘（指摘 3 以降）は、この確認の対象外です。</li>
+  <li>既知の制限は、関係する項目の下に、黄色の欄で書いています（E2・E5・C5・T7）。</li>
+  <li>C-007・C-008・C-011・C-012・C-013 は、画面の確認ではなく決めたことです。G1（言葉・設定）・G2（対象の選び方）・E6（＋足す）・D1（ダッシュボード）・C4（見出しの深さ）の項目で、結果として確かめてください。</li>
+</ul>
+
+</main>
+
+<script>
+/* 分類（指摘 2 の番号の章と、版 2 の決定） */
+const CATS = [
+  ['G', '全体（用語・対象の範囲）'], ['P', '案件の決まり（parser）'], ['E', 'エディタ'],
+  ['T', 'ガント'], ['D', 'ダッシュボード'], ['C', 'カレンダー'],
+  ['K', '版 2 の決定（C-番号・画面で確かめるもの）'],
+];
+
+/* 項目：id・分類・題（指摘の要約）・前提（f）・手順（s）・見えるはず（e）・モック（m）・既知の制限（n）。コードは ⟦…⟧ で囲む */
+const CASES = [
+/* ---------------- G 全体 ---------------- */
+{ id:'G1', c:'G', t:'「棚」をわかる言葉に。案件・会議・週報の特殊フォルダもなくす', f:'準備の 1〜5 の後',
+  s:['設定 → mywork を開く。「案件のフォルダ」「会議のフォルダ」「週報のフォルダ」の欄がないことを見る（テンプレートの 2 つの欄は残っている）。',
+     'コマンドパレット（Ctrl+P）で「mywork: 新しい案件」を実行する。',
+     '置き場所を選ぶ小窓で、どのフォルダも選べることを見る。前に選んだフォルダが、最初から選ばれている。',
+     'ガント・ダッシュボード・通知の文字に「棚」「案件フォルダ」がないことを見る。'],
+  e:['言葉は「案件」「案件ファイル」「フォルダ」の 3 つ。「案件」は見出し 1 で書いた仕事のまとまり。',
+     '部署メモ/ の中の md（例：社員旅行の幹事.md）も、案件として出る。',
+     '案件のフォルダ・会議のフォルダ・週報のフォルダの欄は、設定にない。'],
+  m:'モックはなし（言葉と設定の変更。C-007）', n:'コードの中の名前（shelf）は、画面に出ないので変えていません。' },
+{ id:'G2', c:'G', t:'どのビューでも、対象（範囲）を選べる', f:'案件/ガントの見本（長い案件）.md を開いておく',
+  s:['ガントを開く。ビューの上の 1 段目（操作の行より上）に「対象」のボタンがあることを見る。',
+     '「対象」を押し、メニューの項目を見る（Vault 全体・フォルダ・条件・いま開いているファイル・いまの案件）。',
+     '「いま開いているファイル」を選ぶ。ガントに、開いている md の案件だけが出る。',
+     'カレンダー・ダッシュボード・カンバンを開き、同じ形の「対象」が 1 段上にあることを見る。ビューごとに覚えられていることを、別のビューへ移って確かめる。'],
+  e:['4 つのビューの上に、同じ形の「対象」のボタンがある。',
+     '選べるのは 4 つ（ガントだけ「いまの案件」が加わって 5 つ）。',
+     '条件は、マイビューで保存した条件から選ぶ。ガントを「いま開いているファイル」にしても、カレンダーは Vault 全体のまま。'],
+  m:'モック 1（「対象」ボタンと、開いたメニュー）・モック 8（ガントの 1 段上）', n:'' },
+
+/* ---------------- P 案件の決まり ---------------- */
+{ id:'P1', c:'P', t:'H1 案件の下の、すべてのタスク記法をタスクとして認める（見出し 2 が「タスク」でなくても）', f:'',
+  s:['部署メモ/社員旅行の幹事.md を開く。見出し 2 は「準備」「幹事」「会場」で、「タスク」はない。',
+     'ガントを「いま開いているファイル」にして、「社員旅行の幹事」の下の行を見る。',
+     'ダッシュボードの「案件」のタブで「社員旅行の幹事」を見る。',
+     'カレンダーで「幹事への依頼文を書く」（期限 11/20）が、期限として出るか見る。'],
+  e:['「社員旅行の幹事」の下の 6 件（幹事への依頼文を書く・候補地を 3 つ集める・幹事の A さんへ可否を確認・幹事の B さんの都合を聞く・都合の候補を 2 つ出す・返事を待つ）が、ガントとダッシュボードに出る。',
+     'リストの子のタスク（「都合の候補を 2 つ出す」など）も数えられる。',
+     '「予約の控え番号は 1234」（タスクではない行）は、タスクとして出ない。'],
+  m:'モックはなし（4 章の決まり）',
+  n:'「H2『タスク』の下のタスクしか出ない」と感じたときの md とその行を、オーナーが教えてください（P1 の質問-01）。' },
+
+/* ---------------- E エディタ ---------------- */
+{ id:'E1', c:'E', t:'メタ情報を表示する（既定）。表示フィルタで切り替える。案件のゴールは案件情報として見やすく', f:'書き方の見本/01 タスクとメタ情報.md を開く（ライブプレビュー）',
+  s:['「表示」メニューを開き、「メタ情報」のスイッチがあることを見る。既定は ON。',
+     'タスクの下のメタ行（@期限・@実施日時 など）が、そのまま見えていることを見る。',
+     'スイッチを OFF にする。タスクの行の横に、日時や期限の「チップ」（名前の横に出る小さな印）が出る。',
+     '案件（見出し 1）の直下の @ゴール・@期限・@優先度 は、OFF のときも残っていることを見る。もう一度 ON にする。'],
+  e:['既定は ON。ON のときは、タスクの横にチップは出ず、メタ行の名前は灰色、過ぎた期限は赤と「n 日超過」。',
+     '案件の情報（ゴール・期限・優先度）は、ON でも OFF でも隠れず、線のない表の見た目で出る。',
+     'OFF のときは、タスクの横にチップ（例：「11/12 10:30〜12:00」「期限 11/10・5 日超過」）が出る。'],
+  m:'モック 2（メタ情報：表示（既定）と、非表示）', n:'' },
+{ id:'E2', c:'E', t:'「●●：」の特殊表示は行の頭だけ。線のない表の見た目。記録は「日時: 文」。依頼のボタンをやめ、通知とリマインドのボタンにする', f:'書き方の見本/02 ラベルの行と記録.md・書き方の見本/08 日時の記録と通知.md',
+  s:['02 ラベルの行と記録.md を開く。「場所：」「持ち物：」などが、縦の線でそろった表に見える。文の途中の「：」（「経理に聞いたら…」）は、表にならない。',
+     '08 日時の記録と通知.md を開く。「2026-11-09T10:00: …」などの 3 行が、日時をラベルにした 1 つの表になっている。',
+     '「幹事の A さんへ可否を確認 ##依頼」の行にカーソルを置く。行の右端に「通知を追加」「リマインドタスクを追加」の 2 つのボタンが出る。「来週の集計」の行でも、同じ 2 つが出る。',
+     '「通知を追加」を押す。「@通知: 2026-11-19T09:00」の行が足される（今日が 11/18 のとき。1 営業日後の始業時刻）。'],
+  e:['「依頼した」「催促した」などの 4 つのボタンはない。',
+     '記録の行は、表の見た目。背景の色は付かず、線の代わりに縦の「：」の区切りで読める。',
+     '「##依頼」のタグは残り、種類の見た目も変わらない。'],
+  m:'モック 3（ラベル：値の表の見た目と、日時の記録）・モック 3b（通知を追加・リマインドタスクを追加）',
+  n:'既知の制限（TASK-57）：タスクの題を直すと、同じ日に @通知 をもう一度知らせることがあります。' },
+{ id:'E3', c:'E', t:'ソースモード：色だけ付けて、文字はそのまま。補助は Ctrl+クリック（Ctrl+クリックが、ほかの機能とぶつからないか）', f:'書き方の見本/03 ソースモードで書く練習.md を開く（複製の中）',
+  s:['ライブプレビューで開き、練習 2 の「- [ ] 日付を 11/25 に直す」（27 行目）と、その下の「@期限: 2026-11-20」（28 行目）の見た目を見る。メタ行の名前が灰色になっている。',
+     'エディタの編集モードを「ソースモード」に切り替える。文字（記号・日時）が 1 文字も変わらず、色だけが付くことを見る。',
+     '普通にクリックする。日付ピッカー（日付を選ぶ小窓）や状態の小窓が出ないことを見る。',
+     'Ctrl+クリックで、練習 3 の「@実施日時: 2026-11-19T13:00/14:00」の日時（2026-11-19T13:00）の上を押す。日付ピッカーが開く。',
+     '行の途中で「##」と打つ。入力中の候補（## の候補）が出ることを見る。',
+     'Ctrl+クリックで、[[リンク]] や URL を押す。Obsidian のリンクが開く（既定の動き）。'],
+  e:['ソースモードでは、箱・チップ・表の見た目・たたみが出ない。文字は md のまま。',
+     'ふつうのクリックは、カーソルを置くだけ。',
+     'Ctrl+クリックは、日時には日付ピッカー、リンクには Obsidian のリンクが開く。ぶつかる動きはない。',
+     '入力中の候補（##・日付）は、ソースモードでも出る。'],
+  m:'モック 4（文字は md のまま。色だけ。補助は Ctrl+クリックで出る）',
+  n:'Ctrl+クリックの既定の動き（リンク・タグ）は、まだ実機で確かめていません（C-016）。ぶつかった動きがあれば、その場で「不合格」にして、何をしたかを書いてください。' },
+{ id:'E4', c:'E', t:'MTGメモ：背景を薄く。帯と背景はネストの開始位置から', f:'書き方の見本/04 タグの範囲（MTGメモ）.md を開く',
+  s:['「予算の件 #MTGメモ」の行を見る。左の帯と背景の始まりが、「予算の件」の字下げの位置からになっている（前は行の左端から）。',
+     '背景の色が薄く、文字が読みやすいことを見る。',
+     '子の行（「上限は 1 人 2 万円」など）も同じ位置から始まることを見る。',
+     '「次回の日程」（タグの範囲の外）は、帯も背景もないことを見る。'],
+  e:['帯は、タグの付いた項目の記号の左から引かれる。背景は薄い色。',
+     'タグの範囲の外は、いつもどおり。'],
+  m:'モック 5（タグの帯と背景の始まる位置）', n:'' },
+{ id:'E5', c:'E', t:'##raw を新設。配下はすべて raw 文字列（解釈しない）', f:'書き方の見本/05 raw.md を開く',
+  s:['「先方から来たメールの写し ##raw」の配下を見る。「[ ] 見積書を 11/20 までに送ってください」「@期限: 2026-11-20」「#至急 ##会議 の件です」が、等幅・薄い色・左の点線で出る。',
+     '配下の行が、チップ・箱・タグ・表の見た目にならないことを見る。',
+     '「見積書を送る」（raw の外）は、ふつうのタスク（箱・期限）として出る。',
+     'ダッシュボードの「今日」やカレンダーで、raw の配下のタスクが出ないことを見る。'],
+  e:['raw の配下は、そのままの文字として見える。タスク・メタ行・タグとして数えられない。',
+     '囲み（```memo）は残っている。'],
+  m:'モック 6（##raw の配下は、何も解釈しない）',
+  n:'既知の制限（markdownEditor の TASK-35）：名前つきの等幅の字体にしていると、##raw の配下の字が本文より大きく見えることがあります（今の実装で Done。オーナーの判断）。' },
+{ id:'E6', c:'E', t:'「わからない：」の「＋足す」を廃止', f:'会議/2026-11-17 年末調整の説明会.md を開く（「聞く：」の行がある）',
+  s:['「聞く：」の下を見る。灰色の候補（「＋足す」）が出ていないことを見る。',
+     '「聞く：」の下に、自分で 1 行書く。書いた文だけが残り、候補は出ないことを見る。'],
+  e:['「＋足す」は、どの行の横にもない。',
+     '候補が出ないので、書いた文字だけが md に残る。'],
+  m:'モック 7（「聞く：」の下の候補と「＋足す」をなくす）', n:'' },
+{ id:'E7', c:'E', t:'（感想）ソースモードは、md エディタの書き心地を損なわない', f:'書き方の見本/03 ソースモードで書く練習.md（複製の中）',
+  s:['ソースモードで、Enter で行を足し、Tab で字下げし、「- [ ] 」を打つ。',
+     '「##」と打って、候補が出る。Enter で選べる。',
+     'Ctrl+Z で、直前の入力が戻る。'],
+  e:['打った文字は、そのまま出る。改行・字下げ・取り消し（Ctrl+Z）は、ふつうのエディタと同じ。',
+     '入力の途中で、文字が別の形に置き換わることはない。'],
+  m:'モックはなし（E3 の受け入れの基準にする）', n:'E3 と同じ確かめです。' },
+
+/* ---------------- T ガント ---------------- */
+{ id:'T1', c:'T', t:'開始・終了・日数を、列名の場所で出し入れ。幅も変えられる', f:'案件/ガントの見本（長い案件）.md を開き、ガントを開く',
+  s:['列名の「開始」を右クリックする。メニュー「出す列」（開始・終了・日数）が出る。',
+     '「終了」の ✓ を外す。終了の列が消える。',
+     '列名の境目をドラッグする。列の幅が変わる。',
+     'メニューの「列の幅を既定に戻す」を押す。'],
+  e:['「列 ▾」のボタンはない（列名の右クリックで出し入れ）。',
+     '幅は 40〜160px の間で変えられる。'],
+  m:'モック 8（列名を右クリックしたとき（T1））', n:'' },
+{ id:'T2', c:'T', t:'ツリーの出し入れのボタンを、わかりやすい左パネルのアイコンに', f:'ガントを開いておく',
+  s:['ガントの左上を見る。左パネルの出し入れのアイコンがあり、文字「ツリー」はない。',
+     'アイコンを押す。ツリーが隠れる。もう一度押すと、ツリーが出る。',
+     'アイコンに重ねる（マウスを乗せる）。「ツリーを隠す」か「ツリーを出す」と出る。'],
+  e:['出しているときは、アイコンに色が付く。',
+     '隠しているときは、色が付かない。'],
+  m:'モック 8（ツリーのボタン（T2））', n:'' },
+{ id:'T3', c:'T', t:'タスク名をクリックしたら、チャートのそのタスクが中央に来る', f:'ガントを開き、「今日」から遠い日付のタスクを用意する',
+  s:['ツリーのタスク名を 1 回クリックする。',
+     'そのバーが、チャートの横の中央に来ることを見る。縦の位置は動かない。',
+     '日付のない行の名前を押す。動かないことを見る。'],
+  e:['横へなめらかに動き、バーが中央に来る。',
+     '日付のない行は、動かない。'],
+  m:'モック 8（タスク名のクリック（T3））', n:'' },
+{ id:'T4', c:'T', t:'タスク名をダブルクリックしたら、該当 md の該当行へジャンプ', f:'ガントを開く',
+  s:['ツリーのタスク名をダブルクリックする。md の該当の行が開き、カーソルが付く。',
+     '別のタスク名を選んで、Enter を押す。同じように md の行へ移ることを見る。'],
+  e:['ダブルクリックと Enter で、md の行へ移る。'],
+  m:'モック 8（ダブルクリック（か Enter）→ md の行（T4））', n:'' },
+{ id:'T5', c:'T', t:'左右に無限スクロールできる。端に余裕を持たせる。重くしない', f:'ガントを開き、目盛りを「日」にしておく',
+  s:['右へ大きくスクロールする。途中で、先の日付が足されて、端が見えないことを見る。',
+     '左へも同じように大きくスクロールする。',
+     '目盛りを、いちばん細かい「時間」まで縮める。左右の端に白い空きが見えないことを見る。',
+     'スクロールがもたつかないかを見る。'],
+  e:['どちらへも、端が見えずに進める。',
+     '目盛りを縮めても、端に白い空きが出ない。',
+     'スクロールが引っかからない。'],
+  m:'モック 9（見えている幅＋左右の余裕だけを描き、端に近づいたら足す）', n:'' },
+{ id:'T6', c:'T', t:'ドラッグで日付を変えると、スクロールが飛ぶ（4 つのビュー全部）', f:'ガントを開き、右へ 600px ほどスクロールしておく',
+  s:['バーをドラッグして、日付を 1 日ずらす。md の日付が変わる（⚠ 書き換わる。複製の中で行う）。',
+     'スクロールの位置が、ドラッグの前と同じであることを見る（ずれても 1px くらい）。',
+     '左へスクロールして、範囲が足されたあとに、同じドラッグをする。見ている左端の日付が変わらない。',
+     'カレンダー・ダッシュボード・カンバンを開いたまま、エディタで文字を 1 行打つ。開いているビューの位置が、最初に戻らないことを見る。'],
+  e:['ドラッグしても、見ていた場所が変わらない。',
+     '範囲を足したあとでも、左端の日付が変わらない（T5 と両立）。',
+     '文字を打っても、4 つのビューの位置が戻らない（C-015）。'],
+  m:'モックはなし（6 章の直し方の決まり。「ほかに、閲覧を妨げるおそれがある箇所」の表）', n:'' },
+{ id:'T7', c:'T', t:'行の高さ・フォントサイズ・字下げの幅を変えられる', f:'ガントを開く',
+  s:['ガントの「表示」を開く。「見た目」の 3 つ（行の高さ・文字の大きさ・字下げの幅）がある。',
+     '「行の高さ」の − と + を押す。行の高さがすぐ変わる。文字の大きさと字下げも同じように試す。',
+     'Obsidian の設定 → mywork を開き、同じ値が出ていることを見る。',
+     '「既定に戻す」で戻す。'],
+  e:['「見た目」の値が、押すたびにすぐ変わる。',
+     '設定ページの値と、ガントの小窓の値が同じ。'],
+  m:'モック 10（絞り込みの下に「見た目」の 3 つ）',
+  n:'既知の制限（TASK-58）：設定ページを開いたまま小窓で値を変えても、設定ページの欄は、開き直すまで変わりません（値そのものは保存されています）。' },
+{ id:'T8', c:'T', t:'案件は、日付がなければ配下の最小〜最大でバー。少し目立たせる', f:'案件/ガントの見本（長い案件）.md を開き、ガントを開く',
+  s:['案件の行（案件名の行）を見る。日付のない案件でも、バーが出ている。',
+     'バーの左端と右端が、配下のタスクの一番早い開始・一番遅い終了と合っているかを見る。',
+     '案件の行の面（うすい色）と、濃く太いバーで、ここから案件が始まると分かるかを見る。'],
+  e:['案件のバーは、ほかのまとまりより濃く、太く、名前が入っている。',
+     '案件に @想定期間 があれば、そのバーになる。'],
+  m:'モック 8（注記 5：案件のバー）', n:'' },
+{ id:'T9', c:'T', t:'上のボタン類を、もう 1 段上の行へ上げる（見出しの 1 行目が隠れない）', f:'ガントを開く',
+  s:['見出し（月・日）の上に、操作だけの行があることを見る。',
+     'ツリーのボタンは左、目盛り・表示は右にある。',
+     '横へスクロールしても、操作の行は動かず、見出しの文字に重ならないことを見る。'],
+  e:['操作の行は、見出しの上の独立した 1 段。見出しには何も重ならない。',
+     'ツリーを隠しても、見出しの文字は隠れない。'],
+  m:'モック 8（T9：操作は、見出しの上の独立した行）', n:'' },
+
+/* ---------------- D ダッシュボード ---------------- */
+{ id:'D1', c:'D', t:'全体に見づらい。どこが見え方を変える所で、どこが見るデータかわからない。フィルタも直感的でない', f:'ダッシュボードを開く',
+  s:['「案件」のタブを開く。タブの下に、このタブが何のためにあるかを 1 文で書いた行を見る。',
+     '操作は、灰色の 1 行だけ（右に「見え方 ▾」）。深さの切り替え（4 段）がないことを見る。',
+     '「見え方 ▾」を開く。並べ方（タスク｜状況）・表示・既定に戻すなどが、この中にある。',
+     '案件の行の「▸」を押す。その案件だけが開く。'],
+  e:['操作は 1 行にまとまり、データは白い面。データの面にボタンはない（▸ と状態の箱だけ）。',
+     '案件の行に「次の区切り 11/20・あと 5 日」のように、言葉つきで出る。',
+     '所属の案件ファイル・フォルダが、灰色で出る（C-007）。'],
+  m:'モック 11（操作の行とデータの面を分ける）・モック 12', n:'' },
+{ id:'D2', c:'D', t:'「md に貼る」をやめて、クリップボードへコピーにする', f:'ダッシュボードの「マイビュー」のタブ',
+  s:['条件を 1 つ入れる（例：種類：小タスク）。',
+     '「クエリをコピー」を押す。「コピーしました」と 2 秒出る。',
+     '任意の md（複製の中）を開き、貼り付ける。同じ条件の一覧が出る。'],
+  e:['ボタンの名前は「クエリをコピー」（「md に貼る」「md 用にコピー」はない）。',
+     '押しても、開いていた md は書き換わらない。'],
+  m:'モック 12（条件を 1 行の文で見せる・クエリをコピー）', n:'' },
+
+/* ---------------- C カレンダー ---------------- */
+{ id:'C1', c:'C', t:'「小タスクの実施」の名前を変える（C-014 で「小タスク」と「小タスク枠を追加」の 2 つに決まった）', f:'カレンダーの週表示',
+  s:['週表示で、予定のない時間（例：11/25 11:00〜11:30）を右クリックする。',
+     '見出し「この時間帯の md 文字列をコピー」の下の項目を見る。',
+     '「小タスクの実施」という項目がないことを見る。',
+     '「小タスク枠を追加」を押す。通知が出る。複製の中の _calendar.md を開き、「## 2026-11」の下に増えた行を見る（⚠ 書き換わる。複製の中で行う）。'],
+  e:['「小タスク」（1 行をコピー）と「小タスク枠を追加」の 2 つがある。',
+     '「小タスクの実施」はない。',
+     '_calendar.md に増えた行の題は「小タスク枠」（md では「- 小タスク枠 ##小タスク枠」）。'],
+  m:'モック 16（「この時間帯の md 文字列をコピー」のグループ）', n:'' },
+{ id:'C2', c:'C', t:'四角の予定はアイコンなし。線の予定は左へ寄せ、「期限」の文字なし。時刻は設定で', f:'カレンダーの見本/予定がぎっしりの週.md の週（11/24〜11/27）を開く',
+  s:['四角の予定（例：「来年度の予算の考え方…」）に、種類のアイコンがないことを見る。',
+     '線の予定（例：「同じ時刻のリマインド 1」）は、● のすぐ右に題がある（前より左へ寄っている）。',
+     '期限（例：「時刻つきの期限：申請書を出す」）は、矢印のアイコンと赤い破線だけで、「期限」の文字がない。',
+     '線の予定の時刻は、既定では出ていないことを見る。'],
+  e:['四角の予定は、アイコンなしで題が出る。',
+     '線の予定は、ラベルが左へ寄り、時刻は既定で非表示。',
+     '時刻は、設定「線の予定に時刻を出す」を ON にすると出る。'],
+  m:'モック 13（題を先に・折り返す・アイコンと余白を削る）', n:'' },
+{ id:'C3', c:'C', t:'題が横幅に入らないとき、高さがあれば折り返す。時刻や案件名より題を優先', f:'カレンダーの見本/予定がぎっしりの週.md の週（11/25 水）',
+  s:['「2 時間の予定で題がとても長い…」を見る。題が先に、2 行目まで折り返して出る。',
+     '時刻・案件名は、題が全部入ったあとに、余った行だけ出ることを見る。',
+     '「英数字だけの長い題 ABC…」を見る。枠からはみ出さず、折り返すか、省かれる。'],
+  e:['題が先に出て、折り返せる分は折り返す。',
+     '時刻・案件名は、あとから余った行に出る。'],
+  m:'モック 13（C3：題を先に配り、余った行に時刻 → 案件名）', n:'' },
+{ id:'C4', c:'C', t:'予定にフィルタ（見出しの深さ・種類）をかけられる', f:'カレンダーを開く',
+  s:['カレンダーの上の「表示」を開く。「見出しの深さ」と「種類」（タスク・会議・リマインド・枠）が選べる。',
+     '「会議」だけにする。会議以外の予定が消える。ボタンに色と数が出る。',
+     '「元に戻す」を押す。全部が戻る。'],
+  e:['フィルタは、ガントの「表示」と同じ形・同じ場所。',
+     '見出しの深さは「その予定が入っている見出しの深さ」（C-013）。'],
+  m:'モック 14（表示（フィルタ）・土日・設定（C4・C5））', n:'' },
+{ id:'C5', c:'C', t:'設定ボタンを新設（設定ページと同じデータ）。土日の表示は設定ボタンの横に外出し', f:'カレンダーを開く',
+  s:['操作の行の歯車を押す。カレンダーの設定の小窓が開く。',
+     '小窓で「線の予定に時刻を出す」を変える。',
+     'Obsidian の設定 → mywork を開く。同じ値が出ていることを見る。反対に、設定ページで値を変えて、カレンダーの小窓を開き直すと、その値が出ていることを見る。',
+     '「土日」のボタンを 1 回押す。土日が消える。もう一度押すと出る（日・週・月のどれでも）。'],
+  e:['歯車と「土日」のボタンは、別々に並んでいる。',
+     '小窓と設定ページは、同じ 1 つの設定を読み書きする。',
+     '「土日」のボタンは、押すだけで切り替わる。出しているときは色が付く。'],
+  m:'モック 14（C5：歯車と「土日」）',
+  n:'既知の制限（TASK-58 と同じ仕組み）：設定ページを開いたまま小窓で変えても、設定ページの欄は、開き直すまで変わりません。' },
+{ id:'C6', c:'C', t:'月表示に「その日を展開」「その週を展開」。件数で週の高さが変わる', f:'カレンダーの見本/予定の多い月.md を、月表示の 2026-12 で開く',
+  s:['水曜の日（件数が多い日）の「ほか n 件 ▾」を押す。その日の全部の予定が出る。その週の行だけが伸びる。',
+     '「▴ たたむ」で戻す。',
+     '週の行の左の、小さいボタン（アイコンだけ）を押す。その週の全部の日が、全部出る高さになる。もう一度押すと戻る。',
+     'そのボタンに重ねると「この週を展開」と出ることを見る。'],
+  e:['その週の高さは、予定の件数に合わせて変わる。',
+     '「その週を展開」のボタンには「週」の文字がない（アイコンだけ。C-004）。',
+     '小窓（重ねて出す一覧）は出ない。'],
+  m:'モック 15（その日を展開・その週を展開（C6））', n:'' },
+{ id:'C7', c:'C', t:'予定の右の余白をぎりぎりまで削る。鍵やメールの印は、題の後ろに続ける', f:'カレンダーの週表示（11/25 水・11/26 木。予定がぎっしりの週.md）',
+  s:['11/26 の「一瞬の予定」と、11/25 の「短い予定」の題の右を見る。題が右端ぎりぎりまで出ている。',
+     '予定を右クリックして「ロックする」を押す（⚠ md に 1 行足される。複製の中で行う）。',
+     '鍵の印が、題の右端ではなく、題の最後に続いて出ることを見る。右上に重ならない。'],
+  e:['右の余白は小さく、題が多く見える。',
+     '鍵の印は、題の後ろに続けて置かれる。'],
+  m:'モック 13（C7：右の余白は 3px）', n:'' },
+{ id:'C8', c:'C', t:'右クリックの「〜を写す」をやめ、「この時間帯の md 文字列をコピー」のグループにまとめる。「小タスク枠を追加」を足す', f:'カレンダーの週表示。複製の中の _calendar.md を開いておく',
+  s:['週表示で、予定のない時間（例：11/25 11:00〜11:30）を右クリックする。',
+     '見出し「この時間帯の md 文字列をコピー」の下に、「時間」「作業」「会議」「枠」「リマインド」「小タスク」の 6 つがあることを見る。',
+     '「時間」を押して貼り付ける。「2026-11-25T11:00/11:30」の形の文字が入る。',
+     '「小タスク」を押して貼り付ける。##小タスク のタスク 1 行が入る。',
+     '「小タスク枠を追加」を押す。通知「_calendar.md に小タスク枠を追加しました」が 2 秒出る。_calendar.md の「## 2026-11」の下に枠が 1 つ増える（⚠ 書き換わる。複製の中で行う）。'],
+  e:['見出しは「この時間帯の md 文字列をコピー」。',
+     '項目は種類の名前だけ（「〜を写す」はない）。',
+     '「小タスク枠を追加」は、コピーではなく md に直接書く。'],
+  m:'モック 16（「この時間帯の md 文字列をコピー」のグループと、「小タスク枠を追加」）', n:'' },
+
+/* ---------------- K 版 2 の決定（画面で確かめるもの） ---------------- */
+{ id:'C-001', c:'K', t:'対象の行は、ビューの 1 段上に置く（対象は各ビューの部品の外）', f:'項目 G2 と同じ',
+  s:['G2 の 1 と 4 を行う。「対象」が、4 つのビューの操作の行より 1 段上にあることを見る。'],
+  e:['「対象」は、ビューの中の操作と色の面で分かれて見える。'], m:'モック 1・モック 8', n:'' },
+{ id:'C-002', c:'K', t:'ガントの範囲を足しても、ドラッグしたときの見ている場所が変わらない（T5 と T6 の両立）', f:'項目 T5・T6 と同じ',
+  s:['T6 の 3 を行う。左へ範囲を足したあとに、ドラッグする。左端の日付が変わらない。'],
+  e:['左端に見えている日付が、ドラッグの前と同じ。'], m:'6 章（T6 の直し方）・モック 9', n:'' },
+{ id:'C-003', c:'K', t:'ボタンの名前は「クエリをコピー」（「md 用のコピー」ではない）', f:'項目 D2 と同じ',
+  s:['D2 の 1〜2 を行う。ボタンの文字を読む。'],
+  e:['「クエリをコピー」。「md 用にコピー」の文字はない。'], m:'モック 12', n:'' },
+{ id:'C-004', c:'K', t:'月表示の「その週を展開」は、アイコンだけ（「週」の文字なし）', f:'項目 C6 と同じ',
+  s:['C6 の 3 と 4 を行う。週の行の左のボタンに「週」の文字がないことを見る。'],
+  e:['ボタンはアイコンだけ。重ねると「この週を展開」と出る。'], m:'モック 15（注記 2）', n:'' },
+{ id:'C-005', c:'K', t:'見出しは「この時間帯の md 文字列をコピー」。先頭に「時間」を足す', f:'項目 C8 と同じ',
+  s:['C8 の 1〜3 を行う。見出しの文字と、いちばん上の項目「時間」を見る。'],
+  e:['見出しは「この時間帯の md 文字列をコピー」。最初の項目は「時間」。'], m:'モック 16', n:'' },
+{ id:'C-009', c:'K', t:'依頼のボタン（4 つ）をやめ、「通知を追加」「リマインドタスクを追加」の 2 つにする', f:'項目 E2 と同じ',
+  s:['E2 の 3 を行う。タスクの行にカーソルを置き、ボタンの文字を読む。'],
+  e:['「通知を追加」「リマインドタスクを追加」の 2 つ。「催促した」「返事あり」などのボタンはない。'],
+  m:'モック 3b（通知を追加・リマインドタスクを追加）',
+  n:'ボタンの名前は、項目の名前 @通知 に合わせました（オーナーの案は「リマインダーを追加」）。別の名前がよければ、そう書いてください。' },
+{ id:'C-010', c:'K', t:'ソースモードでも、入力中の候補（## の候補・日付の候補）は出す', f:'項目 E3 と同じ',
+  s:['E3 の 2 と 5 を行う。ソースモードで「##」と打つ。'],
+  e:['候補が出る。ピッカーや補助の小窓は出ない。'], m:'モック 4（注記 3）', n:'' },
+{ id:'C-014', c:'K', t:'右クリックの「小タスク」は、##小タスク のタスク 1 行。「小タスク枠を追加」を足す（_calendar.md に書く）', f:'項目 C8 と同じ',
+  s:['C8 の 4 と 5 を行う。「小タスク枠を追加」と、_calendar.md の中の枠を見る。'],
+  e:['「小タスク」はタスク 1 行をコピーする。「小タスク枠を追加」は _calendar.md に 1 つ枠を書く。'], m:'モック 16（注記 3・4）', n:'' },
+{ id:'C-015', c:'K', t:'作り直しをやめる（4 つのビュー・閲覧を妨げない）', f:'項目 T6 と同じ',
+  s:['T6 の 5 を行う。4 つのビューを開いたまま、md を書き換える。',
+     'ダッシュボードのタブを切り替える。並べ替えや条件を変える。',
+     'カレンダーの週表示を、少し下へスクロールしてから、日付を移す。'],
+  e:['どの操作でも、開いていたビューの位置・タブ・並べ方が戻らない。'],
+  m:'6 章（「ほかに、閲覧を妨げるおそれがある箇所」の表）', n:'' },
+{ id:'C-016', c:'K', t:'Ctrl+クリックが、Obsidian の既定の動き（リンク・タグ）とぶつからない', f:'項目 E3 と同じ（テスト用の複製で確かめる）',
+  s:['E3 の 6 を行う。[[リンク]] の上で Ctrl+クリック。リンクが開く。',
+     '#タグ の上で Ctrl+クリック。Obsidian のタグ検索が開くか、何も出ないかを見る。',
+     '日時の上で Ctrl+クリック。日付ピッカーが開く（補助だけが動く）。'],
+  e:['リンクは、Obsidian の既定の動きで開く。日時の補助と、ぶつかって両方が動くことはない。'],
+  m:'モック 4 の表（Ctrl+クリックは、ほかの機能とぶつからないか）',
+  n:'未検証（C-016）。ぶつかったら、その場で「不合格」にしてください。代わりの案は Ctrl+Shift+クリック。' },
+];
+
+/* ---- 描画 ---- */
+const KEY = 'indi2-check-v1';
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { store = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* 保存できなくても動く */ } };
+const esc = (s) => s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+/* ⟦…⟧ → code */
+function fmt(s) {
+  return esc(s).replace(/⟦([\s\S]*?)⟧/g, '<code>$1</code>');
+}
+const root = document.getElementById('cases-root');
+const catSel = document.getElementById('f-cat');
+CATS.forEach(([k, n]) => { const o = document.createElement('option'); o.value = k; o.textContent = `${k}　${n}`; catSel.appendChild(o); });
+
+for (const [k, name] of CATS) {
+  const list = CASES.filter((c) => c.c === k);
+  const sec = document.createElement('section');
+  sec.dataset.cat = k;
+  sec.innerHTML = `<h3 class="cat-title" id="cat-${k}">${k}　${esc(name)} <small>${list.length} 項目</small></h3>`;
+  for (const c of list) {
+    const st = store[c.id]?.r || 'todo';
+    const d = document.createElement('details');
+    d.className = 'case';
+    d.dataset.id = c.id; d.dataset.cat = c.c; d.dataset.state = st;
+    d.dataset.text = (c.id + ' ' + c.t + ' ' + c.s.join(' ') + ' ' + c.e.join(' ')).toLowerCase();
+    d.innerHTML = `
+      <summary><span class="cid">${c.id}</span><span class="ctitle">${fmt(c.t)}</span><span class="badge st"></span></summary>
+      <div class="cbody">
+        ${c.f ? `<h4>前提・対象</h4><div>${fmt(c.f)}</div>` : ''}
+        <h4>手順</h4><ol>${c.s.map((x) => `<li>${fmt(x)}</li>`).join('')}</ol>
+        <h4>見えるはずのもの</h4><ul class="exp">${c.e.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul>
+        ${c.m ? `<p class="note">対応するモック：${fmt(c.m)}</p>` : ''}
+        ${c.n ? `<div class="limit">${fmt(c.n)}</div>` : ''}
+        <div class="judge">
+          ${[['todo','未確認'],['ok','合格'],['ng','不合格'],['hold','保留']].map(([v, l]) => `<label><input type="radio" name="r-${c.id}" value="${v}" ${v === st ? 'checked' : ''}> ${l}</label>`).join('')}
+          <textarea placeholder="見たままのメモ（画面の文字・場所・色など）" aria-label="${c.id} のメモ">${esc(store[c.id]?.m || '')}</textarea>
+        </div>
+      </div>`;
+    d.addEventListener('change', (ev) => {
+      if (ev.target.type === 'radio') { store[c.id] = { ...(store[c.id] || {}), r: ev.target.value }; d.dataset.state = ev.target.value; refresh(); save(); }
+    });
+    d.querySelector('textarea').addEventListener('input', (ev) => { store[c.id] = { ...(store[c.id] || {}), m: ev.target.value }; save(); });
+    sec.appendChild(d);
+  }
+  root.appendChild(sec);
+}
+
+const LABEL = { todo: '未確認', ok: '合格', ng: '不合格', hold: '保留' };
+function refresh() {
+  const all = [...document.querySelectorAll('.case')];
+  const n = { todo: 0, ok: 0, ng: 0, hold: 0 };
+  all.forEach((d) => { n[d.dataset.state]++; const b = d.querySelector('.st'); b.textContent = LABEL[d.dataset.state]; b.className = 'badge st ' + d.dataset.state; });
+  const t = all.length;
+  document.getElementById('bar-ok').style.width = (n.ok / t * 100) + '%';
+  document.getElementById('bar-ng').style.width = (n.ng / t * 100) + '%';
+  document.getElementById('bar-hold').style.width = (n.hold / t * 100) + '%';
+  document.getElementById('progress-text').textContent = `全 ${t} 項目：合格 ${n.ok}・不合格 ${n.ng}・保留 ${n.hold}・未確認 ${n.todo}`;
+  const fc = catSel.value, fs = document.getElementById('f-state').value, fq = document.getElementById('f-q').value.trim().toLowerCase();
+  all.forEach((d) => d.classList.toggle('hidden', !((!fc || d.dataset.cat === fc) && (!fs || d.dataset.state === fs) && (!fq || d.dataset.text.includes(fq)))));
+  document.querySelectorAll('#cases-root section').forEach((s) => s.classList.toggle('hidden', ![...s.querySelectorAll('.case')].some((d) => !d.classList.contains('hidden'))));
+}
+['f-cat', 'f-state'].forEach((id) => document.getElementById(id).addEventListener('change', refresh));
+document.getElementById('f-q').addEventListener('input', refresh);
+document.getElementById('b-open').onclick = () => document.querySelectorAll('.case:not(.hidden)').forEach((d) => (d.open = true));
+document.getElementById('b-close').onclick = () => document.querySelectorAll('.case').forEach((d) => (d.open = false));
+document.getElementById('b-theme').onclick = () => {
+  const cur = document.documentElement.dataset.theme;
+  const dark = cur ? cur === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+};
+function report() {
+  const lines = ['# 指摘 2 の確認の結果', '', `（記録日：${new Date().toLocaleString('ja-JP')}）`, ''];
+  for (const [k, name] of CATS) {
+    lines.push(`## ${k} ${name}`, '', '| 番号 | 題 | 結果 | メモ |', '|---|---|---|---|');
+    CASES.filter((c) => c.c === k).forEach((c) => {
+      const r = LABEL[store[c.id]?.r || 'todo'];
+      const m = (store[c.id]?.m || '').replace(/\|/g, '＼|').replace(/\n/g, ' ');
+      lines.push(`| ${c.id} | ${c.t.replace(/[⟦⟧]/g, '').replace(/\|/g, '＼|')} | ${r} | ${m} |`);
+    });
+    lines.push('');
+  }
+  return lines.join('\n');
+}
+document.getElementById('b-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(report()); alert('結果をコピーしました（Markdown の表）。'); }
+  catch { prompt('コピーできませんでした。下の文字を選んでコピーしてください。', report()); }
+};
+document.getElementById('b-json').onclick = () => {
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'indi2-確認結果.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+refresh();
+</script>
+</body>
+</html>
