@@ -1,0 +1,55 @@
+---
+id: TASK-76
+title: 日時ヘルパー・プロパティパネルを、どこにフォーカスがあっても Esc で取り消せるようにする
+status: To Do
+assignee: []
+created_date: '2026-11-26 01:47'
+labels:
+  - ui
+  - 'review:unreviewed'
+  - 'implementationDifficulty:5'
+  - 'reviewDifficulty:6'
+milestone: m-22
+dependencies:
+  - TASK-75
+references:
+  - doc-27
+  - project/docs/plans/request-plan-report_20261125.html
+  - src/main.ts
+  - src/obsidian/commands.ts
+  - tests/obs-e2e/keys-space.e2e.ts
+  - tests/obs-e2e/helpers/obsidian-helpers.ts
+priority: high
+ordinal: 76000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**なぜ必要か**: オーナーの要望（2026-11-25）「Esc で取り消しができないので、修正して」。レポート 3.2: デモの E2E は通るが、Obsidian では効かないと報告がある。原因の候補（**推測。実機でも E2E でも再現していない**）: ① Obsidian 本体のキーの仕組み（`Scope`）が先に Escape を受けている ② フォーカスが `<input type="time">` の中でブラウザが使う（markdownEditor の M21・M22 で自前の欄にした） ③ 重ねる部品（`overlay.ts`）がエディタの外にあり、Esc の行き先がずれる。markdownEditor の M22（TASK-53・54）で、外枠の捕捉・エディタの最も優先のキーマップ・自前の欄・`cancelOverlays` を作った。この task で、**Obsidian の中で本当に効くかを実機の E2E で確かめ**、効かない所を Obsidian の `Scope` で直す。
+
+**今の状態**: `mywork-md-editor` の `dist/`（M22 のあと）が `cancelOverlays(view): boolean`・`isOverlayOpen(view): boolean` を公開している（`dist/index.d.ts`）。このリポジトリには、Escape の処理がない。`src/main.ts` が `registerEvent`・コマンド・エディタ拡張を登録する（`loadPlugin`）。Shadow DOM の中の要素は、`tests/obs-e2e/helpers/shadow-query.ts` の `installShadowQuery`（`window.mwq`・`mwqa`）で探す。
+
+**着手の前に確かめること**: markdownEditor の M22 が Done。`grep -c "cancelOverlays" ~/workspace/for-mywork/markdownEditor-for-mywork/dist/index.d.ts` が 1 以上（0 なら、そのリポジトリの直下で `npm run build` だけを動かす。それでも 0 なら止まって `お知らせ` を書く）。
+
+**直し方**（レポート 3.2 の推奨。E2E の結果で足す）:
+1. 各 Markdown のビューの `Scope` に Escape を登録する: `workspace.on('active-leaf-change')`・`on('layout-ready')` で、`MarkdownView` ごとに 1 回（`WeakSet` で数える）`view.scope`（なければ `new Scope(app.scope)` を作って `app.keymap.pushScope` する道は使わず、まず `view.scope` を試す）に `scope.register([], 'Escape', handler)`。`handler` は、`cmOf(view.editor)`（`src/obsidian/commands.ts` の関数。共通の場所へ移してよい）の `EditorView` に `cancelOverlays(cm)` を呼び、**true のときだけ `false` を返して**（Obsidian の `Scope` では、`false` が「処理した・これ以上渡さない」）イベントを止める。false のとき（開いていない）は `undefined` を返して Obsidian の Esc に任せる。
+2. 1 だけで E2E の場所が全部通らなければ、`this.registerDomEvent(document, 'keydown', handler, { capture: true })` を足す。`handler` は `event.key === 'Escape'`・`!event.defaultPrevented` のとき、アクティブな Markdown のビューの `cm` に `cancelOverlays(cm)` を呼び、true なら `event.preventDefault()`・`event.stopPropagation()`。Shadow DOM の中のイベントも `document` の捕捉で受けられる（`composedPath()` を使わなくてよい）。
+3. どちらを足したかと、E2E の結果（直す前・後）を実装メモに書く。
+
+**場合分け**: 複数の Markdown のタブ・分割: Esc は「ヘルパーが開いているエディタ」のビューへ（アクティブな葉の `view`）。差し込みの中の小さなエディタ（`nested-keys.ts`）にヘルパーが開いているときは、その `EditorView` が `cancelOverlays` を知っているので、`cmOf` が見つけられなければ何もしない（そのときは markdownEditor の外枠の処理に任せる）。ヘルパーの外（エディタの本文）をクリックして閉じる動きは、markdownEditor の今の動きのまま。
+
+**守ること**: Obsidian の Esc（モーダル・検索・メニューを閉じる）の動きを邪魔しない（ヘルパー・パネルが開いていないときは、イベントを止めない）。`pkill -f` を使わない。
+
+**範囲の外**: markdownEditor の側の直し（M22）。ドロップ（次の task）。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 **先に再現する**: 実機の E2E（新しいファイル `tests/obs-e2e/escape.e2e.ts`）で、日時の値の上で `open-helper`（Ctrl+Shift+Space の `executeCommandById('mywork:open-helper')`）を開き、フォーカスを次の 6 か所に置いて `browser.keys('Escape')` を送り、ヘルパー（Shadow DOM の中の `mw-picker`。`installShadowQuery` の `mwq`）が閉じて md が変わらないかを見る: 開始の日付の欄・開始の時刻の欄・終了の日付の欄・終了の時刻の欄・カレンダーの日のボタン・決定のボタン。**この E2E を、直す前に 1 回だけ動かし、結果（どの場所で閉じ、どの場所で閉じないか）を実装メモに書く**（実装メモ）
+- [ ] #2 どの場所でも Esc で閉じる状態になる（markdownEditor の M22 の直しだけで通るならそのまま。通らない場所があれば、下の「直し方」の 1 → 2 の順で足す）: 上の 6 か所すべてで、Esc を 1 回押すと `mw-picker` が 0 個になり、md が変わらず、エディタにフォーカスが戻る（実機の E2E。ログに `failing` が 0）
+- [ ] #3 ヘルパーが開いていないときの Esc は、これまでの動きのまま: サジェストの一覧が開いていれば閉じ、何も開いていなければ Obsidian の Esc の動き（開いているモーダルを閉じるなど）が邪魔されない（`cancelOverlays` が false を返したとき、イベントを止めない）（実機の E2E 1 場面）
+- [ ] #4 プロパティパネル（`open-property-panel`）を開いて、パネルの欄にフォーカスがある状態の Esc でも閉じる（`cancelOverlays` の道）（実機の E2E 1 場面）
+- [ ] #5 Esc の処理が、Markdown のビューの `Scope`（またはイベントの捕捉）の登録として 1 か所にまとまっていて、プラグインを無効にしたとき（`onunload`）に、登録したものが全部外れる（`registerEvent`・`registerDomEvent`・`scope.register` の戻りを片付ける。実機の E2E の `lifecycle.e2e.ts` が、期待を変えずに通る）（レビュー）
+- [ ] #6 `npm run test:unit`・`npm run check`・実機の E2E の `escape.e2e.ts`・`keys-space.e2e.ts`・`lifecycle.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）
+<!-- AC:END -->

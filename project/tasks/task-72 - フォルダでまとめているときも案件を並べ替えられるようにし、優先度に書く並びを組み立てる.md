@@ -1,0 +1,49 @@
+---
+id: TASK-72
+title: フォルダでまとめているときも案件を並べ替えられるようにし、優先度に書く並びを組み立てる
+status: To Do
+assignee: []
+created_date: '2026-11-26 01:47'
+labels:
+  - 'review:unreviewed'
+  - 'implementationDifficulty:4'
+  - 'reviewDifficulty:5'
+milestone: m-20
+dependencies:
+  - TASK-71
+references:
+  - doc-27
+  - project/docs/plans/request-plan-report_20261125.html
+  - src/bridge/dashboard.ts
+  - src/obsidian/views/DashboardView.ts
+  - tests/unit/bridge-dashboard.test.ts
+priority: medium
+ordinal: 72000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**なぜ必要か**: オーナーの答え（質問-110 A）: フォルダでまとめているときも、まとめの中でだけ並べ替えられるようにする（dashboard の M11 の TASK-22 がダッシュボードの側。計画 doc-27 の目的）。今は、フォルダでまとめているとき、このリポジトリが案件の `sortable` を false にして、ドラッグを止めている。
+
+**今の状態**（2026-11-26 に確かめた）: `src/obsidian/views/DashboardView.ts` の `buildProps` が、`groupByFolder` のとき `shownBoard = { ...narrowed, projects: orderByFolder(narrowed.projects).map((p) => ({ ...p, sortable: false })) }`（131〜133 行付近。「まとめているあいだは、ドラッグでの並べ替えを止める」）。`orderByFolder(projects)`（`src/bridge/dashboard.ts`）は、フォルダ名の順（`''` が最初）に安定に並べる。`reorder(ids)`（245 行付近）は `ids` を案件の並びにして `renumberPriorities(index, ordered)`（優先度を振り直す）で、ファイルごとに書く。案件の id は `<パス>#<行>`（`projectKey`・`parseTaskKey`）、フォルダは `folderOf(path)`。dashboard 側（M11 の TASK-22）は、フォルダでまとめているとき、`onReorder` に「全部の案件の今の並び（`board.projects` の順。ここではフォルダ順）の中で、そのフォルダの案件の席に、新しい順で入れ直した並び」を渡す。
+
+**変える場所**:
+- `src/bridge/dashboard.ts`: `mergeFolderOrder`（AC）と `shownBoardOf(narrowed: BoardVM, groupByFolder: boolean): BoardVM`（`groupByFolder` なら `{ ...narrowed, projects: orderByFolder(narrowed.projects) }`、そうでなければ `narrowed`。`sortable` は触らない）を足す。`mergeFolderOrder` の `folderOf` の引数は `(id: string) => string`。
+- `src/obsidian/views/DashboardView.ts`: `buildProps` の `shownBoard` を `shownBoardOf(narrowed, groupByFolder)` にする。`reorder(ids)` の先頭で、`groupByFolder` なら `ids = mergeFolderOrder(baseIds, ids, (id) => folderOf(parseTaskKey(id)?.path ?? ''))`（`baseIds` は `toBoardVM(index, clock, plugin.settings).projects.map(p => p.id)`。フォルダでまとめる前の、優先度の並び）。
+- テスト: `tests/unit/bridge-dashboard.test.ts` に AC の場面。実機の E2E は `tests/obs-e2e/dashboard.e2e.ts`。ドラッグは既存の場面のマウス操作（`browser.performActions`）のやり方を使う。dashboard の新しい操作（行のどこでもつかめる）は、dashboard の M11 の `dist/` を読む。
+
+**場合分け**: `sortMode` が `'priority'` でないとき、`sortable` は元の値（false）のまま。対象（`narrowed`）で絞っているとき、`baseIds` は絞った案件だけ（`reorder` の `ids` と同じ集合）。フォルダが 1 つしかないとき・案件が 1 件のとき、`mergeFolderOrder` は同じ並び。
+
+**範囲の外**: ダッシュボードの操作（dashboard の M11）。並びの既定（前の task）。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 `mergeFolderOrder(baseIds, receivedIds, folderOf)`（`src/bridge/dashboard.ts`）が、`baseIds`（今の優先度の並び）の中の各フォルダの席に、`receivedIds`（ダッシュボードから来た並び）の中のそのフォルダの案件を、来た順で入れ直した並びを返す（単体。`baseIds = ['a1','b1','a2','b2']`・フォルダは a が F1、b が F2・`receivedIds = ['a2','a1','b1','b2']`（F1 の中で入れ替え）→ `['a2','b1','a1','b2']`。F2 の中で `['a1','a2','b2','b1']` が来たら → `['a1','b2','a2','b1']`。来た並びがフォルダ順のままで何も変わらないとき → `baseIds` と同じ中身）
+- [ ] #2 `receivedIds` が `baseIds` と同じ集合でないとき（長さが違う・知らない id がある）は、`receivedIds` をそのまま返す（単体）。元の配列を変えない
+- [ ] #3 `DashboardView.buildProps` の、フォルダでまとめているとき（`groupByFolder`）の `shownBoard` が、案件の `sortable` を false に上書きしない（`sortMode` が `'priority'` のとき true のまま。`'standard'`・`'nextMilestone'` のとき false のまま。`toBoardVM` の元の値）（単体。`src/bridge/dashboard.ts` に、この組み立てを純粋な関数 `shownBoardOf(narrowed, groupByFolder)` として切り出して確かめる）
+- [ ] #4 `DashboardView.reorder(ids)` が、`groupByFolder` のとき、`mergeFolderOrder(今の優先度の並びの id, ids, 案件の id → フォルダ)` の結果を `renumberPriorities` に渡す。`groupByFolder` でないときは、今までどおり `ids` をそのまま使う（単体は `mergeFolderOrder` で、`reorder` の道は実機の E2E で確かめる）
+- [ ] #5 実機の E2E（`tests/obs-e2e/dashboard.e2e.ts` に 1 場面。テストの中で `writeVaultFile` で、2 つのフォルダに 2 件ずつの案件（`@優先度` 付き）の md を作り、あとで消す）: 「フォルダごとにまとめる」を ON・並びを「優先度」にして、片方のフォルダの案件を行のどこかを押して、同じフォルダのもう 1 件の上へドラッグすると、その 2 件の `@優先度` が入れ替わり、もう片方のフォルダの 2 件の `@優先度` の相対的な順（どちらが大きいか）は変わらない（実機の E2E。ログに `failing` が 0）
+- [ ] #6 `npm run test:unit`・`npm run check`・実機の E2E の `dashboard.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の案件タブの節に「フォルダでまとめているときも、まとめの中で並べ替えられる」と書いた（レビュー）
+<!-- AC:END -->

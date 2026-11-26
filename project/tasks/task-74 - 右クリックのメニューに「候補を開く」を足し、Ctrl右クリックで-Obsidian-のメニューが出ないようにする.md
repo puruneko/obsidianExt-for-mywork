@@ -1,0 +1,54 @@
+---
+id: TASK-74
+title: 右クリックのメニューに「候補を開く」を足し、Ctrl+右クリックで Obsidian のメニューが出ないようにする
+status: To Do
+assignee: []
+created_date: '2026-11-26 01:47'
+labels:
+  - ui
+  - 'review:unreviewed'
+  - 'implementationDifficulty:4'
+  - 'reviewDifficulty:5'
+milestone: m-21
+dependencies:
+  - TASK-73
+references:
+  - doc-27
+  - project/docs/plans/request-plan-report_20261125.html
+  - src/bridge/menu.ts
+  - src/obsidian/commands.ts
+  - src/main.ts
+  - tests/obs-e2e/calendar-menu.e2e.ts
+priority: high
+ordinal: 74000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**なぜ必要か**: オーナーの要望（2026-11-25）「ctrl+右クリックでも同じ機能が呼び出されるようにして」。オーナーの答え（質問-103 A）: 新しいボタンは作らず、キーと Ctrl+右クリックだけ。右クリックのメニューに「候補を開く」を 1 つ足す。Ctrl+Shift+右クリックはヘルパーを直接開く。
+
+**今の状態**: markdownEditor の M20（TASK-49）で、`myworkEditor()` の拡張が、Ctrl+右クリック・Ctrl+Shift+右クリックの `contextmenu` を受け、`preventDefault` して `openSuggestAtCursor`・`openHelperAtCursor` を呼ぶ（`mywork-md-editor` の `dist/`）。このリポジトリでは、`src/obsidian/commands.ts` の 136 行付近で `plugin.app.workspace.on('editor-menu', (menu, editor) => …)` が、`menuEntriesForLine(doc, line)`（`src/bridge/menu.ts`）の項目をメニューに足す。右クリックのメニューには、タスクなら プロパティ・種類 ▸・状態 ▸・通知を追加…が出る。**Obsidian が自分の `contextmenu` の処理で `editor-menu` を出す順序と、markdownEditor の拡張の `preventDefault` の順序は、確かめていない**（推測: 拡張が先に `preventDefault` しても、Obsidian が別の層で受けて出すことがある）。実機の E2E で確かめてから決める。
+
+**変える場所**:
+- `src/bridge/menu.ts`: `MenuAction` に `{ type: 'suggest' }`。`menuEntriesForLine` の結果の先頭に「候補を開く」を足す（既存の分岐ごとの `return` の前に、先頭へ入れる形にまとめる。`entries` の作り方を整理してよい）。
+- `src/obsidian/commands.ts`: `MenuAction` を実行する所（`type` ごとの分岐）に `suggest` を足す。`cmOf(editor)` で `EditorView` を取り、`openSuggestAtCursor(view)` を呼ぶ（`mywork-md-editor` の公開関数）。メニューを開いた右クリックの位置へのカーソルの移動は、Obsidian が右クリックの位置にカーソルを動かす今の動きのまま（動かしていなければ、`editor-menu` のイベントのときの `editor.getCursor()` を使う）。
+- 実機の E2E: `tests/obs-e2e/` に新しいファイル `context-click.e2e.ts`（既存の `calendar-menu.e2e.ts`・`keys-space.e2e.ts` の道具を使う）。AC の 3 場面。`browser.execute` の中で `new MouseEvent('contextmenu', { bubbles: true, cancelable: true, ctrlKey: true, clientX, clientY, button: 2 })` を `.cm-content` の行に `dispatchEvent` する。
+- 必要なら `src/main.ts` の捕捉の `contextmenu`（AC のとおり）。
+
+**場合分け**: Ctrl+右クリックで、押した位置が文書の外のとき（`posAtCoords` が null）は、何も開かず `preventDefault` だけ（markdownEditor と同じ）。ソースモードでも同じ（`.cm-content` は同じ）。読む画面（プレビュー）の右クリックは変えない。
+
+**守ること**: 右クリックのメニューの既存の項目の並びと言葉を変えない（先頭に 1 つ足すだけ）。
+
+**範囲の外**: 新しいボタン（質問-103 A で作らない）。キーの割り当て（前の task）。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 `menuEntriesForLine(doc, line)`（`src/bridge/menu.ts`）が、どの行でも（タスク・項目・見出し・わからない の行・空の行・ふつうの文）、先頭に `{ label: '候補を開く', action: { type: 'suggest' } }` を返す。`MenuAction` に `{ type: 'suggest' }` が入る。わからない の行は `[候補を開く, 解決にする]`、空の行は `[候補を開く, テンプレートを入れる]`、ふつうの文（今は空の配列）は `[候補を開く]`（単体。既存の項目の並びと言葉は変えない）
+- [ ] #2 右クリックのメニューで「候補を開く」を選ぶと、右クリックした位置にカーソルが動いたうえで、サジェストの一覧が開く（`openSuggestAtCursor`。ライブプレビューとソースモードの両方）。選択範囲があるとき・候補が 0 件のときは、何も開かず Notice は出さない（実機の E2E。右クリックの位置は、`editor-menu` を開いた行のカーソル）
+- [ ] #3 Ctrl を押しながら右クリックすると、Obsidian の右クリックのメニュー（`.menu` の要素）が出ず、サジェストの一覧（`mw-suggest`）が開く。Ctrl+Shift+右クリックでも `.menu` が出ず、ヘルパーが直接開く（日時の値の上なら日時ヘルパー、タスクの行ならプロパティパネル）。ふつうの右クリックでは、これまでどおり `.menu` が出る（実機の E2E。`browser.execute` で `contextmenu` イベントを `ctrlKey: true` で `.cm-content` に送り、`.menu` が 0 個かを `waitUntil` で 1 秒見る）
+- [ ] #4 実機の E2E で、markdownEditor の拡張だけでは Obsidian のメニューが出てしまう場合、`src/main.ts`（または `src/obsidian/commands.ts` の登録の所）で `this.registerDomEvent(document, 'contextmenu', handler, { capture: true })` を足す。`handler` は、`event.ctrlKey` が true で `altKey`・`metaKey` が false で、`event.target` が Markdown のビューのエディタ（`.cm-content`）の中のときだけ、`event.preventDefault()`・`event.stopPropagation()` を呼び、`event.shiftKey` で `openHelperAtCursor`・`openSuggestAtCursor` を呼ぶ（呼ぶ前に、`view.posAtCoords` で押した位置へカーソルを動かす）。足したかどうかと理由を、実装メモに書く（実装メモ）
+- [ ] #5 Ctrl 付きの右クリックの処理が、読む画面（プレビュー）・カレンダーなどの別のビュー・差し込みの中の小さなエディタの外では何もしない（`.cm-content` の外では `preventDefault` しない）（実機の E2E 1 場面）
+- [ ] #6 `npm run test:unit`・`npm run check`・実機の E2E（右クリックの場面を足したファイルと `calendar-menu.e2e.ts`・`commands.e2e.ts`）が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の右クリックのメニューの節に「候補を開く」と Ctrl+右クリックの動きを書いた（レビュー）
+<!-- AC:END -->

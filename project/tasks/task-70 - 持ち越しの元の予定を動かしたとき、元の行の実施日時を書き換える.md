@@ -1,0 +1,54 @@
+---
+id: TASK-70
+title: 持ち越しの元の予定を動かしたとき、元の行の実施日時を書き換える
+status: To Do
+assignee: []
+created_date: '2026-11-26 01:47'
+labels:
+  - 'review:unreviewed'
+  - 'implementationDifficulty:4'
+  - 'reviewDifficulty:5'
+milestone: m-20
+dependencies: []
+references:
+  - doc-27
+  - project/docs/plans/request-plan-report_20261125.html
+  - src/bridge/calendar.ts
+  - src/obsidian/views/CalendarView.ts
+  - tests/unit/bridge-calendar-move.test.ts
+  - tests/obs-e2e/calendar-ops.e2e.ts
+priority: high
+ordinal: 70000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**なぜ必要か**: オーナーの要望（2026-11-25）「過去のイベントが移動できない。移動できないイベントはロックされたもののみにして」。レポート 5 章の調べ（推定）: 過去の終わっていない予定は「持ち越し」になり、元の時刻には持ち越しの元（`ghost`）が薄く出て、これが動かせない決まりだった。calendar の M15（計画 doc-26）で、`ghost` を動かせるようにした。この task は、動かした先を、元の行の `@実施日時` に書く側（plan doc-27 の目的）。
+
+**今の状態**（2026-11-26 に確かめた）: `src/bridge/calendar.ts`: 持ち越しの元は id `${id}#ghost`・`ghost: true`（160〜166 行）。`MoveSuffix = 'due' | 'plan' | null`（277 行付近）・`isMovableSuffix(suffix)`（`null`・`'due'`・`'plan'` だけ true）・`resolveMove(index, id, to)`（`#ghost` は `isMovableSuffix` が false なので `MSG_NOT_FOUND`）・`planMove(doc, line, suffix, to)`（`suffix === 'due'` なら `@期限`、`'plan'` なら `@想定期間`、それ以外は `@実施日時`）・`parseCalendarId(id)`（`^(.*)#(\d+)(?:#(.+))?$`。`案件/a.md#13#ghost` は `suffix: 'ghost'`）。`src/obsidian/views/CalendarView.ts` の `move`・`moveMany`・`toggleDone` が `isMovableSuffix` で判定する。`lockedAt(doc, line)`（ロックの判定）は今のまま。
+
+**変える場所**:
+- `src/bridge/calendar.ts`: `MoveSuffix` に `'ghost'` を足し、`isMovableSuffix` を `suffix === null || suffix === 'due' || suffix === 'plan' || suffix === 'ghost'` にする。`planMove` は、`'ghost'` を `@実施日時`（`schedule`）として書く（今の「それ以外」の道で足りる。型だけ合わせる）。`MSG_RECURRING` の文は変えない。
+- `src/obsidian/views/CalendarView.ts`: `toggleDone` の `isMovableSuffix` の判定が `ghost` を通るのを確かめる（変更が要らなければ変えない）。`move`・`moveMany` は `isMovableSuffix` だけで決まっているので、そのまま `ghost` が動く。
+- テスト: `tests/unit/bridge-calendar-move.test.ts`（AC のとおり場面を足す）、`tests/obs-e2e/calendar-ops.e2e.ts`（1 場面）。ドラッグは既存の場面の `slotPoint`・`centerOf`・マウス操作（`browser.performActions`）のやり方を使う。
+- 動かしたあとの見た目: 動かした先が今日以降なら、持ち越しは自然に消える（`todayEntries` が次の読み込みで持ち越しにしない。何もしない）。過去のままなら、持ち越しの元が新しい時刻に出る（そのまま）。
+
+**場合分け**: `#ghost` の元の行が、あいだに書き換わっていて見つからない → `MSG_NOT_FOUND`（今の `planMove` が null を返す道）。ロックされたタスクの `#ghost` → `MSG_LOCKED`（`move` の `lockedAt` の道。ロックが勝つ）。`ghost` を `moveMany`（Ctrl＋ドラッグの複数選択）で動かす → 書ける（`moved` に数える）。
+
+**守ること**: 動かせないのはロック・取り込み・繰り返しの回だけ（要望）。繰り返しの回は今のまま（質問-108 A。理由は calendar の部品が出す）。
+
+**範囲の外**: calendar の `isMovable` の変更（calendar の M15）。繰り返しの回を 1 回だけ動かすこと（別の要望）。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 `isMovableSuffix('ghost')` が true になり、`MoveSuffix` の型に `'ghost'` が入る。`isMovableSuffix` は、`null`・`'due'`・`'plan'`・`'ghost'` で true、`'2026-11-10'`（繰り返しの回）・`'x'` で false（単体）
+- [ ] #2 `calendarMoveToChanges(index, '案件/社内システム.md#13#ghost', { type: 'range', date: '2026-11-09', start: '10:00', end: '11:00' })` が、行 13 の `@実施日時` を `2026-11-09T10:00/11:00` に書き換える変更を返す（`#ghost` のない id と同じ結果。`resolveMove` の `ok` が true）。`'…#13#ghost'` を `{ type: 'date', date: '2026-11-12' }` へ動かすと `@実施日時: 2026-11-12`。元の値が仮（`?`）なら仮のまま（`keepShape` の決まり）（単体。`makeIndex()` に、`@実施日時: 2026-11-09T10:00/11:00` の未完了のタスクを足した md を `index.setFile` する。`tests/obs-e2e/vault` は変えない）
+- [ ] #3 繰り返しの回（`#2026-11-10`）の `resolveMove` は、今までどおり `MSG_RECURRING` で `ok: false`。ICS の id は `MSG_ICS`。形の違う id は `MSG_NOT_FOUND`（単体。既存の場面が、期待を変えずに通る）
+- [ ] #4 過去の日付の、状態が完了（`[x]`）・中止（`[-]`）のタスクの `@実施日時`（`2026-11-09T10:00/11:00`）が、`toCalendarItems`（`src/bridge/calendar.ts`）の結果で、`ghost`・`immovable`・`lock`・`readOnly` を持たない `block` になる。それを `calendarMoveToChanges` で動かすと `@実施日時` が書き換わる（単体）
+- [ ] #5 `toggleDone`（`CalendarView.ts`）が、`#ghost` の id でも元の行のタスクのチェックを回す（今は `isMovableSuffix` が false で `MSG_RECURRING` になる）。`#ghost` のタスクをチェックすると完了になる（単体は `isMovableSuffix` の分、実機の E2E で 1 場面）
+- [ ] #6 実機の E2E（`tests/obs-e2e/calendar-ops.e2e.ts` に 2 場面。テストの中で `writeVaultFile` で md を作り、あとで消す）: (a) 遠い過去の完了したタスク（`- [x] 過去の完了` ・`@実施日時: 2020-01-06T10:00/11:00`）を、カレンダーの表示を 2020-01-06 の週へ動かして、ブロックを `2020-01-07` の 14:00 へドラッグすると、md の `@実施日時` が `2020-01-07T14:00/15:00` になる。(b) 持ち越しの元は、表示の範囲に今日も入るときだけ出る（`toCalendarItems` の決まり）ので、月の表示にして、今日より前で表示の範囲に入る日（例: 今日の 2 日前）の `@実施日時: <その日>T10:00/11:00` の未完了のタスクを作り、`ghost` のブロックを別の日へドラッグすると、md の `@実施日時` がその日付に変わる（時刻は同じ）。月の表示の範囲に、今日より前の日が 1 日もないとき（今日が表示の最初の日）は、この場面を `this.skip()` する（実機の E2E。ログに `failing` が 0）
+- [ ] #7 `npm run test:unit`・`npm run check`・実機の E2E（全件。完了の前に 1 回）が終了コード 0。前の結果から失敗を増やさない（レビュー）
+- [ ] #8 doc-20（`project/docs/specs/doc-20 - spec-001_obsidian-integration.md` のカレンダーの節）に「持ち越しの元の予定も動かせる（動かすと元の行の `@実施日時` を書く）。動かせないのはロック・取り込み・繰り返しの回だけ」と書いた（レビュー）
+<!-- AC:END -->
