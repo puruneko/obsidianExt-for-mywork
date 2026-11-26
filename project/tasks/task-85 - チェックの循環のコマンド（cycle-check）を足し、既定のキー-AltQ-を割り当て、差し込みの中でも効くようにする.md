@@ -1,0 +1,55 @@
+---
+id: TASK-85
+title: チェックの循環のコマンド（cycle-check）を足し、既定のキー Alt+Q を割り当て、差し込みの中でも効くようにする
+status: To Do
+assignee: []
+created_date: '2026-11-26 15:32'
+labels:
+  - 'implementationDifficulty:3'
+  - 'reviewDifficulty:4'
+  - obsidian
+milestone: m-25
+dependencies:
+  - TASK-84
+references:
+  - doc-28
+  - >-
+    ~/workspace/for-mywork/__workspace/project/docs/plans/doc-28 -
+    plan-004_all-request-20261126.md
+  - >-
+    ~/workspace/for-mywork/markdownEditor-for-mywork/project/tasks/task-60 -
+    チェックの循環のコマンド-cycleCheckCommand-を作り、既定のキー-AltQ-を割り当てる.md
+  - src/bridge/commands.ts
+  - src/obsidian/editor-commands.ts
+  - src/obsidian/nested-keys.ts
+  - tests/unit/commands.test.ts
+  - tests/unit/nested-keys.test.ts
+priority: high
+ordinal: 85000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**なぜ必要か**: 要望（2026-11-26）「このショートカット（WIP → DONE → TODO → WIP の切り替え）を既定値 alt+q に割り当てて」。markdownEditor の `cycleCheckCommand`（TASK-60）を、Obsidian のコマンド `cycle-check`（名前「チェックを次の状態へ（作業中 → 完了 → まだ）」）にし、既定のキー Alt+Q を付ける。差し込みの中のエディタにも、既存の仕組み（`nestedBindings` が `COMMAND_DEFS`・`EDITOR_COMMANDS` から作る）で入る。
+
+**着手の前に確かめること**: markdownEditor の TASK-60 が Done で、`dist/index.d.ts` に `cycleCheckCommand` がある。TASK-83・84 が Done（M32 の中の順）。`src/bridge/commands.ts` 36〜60 行目（`COMMAND_DEFS`。`state-next`（Alt+S）・`state-prev`（Alt+Shift+S））と、`src/obsidian/editor-commands.ts` 全体（27 行）を読む。
+
+**変えること**:
+1. `src/bridge/commands.ts` の `COMMAND_DEFS` の `state-prev` の次の行に `{ id: 'cycle-check', name: 'チェックを次の状態へ（作業中 → 完了 → まだ）', hotkey: alt('q'), scope: 'editor' }` を足す。
+2. `src/obsidian/editor-commands.ts`: `import` に `cycleCheckCommand` を足し、`EDITOR_COMMANDS` に `'cycle-check': cycleCheckCommand()` を足す（`state-prev` の次）。
+3. テスト: `tests/unit/commands.test.ts` 15〜27 行目の「表のキー（…）が付いている」に `cycle-check` が `Alt+q` を足す。`tests/unit/nested-keys.test.ts` の期待の一覧（11 個・CodeMirror の書き方 `Alt-q`）に `cycle-check` を足す（`state-prev` の次）。「既定のキーが、mywork のコマンドの間でぶつかっていない」（10〜14 行目）が通る。
+
+**場合分け**: タスクのない行で押したときは、何も起きない（`cycleCheckCommand` が false を返す）。Obsidian の既定のキーと Alt+Q がぶつかるかは、実機でしか分からない（確認手順の項目で確かめる。M34）。ぶつかったときの直し方は、このタスクでは決めない。
+
+**範囲の外**: 実機の E2E（TASK-86）。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 `COMMAND_DEFS` に `cycle-check`（scope `editor`・キー Alt+q）が 1 つあり、`hotkeyId` で、ほかのコマンドと重ならない（単体。`tests/unit/commands.test.ts`）
+- [ ] #2 `EDITOR_COMMANDS['cycle-check']` があり、関数（単体）
+- [ ] #3 `nestedBindings()` に `cycle-check`（キー `Alt-q`）があり、`COMMAND_DEFS` の順（`state-prev` の次）。`nestedKeymap()` が作れる（単体。`tests/unit/nested-keys.test.ts`）
+- [ ] #4 登録されたコマンド（`registerCommands`）の `editorCheckCallback` が、`commandTarget(cm)` に対して `cycle-check` を動かす（`tests/unit/commands.test.ts` の既存の形で 1 場面。または `tests/obs-e2e/commands.e2e.ts` に、`app.commands.commands['mywork:cycle-check']` があり、`hotkeys` が Alt+Q であることを 1 場面）
+- [ ] #5 `npm run check`・`npm run test:unit` が終了コード 0（前の結果より失敗を増やさない）。`doc-20`（`project/docs/specs/doc-20 - spec-001_obsidian-integration.md`）の 1.3（57 行目。コマンドの表）に `cycle-check`・Alt+Q を足した（レビュー）
+<!-- AC:END -->

@@ -1,0 +1,2218 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>要望（2026-11-26）改修プラン</title>
+<meta name="description" content="2026-11-26 の要望（日時ヘルパーの作り直し・include の中の表示と操作・完了の @DONE の設定・チェックの循環と Alt+Q）の、調査・改修案・モック・未確認の分・質問・実装の順をまとめたレポート">
+<!-- コメントを書く md のファイル名（同じフォルダ）。Backlog.md の docs の中なので、拡張子を .markdown にしている -->
+<meta name="mw-comment-file" content="改修プランレポート_20261126_comment.markdown">
+<script>document.documentElement.classList.add('js');</script>
+<style>
+
+:root{
+  --font:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic UI","Yu Gothic","Meiryo","Noto Sans JP",system-ui,sans-serif;
+  --mono:ui-monospace,"Cascadia Mono","Consolas","Menlo",monospace;
+}
+/* ライト（6.2 の表と同じ値） */
+:root,.th-light{
+  --bg:#f6f6f3; --surface:#ffffff; --surface-2:#f0f1f3; --surface-3:#e6e8ec;
+  --ink:#1f2329; --ink-2:#4a5363; --ink-3:#666e7c; --line:#e1e4e9; --line-2:#c9ced6; --line-ui:#848c99;
+  --accent:#2c5a94; --accent-soft:#e6edf7; --on-accent:#ffffff; --now:#2b3038;
+  --ok:#2f6f51; --ok-soft:#e1efe7; --warn:#8a5408; --warn-soft:#f5ead6; --bad:#b0281c; --bad-soft:#f8e5e2;
+  --k-work:#3061a8; --k-work-bg:#e8eef9;
+  --k-quick:#1a7469; --k-quick-bg:#e0f1ed;
+  --k-meet:#674cab; --k-meet-bg:#efe9f9;
+  --k-block:#5d6674; --k-block-bg:#eceef2;
+  --k-req:#8a5408; --k-req-bg:#f8eedb;
+  --k-remind:#a52b66; --k-remind-bg:#f9e6ef;
+  --due:#b0281c;
+  --log-q:#7d6000; --log-q-bg:#fbf1c7; --log-a:#2f6f51; --log-a-bg:#e1efe7; --log-n:#2c5a94; --log-n-bg:#e6edf7;
+  --mock-bg:#ffffff; --mock-chrome:#f3f4f6; --mock-line:#e5e7eb; --hl:#fff6d3;
+  --shadow:0 1px 2px rgba(16,24,40,.05),0 4px 14px rgba(16,24,40,.06);
+  --pop-shadow:0 10px 30px rgba(16,24,40,.18),0 1px 3px rgba(16,24,40,.08);
+  color-scheme:light;
+}
+/* ダーク（6.2 の表と同じ値） */
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#16181c; --surface:#1d2025; --surface-2:#24282f; --surface-3:#2c313a;
+    --ink:#e3e6ea; --ink-2:#b4bcc8; --ink-3:#959eab; --line:#30353d; --line-2:#3f4550; --line-ui:#6b7380;
+    --accent:#8fb4ea; --accent-soft:#22324a; --on-accent:#0f1520; --now:#dfe3e8;
+    --ok:#7cc6a0; --ok-soft:#1d3229; --warn:#e2ae62; --warn-soft:#36291a; --bad:#f28b82; --bad-soft:#3b2321;
+    --k-work:#8fb4ea; --k-work-bg:#1f2b3d;
+    --k-quick:#72cdbd; --k-quick-bg:#16302d;
+    --k-meet:#b9a7ee; --k-meet-bg:#29233d;
+    --k-block:#a5adb9; --k-block-bg:#262a31;
+    --k-req:#e2ae62; --k-req-bg:#36291a;
+    --k-remind:#ee96c1; --k-remind-bg:#3a1f2c;
+    --due:#f28b82;
+    --log-q:#e8c95a; --log-q-bg:#3a3215; --log-a:#7cc6a0; --log-a-bg:#1d3229; --log-n:#8fb4ea; --log-n-bg:#22324a;
+    --mock-bg:#1b1e23; --mock-chrome:#23272e; --mock-line:#30353d; --hl:#3a3418;
+    --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);
+    --pop-shadow:0 10px 30px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.4);
+    color-scheme:dark;
+  }
+}
+:root[data-theme="dark"],.th-dark{
+  --bg:#16181c; --surface:#1d2025; --surface-2:#24282f; --surface-3:#2c313a;
+  --ink:#e3e6ea; --ink-2:#b4bcc8; --ink-3:#959eab; --line:#30353d; --line-2:#3f4550; --line-ui:#6b7380;
+  --accent:#8fb4ea; --accent-soft:#22324a; --on-accent:#0f1520; --now:#dfe3e8;
+  --ok:#7cc6a0; --ok-soft:#1d3229; --warn:#e2ae62; --warn-soft:#36291a; --bad:#f28b82; --bad-soft:#3b2321;
+  --k-work:#8fb4ea; --k-work-bg:#1f2b3d;
+  --k-quick:#72cdbd; --k-quick-bg:#16302d;
+  --k-meet:#b9a7ee; --k-meet-bg:#29233d;
+  --k-block:#a5adb9; --k-block-bg:#262a31;
+  --k-req:#e2ae62; --k-req-bg:#36291a;
+  --k-remind:#ee96c1; --k-remind-bg:#3a1f2c;
+  --due:#f28b82;
+  --log-q:#e8c95a; --log-q-bg:#3a3215; --log-a:#7cc6a0; --log-a-bg:#1d3229; --log-n:#8fb4ea; --log-n-bg:#22324a;
+  --mock-bg:#1b1e23; --mock-chrome:#23272e; --mock-line:#30353d; --hl:#3a3418;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);
+  --pop-shadow:0 10px 30px rgba(0,0,0,.5),0 1px 3px rgba(0,0,0,.4);
+  color-scheme:dark;
+}
+.th-light,.th-dark{background:var(--mock-bg);color:var(--ink)}
+
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;scroll-behavior:smooth}
+@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.8 var(--font);font-feature-settings:"palt" 0}
+a{color:var(--accent)}
+.wrap{max-width:1280px;margin:0 auto;padding:32px 16px 120px;display:grid;grid-template-columns:230px minmax(0,1fr);gap:48px}
+nav.toc{position:sticky;top:16px;align-self:start;max-height:calc(100vh - 32px);overflow:auto;font-size:13px;line-height:1.6;padding-right:8px}
+nav.toc .tt{font-weight:700;color:var(--ink-2);margin:0 0 8px;font-size:12px;letter-spacing:.08em}
+nav.toc ol{list-style:none;margin:0;padding:0}
+nav.toc li{margin:0}
+nav.toc a{display:block;padding:3px 8px;border-radius:6px;color:var(--ink-2);text-decoration:none}
+nav.toc a:hover{background:var(--surface-2);color:var(--ink)}
+nav.toc ol ol a{padding-left:20px;font-size:12.5px;color:var(--ink-3)}
+@media (max-width:980px){.wrap{grid-template-columns:1fr;gap:16px} nav.toc{position:static;max-height:none;border:1px solid var(--line);border-radius:10px;padding:12px;background:var(--surface)} nav.toc ol ol{display:none}}
+main{min-width:0}
+header.top{margin-bottom:28px}
+.eyebrow{font-size:12px;font-weight:700;letter-spacing:.1em;color:var(--accent);margin-bottom:6px}
+h1{font-size:30px;line-height:1.35;margin:0 0 12px;letter-spacing:.01em}
+h2{font-size:23px;line-height:1.4;margin:72px 0 16px;padding-top:20px;border-top:1px solid var(--line)}
+h2 .no{color:var(--accent);margin-right:10px}
+h3{font-size:18.5px;line-height:1.45;margin:48px 0 12px}
+h4{font-size:15.5px;margin:28px 0 8px}
+p{margin:0 0 14px}
+ul,ol{margin:0 0 14px;padding-left:1.4em}
+li{margin:2px 0}
+.lead{font-size:16.5px;color:var(--ink-2);max-width:62em}
+.meta-line{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink-3)}
+.muted{color:var(--ink-3)}
+.small{font-size:13px}
+b,strong{font-weight:700}
+code{font-family:var(--mono);font-size:.88em;background:var(--surface-2);border:1px solid var(--line);padding:0 5px;border-radius:5px;white-space:nowrap}
+pre{font-family:var(--mono);font-size:12.5px;line-height:1.65;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;overflow-x:auto;margin:10px 0 16px}
+pre code{background:none;border:0;padding:0;white-space:pre;font-size:inherit}
+pre .c{color:var(--ink-3)}
+pre .hl{background:var(--hl);border-radius:3px}
+.tbl{overflow-x:auto;margin:12px 0 20px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+table.t{width:100%;border-collapse:collapse;font-size:13.5px;line-height:1.6}
+.t th,.t td{border-bottom:1px solid var(--line);padding:8px 12px;vertical-align:top;text-align:left}
+.t th{background:var(--surface-2);font-weight:700;white-space:nowrap;font-size:12.5px;color:var(--ink-2)}
+.t tr:last-child td{border-bottom:0}
+.t td.nw{white-space:nowrap}
+.t td.c{text-align:center}
+.box{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 20px;margin:18px 0}
+.box > :last-child{margin-bottom:0}
+.box.key{border-left:5px solid var(--accent)}
+.box.warn{border-left:5px solid var(--warn)}
+.box.ok{border-left:5px solid var(--ok)}
+.box h4:first-child{margin-top:0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:14px 0}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:14px 0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.card h4{margin:0 0 6px;font-size:15px}
+.card p:last-child,.card ul:last-child{margin-bottom:0}
+.big5 .card .nm{font-size:20px;font-weight:800;letter-spacing:.02em}
+.pill{display:inline-block;padding:0 9px;border-radius:999px;font-size:12px;line-height:21px;border:1px solid var(--line-2);background:var(--surface-2);color:var(--ink-2);white-space:nowrap;font-weight:600;vertical-align:1px}
+.pill.S{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.pill.A{background:var(--accent-soft);border-color:var(--accent);color:var(--accent)}
+.pill.B{background:var(--surface-2);border-color:var(--line-2);color:var(--ink-2)}
+.pill.C{background:transparent;border-style:dashed;color:var(--ink-3)}
+.pill.F{background:var(--ok-soft);border-color:var(--ok);color:var(--ok)}
+.pill.fn{background:var(--k-work-bg);border-color:transparent;color:var(--k-work)}
+.pill.op{background:var(--k-quick-bg);border-color:transparent;color:var(--k-quick)}
+.pill.both{background:var(--k-meet-bg);border-color:transparent;color:var(--k-meet)}
+.feat-head{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:48px 0 10px}
+.feat-head h3{margin:0}
+.req-list{font-size:13px;color:var(--ink-3)}
+.spec{counter-reset:sp;list-style:none;padding:0;margin:8px 0 16px}
+.spec li{counter-increment:sp;position:relative;padding-left:40px;margin:6px 0}
+.spec li::before{content:counter(sp,decimal-leading-zero);position:absolute;left:0;top:1px;font-family:var(--mono);font-size:12px;color:var(--ink-3);background:var(--surface-2);border-radius:5px;padding:0 5px;line-height:20px}
+.care{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 12px;font-size:13.5px;background:var(--ok-soft);border-radius:10px;padding:12px 16px;margin:12px 0 18px}
+.care .p{font-family:var(--mono);font-weight:700;color:var(--ok);font-size:12px;padding-top:2px;white-space:nowrap}
+.care .ttl{grid-column:1 / -1;font-weight:700;color:var(--ok);font-size:12.5px;letter-spacing:.06em}
+.repo{display:inline-block;font-family:var(--mono);font-size:11.5px;padding:0 7px;border-radius:5px;background:var(--surface-3);color:var(--ink-2);line-height:20px;white-space:nowrap}
+hr.sep{border:0;border-top:1px dashed var(--line-2);margin:40px 0}
+
+/* ---------- icons ---------- */
+.i{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none;vertical-align:-2px}
+.i.f{fill:currentColor;stroke:none}
+.i.sm{width:12px;height:12px}
+
+/* ---------- kind chips ---------- */
+.k{display:inline-flex;align-items:center;gap:3px;padding:0 6px 0 4px;border-radius:5px;font-size:11.5px;line-height:19px;font-weight:700;white-space:nowrap;vertical-align:1px}
+.k .i{width:12px;height:12px}
+.k-work{color:var(--k-work);background:var(--k-work-bg)}
+.k-quick{color:var(--k-quick);background:var(--k-quick-bg)}
+.k-meet{color:var(--k-meet);background:var(--k-meet-bg)}
+.k-block{color:var(--k-block);background:var(--k-block-bg)}
+.k-req{color:var(--k-req);background:var(--k-req-bg)}
+.k-remind{color:var(--k-remind);background:var(--k-remind-bg)}
+.k-other{color:var(--ink-2);background:var(--surface-2)}
+.k-due{color:var(--due);background:var(--bad-soft)}
+
+/* ---------- mock frame ---------- */
+.mock{margin:22px 0 30px;border:1px solid var(--line-2);border-radius:14px;background:var(--surface);overflow:hidden;box-shadow:var(--shadow)}
+.mock-cap{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;padding:9px 16px;background:var(--mock-chrome);border-bottom:1px solid var(--line);font-size:12.5px;color:var(--ink-2);font-weight:700}
+.mock-cap .where{font-weight:400;color:var(--ink-3)}
+.mock-body{padding:18px;background:var(--mock-bg);font-size:13px;line-height:1.6;overflow-x:auto}
+.mock-notes{margin:0;padding:14px 18px 16px;border-top:1px dashed var(--line);font-size:13px;line-height:1.6;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:8px 24px;background:var(--surface)}
+.mock-notes li{display:flex;gap:8px;margin:0}
+.n{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-size:10.5px;font-weight:800;flex:none;line-height:1;vertical-align:1px;font-family:var(--font);font-style:normal;letter-spacing:0}
+.mock-body .n{box-shadow:0 0 0 2px var(--mock-bg)}
+/* 何の画面のモックか（必ず書く） */
+.mtype{display:inline-flex;align-items:center;font-size:11.5px;font-weight:800;padding:0 8px;line-height:20px;border-radius:6px;background:var(--surface);border:1px solid var(--line-ui);color:var(--ink);white-space:nowrap}
+/* md のプレビューのモックに並べる、そのままの md の文字 */
+.mdsrc{border-top:1px dashed var(--line);background:var(--surface-2);padding:10px 18px 12px}
+.mdsrc-h{font-size:11.5px;font-weight:800;color:var(--ink-2);letter-spacing:.04em;margin-bottom:6px;display:flex;align-items:center;gap:6px}
+.mdsrc-h::before{content:"md";font-family:var(--mono);font-size:10.5px;font-weight:800;padding:0 5px;border-radius:4px;background:var(--ink-2);color:var(--surface);line-height:16px}
+.mdsrc pre{margin:0;background:var(--surface);font-size:12px}
+.adl-btn{display:block;margin-top:8px;font-size:9.5px;font-weight:700;color:var(--ink-2);border:1px solid var(--line-ui);border-radius:5px;padding:2px 2px;text-align:center;line-height:1.25;background:var(--surface)}
+
+/* ---------- generic controls in mocks ---------- */
+.btn{display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 12px;border-radius:8px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink);font-size:12.5px;font-weight:700;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn.sm{height:24px;padding:0 9px;font-size:11.5px;border-radius:7px}
+.btn.ghost{border-color:transparent;background:transparent;color:var(--ink-2)}
+.kbd{display:inline-block;font-family:var(--mono);font-size:10.5px;line-height:16px;padding:0 5px;border:1px solid var(--line-2);border-bottom-width:2px;border-radius:4px;background:var(--surface-2);color:var(--ink-2);font-weight:600;white-space:nowrap}
+.seg{display:inline-flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden;background:var(--surface)}
+.seg span{padding:3px 13px;font-size:12.5px;font-weight:700;color:var(--ink-2);border-left:1px solid var(--line-2);white-space:nowrap}
+.seg span:first-child{border-left:0}
+.seg .on{background:var(--accent);color:var(--on-accent)}
+.switch{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;white-space:nowrap}
+.switch .track{width:36px;height:20px;border-radius:999px;background:var(--line-2);position:relative;flex:none}
+.switch .track::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.switch.on .track{background:var(--accent)}
+.switch.on .track::after{left:18px}
+.switch .st{font-size:11px;font-weight:800;letter-spacing:.06em;color:var(--ink-3);min-width:26px}
+.switch.on .st{color:var(--accent)}
+.inp{min-height:30px;border:1px solid var(--line-2);border-radius:8px;padding:4px 10px;display:flex;align-items:center;gap:6px;background:var(--surface);color:var(--ink);min-width:0}
+.inp.ph{color:var(--ink-3)}
+.inp.focus{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.caret-bar{display:inline-block;width:1.5px;height:15px;background:var(--ink);vertical-align:-3px;margin-left:1px}
+
+/* ---------- popover ---------- */
+.pop{width:min(520px,100%);border:1px solid var(--line-2);border-radius:14px;background:var(--surface);box-shadow:var(--pop-shadow);padding:14px 18px 16px;font-size:13px}
+.pop-h{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.pop-t{font-weight:800;font-size:14.5px}
+/* ピッカーの部品のまとまりの間の薄い区切り線（C-007） */
+.pop-sep{height:1px;background:var(--line);margin:12px 0}
+.grp{font-size:11px;font-weight:800;color:var(--ink-3);letter-spacing:.08em;margin:14px 0 6px;display:flex;align-items:center;gap:8px}
+.grp::after{content:"";flex:1;border-top:1px solid var(--line)}
+.fld{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:10px;min-height:36px;margin:3px 0}
+.fld .lab{color:var(--ink-2);font-size:12.5px;font-weight:600}
+.fld .sub{font-size:11.5px;color:var(--ink-3)}
+.kinds{display:flex;flex-wrap:wrap;gap:6px}
+.kbtn{display:inline-flex;align-items:center;gap:4px;height:30px;padding:0 10px;border-radius:8px;border:1px solid var(--line-2);font-size:12.5px;font-weight:700;color:var(--ink-2);background:var(--surface)}
+.kbtn .i{width:13px;height:13px}
+.kbtn.on{box-shadow:inset 0 0 0 2px currentColor}
+.pop-f{display:flex;justify-content:flex-end;gap:8px;margin-top:16px;align-items:center;flex-wrap:wrap}
+.pop-f .hint{margin-right:auto;font-size:11.5px;color:var(--ink-3);display:flex;gap:10px;flex-wrap:wrap}
+.more{display:flex;align-items:center;gap:6px;color:var(--ink-2);font-weight:700;font-size:12.5px;margin-top:10px}
+.pop-f .hint{font-size:11px}
+.btn .kbd{font-size:9.5px;line-height:14px;padding:0 4px;margin-left:2px}
+.btn.pri .kbd{background:transparent;color:var(--on-accent);border-color:color-mix(in srgb,var(--on-accent) 55%,transparent)}
+/* 補助の画面は、下の行の上に重ねる（押し下げない） */
+.overlay-demo{position:relative}
+.sugg{display:inline-flex;align-items:center;gap:8px;padding:5px 10px;border:1px solid var(--line-2);border-radius:9px;background:var(--surface);box-shadow:var(--pop-shadow);font-size:12.5px;white-space:nowrap}
+.sugg.over{position:absolute;z-index:3}
+.actbar{display:inline-flex;gap:4px;align-items:center;padding:4px;border:1px solid var(--line-2);border-radius:999px;background:var(--surface);box-shadow:var(--pop-shadow)}
+.actbar.over{position:absolute;z-index:3}
+.log .tm{min-width:76px}
+.sugg-t{display:inline-flex;align-items:center;gap:5px;font-weight:700;color:var(--ink)}
+.csslink{margin-top:10px;padding-top:8px;border-top:1px solid var(--line);font-size:12.5px}
+.csslink a{display:inline-flex;align-items:center;gap:5px;font-weight:700}
+.pop.over{position:absolute;z-index:3}
+.ed .ln.under{color:var(--ink)}
+
+/* ---------- dashboard mock ---------- */
+.db{min-width:620px}
+.db-tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);margin-bottom:14px}
+.db-tabs span{padding:7px 16px;font-weight:700;color:var(--ink-2);border-bottom:2.5px solid transparent;margin-bottom:-1px;font-size:13.5px}
+.db-tabs .on{color:var(--accent);border-bottom-color:var(--accent)}
+.db-bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-bottom:12px}
+.proj{border:1px solid var(--line);border-radius:12px;background:var(--surface);margin-bottom:10px}
+.proj-h{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;padding:10px 14px 4px}
+.grip{color:var(--ink-3);font-weight:800;letter-spacing:-3px;padding:2px 6px 2px 2px;border-radius:5px;background:var(--surface-2);line-height:18px;font-size:13px}
+.cv{color:var(--ink-3);width:14px;text-align:center;font-size:11px}
+.pname{font-weight:800;font-size:15px;color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:4px}
+.chips-in{display:inline-flex;flex-wrap:wrap;gap:5px;margin-left:4px}
+.nextm{margin-left:auto;color:var(--ink-2);font-size:12.5px;display:inline-flex;gap:6px;align-items:center;min-width:132px;justify-content:flex-start;white-space:nowrap}
+.db-colh{display:flex;justify-content:flex-end;font-size:11px;font-weight:800;color:var(--ink-3);letter-spacing:.06em;padding:0 14px 4px}
+.db-colh span{min-width:132px}
+/* 並び・深さ・表示（ダッシュボードのすべての一覧。C-004・C-018） */
+.dbv{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--ink-2);white-space:nowrap}
+.dbv .dd{border:1px solid var(--line-2);border-radius:8px;padding:2px 9px;background:var(--surface);color:var(--ink)}
+.seg.sm span{padding:2px 8px;font-size:11.5px}
+.pgoal{color:var(--ink-2);padding:2px 14px 6px 58px;font-size:12.5px}
+.pgoal.empty{color:var(--ink-3)}
+.pgoal .lab{font-weight:700;color:var(--ink-3);margin-right:8px;font-size:12px}
+.nextm .i{color:var(--due)}
+.nextm.none{color:var(--ink-3)}
+.psum{color:var(--ink-2);padding:0 14px 4px 58px;font-size:12.5px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 14px 10px 58px}
+.chip{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:0 9px;line-height:22px;border-radius:999px;background:var(--surface-2);color:var(--ink-2)}
+.chip.bad{color:var(--bad);background:var(--bad-soft)}
+.chip.warn{color:var(--warn);background:var(--warn-soft)}
+.chip.req{color:var(--k-req);background:var(--k-req-bg)}
+.tl-list{list-style:none;margin:0;padding:6px 14px 10px 58px;border-top:1px solid var(--line)}
+.tl-list li{display:flex;align-items:center;gap:8px;min-height:32px;flex-wrap:wrap;margin:0}
+/* 所属は名前の横に書かず、所属の行＋字下げで出す */
+.tl-list li.sec{min-height:26px;font-size:12.5px;font-weight:800;color:var(--ink)}
+.tl-list li.sec .secn{display:inline-flex;align-items:center;gap:6px}
+.tl-list li.sec .secn::before{content:"";width:7px;height:7px;border-radius:2px;border:1.5px solid var(--ink-2)}
+.tl-list li.d1{padding-left:22px}
+.tl-list li.d2{padding-left:44px}
+.tl-list li.case{min-height:28px;font-size:13px;font-weight:800}
+.sicon{display:inline-flex;align-items:center;justify-content:center;width:16px;height:16px;border-radius:4px;border:1.5px solid var(--ink-3);font-size:9px;font-weight:900;flex:none;color:var(--ink-3)}
+.sicon.prog{border-color:var(--k-work);color:var(--k-work)}
+.sicon.wait{border-color:var(--k-req);color:var(--k-req)}
+.sicon.over{border-color:var(--due);color:var(--due)}
+.tname{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px;font-weight:600}
+.tmeta{color:var(--ink-3);font-size:12px}
+.tmeta.bad{color:var(--due);font-weight:700}
+.acc{margin-left:auto;color:var(--ink-2);font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:3px;padding:1px 8px;border-radius:6px;border:1px solid var(--line)}
+.preview{flex-basis:100%;margin:2px 0 8px 24px;padding:8px 12px;border-left:3px solid var(--line-2);background:var(--surface-2);border-radius:0 8px 8px 0;font-size:12.5px;color:var(--ink-2);line-height:1.7}
+.closed-link{font-size:12.5px;color:var(--ink-3);padding:4px 4px}
+.status-card{display:grid;grid-template-columns:86px minmax(0,1fr);gap:4px 12px;padding:8px 14px 12px 58px;font-size:12.8px;border-top:1px solid var(--line)}
+.status-card .sl{color:var(--ink-3);font-weight:700;font-size:12px;padding-top:1px}
+.status-card .sv{color:var(--ink)}
+
+/* ---------- calendar mock ---------- */
+.calm{display:grid;grid-template-columns:46px repeat(3,minmax(170px,1fr));min-width:600px;border:1px solid var(--mock-line);border-radius:10px;overflow:visible;font-size:12px;background:var(--mock-bg);position:relative}
+.calm .hd{padding:6px 10px;border-left:1px solid var(--mock-line);border-bottom:1px solid var(--mock-line);font-weight:800;background:var(--mock-chrome);font-size:12.5px}
+.calm .hd .sub{font-weight:600;color:var(--ink-3);font-size:11px;margin-left:6px}
+.calm .hd.today{color:var(--accent)}
+.calm .corner{background:var(--mock-chrome);border-bottom:1px solid var(--mock-line);border-radius:10px 0 0 0}
+.calm .adl{font-size:9.5px;color:var(--ink-3);padding:6px 2px 0 4px;border-bottom:1px solid var(--mock-line);line-height:1.3;font-weight:700}
+.calm .bandrow{grid-column:2 / 5;position:relative;height:26px;border-bottom:1px dashed var(--mock-line)}
+.calm .band{position:absolute;top:4px;height:18px;border-radius:5px;font-size:11px;font-weight:700;padding:0 8px;display:flex;align-items:center;gap:4px;color:var(--ink-2);border:1px dashed var(--k-block);background:repeating-linear-gradient(135deg,var(--k-block-bg) 0 5px,var(--mock-bg) 5px 10px)}
+.calm .ad{border-left:1px solid var(--mock-line);border-bottom:1px solid var(--mock-line);padding:5px 5px 6px;display:flex;flex-direction:column;gap:3px;min-height:44px}
+.calm .ad .adh{font-size:10px;font-weight:800;color:var(--ink-3);letter-spacing:.06em;display:flex;justify-content:space-between}
+.todo{display:flex;align-items:center;gap:5px;padding:2px 6px;border-radius:6px;background:var(--surface-2);font-size:11.5px;line-height:1.45;border:1px solid transparent}
+.todo .cb{width:12px;height:12px;border:1.5px solid var(--ink-3);border-radius:3px;flex:none}
+.todo.quick .cb{border-radius:50%;border-color:var(--k-quick)}
+.todo .cc{margin-left:auto;font-size:10px;color:var(--ink-3);white-space:nowrap}
+.todo.carry{border-style:dashed;border-color:var(--line-2);background:transparent}
+.calm .tc{position:relative;height:396px;border-bottom:0}
+.calm .tc .tl{position:absolute;right:5px;font-size:10px;color:var(--ink-3);transform:translateY(-50%)}
+.calm .dc{position:relative;height:396px;border-left:1px solid var(--mock-line);background-image:repeating-linear-gradient(to bottom,var(--mock-line) 0 1px,transparent 1px 44px)}
+.ev{position:absolute;left:4px;right:4px;border-radius:6px;padding:3px 7px;font-size:11.5px;line-height:1.35;overflow:hidden;color:var(--ink)}
+.ev .et{font-weight:700;display:flex;align-items:center;gap:4px}
+.ev .es{font-size:10.5px;color:var(--ink-2)}
+.ev.work{background:var(--k-work-bg);border-left:4px solid var(--k-work)}
+.ev.meet{background:var(--k-meet-bg);border-left:4px solid var(--k-meet)}
+.ev.meet .et .i{color:var(--k-meet)}
+.ev.block{background:repeating-linear-gradient(135deg,var(--k-block-bg) 0 5px,var(--mock-bg) 5px 10px);border:1px dashed var(--k-block);color:var(--ink-2)}
+.ev.qslot{background:var(--k-quick-bg);border:1.5px solid var(--k-quick);border-radius:12px}
+.ev.qslot .et{color:var(--k-quick)}
+.ev.dim{opacity:.45}
+/* 取り込んだ予定：題の左は会議の印のまま、メールの印は右上（C-001） */
+.ev.ol{padding-right:20px}
+.ev .src{position:absolute;top:3px;right:4px;display:inline-flex;color:var(--k-meet)}
+.ev.sel{box-shadow:0 0 0 2px var(--accent)}
+.pt{position:absolute;left:0;right:0;height:0;border-top:2px solid currentColor;z-index:2}
+.pt .dot{position:absolute;left:-1px;top:-5px;width:8px;height:8px;border-radius:50%;background:currentColor}
+.pt .lb{position:absolute;left:12px;top:-21px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--mock-bg);padding:0 4px;border-radius:4px;display:inline-flex;align-items:center;gap:3px;line-height:18px}
+.pt.remind{color:var(--k-remind)}
+.pt.req{color:var(--k-req)}
+.pt.due{border-top-style:dashed;color:var(--due);z-index:3}
+.pt.due .dot{display:none}
+.pt.due::before{content:"";position:absolute;left:5px;top:-12px;width:2px;height:12px;background:currentColor}
+.pt.due::after{content:"";position:absolute;left:1px;top:-17px;border-left:5px solid transparent;border-right:5px solid transparent;border-bottom:7px solid currentColor}
+.pt.due .lb{left:16px}
+.nowl{position:absolute;left:-4px;right:0;border-top:2px solid var(--now);z-index:4}
+/* 現在時刻：右向きの三角（● は一瞬の予定、矢印は期限なので、形を分ける） */
+.nowl::before{content:"";position:absolute;left:-2px;top:-6px;width:0;height:0;border-top:5px solid transparent;border-bottom:5px solid transparent;border-left:8px solid var(--now)}
+.nowl .nt{position:absolute;left:-44px;top:-9px;font-size:10px;font-weight:800;color:var(--now);background:var(--mock-bg);padding:0 2px;line-height:16px}
+.adue{display:flex;align-items:center;gap:4px;padding:1px 6px;border-radius:6px;border:1.5px dashed var(--due);color:var(--due);font-size:11.5px;font-weight:700;line-height:1.45;background:var(--mock-bg)}
+.more-n{position:absolute;z-index:3;font-size:11px;font-weight:800;color:var(--ink-2);background:var(--surface);border:1px solid var(--line-ui);border-radius:999px;padding:0 5px;line-height:18px;white-space:nowrap}
+.ctx{position:absolute;z-index:5;width:230px;background:var(--surface);border:1px solid var(--line-2);border-radius:10px;box-shadow:var(--pop-shadow);padding:6px;font-size:12.5px}
+.ctx .ch{font-size:10.5px;font-weight:800;color:var(--ink-3);padding:4px 8px 2px;letter-spacing:.06em}
+.ctx .ci{display:flex;align-items:center;gap:8px;padding:5px 8px;border-radius:6px;color:var(--ink)}
+.ctx .ci.on{background:var(--accent-soft)}
+.ctx .ci .kb{margin-left:auto}
+.ctx hr{border:0;border-top:1px solid var(--line);margin:4px 2px}
+
+/* ---------- gantt mock ---------- */
+.gm{display:grid;grid-template-columns:330px minmax(520px,1fr);border:1px solid var(--mock-line);border-radius:10px;overflow:hidden;font-size:12px;min-width:860px;background:var(--mock-bg)}
+.gm .tree{border-right:1px solid var(--mock-line)}
+.gm .row{height:36px;border-bottom:1px solid var(--mock-line)}
+.gm .tree .row{display:grid;grid-template-columns:minmax(0,1fr) 52px 52px 34px;gap:4px;align-items:center;padding:0 8px}
+.gm .tree .hrow{height:44px;background:var(--mock-chrome);font-weight:800;color:var(--ink-2);font-size:11.5px;align-items:end;padding-bottom:6px}
+.gm .tree .nm{display:flex;align-items:center;gap:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gm .tree .cell{color:var(--ink-2);font-family:var(--mono);font-size:11px;text-align:center;border-radius:5px;padding:2px 0}
+.gm .tree .cell.edit{border:1.5px solid var(--accent);background:var(--surface);color:var(--ink);box-shadow:0 0 0 3px var(--accent-soft);position:relative}
+.gm .tree .cell.none{color:var(--ink-3)}
+.gm .tl{position:relative;background-image:linear-gradient(to right,var(--mock-line) 1px,transparent 1px);background-size:5% 100%}
+.gm .tl .hrow{height:44px;background:var(--mock-chrome);position:relative;border-bottom:1px solid var(--mock-line)}
+.gm .tl .wk{position:absolute;top:4px;font-size:10.5px;font-weight:800;color:var(--ink-2)}
+.gm .tl .dy{position:absolute;bottom:5px;width:5%;text-align:center;font-size:10px;color:var(--ink-3);font-family:var(--mono)}
+.gm .tl .dy.today{color:var(--now);font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.gm .tl .row{position:relative}
+.gbar{position:absolute;top:9px;height:18px;border-radius:5px;display:flex;align-items:center;padding:0 6px;font-size:10.5px;font-weight:700;white-space:nowrap;overflow:visible}
+.gbar.work{background:var(--k-work-bg);border:1.5px solid var(--k-work);color:var(--k-work)}
+.gbar.work .tick{position:absolute;top:3px;width:4px;height:9px;background:var(--k-work);border-radius:1px}
+.gbar.grp{top:15px;height:6px;border-radius:2px;background:var(--ink-2);padding:0}
+.gbar.req{background:var(--k-req-bg);border:1.5px dashed var(--k-req);color:var(--k-req);gap:3px}
+/* 他人の作業：色を持たない灰色の実線のバー（相手の名前）。依頼の破線・枠の斜線と見分ける（質問-004・版 4） */
+.gbar.other{background:var(--surface-2);border:1.5px solid var(--line-ui);color:var(--ink-2);gap:3px}
+.gbar.block{border:1px dashed var(--k-block);background:repeating-linear-gradient(135deg,var(--k-block-bg) 0 5px,var(--mock-bg) 5px 10px);color:var(--ink-2)}
+.gbar.ghost{border:1.5px dashed var(--line-2);background:transparent;color:var(--ink-3);font-weight:600;justify-content:center}
+/* ガントの日付のない行：名前だけを、所属のまとまりのバーの左端にそろえる（リストの形。C-016） */
+.gnd{position:absolute;top:9px;line-height:18px;font-size:10.5px;font-weight:600;color:var(--ink-3);white-space:nowrap;padding-left:9px}
+.gnd::before{content:"";position:absolute;left:1px;top:7px;width:4px;height:4px;border-radius:50%;background:var(--ink-3)}
+.gbar.drag{background:var(--k-work-bg);border:2px solid var(--accent);color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+.gtip{position:absolute;top:-34px;left:50%;transform:translateX(-50%);background:var(--ink);color:var(--bg);font-size:13px;font-weight:800;padding:3px 10px;border-radius:7px;white-space:nowrap;z-index:4}
+.gtip small{font-weight:600;opacity:.8;margin-left:6px;font-size:11px}
+/* 期限（ガント）：縦の破線＋線から左（それより前）へ向く矢印 */
+/* 期限の左向きの矢印は、行の上の端（バーの上の端 9px より上）に出し、バーにかぶせない（C-002） */
+.gdue{position:absolute;top:0;bottom:3px;width:0;border-left:2px dashed var(--due);z-index:2}
+.gdue::before{content:"";position:absolute;left:-11px;top:3px;width:9px;height:2px;background:var(--due)}
+.gdue::after{content:"";position:absolute;left:-16px;top:0;border-top:4px solid transparent;border-bottom:4px solid transparent;border-right:6px solid var(--due)}
+/* ガントの「● ×n」を押したときの一覧（重ねて出す） */
+.gpop{position:absolute;z-index:6;min-width:200px;background:var(--surface);color:var(--ink);border:1px solid var(--line-2);border-radius:8px;box-shadow:var(--pop-shadow);padding:6px 8px;font-size:11.5px}
+.gpop-h{font-weight:800;color:var(--ink-2);font-size:11px;margin-bottom:3px;padding-right:22px}
+.gpop-r{display:flex;align-items:center;gap:5px;min-height:24px;white-space:nowrap}
+.gdue-lb{position:absolute;top:9px;font-size:10.5px;font-weight:800;color:var(--due);white-space:nowrap;background:var(--mock-bg);padding:0 3px;border-radius:3px;z-index:2}
+.gmeet{position:absolute;top:9px;height:18px;width:20px;border-radius:5px;background:var(--k-meet-bg);border:1.5px solid var(--k-meet);color:var(--k-meet);display:flex;align-items:center;justify-content:center}
+.gtoday{position:absolute;top:0;bottom:0;border-left:2px solid var(--now);opacity:.55;z-index:1}
+.gtoday::before{content:"";position:absolute;top:0;left:-6px;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid var(--now)}
+.gquick{position:absolute;top:8px;height:20px;display:inline-flex;align-items:center;gap:4px;padding:0 7px 0 4px;border-radius:10px;border:1.5px solid var(--k-quick);background:var(--k-quick-bg);color:var(--k-quick);font-size:10.5px;font-weight:700;white-space:nowrap}
+.gquick .cb{width:10px;height:10px;border:1.5px solid var(--k-quick);border-radius:50%;flex:none}
+.gm .tree .row.quickrow .nm{color:var(--ink-2)}
+.gm .tree .scale-h{display:flex;align-items:center;gap:6px}
+.gm .tree .scale-h .seg span{padding:0 8px;font-size:11px;line-height:20px}
+.gout{position:absolute;top:9px;font-size:10.5px;font-weight:700;color:var(--ink-2);white-space:nowrap;line-height:18px}
+.ghint{position:absolute;left:8px;right:8px;top:6px;font-size:11.5px;color:var(--ink-3);display:flex;align-items:center;gap:6px}
+.gm .tl .lane{background:var(--surface-2)}
+
+/* ---------- editor mock ---------- */
+.ed{font-size:14px;line-height:1.75;padding:10px 20px 14px;background:var(--mock-bg);color:var(--ink);min-width:620px}
+.ed .h1{font-size:23px;font-weight:800;margin:2px 0 6px}
+.ed .h2{font-size:17px;font-weight:800;margin:16px 0 4px;display:flex;align-items:center;gap:8px}
+.ed .ln{display:flex;align-items:center;gap:6px;min-height:27px;white-space:nowrap}
+.ed .i1{padding-left:24px}.ed .i2{padding-left:48px}.ed .i3{padding-left:72px}.ed .i4{padding-left:96px}
+.ed .bul{width:5px;height:5px;border-radius:50%;background:var(--ink-3);flex:none;margin:0 5px 0 4px}
+.cbx{width:16px;height:16px;border:1.6px solid var(--ink-3);border-radius:4px;display:inline-flex;align-items:center;justify-content:center;font-size:9.5px;font-weight:900;flex:none;line-height:1}
+.cbx.prog{border-color:var(--k-work);color:var(--k-work)}
+.cbx.wait{border-color:var(--k-req);color:var(--k-req)}
+.cbx.done{background:var(--ok);border-color:var(--ok);color:#fff}
+.mchip{font-size:11.5px;color:var(--ink-2);background:var(--surface-2);border-radius:6px;padding:0 7px;line-height:20px;display:inline-flex;align-items:center;gap:4px;font-weight:600}
+.mchip.bad{color:var(--due);background:var(--bad-soft)}
+.mchip.warn{color:var(--warn);background:var(--warn-soft)}
+.mchip.fold{color:var(--ink-3);background:transparent;border:1px dashed var(--line-2)}
+/* md の文字の横の補助の表示は、md の文字から 12px 以上離す（行の gap 6px ＋ 6px。2 章） */
+.ed .ln > .mchip{margin-left:6px}
+.fieldline{display:grid;grid-template-columns:110px minmax(0,1fr);gap:8px;align-items:center;min-height:28px}
+.fieldline .fl{color:var(--ink-2);font-weight:700;font-size:13px;display:flex;align-items:center;gap:6px}
+.fieldline .fl::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--ink-3)}
+.fieldline .gh{color:var(--ink-3);font-style:normal}
+.fieldline .gh.cur{background:var(--accent-soft);border-radius:5px;padding:0 6px;color:var(--accent)}
+.log{display:flex;gap:8px;align-items:baseline;font-size:13.2px;min-height:26px;white-space:nowrap}
+.log .tm{font-size:11px;color:var(--ink-3);font-family:var(--mono);flex:none;min-width:38px}
+.lg{font-size:11px;font-weight:800;padding:0 6px;border-radius:4px;line-height:18px;flex:none}
+.lg.q{color:var(--log-q);background:var(--log-q-bg)}
+.lg.a{color:var(--log-a);background:var(--log-a-bg)}
+.lg.nx{color:var(--log-n);background:var(--log-n-bg)}
+.lg.rq{color:var(--k-req);background:var(--k-req-bg)}
+.logbar{display:flex;align-items:center;gap:8px;margin:4px 0 8px 72px;padding:6px 8px;border:1.5px solid var(--accent);border-radius:10px;background:var(--surface);box-shadow:0 0 0 3px var(--accent-soft);max-width:560px}
+.logbar .ty{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:800;padding:2px 8px;border-radius:6px;background:var(--log-q-bg);color:var(--log-q)}
+.logbar .tx{flex:1;color:var(--ink)}
+.logbar .hn{font-size:11px;color:var(--ink-3);white-space:nowrap;display:flex;gap:6px;align-items:center}
+.scope{border-left:3px solid var(--k-meet);background:linear-gradient(to right,var(--k-meet-bg),transparent 85%);border-radius:0 6px 6px 0;padding:2px 0 6px;margin:2px 0}
+.scope-lab{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:800;color:var(--k-meet);background:var(--k-meet-bg);padding:0 7px;border-radius:4px;line-height:18px}
+.qt{border-left:3px solid var(--line-2);padding:1px 0 1px 10px;color:var(--ink-2);font-style:normal;font-size:13px;margin:2px 0;white-space:normal}
+.qt.bad{font-style:italic;color:var(--ink-3)}
+.inc{border:1px solid var(--line-2);border-radius:10px;margin:6px 0 10px;overflow:hidden;background:var(--mock-bg)}
+.inc-h{display:flex;align-items:center;gap:8px;padding:5px 10px;background:var(--surface-2);font-size:12.5px;border-bottom:1px solid var(--line);font-weight:700;color:var(--ink-2)}
+.inc-h .src{color:var(--ink);text-decoration:underline;text-decoration-color:var(--line-2);text-underline-offset:3px}
+.inc-h .sp{margin-left:auto;display:flex;gap:6px}
+.inc-b{padding:4px 12px 8px}
+.pills{display:inline-flex;gap:4px;margin-left:6px}
+.pa{height:22px;padding:0 9px;font-size:11.5px;border-radius:999px;border:1px solid var(--line-2);background:var(--surface);color:var(--ink-2);display:inline-flex;align-items:center;font-weight:700;gap:3px}
+.pa.pri{border-color:var(--k-req);color:var(--k-req)}
+.lensbar{display:flex;justify-content:flex-end;align-items:center;gap:8px;padding:6px 10px;border-bottom:1px solid var(--line);background:var(--mock-chrome);font-size:12px;color:var(--ink-2)}
+.cursorline{background:var(--accent-soft);border-radius:6px;margin-left:-6px;padding-left:6px}
+.edit-raw{font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
+
+/* ---------- architecture ---------- */
+.arch{display:grid;gap:10px;margin:16px 0}
+.arch .lyr{display:grid;grid-template-columns:200px minmax(0,1fr);gap:14px;align-items:stretch}
+.arch .nm{border-radius:10px;padding:10px 12px;font-weight:800;font-family:var(--mono);font-size:13.5px;display:flex;flex-direction:column;justify-content:center;border:1.5px solid var(--line-2);background:var(--surface)}
+.arch .nm small{font-family:var(--font);font-weight:600;color:var(--ink-3);font-size:11.5px}
+.arch .nm.new{border-color:var(--accent);background:var(--accent-soft)}
+.arch .ds{border:1px solid var(--line);border-radius:10px;padding:8px 12px;background:var(--surface);font-size:13px}
+.arch .arrow{text-align:left;padding-left:84px;color:var(--ink-3);font-size:12px;line-height:1}
+.arch .views{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px}
+.arch .views .nm{font-size:12.5px}
+@media (max-width:640px){.arch .lyr{grid-template-columns:1fr}.arch .arrow{padding-left:12px}}
+
+/* ---------- legend ---------- */
+.legend td{vertical-align:middle}
+.lg-cal{position:relative;height:30px;min-width:150px}
+.lg-cal .ev{top:3px;bottom:3px}
+.lg-cal .pt{top:15px}
+.lg-gan{position:relative;height:30px;min-width:150px}
+.lg-gan .gbar{top:6px}
+.lg-gan .gdue{top:2px;bottom:2px}
+.lg-gan .gmeet{top:6px}
+
+/* ---------- timeline (day flow) ---------- */
+.flow{display:grid;grid-template-columns:110px minmax(0,1fr);gap:0;margin:14px 0;border-left:0}
+.flow .ft{font-family:var(--mono);font-size:12.5px;color:var(--ink-3);padding:10px 12px 10px 0;text-align:right;border-right:2px solid var(--line-2);position:relative}
+.flow .ft::after{content:"";position:absolute;right:-6px;top:16px;width:10px;height:10px;border-radius:50%;background:var(--accent)}
+.flow .fd{padding:8px 0 8px 18px;font-size:14px}
+.flow .fd b{display:block}
+
+/* ---------- report theme switch ---------- */
+.theme-sw{display:inline-flex;border:1px solid var(--line-ui);border-radius:9px;overflow:hidden;margin:0 0 14px;background:var(--surface)}
+.theme-sw button{font:inherit;font-size:12px;font-weight:700;padding:4px 10px;border:0;border-left:1px solid var(--line-2);background:transparent;color:var(--ink-2);cursor:pointer;min-height:28px}
+.theme-sw button:first-child{border-left:0}
+.theme-sw button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent)}
+.theme-sw button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pill.X{background:transparent;border:1px dashed var(--line-ui);color:var(--ink-3)}
+.chg{counter-reset:cg;list-style:none;padding:0;margin:0}
+.chg li{counter-increment:cg;position:relative;padding-left:28px;margin:4px 0;font-size:13.5px}
+.chg li::before{content:counter(cg);position:absolute;left:0;top:3px;width:19px;height:19px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:11px;font-weight:800;display:flex;align-items:center;justify-content:center}
+
+/* ---------- system meta / ext tag ---------- */
+.sys{display:inline-flex;align-items:center;gap:3px;font-size:11px;color:var(--ink-3);border:1px solid var(--line);border-radius:6px;padding:0 6px;line-height:19px;font-weight:600;background:transparent}
+.sys .i{width:11px;height:11px}
+code.ext{color:var(--k-meet);font-weight:700}
+
+/* ---------- theme preview ---------- */
+.th-pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:0}
+.th-pane{padding:14px 16px 16px;background:var(--bg);color:var(--ink);min-width:0}
+.th-pane + .th-pane{border-left:1px solid var(--line-2)}
+.th-pane .th-name{font-size:11px;font-weight:800;letter-spacing:.08em;color:var(--ink-3);margin-bottom:8px}
+.swatch{display:inline-block;width:16px;height:16px;border-radius:4px;border:1px solid rgba(127,127,127,.35);vertical-align:-3px;margin-right:4px}
+.tok td code{white-space:nowrap}
+
+/* ---------- overlap mock ---------- */
+.ovl{display:grid;grid-template-columns:46px 150px 150px 96px;min-width:0;width:max-content;border:1px solid var(--mock-line);border-radius:10px;font-size:12px;background:var(--mock-bg);position:relative}
+.ovl .hd{padding:6px 8px;border-left:1px solid var(--mock-line);border-bottom:1px solid var(--mock-line);font-weight:800;background:var(--mock-chrome);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ovl .corner{background:var(--mock-chrome);border-bottom:1px solid var(--mock-line);border-radius:10px 0 0 0}
+.ovl .tc{position:relative;height:352px}
+.ovl .tc .tl{position:absolute;right:5px;font-size:10px;color:var(--ink-3);transform:translateY(-50%)}
+.ovl .dc{position:relative;height:352px;border-left:1px solid var(--mock-line);background-image:repeating-linear-gradient(to bottom,var(--mock-line) 0 1px,transparent 1px 44px)}
+.ovl .ev{left:auto;right:auto;white-space:nowrap}
+.ovl .ev .et{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block}
+.ovl .ev .et .i{vertical-align:-2px;margin-right:3px}
+.ovl .ev .es{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ovl .ev.bar-only{padding:0}
+.ovl .todo{white-space:nowrap;overflow:hidden;min-width:0}
+.ovl .todo .tx{overflow:hidden;text-overflow:ellipsis;min-width:0}
+.ovl .ad{min-width:0;overflow:hidden}
+.ovl .pt .lb{max-width:calc(100% - 18px);overflow:hidden;text-overflow:ellipsis}
+.wt{display:grid;grid-template-columns:88px minmax(0,1fr);gap:6px 12px;align-items:center;font-size:12px}
+.wt .ev{position:relative;left:auto;right:auto;height:26px;white-space:nowrap;overflow:hidden}
+.wt .ev .et{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.wt .ev .et .i{vertical-align:-2px;margin-right:3px}
+.gl{position:relative;height:36px;border-bottom:1px solid var(--mock-line);background-image:linear-gradient(to right,var(--mock-line) 1px,transparent 1px);background-size:28px 100%}
+.gl .gbar{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:block;line-height:16px;padding:0 6px}
+.gl .gbar .i{vertical-align:-2px;margin-right:3px}
+.glab{font-size:11.5px;color:var(--ink-2);padding:0 10px;display:flex;align-items:center;height:36px;border-bottom:1px solid var(--mock-line);border-right:1px solid var(--mock-line);white-space:nowrap;overflow:hidden}
+.glab span{overflow:hidden;text-overflow:ellipsis}
+
+/* ---------- 目次をたたむ（CSS だけで動く。JS がなくてもよい） ---------- */
+.pane-cb{position:absolute;top:0;left:0;width:1px;height:1px;opacity:0;margin:0}
+.toc-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:0 0 10px}
+.toc-head .tt{margin:0 !important}
+.pane-tg{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;color:var(--ink-2);border:1px solid var(--line-ui);border-radius:8px;padding:3px 9px;min-height:28px;background:var(--surface);cursor:pointer;user-select:none;white-space:nowrap}
+.pane-tg:hover{color:var(--ink);background:var(--surface-2)}
+.pane-tg .when-min{display:none}
+#toc-min:focus-visible ~ .wrap .pane-tg{outline:2px solid var(--accent);outline-offset:2px}
+#toc-min:checked ~ .wrap{grid-template-columns:36px minmax(0,1fr);gap:24px}
+#toc-min:checked ~ .wrap nav.toc > :not(.toc-head){display:none}
+#toc-min:checked ~ .wrap .toc-head .tt{display:none}
+#toc-min:checked ~ .wrap .pane-tg{writing-mode:vertical-rl;padding:10px 4px}
+#toc-min:checked ~ .wrap .pane-tg .when-open{display:none}
+#toc-min:checked ~ .wrap .pane-tg .when-min{display:inline}
+@media (max-width:980px){#toc-min:checked ~ .wrap{grid-template-columns:1fr} #toc-min:checked ~ .wrap .pane-tg{writing-mode:horizontal-tb;padding:3px 9px}}
+
+/* ---------- コメント（JS が動くときだけ出る） ---------- */
+.js-only{display:none}
+html.js .js-only{display:block}
+html.js .wrap{padding-right:34px}
+main{position:relative}
+.cm-layer{position:absolute;top:0;left:100%;width:0;height:0;z-index:6}
+.cm-mark{position:absolute;left:6px;display:inline-flex;align-items:center;justify-content:center;gap:1px;height:20px;min-width:20px;padding:0 4px;border-radius:6px;border:1px solid var(--accent);background:var(--accent-soft);color:var(--accent);font:800 11px/1 var(--font);cursor:pointer}
+.cm-mark.done{border-color:var(--line-ui);background:var(--surface-2);color:var(--ink-3)}
+.cm-mark.ask{border-color:var(--warn);color:var(--warn);background:var(--surface)}
+.cm-mark:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cm-hl{outline:2px solid var(--accent) !important;outline-offset:2px;border-radius:4px}
+.cm-hover{outline:2px dashed var(--accent) !important;outline-offset:2px;cursor:crosshair !important}
+html.cm-picking main{cursor:crosshair}
+.cm-panel{position:fixed;top:0;right:0;bottom:0;width:min(360px,92vw);background:var(--surface);color:var(--ink);border-left:1px solid var(--line-2);box-shadow:var(--pop-shadow);z-index:30;display:flex;flex-direction:column;font-size:13px;line-height:1.6}
+.cm-panel[hidden]{display:none}
+html.cm-open body{padding-right:min(360px,92vw)}
+@media (max-width:1100px){html.cm-open body{padding-right:0}}
+.cm-tab{position:fixed;right:0;top:38%;z-index:30;writing-mode:vertical-rl;font:700 12px/1.4 var(--font);padding:12px 6px;border:1px solid var(--line-2);border-right:0;border-radius:10px 0 0 10px;background:var(--surface);color:var(--ink-2);cursor:pointer;box-shadow:var(--shadow)}
+.cm-tab[hidden]{display:none}
+.cm-tab b{color:var(--accent)}
+.cm-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.cm-h .t{font-weight:800;font-size:14px}
+.cm-h .c{color:var(--ink-3);font-size:12px}
+.cm-h .cm-btn{margin-left:auto}
+.cm-file{padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--ink-2);display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.cm-file{max-height:60vh;overflow:auto}
+.cm-file .fn{font-family:var(--mono);font-size:11px;word-break:break-all;color:var(--ink)}
+.cm-file .sub{font-size:11px;color:var(--ink-3)}
+.cm-file > .cm-row{flex-basis:100%}
+.cm-drop{flex-basis:100%;border:1.5px dashed var(--line-ui);border-radius:8px;padding:5px 8px;font-size:11.5px;color:var(--ink-3);text-align:center}
+.cm-panel.drag{outline:3px dashed var(--accent);outline-offset:-6px}
+.cm-panel.drag .cm-drop{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
+.cm-help{flex-basis:100%;font-size:12px;color:var(--ink-2)}
+.cm-help summary{cursor:pointer;font-weight:700;color:var(--ink-2);width:max-content}
+.cm-help summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cm-help ul{margin:4px 0 6px;padding-left:18px}
+.cm-help li{margin:2px 0;word-break:break-word}
+.cm-msg{flex-basis:100%;font-size:12px;color:var(--ink-2)}
+.cm-msg.bad{color:var(--bad);font-weight:700}
+.cm-msg:empty{display:none}
+.cm-ed{padding:10px 12px;border-bottom:1px solid var(--line);display:grid;gap:6px;background:var(--surface-2)}
+.cm-ed[hidden]{display:none}
+.cm-ed .lab{font-size:11.5px;font-weight:800;color:var(--ink-3)}
+.cm-ed .q{font-size:12px;color:var(--ink-2);border-left:3px solid var(--line-2);padding-left:8px;max-height:4.8em;overflow:hidden}
+.cm-ed textarea{width:100%;min-height:120px;resize:vertical;font:13px/1.6 var(--font);color:var(--ink);background:var(--surface);border:1px solid var(--line-ui);border-radius:8px;padding:6px 8px}
+.cm-ed textarea:focus{outline:2px solid var(--accent);outline-offset:1px}
+.cm-ed select{font:inherit;font-size:12.5px;min-height:28px;border-radius:8px;border:1px solid var(--line-ui);background:var(--surface);color:var(--ink);padding:0 6px}
+.cm-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.cm-btn{font:inherit;font-size:12px;font-weight:700;min-height:28px;padding:0 10px;border-radius:8px;border:1px solid var(--line-ui);background:var(--surface);color:var(--ink);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+.cm-btn:hover{background:var(--surface-2)}
+.cm-btn.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.cm-btn.del{margin-left:auto;color:var(--bad)}
+.cm-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.cm-btn .kbd{font-size:9.5px;line-height:14px;padding:0 4px}
+.cm-list{overflow:auto;flex:1;padding:6px 10px 24px}
+.cm-empty{color:var(--ink-3);font-size:12.5px;padding:10px 2px}
+.cm-item{border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin:8px 0;cursor:pointer;background:var(--surface)}
+.cm-item:hover{border-color:var(--line-ui)}
+.cm-item.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.cm-item .top{display:flex;gap:6px;align-items:center;font-size:11.5px;color:var(--ink-3);font-weight:700}
+.cm-item .top .st{margin-left:auto}
+.cm-item .top .st.open{color:var(--accent)}
+.cm-item .top .st.ask{color:var(--warn)}
+.cm-item .rp{margin-top:6px;padding:4px 0 0 8px;border-left:3px solid var(--line-2)}
+.cm-item .rp.ai{border-left-color:var(--accent)}
+.cm-item .rp .who{font-size:11px;color:var(--ink-3);font-weight:700}
+.cm-th{display:grid;gap:6px;max-height:42vh;overflow:auto}
+.cm-th[hidden]{display:none}
+.cm-th .m{background:var(--surface);border:1px solid var(--line);border-left:3px solid var(--line-2);border-radius:8px;padding:5px 8px}
+.cm-th .m.ai{border-left-color:var(--accent)}
+.cm-th .m.first{border-left-color:var(--ink-3)}
+.cm-th .who{font-size:11px;color:var(--ink-3);font-weight:700}
+.cm-th .b{font-size:12.5px;color:var(--ink);white-space:pre-wrap;word-break:break-word}
+.cm-file .dirty{flex-basis:100%;font-size:11.5px;font-weight:700;color:var(--warn)}
+.cm-item .sec{font-size:11.5px;color:var(--ink-2);font-weight:700}
+.cm-item .q{font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cm-item .b{font-size:12.5px;color:var(--ink);white-space:pre-wrap;max-height:4.8em;overflow:hidden}
+.cm-item .lost{color:var(--warn);font-size:11.5px;font-weight:700}
+
+@media print{nav.toc{display:none}.wrap{display:block}.mock{break-inside:avoid}.cm-panel,.cm-tab,.cm-layer,.js-only,.pane-tg{display:none !important}html.cm-open body{padding-right:0}}
+
+/* ---------- このレポートのモックの部品（r- で始まる） ---------- */
+.r-tagl{display:inline-block;font-size:11px;font-weight:800;letter-spacing:.06em;padding:0 8px;border-radius:999px;line-height:19px;margin-bottom:8px}
+.r-tagl.now{background:var(--surface-3);color:var(--ink-2)}
+.r-tagl.new{background:var(--accent);color:var(--on-accent)}
+.r-ba{display:grid;grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:16px;align-items:start}
+.r-ba > div{min-width:0}
+.r-frame{border:1px solid var(--mock-line);border-radius:10px;background:var(--mock-bg);overflow:hidden}
+.r-scroll{overflow-x:auto}
+.r-bar{display:flex;align-items:center;gap:8px;padding:5px 8px;background:var(--mock-chrome);border-bottom:1px solid var(--mock-line);font-size:12px;white-space:nowrap;min-height:36px}
+.r-gap{flex:1}
+.r-scope{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 8px 0 10px;border:1px solid var(--line-2);border-radius:8px;background:var(--surface);font-weight:700;font-size:12px;color:var(--ink);position:relative}
+.r-scope .lab{color:var(--ink-3);font-weight:600}
+.r-scope .cnt{color:var(--ink-3);font-weight:600;font-size:11px}
+.r-ib{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:1px solid var(--line-2);border-radius:7px;background:var(--surface);color:var(--ink-2);flex:none;position:relative}
+.r-ib.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.r-tb{display:inline-flex;align-items:center;gap:5px;height:26px;padding:0 9px;border:1px solid var(--line-2);border-radius:7px;background:var(--surface);color:var(--ink-2);font-weight:700;font-size:12px;position:relative}
+.r-tb.on{background:var(--accent-soft);color:var(--accent);border-color:var(--accent)}
+.r-menu{border:1px solid var(--line-2);border-radius:10px;background:var(--surface);box-shadow:var(--pop-shadow);padding:6px;font-size:12.5px;width:max-content;min-width:230px;color:var(--ink)}
+.r-menu .mi{display:flex;align-items:center;gap:8px;padding:4px 10px;border-radius:6px;white-space:nowrap;min-height:28px}
+.r-menu .mi.on{background:var(--accent-soft);color:var(--accent);font-weight:700}
+.r-menu .mi .sub{color:var(--ink-3);font-size:11.5px;font-weight:400;margin-left:auto;padding-left:14px}
+.r-menu .mh{font-size:11px;font-weight:800;color:var(--ink-3);letter-spacing:.06em;padding:6px 10px 2px}
+.r-menu .sep{height:1px;background:var(--line);margin:4px 0}
+.r-radio{width:13px;height:13px;border-radius:50%;border:1.6px solid var(--ink-3);flex:none;display:inline-block}
+.r-radio.on{border-color:var(--accent);box-shadow:inset 0 0 0 3px var(--surface),inset 0 0 0 7px var(--accent)}
+.r-chk{width:13px;height:13px;border-radius:3px;border:1.6px solid var(--ink-3);flex:none;display:inline-flex;align-items:center;justify-content:center;font-size:9px;font-weight:900;line-height:1}
+.r-chk.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.r-step{display:inline-flex;align-items:center;border:1px solid var(--line-2);border-radius:7px;overflow:hidden;font-size:12px;font-weight:700;margin-left:auto}
+.r-step span{padding:0 8px;line-height:22px;border-left:1px solid var(--line-2);min-width:24px;text-align:center}
+.r-step span:first-child{border-left:0}
+.r-step .v{min-width:44px;background:var(--surface-2);font-family:var(--mono);font-weight:600}
+.r-pos{position:relative}
+.r-abs{position:absolute;z-index:4}
+/* editor */
+.r-mn{color:var(--ink-3);font-size:12.5px;font-weight:700;font-family:var(--mono);min-width:5.2em}
+.r-mv{color:var(--ink-2)}
+.r-mv.bad{color:var(--due);font-weight:700}
+.r-metaln{background:linear-gradient(to right,transparent 0,var(--surface-2) 0);border-radius:5px}
+.r-pj{display:grid;grid-template-columns:max-content minmax(0,1fr);column-gap:0;margin:2px 0 10px;font-size:13.5px;line-height:1.7}
+.r-pj .l{color:var(--ink-3);font-weight:700;padding:1px 12px 1px 0;white-space:nowrap}
+.r-pj .v{border-left:1px solid var(--line-2);padding:1px 0 1px 12px;white-space:nowrap}
+.r-lt{display:grid;grid-template-columns:max-content max-content minmax(0,1fr);align-items:center;line-height:1.75;font-size:14px}
+.r-lt .b{width:26px;display:flex;justify-content:center}
+.r-lt .b i{width:5px;height:5px;border-radius:50%;background:var(--ink-3);display:block}
+.r-lt .l{color:var(--ink-2);padding-right:12px;white-space:nowrap}
+.r-lt .v{border-left:1px solid var(--line-2);padding-left:12px;white-space:nowrap}
+.r-rec{display:inline-flex;align-items:center;font-size:11.5px;font-weight:700;color:var(--k-req);background:var(--k-req-bg);border-radius:5px;padding:0 6px;line-height:19px}
+.r-tm{color:var(--ink-2);font-variant-numeric:tabular-nums}
+.r-src{font-family:var(--mono);font-size:12.5px;line-height:1.75;padding:10px 16px 14px;white-space:pre;min-width:560px;color:var(--ink)}
+.r-src .t-h{font-weight:800}
+.r-src .t-st{color:var(--k-work);font-weight:700}
+.r-src .t-meta{color:var(--ink-3)}
+.r-src .t-tag{color:var(--k-meet);font-weight:700}
+.r-src .t-due{color:var(--due)}
+.r-src .t-mark{color:var(--ink-3)}
+.r-cur{outline:2px solid var(--accent);outline-offset:1px;border-radius:3px}
+.r-mtg{border-left:3px solid var(--k-meet);background:color-mix(in srgb,var(--k-meet-bg) 45%,transparent)}
+.r-mtg-old{border-left:3px solid var(--k-meet);background:var(--k-meet-bg)}
+.r-raw{font-family:var(--mono);font-size:12.5px;color:var(--ink-2)}
+.r-rawln{border-left:2px dotted var(--line-ui)}
+.r-lab{display:inline-flex;align-items:center;font-size:11px;font-weight:700;border:1px solid currentColor;border-radius:9px;padding:0 8px;line-height:17px;margin-left:8px}
+/* gantt */
+.r-g{display:grid;grid-template-columns:292px 372px;font-size:12px;width:max-content}
+.mock-notes li > span:last-child{min-width:0}
+@media (max-width:980px){code{white-space:normal;overflow-wrap:anywhere}.mock-cap .mtype{white-space:normal}}
+.r-g .tree{border-right:2px solid var(--mock-line)}
+.r-g .hrow{height:52px;background:var(--mock-chrome);border-bottom:2px solid var(--mock-line);display:flex;align-items:flex-end;font-weight:800;color:var(--ink-2);font-size:11.5px}
+.r-g .row{height:28px;border-bottom:1px solid var(--mock-line);display:flex;align-items:center;position:relative}
+.r-g .row.pj{background:var(--accent-soft)}
+.r-g .row.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+.r-g .c-name{flex:1;min-width:0;padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-g .c{width:52px;padding:0 6px;border-left:1px solid var(--mock-line);white-space:nowrap;color:var(--ink-2);height:100%;display:flex;align-items:center;position:relative}
+.r-g .hrow .c{height:26px;gap:4px}
+.r-g .hrow .c-name{padding-bottom:5px}
+.r-g .grip{position:absolute;right:-3px;top:3px;bottom:3px;width:5px;border-radius:3px;background:var(--accent)}
+.r-g .tl{position:relative;background-image:linear-gradient(to right,var(--mock-line) 1px,transparent 1px);background-size:31px 100%}
+.r-g .tl .hrow{display:block;position:relative}
+.r-g .mon{position:absolute;top:4px;font-weight:800;font-size:12px;color:var(--ink-2)}
+.r-g .dnum{position:absolute;bottom:5px;font-size:10.5px;color:var(--ink-3);width:31px;text-align:center;font-weight:600}
+.r-g .bar{position:absolute;top:7px;height:14px;border-radius:4px;background:var(--k-work);opacity:.9}
+.r-g .bar.frame{background:transparent;border:1.5px solid var(--k-work);top:4px;height:20px;opacity:.7}
+.r-g .bar.pjbar{top:5px;height:18px;border-radius:5px;background:var(--accent);opacity:1;color:var(--on-accent);font-weight:800;font-size:11px;padding:0 8px;display:flex;align-items:center;white-space:nowrap;box-shadow:0 0 0 2px var(--mock-bg),0 0 0 3px var(--accent)}
+.r-g .bar.gp{top:9px;height:10px;border-radius:2px;background:var(--ink-3);opacity:.55}
+.r-g .dia{position:absolute;top:8px;width:11px;height:11px;background:var(--due);transform:rotate(45deg);border-radius:2px}
+.r-g .today{position:absolute;top:0;bottom:0;width:2px;background:var(--now);z-index:1}
+.r-g .tw{color:var(--ink-3);font-size:10px;margin-right:2px}
+.r-inf{position:relative;height:136px;min-width:640px}
+.r-inf .zone{position:absolute;top:26px;height:44px;border:1px solid var(--line-2);display:flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;color:var(--ink-2);text-align:center;line-height:1.3}
+.r-inf .zone.buf{background:repeating-linear-gradient(135deg,var(--surface-2) 0 6px,var(--mock-bg) 6px 12px)}
+.r-inf .zone.vis{background:var(--accent-soft);border:2px solid var(--accent);color:var(--accent)}
+.r-inf .zone.no{border-style:dashed;color:var(--ink-3);font-weight:600}
+.r-inf .cap{position:absolute;top:78px;font-size:11px;color:var(--ink-3);text-align:center;line-height:1.35}
+.r-inf .hd{position:absolute;top:2px;font-size:11px;font-weight:800;color:var(--ink-2)}
+/* dashboard */
+.r-db{font-size:13px;line-height:1.6;min-width:340px}
+.r-db .tabs{display:flex;gap:2px;border-bottom:1px solid var(--mock-line);padding:6px 10px 0;background:var(--mock-chrome)}
+.r-db .tab{padding:4px 12px;border-radius:8px 8px 0 0;font-weight:700;font-size:12.5px;color:var(--ink-3)}
+.r-db .tab.on{background:var(--mock-bg);color:var(--ink);border:1px solid var(--mock-line);border-bottom-color:var(--mock-bg);margin-bottom:-1px}
+.r-db .ctl{display:flex;flex-wrap:wrap;gap:6px;padding:8px 10px;align-items:center}
+.r-db .ob{border:1px solid var(--line-2);border-radius:6px;padding:0 8px;font-size:12px;line-height:22px;font-weight:600;white-space:nowrap;background:var(--surface)}
+.r-db .ob.cur{background:var(--surface-3)}
+.r-db .body{padding:4px 12px 12px}
+.r-db .why{font-size:12px;color:var(--ink-3);padding:8px 12px 0}
+.r-db .view{display:flex;align-items:center;gap:8px;padding:6px 12px;background:var(--mock-chrome);border-bottom:1px solid var(--mock-line);font-size:12px;white-space:nowrap}
+.r-db .sec{font-size:11.5px;font-weight:800;color:var(--ink-3);letter-spacing:.06em;margin:12px 0 4px;display:flex;gap:8px;align-items:center}
+.r-db .sec::after{content:"";flex:1;border-top:1px solid var(--line)}
+.r-db .pj{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin:8px 0;background:var(--surface)}
+.r-db .pj .nm{font-weight:800;font-size:14px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.r-db .pj .nx{margin-left:auto;font-size:12px;color:var(--ink-2);font-weight:600;display:inline-flex;align-items:center;gap:4px}
+.r-db .row{display:flex;align-items:center;gap:6px;min-height:24px;white-space:nowrap}
+.r-db .d1{padding-left:18px}.r-db .d2{padding-left:36px}
+.r-db .cx{color:var(--ink-2);font-weight:700;font-size:12.5px}
+.r-db .gray{color:var(--ink-3);font-size:12px}
+.r-db .sent{display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:10px 12px;font-size:12.5px}
+.r-db .slot{display:inline-flex;align-items:center;gap:4px;border:1px solid var(--line-2);border-radius:7px;padding:0 8px;line-height:24px;font-weight:700;background:var(--surface)}
+.r-db .slot.add{border-style:dashed;color:var(--ink-3);font-weight:600}
+/* calendar */
+.r-cal{display:grid;grid-template-columns:40px repeat(3,170px);width:max-content;font-size:12px}
+.r-cal .hd{padding:5px 8px;border-left:1px solid var(--mock-line);border-bottom:1px solid var(--mock-line);font-weight:800;background:var(--mock-chrome)}
+.r-cal .hd.c0{border-left:0}
+.r-cal .tc{position:relative;height:264px}
+.r-cal .tc span{position:absolute;right:4px;font-size:10px;color:var(--ink-3);transform:translateY(-7px)}
+.r-cal .dc{position:relative;height:264px;border-left:1px solid var(--mock-line);background-image:repeating-linear-gradient(to bottom,var(--mock-line) 0 1px,transparent 1px 44px)}
+.r-ev{position:absolute;left:3px;right:3px;border-radius:6px;border-left:4px solid var(--k-work);background:var(--k-work-bg);padding:2px 3px 2px 5px;font-size:11.5px;line-height:1.35;overflow:hidden;color:var(--ink)}
+.r-ev.meet{border-left-color:var(--k-meet);background:var(--k-meet-bg)}
+.r-ev.old{padding-right:14px}
+.r-ev .ti{font-weight:700;overflow-wrap:anywhere}
+.r-ev .ti.one{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-ev .sb{color:var(--ink-2);font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-ln{position:absolute;left:0;right:0;border-top:2px solid var(--k-remind)}
+.r-ln.due{border-top:2px dashed var(--due)}
+.r-ln .lb{position:absolute;top:-19px;font-size:11px;font-weight:700;white-space:nowrap;background:var(--mock-bg);padding:0 3px;border-radius:4px;display:inline-flex;align-items:center;gap:3px;max-width:160px;overflow:hidden}
+.r-ln .dot{position:absolute;left:-1px;top:-5px;width:8px;height:8px;border-radius:50%;background:var(--k-remind)}
+.r-mon{display:grid;grid-template-columns:54px repeat(5,112px);width:max-content;font-size:11.5px}
+.r-mon .hd{padding:4px 8px;border-left:1px solid var(--mock-line);border-bottom:1px solid var(--mock-line);font-weight:800;background:var(--mock-chrome);text-align:center}
+.r-mon .wk{border-bottom:1px solid var(--mock-line);padding:6px 4px;display:flex;flex-direction:column;gap:4px;align-items:center;background:var(--mock-chrome)}
+.r-mon .cell{border-left:1px solid var(--mock-line);border-bottom:1px solid var(--mock-line);padding:3px 4px 5px;display:flex;flex-direction:column;gap:2px;min-height:86px;position:relative}
+.r-mon .cell.open{background:var(--accent-soft)}
+.r-mon .dn{font-weight:800;color:var(--ink-2);display:flex;align-items:center;justify-content:space-between;font-size:11.5px}
+.r-mon .me{border-radius:4px;padding:0 5px;line-height:17px;background:var(--k-work-bg);border-left:3px solid var(--k-work);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.r-mon .me.meet{background:var(--k-meet-bg);border-left-color:var(--k-meet)}
+.r-mon .mor{color:var(--accent);font-weight:700;font-size:11px}
+.r-xb{display:inline-flex;align-items:center;justify-content:center;gap:2px;border:1px solid var(--line-2);border-radius:6px;background:var(--surface);color:var(--ink-2);font-size:10px;font-weight:700;padding:0 5px;line-height:17px;white-space:nowrap}
+.r-xb.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.r-set{width:min(430px,100%);border:1px solid var(--line-2);border-radius:12px;background:var(--surface);box-shadow:var(--pop-shadow);padding:12px 16px 14px;font-size:12.5px}
+.r-set .rw{display:flex;align-items:center;gap:10px;min-height:32px;border-bottom:1px solid var(--line)}
+.r-set .rw:last-child{border-bottom:0}
+.r-set .rw .lb{flex:1;color:var(--ink)}
+.r-set .rw .val{font-family:var(--mono);font-size:12px;border:1px solid var(--line-2);border-radius:6px;padding:0 8px;line-height:22px;background:var(--surface-2)}
+/* tables in this report */
+.r-id{font-family:var(--mono);font-weight:800;color:var(--accent);white-space:nowrap}
+.r-v{display:inline-block;font-size:11.5px;font-weight:800;border-radius:6px;padding:0 7px;line-height:20px;white-space:nowrap}
+.r-v.ok{background:var(--ok-soft);color:var(--ok)}
+.r-v.mid{background:var(--warn-soft);color:var(--warn)}
+.r-v.ng{background:var(--bad-soft);color:var(--bad)}
+.r-fact{font-size:12.5px;color:var(--ink-2)}
+.r-road{display:grid;gap:10px;margin:14px 0}
+.r-road .st{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;border:1px solid var(--line);border-radius:12px;background:var(--surface);padding:12px 16px}
+.r-road .st .no{font-weight:800;color:var(--accent);font-size:14px;line-height:1.4}
+.r-road .st .no small{display:block;color:var(--ink-3);font-weight:600;font-size:11.5px}
+.r-road .st p{margin:0 0 4px}
+@media (max-width:640px){.r-road .st{grid-template-columns:1fr}}
+
+</style>
+<style>
+/* ---------- このレポートだけの部品（2026-11-25） */
+.x-frame{border:1px solid var(--line-2);border-radius:10px;background:var(--surface);overflow:hidden;max-width:640px}
+.x-frame-h{font-size:11.5px;color:var(--ink-3);padding:5px 12px;border-bottom:1px solid var(--line);background:var(--surface-2)}
+.x-ed{font-size:14px;line-height:1.75;padding:10px 18px 14px;color:var(--ink);position:relative}
+.x-ed .l{white-space:nowrap;min-height:25px;display:flex;align-items:center;gap:6px}
+.x-ed .l.i1{padding-left:24px}
+.x-ed .h1{font-size:20px;font-weight:800}
+.x-box{display:inline-block;width:13px;height:13px;border:1.5px solid var(--ink-3);border-radius:3px;flex:none}
+.x-tag{font-size:12px;padding:0 6px;border-radius:5px;background:var(--surface-2);border:1px solid var(--line-2);color:var(--ink-2)}
+.x-tag.hit{outline:2px solid var(--accent);outline-offset:1px}
+.x-caret{display:inline-block;width:2px;height:17px;background:var(--accent);vertical-align:-3px;margin:0 1px}
+.x-sel{background:color-mix(in srgb,var(--accent) 28%,transparent);border-radius:2px}
+.x-sugg{margin:2px 0 6px 24px;width:380px;max-width:100%;padding:4px;border:1px solid var(--line-ui);border-radius:8px;background:var(--surface);box-shadow:var(--shadow);font-size:13px}
+.x-row{display:grid;grid-template-columns:2.2em 8.5em 1fr 1.4em;align-items:center;min-height:28px;padding:2px 6px;border-radius:6px}
+.x-row .s{font-family:var(--mono);color:var(--ink-2);text-align:center}
+.x-row .nm{font-weight:700}
+.x-row .ds{color:var(--ink-2);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x-row .hp{color:var(--ink-3);text-align:right;font-size:12px}
+.x-row.on{background:var(--accent-soft)}
+.x-row.cur .nm::after{content:"（今）";font-weight:400;color:var(--ink-3);font-size:11.5px}
+.x-sep{border:0;border-top:1px solid var(--line-2);margin:4px 2px}
+.x-keys{font-size:11.5px;color:var(--ink-3);padding:3px 8px 2px;border-top:1px solid var(--line);margin-top:4px}
+/* 日時ヘルパー */
+.x-dp{width:400px;max-width:100%;border:1px solid var(--line-ui);border-radius:10px;background:var(--surface);box-shadow:var(--shadow);padding:12px 14px;font-size:13px}
+.x-dp h5{margin:0 0 8px;font-size:14px}
+.x-dp .part{padding:8px 0;border-top:1px solid var(--line)}
+.x-dp .part:first-of-type{border-top:0}
+.x-seg{display:inline-flex;border:1px solid var(--line-2);border-radius:8px;overflow:hidden}
+.x-seg span{padding:4px 12px;min-height:24px;border-left:1px solid var(--line-2)}
+.x-seg span:first-child{border-left:0}
+.x-seg .on{background:var(--accent);color:var(--on-accent);font-weight:700}
+.x-se{display:grid;grid-template-columns:3.6em 1fr 5.5em;gap:6px;align-items:center;margin:4px 0;padding:4px 6px;border-radius:8px;border:2px solid transparent}
+.x-se.act{border-color:var(--accent);background:var(--accent-soft)}
+.x-se .lab{font-weight:700}
+.x-se .lab::before{content:"\00a0\00a0";}
+.x-se.act .lab::before{content:"▶ ";color:var(--accent)}
+.x-fld{border:1px solid var(--line-2);border-radius:6px;padding:3px 8px;background:var(--surface);font-family:var(--mono);min-height:24px}
+.x-err{color:var(--bad);font-size:12px;margin:2px 0 0 4.2em}
+.x-err::before{content:"⚠ "}
+.x-len{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 0 4.2em}
+.x-chip{border:1px solid var(--line-2);border-radius:999px;padding:1px 10px;font-size:12px;background:var(--surface);min-height:22px;display:inline-flex;align-items:center}
+.x-chip.on{background:var(--accent-soft);border-color:var(--accent)}
+.x-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px;margin-top:6px}
+.x-cal b{font-weight:600;color:var(--ink-3);font-size:11px}
+.x-cal span{padding:3px 0;border-radius:5px;min-height:24px;line-height:18px}
+.x-cal .off{color:var(--bad)}
+.x-cal .in{background:var(--accent-soft)}
+.x-cal .st,.x-cal .en{background:var(--accent);color:var(--on-accent);font-weight:700}
+.x-res{font-weight:700;padding:6px 8px;border-radius:6px;background:var(--surface-2)}
+.x-act{display:flex;justify-content:flex-end;gap:8px;margin-top:8px}
+/* カレンダー・ダッシュボード */
+.x-wk{display:grid;grid-template-columns:3em repeat(3,1fr);font-size:11.5px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:var(--surface);min-width:420px}
+.x-wk > div{border-left:1px solid var(--line);border-top:1px solid var(--line);height:26px;position:relative}
+.x-wk .hd{height:24px;font-weight:700;text-align:center;line-height:24px;background:var(--surface-2);border-top:0}
+.x-wk .tm{color:var(--ink-3);text-align:right;padding-right:4px;border-left:0}
+.x-ev{position:absolute;left:3px;right:3px;top:2px;border-radius:5px;padding:0 5px;font-size:11px;line-height:20px;background:var(--k-work-bg,var(--surface-2));border:1px solid var(--line-2);overflow:hidden;white-space:nowrap}
+.x-ev.drop{border:2px dashed var(--accent);background:var(--accent-soft);height:48px;z-index:2}
+.x-ev.ghost{opacity:.45;border-style:dashed}
+.x-ptr{position:absolute;font-size:11px;background:var(--surface);border:1px solid var(--line-2);border-radius:6px;padding:1px 6px;box-shadow:var(--shadow);white-space:nowrap;z-index:3}
+.x-db{width:520px;max-width:100%;border:1px solid var(--line-2);border-radius:10px;background:var(--surface);padding:8px;position:relative}
+.x-pj{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:1px solid var(--line);border-radius:8px;margin:4px 0;background:var(--surface);transition:transform .15s}
+.x-pj .g{color:var(--ink-3);font-family:var(--mono)}
+.x-pj .p{margin-left:auto;font-size:11.5px;color:var(--ink-3)}
+.x-gap{height:34px;margin:4px 0;border:2px dashed var(--accent);border-radius:8px;background:var(--accent-soft)}
+.x-lift{position:absolute;left:40px;right:-14px;top:40px;box-shadow:0 8px 20px rgba(0,0,0,.25);transform:rotate(-1.2deg);border-color:var(--accent);z-index:3}
+.x-q td:first-child{white-space:nowrap;font-weight:700}
+</style>
+<style>
+/* ---------- 版 1（2026-11-26 の要望）のモック用。helper.drawio の再現。色は designTokens の --mw-* を、このページの変数に読み替えたもの ---------- */
+.hp{width:360px;max-width:100%;box-sizing:border-box;border:1px solid var(--line-ui);border-radius:10px;background:var(--surface);box-shadow:var(--pop-shadow);padding:12px 14px;font-size:13px;color:var(--ink);position:relative}
+.hp.sm{width:340px;font-size:12px;padding:10px 12px}
+.hp h5{margin:0 0 8px;font-size:14px}
+.hp-grid{display:grid;grid-template-columns:62px 1fr 66px 74px;gap:4px 6px;align-items:center}
+.hp.sm .hp-grid{grid-template-columns:58px 1fr 60px 56px}
+.hp-h{white-space:nowrap}
+.hp-h{font-size:10.5px;color:var(--ink-3);display:flex;align-items:center;gap:5px;min-height:24px}
+.hp-lab{font-weight:700;display:flex;align-items:center;gap:4px;min-height:24px}
+.hp-f{border:1px solid var(--line-2);border-radius:6px;padding:3px 8px;background:var(--surface);font-family:var(--mono);min-height:24px;box-sizing:border-box;line-height:16px;white-space:nowrap;overflow:hidden}
+.hp-f.act{border:2px solid var(--accent);padding:2px 7px}
+.hp-f.bad{border-color:var(--bad);color:var(--bad)}
+.hp-f.len{font-family:var(--font);font-size:11px}
+.hp-sw{display:inline-block;width:28px;height:16px;border-radius:999px;background:var(--line-2);position:relative;flex:none}
+.hp-sw::after{content:"";position:absolute;top:2px;left:2px;width:12px;height:12px;border-radius:50%;background:var(--surface);box-shadow:0 0 0 1px var(--line-ui)}
+.hp-sw.on{background:var(--accent)}
+.hp-sw.on::after{left:14px}
+.hp-sw-t{font-size:9px;color:var(--ink-3);font-weight:700}
+.off{opacity:.45}
+.off .hp-f{background:var(--surface-2);color:var(--ink-3)}
+.hp-err{color:var(--bad);font-size:11.5px;margin:4px 0 0 58px}
+.hp-cal-h{display:flex;justify-content:space-between;align-items:center;margin-top:8px;font-size:12px}
+.hp-cal-h b{font-weight:700}
+.hp-btn-s{border:1px solid var(--line-2);border-radius:6px;padding:0 8px;font-size:11px;min-height:24px;display:inline-flex;align-items:center;background:var(--surface)}
+.hp-cal{display:grid;grid-template-columns:repeat(7,1fr);gap:2px;text-align:center;font-size:12px;margin-top:4px}
+.hp-dw{font-weight:600;color:var(--ink-3);font-size:11px}
+.hp-d{padding:2px 0;border-radius:5px;min-height:28px;line-height:14px;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.hp-d small{font-size:8.5px;line-height:9px;font-weight:700}
+.hp-d.off1{color:var(--due)}
+.hp-d.dim{color:var(--ink-3)}
+.hp-d.today{box-shadow:inset 0 0 0 1px var(--line-ui)}
+.hp-d.btw{background:color-mix(in srgb,var(--accent) 18%,var(--surface))}
+.hp-d.dk{background:var(--accent);color:var(--on-accent);font-weight:700}
+.hp-d.md{background:color-mix(in srgb,var(--accent) 55%,var(--surface));color:var(--ink);font-weight:700}
+.hp-d.drop{outline:2px dashed var(--accent);outline-offset:-2px}
+.hp-d.ghost{opacity:.5}
+.hp-q-h{font-size:11px;color:var(--ink-3);margin:8px 0 2px}
+.hp-q{display:grid;grid-template-columns:repeat(auto-fill,minmax(4.8em,1fr));gap:6px}
+.hp-q span{border:1px solid var(--line-2);border-radius:8px;padding:3px 2px;text-align:center;font-size:12px;line-height:15px;min-height:40px;box-sizing:border-box;background:var(--surface)}
+.hp-q span small{display:block;font-size:10.5px;color:var(--ink-2)}
+.hp-md{font-family:var(--mono);font-size:14px;margin-top:10px;word-break:break-all}
+.hp-dsp{font-size:11px;color:var(--ink-2);margin-top:2px}
+.hp-act{display:flex;justify-content:space-between;align-items:center;margin-top:8px;gap:8px}
+.hp-act .b{border:1px solid var(--line-2);border-radius:6px;padding:0 10px;min-height:24px;display:inline-flex;align-items:center;gap:4px;font-size:12px;background:var(--surface)}
+.hp-act .b.pri{background:var(--accent);border-color:var(--accent);color:var(--on-accent);font-weight:700}
+.hp-act kbd{font-family:var(--mono);font-size:10px}
+.hp .n{margin-left:4px;flex:none}
+.hp-lab{white-space:nowrap}
+.hp.sm .hp-f{font-size:11px;padding:3px 5px}
+.hp.sm .hp-f.act{padding:2px 4px}
+.hp-row3{display:flex;flex-wrap:wrap;gap:22px;align-items:flex-start}
+.hp-cap{font-size:12px;font-weight:700;margin:0 0 6px;color:var(--ink-2)}
+/* include のモック */
+.ic-ed{border:1px solid var(--line-2);border-radius:8px;background:var(--surface);font-size:12.5px;line-height:1.7;min-width:250px;flex:1 1 280px}
+.ic-ed .t{padding:0 10px}
+.ic-ed .t.fence{font-family:var(--mono);color:var(--ink-2);background:var(--surface-2)}
+.ic-frame{margin:4px 8px;border:1px solid var(--line-ui);border-radius:8px;overflow:hidden;background:var(--surface)}
+.ic-band{display:flex;justify-content:space-between;padding:2px 8px;background:var(--surface-3);font-size:11.5px;font-weight:700}
+.ic-body{padding:2px 8px}
+.ic-body .src{font-family:var(--mono);font-size:12px}
+.ic-body .src .tk{color:var(--k-work)}
+.ic-body .src .mt{color:var(--ink-3)}
+.bx{display:inline-block;width:14px;height:14px;border:1px solid var(--line-ui);border-radius:3px;vertical-align:-2px;margin-right:6px;text-align:center;font-size:10px;line-height:13px;background:var(--surface)}
+.cyc{display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:12.5px}
+.cyc .st{border:1px solid var(--line-2);border-radius:8px;padding:4px 10px;background:var(--surface);display:inline-flex;align-items:center;gap:6px}
+.cyc .ar{color:var(--ink-3)}
+.q-ans td:last-child{white-space:nowrap}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="i-work" viewBox="0 0 16 16"><rect x="2.5" y="4" width="11" height="8" rx="2"/><path d="M5.5 8h5"/></symbol>
+    <symbol id="i-quick" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><path d="M5.6 8.2l1.7 1.7 3.2-3.5"/></symbol>
+    <symbol id="i-meet" viewBox="0 0 16 16"><circle cx="5.5" cy="5.5" r="2"/><circle cx="11" cy="5.5" r="2"/><path d="M1.8 13c0-2.2 1.7-3.6 3.7-3.6s3.7 1.4 3.7 3.6M8.6 10.1c.7-.5 1.5-.7 2.4-.7 2 0 3.4 1.4 3.4 3.6"/></symbol>
+    <symbol id="i-block" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="9" rx="1.6"/><path d="M2.8 9.6l5-5.8M6.4 12.3l7-8"/></symbol>
+    <symbol id="i-req" viewBox="0 0 16 16"><circle cx="6.5" cy="5" r="2.4"/><path d="M2 13.5c0-2.6 2-4.3 4.5-4.3 1.2 0 2.2.4 3 1M10.5 11.5h4M12.8 9.3l1.9 2.2-1.9 2.2"/></symbol>
+<symbol id="i-other" viewBox="0 0 16 16"><circle cx="8" cy="5" r="2.4"/><path d="M3.5 13.5c0-2.6 2-4.3 4.5-4.3s4.5 1.7 4.5 4.3"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 16 16"><path d="M8 1.8a4 4 0 0 0-4 4v2.5l-1.3 2.4h10.6L12 8.3V5.8a4 4 0 0 0-4-4z"/><path d="M6.4 12.6a1.7 1.7 0 0 0 3.2 0"/></symbol>
+    <symbol id="i-due" viewBox="0 0 16 16"><path d="M8 11V3.2M4.6 6.4L8 3l3.4 3.4"/><path d="M1.2 13.6h13.6" stroke-dasharray="2.4 1.8"/></symbol>
+    <symbol id="i-lock" viewBox="0 0 16 16"><rect x="3.5" y="7" width="9" height="7" rx="1.6"/><path d="M5.5 7V5.2a2.5 2.5 0 0 1 5 0V7"/></symbol>
+    <symbol id="i-cal" viewBox="0 0 16 16"><rect x="2.5" y="3.5" width="11" height="10" rx="1.6"/><path d="M2.5 6.8h11M5.5 2v3M10.5 2v3"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.8"/><path d="M8 4.8V8l2.2 1.4"/></symbol>
+    <symbol id="i-file" viewBox="0 0 16 16"><path d="M4 1.8h5l3 3v9.4H4z"/><path d="M9 1.8v3h3"/></symbol>
+    <symbol id="i-open" viewBox="0 0 16 16"><path d="M9 2.5h4.5V7M13.5 2.5L7.5 8.5"/><path d="M11.5 9.5v3.5h-9v-9H6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 16 16"><circle cx="7" cy="7" r="4.5"/><path d="M10.4 10.4l3.6 3.6"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 16 16"><path d="M1.5 8s2.4-4.5 6.5-4.5S14.5 8 14.5 8 12.1 12.5 8 12.5 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 16 16"><rect x="5" y="5" width="8.5" height="8.5" rx="1.5"/><path d="M3 10.5V3.8C3 3.3 3.3 3 3.8 3h6.7"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></symbol>
+    <symbol id="i-send" viewBox="0 0 16 16"><path d="M2.5 8h9M8.5 4.5L12 8l-3.5 3.5"/></symbol>
+    <symbol id="i-mail" viewBox="0 0 16 16"><rect x="2" y="3.5" width="12" height="9" rx="1.6"/><path d="M2.6 4.3L8 8.6l5.4-4.3"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 16 16"><path d="M2 4.5c0-.6.4-1 1-1h3.2l1.4 1.6H13c.6 0 1 .4 1 1v6.4c0 .6-.4 1-1 1H3c-.6 0-1-.4-1-1z"/></symbol>
+  </defs>
+</svg>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="r-panel" viewBox="0 0 16 16"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.8"/><path d="M6 2.8v10.4"/></symbol>
+    <symbol id="r-panel-open" viewBox="0 0 16 16"><rect x="1.8" y="2.8" width="12.4" height="10.4" rx="1.8"/><path d="M6 2.8v10.4M3.4 5.4h1.2M3.4 7.4h1.2"/></symbol>
+    <symbol id="r-gear" viewBox="0 0 16 16"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.6v1.8M8 12.6v1.8M1.6 8h1.8M12.6 8h1.8M3.5 3.5l1.3 1.3M11.2 11.2l1.3 1.3M3.5 12.5l1.3-1.3M11.2 4.8l1.3-1.3"/></symbol>
+    <symbol id="r-filter" viewBox="0 0 16 16"><path d="M2 3h12L9.5 8.5V13l-3-1.5V8.5z"/></symbol>
+    <symbol id="r-chev" viewBox="0 0 16 16"><path d="M4 6l4 4 4-4"/></symbol>
+    <symbol id="r-right" viewBox="0 0 16 16"><path d="M6 4l4 4-4 4"/></symbol>
+    <symbol id="r-target" viewBox="0 0 16 16"><circle cx="8" cy="8" r="5.6"/><circle cx="8" cy="8" r="1.6"/></symbol>
+    <symbol id="r-expand" viewBox="0 0 16 16"><path d="M4 6l4-3.5L12 6M4 10l4 3.5 4-3.5"/></symbol>
+  </defs>
+</svg>
+
+<input type="checkbox" id="toc-min" class="pane-cb" aria-label="目次をたたむ">
+<div class="wrap">
+<nav class="toc" aria-label="目次">
+  <div class="toc-head"><span class="tt">目次と表示</span><label for="toc-min" class="pane-tg" title="目次をたたむ・開く"><span class="when-open">◂ たたむ</span><span class="when-min">目次 ▸</span></label></div>
+  <p class="tt">表示の色</p>
+  <div class="theme-sw" role="group" aria-label="表示の色"><button type="button" data-set="auto" aria-pressed="true">自動</button><button type="button" data-set="light" aria-pressed="false">ライト</button><button type="button" data-set="dark" aria-pressed="false">ダーク</button></div>
+  <p class="tt">目次</p>
+  <ol>
+    <li><a href="#s0">0. 結論（3 分で読む）</a></li>
+    <li><a href="#s1">1. 日時ヘルパーの作り直し</a>
+      <ol>
+        <li><a href="#s1-now">今の作り</a></li>
+        <li><a href="#s1-plan">改修案</a></li>
+        <li><a href="#s1-spec">helper.drawio の読み取り</a></li>
+        <li><a href="#s1-impact">影響範囲とリスク</a></li>
+      </ol>
+    </li>
+    <li><a href="#s2">2. 新しい画面（モック 1〜3）</a>
+      <ol><li><a href="#s2-a11y">要配慮ユーザへの配慮</a></li></ol>
+    </li>
+    <li><a href="#s3">3. 残りの 3 つの要望</a>
+      <ol>
+        <li><a href="#s3-include">include（モック 4）</a></li>
+        <li><a href="#s3-done">@DONE の設定</a></li>
+        <li><a href="#s3-check">チェックの循環と Alt+Q（モック 5）</a></li>
+      </ol>
+    </li>
+    <li><a href="#s4">4. 今までの未確認の分</a>
+      <ol>
+        <li><a href="#s4-list">一覧</a></li>
+        <li><a href="#s4-limit">既知の制限</a></li>
+        <li><a href="#s4-clash">今回とぶつかるもの</a></li>
+      </ol>
+    </li>
+    <li><a href="#s5">5. 決めてほしいこと（質問）</a></li>
+    <li><a href="#s6">6. マイルストーン・波・モデル</a>
+      <ol>
+        <li><a href="#s6-ms">task の一覧</a></li>
+        <li><a href="#s6-waves">実装の順（波）</a></li>
+      </ol>
+    </li>
+    <li><a href="#s7">7. 調べ方と、確かめていないこと</a></li>
+  </ol>
+</nav>
+
+<main>
+<header class="top">
+  <div class="eyebrow">ユーザからの要望（2026-11-26）への改修プラン ／ 元にした「要望.txt」「helper.drawio」（2026-11-26） ／ 版 1（2026-11-27）</div>
+  <h1>要望（2026-11-26）改修プラン<br><span class="muted" style="font-size:19px;font-weight:600">日時ヘルパーの作り直し（helper.drawio）・include の中の表示と操作・完了の @DONE の設定・チェックの循環と Alt+Q</span></h1>
+  <p class="lead">要望を、今のコードを読んで調べ、直し方・影響・リスクと、実装の順（マイルストーン・task・モデル）をまとめました。<b>オーナーは会話（2026-11-27）で「全て推奨案で決めてよい。質問への回答と実機確認は実装完走後にする」と指示済み</b>です。そのため、5 章の質問は<b>推奨案 A で決まったものとして、計画・マイルストーン・task を作りました</b>（各リポジトリに作成済み）。実装の完走後に、質問への答えと実機確認をお願いします。違う答えがあれば、その質問の行にコメントしてください（直す task にします）。</p>
+  <div class="box ok">
+    <h4>版 1 について（前回のレポートとの違い）</h4>
+    <ul class="small" style="margin:0">
+      <li>見た目の正は、2 章のモック 1〜3（<code>helper.drawio</code> を HTML と CSS で再現し、コメントの仕様を注記したもの）。色は designTokens の <code>--mw-*</code> を、このページの変数に読み替えています（<code>--accent</code>＝<code>--mw-accent</code>、<code>--line-2</code>＝<code>--mw-line-2</code>、<code>--bad</code>＝<code>--mw-due</code> など）。</li>
+      <li>前回（2026-11-25）の日時ヘルパーは、まだオーナーの実機確認が済んでいません。今回また作り直すので、確認手順の該当項目が置き換わります（4 章）。</li>
+    </ul>
+  </div>
+  <div class="box js-only cm-howto">
+    <h4>このページへのコメントのしかた</h4>
+    <ul class="small" style="margin:0">
+      <li>コメントしたい要素（文・表の行・モックの部品）を <span class="kbd">Alt</span>+クリック → 右のパネルに書いて「保存」。書いたコメントは、このブラウザの中に残る。</li>
+      <li>書き終えたら、パネルの「<b>md として保存</b>」→ 保存した md を、このページと同じフォルダの <code>改修プランレポート_20261126_comment.markdown</code> に上書きする。AI はこの md を読んで、各コメントの下に返事を書く。</li>
+      <li>AI の返事を見るときは、パネルの「<b>md を読み込む</b>」でその md を選ぶ。</li>
+      <li><b>5 章の質問への回答は、その質問の行へのコメントで書いてください</b>（「A」だけでもかまいません）。モックへの意見は、モックの部品へのコメントで。</li>
+    </ul>
+  </div>
+  <noscript><p class="small muted">このページのコメントの機能は、JavaScript が動く環境でだけ使えます。本文・目次・モックは、このまま読めます。</p></noscript>
+</header>
+
+<!-- ============================================================ 0 -->
+<section id="s0">
+<h2>0. 結論（3 分で読む）</h2>
+<div class="box key">
+  <h4>いちばん大事なこと</h4>
+  <ul>
+    <li><b>日時ヘルパーは、<code>helper.drawio</code> の形に作り直します。</b>今の「形を 1 つ選ぶ」作りを、<b>開始・終了 × 日付・時刻の格子</b>と、<b>時刻の ON/OFF・終了の ON/OFF の 2 つのスイッチ</b>に変えます。OFF の列・行はグレーアウトし、値は消えず、ON に戻すと戻ります。長さの欄は自動計算で、打つと終了が変わります。最小単位は 15 分で、設定で変えられます（2 章・モック 1〜3）。</li>
+    <li><b>include（差し込み）は、ソースモードのときに中身が見えない</b>のが、要望の原因です（今は囲みの文字のまま）。ソースモードでは<b>囲みの文字は残し、その下に枠を出して、中もソースモードにします</b>。ライブプレビューと切り替えても、中が追いかけます。サジェスト・ヘルパー・キーは、中のエディタにもすでに入っていますが、確かめた作りではないので、E2E で固定します（3 章）。</li>
+    <li><b>「完了で @DONE を足す」は、設定にして既定 OFF にします。ただし週報と「今日の完了」は @DONE を見て数えるので、OFF のあいだに完了したタスクは出なくなります</b>（質問-209。設定の説明に書きます）。設定は、エディタだけでなく、カレンダー・ダッシュボード・かんばんのチェックにも効かせます（質問-206）。</li>
+    <li><b>チェックボックスのクリックと Alt+Q は、同じ順（作業中 → 完了 → まだ → 作業中）</b>。順の決まりはパーサーに 1 か所だけ置きます。</li>
+    <li><b>実装は 10 のマイルストーン・24 の task・7 つの波</b>で、いちばん長い道は markdownEditor の M26 → M30 → obsidianExt M33 → M34 の 7 つです（6 章）。nemotron（OpenCode）は、画面でなく仕様が明確な 3 つのマイルストーン（パーサー M25・エディタ M27・M28）に使います。</li>
+  </ul>
+</div>
+<div class="grid2">
+  <div class="card"><h4>前回の未確認（4 章）</h4><p class="small">前回（11/25）と前々回（11/19）の実機確認はまだです。<b>前回の日時ヘルパーの確認項目は、今回の作り直しで置き換わります</b>。ほかは、最後の確認手順で同じ入口から確かめます。</p></div>
+  <div class="card"><h4>見つけたこと（1・3 章）</h4><p class="small">①設定の「すぐ選べる日」が、ヘルパーに<b>効いていない</b>（<code>picker.ts</code> が渡していない）。今回直します。②@DONE を切ると週報が影響を受ける。③<code>helper.drawio</code> の細部（開始を直したとき終了は動くか）が決まっていない（質問-201）。</p></div>
+  <div class="card"><h4>決めてほしいこと（5 章）</h4><p class="small">質問-201〜209 と確認-201。すべて推奨 A で進めてあります。特に質問-201（開始を直したとき終了はどう動くか）・質問-209（週報への影響）。</p></div>
+  <div class="card"><h4>実機でしか分からないこと</h4><p class="small">Alt+Q が Windows の Obsidian の別の動きとぶつからないか・日時ヘルパーのドラッグの触り心地・ソースモードの差し込み。最後の確認手順で確かめます。</p></div>
+</div>
+<p class="small muted">要望と対応する番号（確認手順の「R」）：R1 ソースモードの差し込み ／ R2 差し込みの中の操作 ／ R3 @DONE の設定 ／ R4 チェックボックスのクリック ／ R5 Alt+Q ／ R6 日時ヘルパーの格子・ON/OFF ／ R7 長さ・刻み ／ R8 カレンダー ／ R9 クイック選択 ／ R10 下の 2 行・取消・決定 ／ R11 要配慮（キーボード・読み上げ）。</p>
+</section>
+
+<!-- ============================================================ 1 -->
+<section id="s1">
+<h2>1. 日時ヘルパーの作り直し（markdownEditor・obsidianExt）</h2>
+
+<h3 id="s1-now">1.1 今の作り（調べた事実）</h3>
+<ul>
+  <li>画面は <code>markdownEditor-for-mywork/src/picker/DatePicker.svelte</code>（620 行）。上から「題 → 形のラジオ（時間の範囲・終日・一瞬）→ 開始・終了の行 → 長さのチップ → 形の例 → 月のカレンダー → すぐ選ぶ → 仮 → 結果 → 取消・決定」。幅 400px。</li>
+  <li>値は <code>src/picker/range-model.ts</code> の <code>RangeDraft</code>（<code>shape</code> が <code>range</code>・<code>allDay</code>・<code>instant</code> の 3 つ。<code>active</code> が今入れている行）。<b>形を 1 つ選ぶ作り</b>なので、<code>helper.drawio</code> の「時刻 ON/OFF」と「終了 ON/OFF」の 2 軸（4 通り）とは別の考え方です。</li>
+  <li>ヘルパーを開くのは <code>src/picker/picker.ts</code> の <code>openDatePicker</code>。<b>設定 <code>quickDays</code> を DatePicker に渡していない</b>（<code>grep -n quickDays src/picker/picker.ts</code> が 0 件。DatePicker の既定の 4 つが常に使われる）。設定画面の「すぐ選べる日」は、今は効いていません。</li>
+  <li>時刻の欄は自前の <code>TimeField.svelte</code>（↑↓ は <code>stepTime</code> で 15 分固定）。Esc は外枠の捕捉（<code>onKeyCapture</code>）と、obsidianExt の Scope（前回の M23）で受ける。</li>
+  <li>md の値は、パーサーの <code>TimeValue</code> の 5 種類（<code>date</code>・<code>dateRange</code>（終わりの日を含む）・<code>instant</code>・<code>timeRange</code>・<code>dateTimeRange</code>）。<b>格子の 4 通り（時刻 × 終了の ON/OFF）は、この 5 種類にそのまま対応する</b>（時刻 OFF・終了 OFF＝<code>date</code>、時刻 OFF・終了 ON＝<code>dateRange</code>、時刻 ON・終了 OFF＝<code>instant</code>、両方 ON＝<code>timeRange</code>／<code>dateTimeRange</code>）。パーサーは変えなくてよい。</li>
+</ul>
+
+<h3 id="s1-plan">1.2 改修案</h3>
+<ol>
+  <li><b>値（M28）</b>：<code>src/picker/grid-model.ts</code> を新しく作る。<code>GridDraft</code>（<code>timeOn</code>・<code>endOn</code>・<code>start</code>・<code>end</code>・<code>tentative</code>・<code>focus</code>）と、組み替えの関数（<code>setTimeOn</code>・<code>setEndOn</code>・<code>setStartDate</code> など）、長さ（<code>lengthOf</code>・<code>parseLengthText</code>・<code>setLength</code>・刻みへの丸め）、カレンダーの操作（<code>clickDay</code>・<code>moveByDrag</code>・<code>dayRole</code>）、表記（<code>mdText</code>・<code>displayText</code>）。純粋な関数だけ。</li>
+  <li><b>画面（M29）</b>：格子・スイッチ・長さの欄・下の 2 行・取消／決定・キーの順・aria。<b>カレンダーとクイック選択（M30）</b>：同色塗り・フォーカス側を濃く・ドラッグ・名前と日付の 2 行のボタン・横幅で行数が変わる。</li>
+  <li><b>設定</b>：<code>EditorSettings.timeStepMinutes</code>（既定 15。5・10・15・30・60 から選ぶ。M27 TASK-61）。obsidianExt の設定画面に選択（M32 TASK-84）。</li>
+  <li>Esc・取消・決定のコールバック（前回の M22・M23）は、そのまま使う。新しい画面でも動くことを、Obsidian 実機の E2E（M33 TASK-87）で固定する。</li>
+</ol>
+
+<h3 id="s1-spec">1.3 <code>helper.drawio</code> の読み取りと、計画 AI の仮定</h3>
+<div class="tbl"><table class="t">
+<thead><tr><th>要望（drawio のコメント）</th><th>この計画での決め方</th><th>task</th></tr></thead>
+<tbody>
+<tr><td>時刻を OFF にすると日付のみ。終了を OFF にすると指定日時（終了なし）。長さの概念もなくなる。OFF にした項目は、その列・行がグレーアウトされて値なしで編集できなくなる</td><td>2 つのスイッチ。OFF の列・行は <code>disabled</code>・<code>opacity</code>・値は空表示。<b>値は <code>GridDraft</code> が持ち続け、ON に戻すと戻る</b>。</td><td>TASK-62・65</td></tr>
+<tr><td>長さ：開始終了を入力すると自動計算。開始が入力されていれば長さを編集して終了を自動計算。時刻 OFF の時は日単位のみ。最小入力単位は 15 分（設定で変更可能）</td><td>長さの欄（<code>1日, 2時間</code> の形）。打つと終了が変わる。時刻 OFF は日数だけ（<b>終わりの日を含めて数える</b>。<code>dateRange</code> と同じ。質問-202）。刻みは 5・10・15・30・60 分から選び、長さの丸めと時刻の欄の ↑↓ に使う（質問-208）。</td><td>TASK-61・63・65</td></tr>
+<tr><td>カレンダー：開始日と終了日を同色で塗りつぶし。フォーカスが当たっている方が濃い。DnD で移動可能。同日ならどちらも同時に動く。どちらかだけ変えたい場合は、上部の欄にフォーカスしてからカレンダーの日付をクリック</td><td>同じ色相（<code>--mw-accent</code>）で、フォーカス側が濃く・もう一方が中くらい・間は薄い帯。<b>クリックは、フォーカスのある欄の側だけが動く</b>（同日でも）。<b>ドラッグは、開始・終了のセルをつかむとその側だけ。同じ日のセルは両方が動く</b>。キーボードでは、日にフォーカスして Enter（クリックと同じ）。</td><td>TASK-64・67</td></tr>
+<tr><td>クイック選択：カレンダーの下に定義されたものを配置。行数は横幅で変える</td><td>名前と日付の 2 行のボタンを、CSS の <code>repeat(auto-fill, minmax(4.8em, 1fr))</code> で並べる（幅 360px で 4 つ、狭いと 3 つ・2 つ）。<b>設定 <code>quickDays</code> をヘルパーに通す</b>（今は効いていない）。</td><td>TASK-68</td></tr>
+<tr><td>日時表記：1 行目は md 用文字列。2 行目は表記用文字列</td><td>1 行目＝<code>mdText</code>（<code>formatTime</code> の文字）、2 行目＝<code>displayText</code>（<code>11/20(金)13時～ 11/21(土) 15時 (1日2時間)</code>）。誤りのときは「誤りを直すと、ここに出ます」。</td><td>TASK-64・66</td></tr>
+<tr><td>取消 Esc・決定 Enter（ボタン）</td><td>前回の Esc の仕組みをそのまま。ボタンの文字を「取消 Esc」「決定 Enter」に。</td><td>TASK-66</td></tr>
+<tr><td>（drawio にない）仮の日付</td><td>今の「仮の日付」のチェックは、下の行の左に残す（<code>tentative</code> が md の末尾 <code>?</code> になる）。</td><td>TASK-66</td></tr>
+</tbody></table></div>
+<ul class="small">
+  <li><b>計画 AI の仮定（質問-201。オーナーの答えは推奨 A で決定済み）</b>：開始の日付・時刻を直したとき、<b>開始だけが変わり、長さが変わる</b>。開始が終了を越えたときだけ、終了が前の長さを保って後ろへ動く。（今の画面は「開始を動かすと終了も動く」。要望の「どちらかだけ変えたい場合は…」と合わせて A にした。B「長さを保って終了も動く」なら、<code>grid-model.ts</code> の <code>setStartDate・setStartTime</code> を差し替えるだけ。）</li>
+  <li>日をまたぐ範囲・終日の範囲・一瞬は、4 通りの組み合わせですべて書ける。終了を ON にして日付が同じなら、<code>date</code> として書く（パーサーの決まり：始まりと終わりが同じ日の <code>dateRange</code> は <code>date</code>）。</li>
+  <li>長さ 0 分（開始＝終了）は誤り（今の決まりのまま。決定できない）。</li>
+</ul>
+
+<h3 id="s1-impact">1.4 影響範囲とリスク</h3>
+<ul>
+  <li><b>影響</b>：markdownEditor の <code>src/picker/</code>（<code>DatePicker.svelte</code> を作り直し。<code>range-model.ts</code> の一部は使われなくなる）。<code>picker.ts</code> の props に <code>timeStep</code>・<code>quickDays</code> を足す。obsidianExt は設定 2 項目（刻み・@DONE）と E2E。<b>markdownParser は変えない</b>（5 種類の <code>TimeValue</code> で足りる）。</li>
+  <li><b>リスク 1（高）画面の作り直しが大きい</b>：M29・M30 は難易度 7（Sonnet 5.5）。レビューは 1 段上げ、Sonnet 5.5（medium）。前回、画面の task は 2 回の差し戻しが多かった。</li>
+  <li><b>リスク 2：ドラッグは Shadow DOM の中</b>。Obsidian ではヘルパーが shadow root の中に出るので、<code>document.elementFromPoint</code> は中のセルを返さない（calendar の TASK-45 の原因と同じ）。task に「<code>composedPath</code> で相手のセルを取る」と書いた。</li>
+  <li><b>リスク 3：既存の E2E の書き換えが多い</b>（形のラジオ・長さのチップ・「▶」を確かめていた場面）。task に「消して弱めない・対応を実装メモに書く」を入れた。</li>
+  <li><b>リスク 4：前回の未確認の項目が置き換わる</b>（4 章）。前回の確認手順の項目 16・17・18 は、今回の項目 28・29・32 に置き換えます。</li>
+</ul>
+</section>
+
+<!-- ============================================================ 2 -->
+<section id="s2">
+<h2>2. 日時ヘルパーの新しい画面（モック 1〜3）</h2>
+<p class="small muted"><code>helper.drawio</code> の配置（行・列・スイッチの位置・ボタンの文字・日時の文字）を、そのまま HTML と CSS にしました。コメントの吹き出しの仕様は、各モックの注記にあります。幅は drawio の 340px に近い 360px。日付の曜日は 2026-11-20＝金・11/26＝木（drawio の「今日 11/26 (木)」と同じ）。</p>
+
+<div class="mock">
+  <div class="mock-cap"><span class="mtype">画面：エディタの日時ヘルパー（Ctrl+Shift+Space で開く）</span>モック 1 ｜ 初めの形（時刻 ON・終了 ON） <span class="where">（<code>helper.drawio</code> の再現）</span></div>
+  <div class="mock-body">
+    <div class="hp-row3">
+    <div class="hp" role="group" aria-label="日時ヘルパーのモック">
+      <h5>実施日時を決める</h5>
+      <div class="hp-grid">
+        <div></div><div class="hp-h">日付</div><div class="hp-h"><span class="hp-sw on"></span>時刻 <span class="n">1</span></div><div></div>
+        <div class="hp-lab">開始</div><div class="hp-f act">2026-11-20(金)</div><div class="hp-f">13:00</div><div class="hp-h" style="justify-content:flex-end">長さ <span class="n">3</span></div>
+        <div class="hp-lab"><span class="hp-sw on"></span>終了 <span class="n">2</span></div><div class="hp-f">2026-11-21(土)</div><div class="hp-f">15:00</div><div class="hp-f len">1日, 2時間</div>
+      </div>
+      <div class="hp-cal-h"><span class="hp-btn-s">‹ 前の月</span><b>2026年11月 <span class="n">4</span></b><span class="hp-btn-s">次の月 ›</span></div>
+      <div class="hp-cal" role="group" aria-label="カレンダー 2026年11月">
+<div class="hp-dw">日</div>
+<div class="hp-dw">月</div>
+<div class="hp-dw">火</div>
+<div class="hp-dw">水</div>
+<div class="hp-dw">木</div>
+<div class="hp-dw">金</div>
+<div class="hp-dw">土</div>
+<div class="hp-d off1" aria-label="1日">1</div>
+<div class="hp-d" aria-label="2日">2</div>
+<div class="hp-d off1" aria-label="3日">3</div>
+<div class="hp-d" aria-label="4日">4</div>
+<div class="hp-d" aria-label="5日">5</div>
+<div class="hp-d" aria-label="6日">6</div>
+<div class="hp-d off1" aria-label="7日">7</div>
+<div class="hp-d off1" aria-label="8日">8</div>
+<div class="hp-d" aria-label="9日">9</div>
+<div class="hp-d" aria-label="10日">10</div>
+<div class="hp-d" aria-label="11日">11</div>
+<div class="hp-d" aria-label="12日">12</div>
+<div class="hp-d" aria-label="13日">13</div>
+<div class="hp-d off1" aria-label="14日">14</div>
+<div class="hp-d off1" aria-label="15日">15</div>
+<div class="hp-d" aria-label="16日">16</div>
+<div class="hp-d" aria-label="17日">17</div>
+<div class="hp-d" aria-label="18日">18</div>
+<div class="hp-d" aria-label="19日">19</div>
+<div class="hp-d dk" aria-label="20日 開始">20<small>始</small></div>
+<div class="hp-d off1 md" aria-label="21日 終了">21<small>終</small></div>
+<div class="hp-d off1" aria-label="22日">22</div>
+<div class="hp-d off1" aria-label="23日">23</div>
+<div class="hp-d" aria-label="24日">24</div>
+<div class="hp-d" aria-label="25日">25</div>
+<div class="hp-d today" aria-label="26日">26</div>
+<div class="hp-d" aria-label="27日">27</div>
+<div class="hp-d off1" aria-label="28日">28</div>
+<div class="hp-d off1" aria-label="29日">29</div>
+<div class="hp-d" aria-label="30日">30</div>
+<div class="hp-d dim" aria-label="1日">1</div>
+<div class="hp-d dim" aria-label="2日">2</div>
+<div class="hp-d dim" aria-label="3日">3</div>
+<div class="hp-d dim" aria-label="4日">4</div>
+<div class="hp-d dim" aria-label="5日">5</div>
+</div>
+      <div class="hp-q-h">すぐ選ぶ <span class="n">5</span></div>
+      <div class="hp-q"><span>今日<small>11/26(木)</small></span><span>明日<small>11/27(金)</small></span><span>5営業日後<small>12/3(木)</small></span><span>10営業日後<small>12/10(木)</small></span></div>
+      <div class="hp-md">2026-11-20T13:00/2026-11-21T15:00 <span class="n">6</span></div>
+      <div class="hp-dsp">11/20(金)13時～ 11/21(土) 15時 (1日2時間)</div>
+      <div class="hp-act"><span class="small muted">☐ 仮の日付</span><span style="display:flex;gap:6px"><span class="b">取消 <kbd>Esc</kbd></span><span class="b pri">決定 <kbd>Enter</kbd> <span class="n">7</span></span></span></div>
+    </div>
+    </div>
+  </div>
+  <div class="mdsrc"><div class="mdsrc-h">md の文字</div><pre>- [ ] A 社の見積もりを出す
+  - @実施日時: 2026-11-20T13:00/2026-11-21T15:00      ← 決定で書く文字（パーサーの決まりの書き方。1 行目の文字と同じ）</pre></div>
+  <ol class="mock-notes">
+    <li><span class="n">1</span><span>時刻スイッチ（「時刻」の左）。OFF にすると、開始・終了の時刻の欄がグレーアウトして値が消え、長さは日単位だけになる（モック 2）。<code>aria-label="時刻を指定する"</code>・<code>role="switch"</code>。</span></li>
+    <li><span class="n">2</span><span>終了スイッチ（「終了」の左）。OFF にすると終了の行（日付・時刻・長さ）がグレーアウト。md は終了を含まない（<code>2026-11-20T13:00</code>）。</span></li>
+    <li><span class="n">3</span><span>長さ（終了の行の右）。開始・終了から自動計算（<code>1日, 2時間</code>）。打つと終了が変わる。時刻 OFF のときは日数（<code>2日間</code>）だけ。↑↓ で刻み（既定 15 分）ずつ。</span></li>
+    <li><span class="n">4</span><span>カレンダー。<b>開始 11/20 と終了 11/21 を同じ色相で塗る。フォーカスのある側（今は開始の日付の欄）が濃い</b>。間の日は薄い帯。つかんで別の日へ動かせる。開始・終了のセルには小さな文字の印「始」「終」（色だけに頼らない）。</span></li>
+    <li><span class="n">5</span><span>クイック選択。設定 <code>quickDays</code> のボタン。名前と日付の 2 行。横幅で行数が変わる（<code>auto-fill</code>）。押すと、フォーカスのある欄の側の日付に入る。</span></li>
+    <li><span class="n">6</span><span>1 行目＝md の文字（等幅）。2 行目＝読む文字。誤りのときは両方「誤りを直すと、ここに出ます」。</span></li>
+    <li><span class="n">7</span><span>取消 <kbd>Esc</kbd>・決定 <kbd>Enter</kbd>。Esc はどこにフォーカスがあっても取消。Enter はボタン以外にフォーカスのときに決定。</span></li>
+    <li><span class="n">◦</span><span>表示の色：開始の日付の欄の枠が 2px の濃い色＝フォーカスのある欄（前回の「▶」の代わり）。</span></li>
+  </ol>
+</div>
+
+<div class="mock">
+  <div class="mock-cap"><span class="mtype">画面：エディタの日時ヘルパー（OFF の状態）</span>モック 2 ｜ 時刻 OFF・終了 OFF・両方 OFF <span class="where">（OFF の列・行はグレーアウト。値は消えず、ON に戻すと戻る）</span></div>
+  <div class="mock-body">
+    <div class="hp-row3">
+      <div><p class="hp-cap">A. 時刻 OFF（日付だけの範囲＝<code>dateRange</code>）</p>
+      <div class="hp sm" role="group" aria-label="時刻 OFF のモック">
+        <div class="hp-grid">
+          <div></div><div class="hp-h">日付</div><div class="hp-h off"><span class="hp-sw"></span>時刻</div><div></div>
+          <div class="hp-lab">開始</div><div class="hp-f act">2026-11-20(金)</div><div class="hp-f off">　</div><div class="hp-h" style="justify-content:flex-end">長さ</div>
+          <div class="hp-lab"><span class="hp-sw on"></span>終了</div><div class="hp-f">2026-11-22(日)</div><div class="hp-f off">　</div><div class="hp-f len">3日間</div>
+        </div>
+        <div class="hp-md" style="font-size:12px">2026-11-20/2026-11-22</div>
+        <div class="hp-dsp">11/20(金)～11/22(日) (3日間)</div>
+      </div></div>
+      <div><p class="hp-cap">B. 終了 OFF（<code>instant</code>。終了なし）</p>
+      <div class="hp sm" role="group" aria-label="終了 OFF のモック">
+        <div class="hp-grid">
+          <div></div><div class="hp-h">日付</div><div class="hp-h"><span class="hp-sw on"></span>時刻</div><div></div>
+          <div class="hp-lab">開始</div><div class="hp-f act">2026-11-20(金)</div><div class="hp-f">13:00</div><div class="hp-h off" style="justify-content:flex-end">長さ</div>
+          <div class="hp-lab off"><span class="hp-sw"></span>終了</div><div class="hp-f off">　</div><div class="hp-f off">　</div><div class="hp-f off len">　</div>
+        </div>
+        <div class="hp-md" style="font-size:12px">2026-11-20T13:00</div>
+        <div class="hp-dsp">11/20(金) 13時</div>
+      </div></div>
+      <div><p class="hp-cap">C. 両方 OFF（<code>date</code>。終日）</p>
+      <div class="hp sm" role="group" aria-label="両方 OFF のモック">
+        <div class="hp-grid">
+          <div></div><div class="hp-h">日付</div><div class="hp-h off"><span class="hp-sw"></span>時刻</div><div></div>
+          <div class="hp-lab">開始</div><div class="hp-f act">2026-11-20(金)</div><div class="hp-f off">　</div><div class="hp-h off" style="justify-content:flex-end">長さ</div>
+          <div class="hp-lab off"><span class="hp-sw"></span>終了</div><div class="hp-f off">　</div><div class="hp-f off">　</div><div class="hp-f off len">　</div>
+        </div>
+        <div class="hp-md" style="font-size:12px">2026-11-20</div>
+        <div class="hp-dsp">11/20(金)</div>
+      </div></div>
+    </div>
+  </div>
+  <ol class="mock-notes">
+    <li><span class="n">◦</span><span>グレーアウトした欄は <code>disabled</code>（Tab で入らない）・値は空・<code>opacity: .45</code>。色だけでなく、スイッチの「OFF」の文字・<code>aria-checked="false"</code>・<code>disabled</code> でも分かる。</span></li>
+    <li><span class="n">◦</span><span>A の長さ「3日間」は、終わりの日を含めて数える（11/20・11/21・11/22 の 3 日。パーサーの <code>dateRange</code> と同じ。質問-202）。</span></li>
+    <li><span class="n">◦</span><span>ON に戻すと、前に入れた時刻・終了の値が戻る（<code>GridDraft</code> が値を持ち続ける）。</span></li>
+  </ol>
+</div>
+
+<div class="mock">
+  <div class="mock-cap"><span class="mtype">画面：エディタの日時ヘルパー（操作中の状態）</span>モック 3 ｜ 同じ日・ドラッグ中・誤り <span class="where">（カレンダーの動きと誤りの出し方）</span></div>
+  <div class="mock-body">
+    <div class="hp-row3">
+      <div><p class="hp-cap">A. 開始と終了が同じ日＝1 つのセル（常に濃い）</p>
+      <div class="hp sm" role="group" aria-label="同じ日のモック">
+        <div class="hp-grid">
+          <div class="hp-lab">開始</div><div class="hp-f act">2026-11-20(金)</div><div class="hp-f">13:00</div><div></div>
+          <div class="hp-lab"><span class="hp-sw on"></span>終了</div><div class="hp-f">2026-11-20(金)</div><div class="hp-f">15:00</div><div class="hp-f len">2時間</div>
+        </div>
+        <div class="hp-cal" role="group" aria-label="カレンダー 2026年11月">
+<div class="hp-dw">日</div>
+<div class="hp-dw">月</div>
+<div class="hp-dw">火</div>
+<div class="hp-dw">水</div>
+<div class="hp-dw">木</div>
+<div class="hp-dw">金</div>
+<div class="hp-dw">土</div>
+<div class="hp-d off1" aria-label="1日">1</div>
+<div class="hp-d" aria-label="2日">2</div>
+<div class="hp-d off1" aria-label="3日">3</div>
+<div class="hp-d" aria-label="4日">4</div>
+<div class="hp-d" aria-label="5日">5</div>
+<div class="hp-d" aria-label="6日">6</div>
+<div class="hp-d off1" aria-label="7日">7</div>
+<div class="hp-d off1" aria-label="8日">8</div>
+<div class="hp-d" aria-label="9日">9</div>
+<div class="hp-d" aria-label="10日">10</div>
+<div class="hp-d" aria-label="11日">11</div>
+<div class="hp-d" aria-label="12日">12</div>
+<div class="hp-d" aria-label="13日">13</div>
+<div class="hp-d off1" aria-label="14日">14</div>
+<div class="hp-d off1" aria-label="15日">15</div>
+<div class="hp-d" aria-label="16日">16</div>
+<div class="hp-d" aria-label="17日">17</div>
+<div class="hp-d" aria-label="18日">18</div>
+<div class="hp-d" aria-label="19日">19</div>
+<div class="hp-d dk" aria-label="20日 開始と終了">20<small>始終</small></div>
+<div class="hp-d off1" aria-label="21日">21</div>
+<div class="hp-d off1" aria-label="22日">22</div>
+<div class="hp-d off1" aria-label="23日">23</div>
+<div class="hp-d" aria-label="24日">24</div>
+<div class="hp-d" aria-label="25日">25</div>
+<div class="hp-d today" aria-label="26日">26</div>
+<div class="hp-d" aria-label="27日">27</div>
+<div class="hp-d off1" aria-label="28日">28</div>
+<div class="hp-d off1" aria-label="29日">29</div>
+<div class="hp-d" aria-label="30日">30</div>
+<div class="hp-d dim" aria-label="1日">1</div>
+<div class="hp-d dim" aria-label="2日">2</div>
+<div class="hp-d dim" aria-label="3日">3</div>
+<div class="hp-d dim" aria-label="4日">4</div>
+<div class="hp-d dim" aria-label="5日">5</div>
+</div>
+        <div class="hp-dsp">セルを別の日へつかんで動かすと<b>両方</b>が動く。日を押すと<b>フォーカスのある欄（開始）だけ</b>。</div>
+      </div></div>
+      <div><p class="hp-cap">B. 終了のセルをドラッグ中（11/21 → 11/25）</p>
+      <div class="hp sm" role="group" aria-label="ドラッグ中のモック">
+        <div class="hp-grid">
+          <div class="hp-lab">開始</div><div class="hp-f">2026-11-20(金)</div><div class="hp-f">13:00</div><div></div>
+          <div class="hp-lab"><span class="hp-sw on"></span>終了</div><div class="hp-f act">2026-11-21(土)</div><div class="hp-f">15:00</div><div class="hp-f len">1日, 2時間</div>
+        </div>
+        <div class="hp-cal" role="group" aria-label="カレンダー 2026年11月">
+<div class="hp-dw">日</div>
+<div class="hp-dw">月</div>
+<div class="hp-dw">火</div>
+<div class="hp-dw">水</div>
+<div class="hp-dw">木</div>
+<div class="hp-dw">金</div>
+<div class="hp-dw">土</div>
+<div class="hp-d off1" aria-label="1日">1</div>
+<div class="hp-d" aria-label="2日">2</div>
+<div class="hp-d off1" aria-label="3日">3</div>
+<div class="hp-d" aria-label="4日">4</div>
+<div class="hp-d" aria-label="5日">5</div>
+<div class="hp-d" aria-label="6日">6</div>
+<div class="hp-d off1" aria-label="7日">7</div>
+<div class="hp-d off1" aria-label="8日">8</div>
+<div class="hp-d" aria-label="9日">9</div>
+<div class="hp-d" aria-label="10日">10</div>
+<div class="hp-d" aria-label="11日">11</div>
+<div class="hp-d" aria-label="12日">12</div>
+<div class="hp-d" aria-label="13日">13</div>
+<div class="hp-d off1" aria-label="14日">14</div>
+<div class="hp-d off1" aria-label="15日">15</div>
+<div class="hp-d" aria-label="16日">16</div>
+<div class="hp-d" aria-label="17日">17</div>
+<div class="hp-d" aria-label="18日">18</div>
+<div class="hp-d" aria-label="19日">19</div>
+<div class="hp-d md" aria-label="20日 開始">20<small>始</small></div>
+<div class="hp-d off1 dk ghost" aria-label="21日 終了">21<small>終</small></div>
+<div class="hp-d off1" aria-label="22日">22</div>
+<div class="hp-d off1" aria-label="23日">23</div>
+<div class="hp-d" aria-label="24日">24</div>
+<div class="hp-d drop" aria-label="25日">25</div>
+<div class="hp-d today" aria-label="26日">26</div>
+<div class="hp-d" aria-label="27日">27</div>
+<div class="hp-d off1" aria-label="28日">28</div>
+<div class="hp-d off1" aria-label="29日">29</div>
+<div class="hp-d" aria-label="30日">30</div>
+<div class="hp-d dim" aria-label="1日">1</div>
+<div class="hp-d dim" aria-label="2日">2</div>
+<div class="hp-d dim" aria-label="3日">3</div>
+<div class="hp-d dim" aria-label="4日">4</div>
+<div class="hp-d dim" aria-label="5日">5</div>
+</div>
+        <div class="hp-dsp">つかんだセルは半透明、落とす先に点線の枠。離すと<b>終了だけ</b>が 11/25 になる。Esc でドラッグだけやめる。</div>
+      </div></div>
+      <div><p class="hp-cap">C. 誤り（終了が開始より前）</p>
+      <div class="hp sm" role="group" aria-label="誤りのモック">
+        <div class="hp-grid">
+          <div class="hp-lab">開始</div><div class="hp-f">2026-11-20(金)</div><div class="hp-f">15:00</div><div></div>
+          <div class="hp-lab"><span class="hp-sw on"></span>終了</div><div class="hp-f">2026-11-20(金)</div><div class="hp-f bad">14:00</div><div class="hp-f len">—</div>
+        </div>
+        <div class="hp-err" style="margin-left:46px">⚠ 終了が開始より前です。終了を 15:00 より後にするか、終了の日付を次の日にしてください。</div>
+        <div class="hp-md" style="font-size:12px">誤りを直すと、ここに出ます</div>
+        <div class="hp-dsp">誤りを直すと、ここに出ます</div>
+        <div class="hp-act"><span></span><span style="display:flex;gap:6px"><span class="b">取消 <kbd>Esc</kbd></span><span class="b pri off">決定 <kbd>Enter</kbd></span></span></div>
+      </div></div>
+    </div>
+  </div>
+  <ol class="mock-notes">
+    <li><span class="n">◦</span><span>A：日付の欄にフォーカスのある側だけが、日を押すと動く（同日でも）。ドラッグだけは同日なら両方（要望のコメントどおり）。</span></li>
+    <li><span class="n">◦</span><span>B：ドラッグは、ポインター（マウス・タッチ）で、4px 以上動いたら始まる。それ未満はクリック。範囲の間・外のセルは、つかんでも何も起きない。</span></li>
+    <li><span class="n">◦</span><span>C：誤りは、欄の枠の色（<code>--mw-due</code>）・欄の下の文（<code>role="alert"</code>）・<code>aria-invalid</code> の 3 つで出す。決定は押せない（<code>disabled</code>）。</span></li>
+  </ol>
+</div>
+
+<h3 id="s2-a11y">2.1 要配慮ユーザへの配慮（キーボード導線・フォーカス順・aria）</h3>
+<div class="tbl"><table class="t">
+<thead><tr><th>観点</th><th>決めたこと</th><th>確かめる所</th></tr></thead>
+<tbody>
+<tr><td>Tab の順</td><td>見た目の順：時刻スイッチ → 開始の日付 → 開始の時刻 → 終了スイッチ → 終了の日付 → 終了の時刻 → 長さ → 前の月 → 次の月 → カレンダーの日（1 つだけ <code>tabindex="0"</code>）→ クイック選択 → 仮の日付 → 取消 → 決定。開いたとき開始の日付にフォーカス。</td><td>TASK-66 の E2E（Tab のたびに <code>aria-label</code> を並べて比べる）・確認手順の項目 33</td></tr>
+<tr><td>キーボードだけで最後まで</td><td>Enter＝決定（ボタン以外）、Esc＝取消（どこでも）、スイッチは Space・Enter、カレンダーは矢印・PageUp/Down・Home/End・Enter（<b>ドラッグの代わり</b>）。ドラッグでしかできないことは作らない。</td><td>TASK-67 の E2E</td></tr>
+<tr><td>読み上げ</td><td>すべての欄・ボタンに <code>aria-label</code>（<code>開始の日付</code>・<code>開始の時刻</code>・<code>終了の日付</code>・<code>終了の時刻</code>・<code>長さ</code>・<code>時刻を指定する</code>・<code>終了を指定する</code> など）。ダイアログは <code>role="dialog"</code>。2 行目の表記は <code>aria-live="polite"</code>。誤りの文は <code>role="alert"</code>。日のボタンは <code>20日 開始</code>・<code>21日 終了</code>・<code>22日 範囲内</code>。</td><td>TASK-66・67 の E2E</td></tr>
+<tr><td>色だけに頼らない</td><td>誤り＝枠の色＋文＋<code>aria-invalid</code>。OFF＝<code>opacity</code>＋<code>disabled</code>＋スイッチの「ON／OFF」の文字。開始・終了のセル＝色＋「始」「終」の印。フォーカス＝2px の枠。</td><td>TASK-65〜67</td></tr>
+<tr><td>押せる大きさ</td><td>押せるもの（スイッチ・欄・ボタン・日）は高さ 24px 以上、クイック選択は 40px 以上。</td><td>TASK-65・68 の E2E（<code>getBoundingClientRect</code>）</td></tr>
+<tr><td>ライトとダーク</td><td>色は <code>--mw-*</code> だけ。ライトとダークの両方で、文字と枠の色を <code>getComputedStyle</code> で確かめる。</td><td>TASK-65〜68 の E2E</td></tr>
+</tbody></table></div>
+<p class="small muted">実機の確認手順（項目 28〜33）に、Tab だけで操作する確かめと、誤りが色以外でも分かる確かめを入れます。画面の読み上げソフト（Narrator など）での確かめは、手順に入れますが、私（AI）は実機で動かせないので「未確認」のままになります。</p>
+</section>
+
+<!-- ============================================================ 3 -->
+<section id="s3">
+<h2>3. 残りの 3 つの要望（markdownEditor・markdownParser・obsidianExt）</h2>
+
+<h3 id="s3-include">3.1 include の中の表示と操作（R1・R2）</h3>
+<ul>
+  <li><b>今の作り</b>：差し込みは <code>src/include/include-field.ts</code>。ライブプレビューは、囲み（<code>```include</code>〜閉じ）を枠に置き換え、中は小さなエディタ（<code>include/nested.ts</code> の <code>createNestedEditor</code>）。<b>ソースモードでは、<code>buildDecorations</code>（283〜285 行目）が <code>Decoration.none</code> を返す</b>ので、枠も中身も出ない（囲みの文字のまま）。</li>
+  <li><b>中のモードの追いかけ</b>：<code>childHostOf</code>（<code>nested.ts</code> 28 行目）の <code>isSourceMode</code> は、<code>state</code> を渡さずに親の host に聞く。デモの host は値を返すが、<b>Obsidian の host（<code>editor-host.ts</code> の <code>isSourceMode(state?)</code>）は <code>state</code> がないと false</b>。中のエディタは作るときの値のまま、切り替えに追わない。</li>
+  <li><b>サジェスト・キー</b>：中のエディタも <code>myworkEditor(...)</code> を持つので、サジェスト・ヘルパー・Ctrl+右クリックの部品は入っている。外のキーは <code>nestedEditorExtensions</code>（デモは <code>DemoApp.svelte</code> 71〜74 行目、Obsidian は <code>nested-keys.ts</code>）で中にも渡る。ただし E2E で確かめた作りではない（前回の既知の制限：<code>TASK-66</code> の「差し込みの枠の中の Alt+Space・Ctrl+Space の E2E がない」）。</li>
+  <li><b>改修案（質問-203 A・質問-204 A）</b>：①ソースモードでは、<b>囲みの文字を 1 文字も置き換えず、閉じの行の下に枠（帯と中身）を出す</b>（doc-20 の 1.13「ソースモードは文字を置き換えない」を守る）。②中のエディタは、外のモードを<b>切り替わるたびに</b>追う（<code>readSourceMode</code> を親の値にし、外のモードが変わったら <code>setSourceMode</code> を子へ。作り直さない）。③中のエディタでも、サジェスト・日時ヘルパー・プロパティパネル・Alt+S/T/P・Ctrl+右クリックが外と同じに動くことを E2E で固定し、足りなければ直す。④候補の判定は、<b>中のエディタの文書（差し込みの範囲の行）だけ</b>で行う（外側の見出しの階層は引き継がない）。</li>
+</ul>
+<div class="mock">
+  <div class="mock-cap"><span class="mtype">画面：エディタ（ライブプレビューとソースモード）</span>モック 4 ｜ include の見え方 <span class="where">（左：ライブプレビュー／右：ソースモード＝新しく出す）</span></div>
+  <div class="mock-body">
+    <div class="hp-row3" style="gap:14px">
+      <div class="ic-ed"><div class="t">## 会議のメモ</div>
+        <div class="ic-frame"><div class="ic-band"><span>新基幹システム導入 › タスク</span><span class="small">元を開く　たたむ　書き方を見る</span></div>
+          <div class="ic-body"><div><span class="bx"></span>設計フェーズ <small class="muted">（中のエディタ＝ライブプレビュー）</small></div><div><span class="bx">▶</span>締め日を経理に確認</div></div></div>
+        <div class="t">会議のつづき</div></div>
+      <div class="ic-ed"><div class="t">## 会議のメモ</div>
+        <div class="t fence">```include</div><div class="t fence">[[社内システム#新基幹システム導入#タスク]]</div><div class="t fence">```</div>
+        <div class="ic-frame"><div class="ic-band"><span>新基幹システム導入 › タスク</span><span class="small">元を開く　たたむ</span></div>
+          <div class="ic-body"><div class="src"><span class="tk">- [ ] 設計フェーズ</span></div><div class="src"><span class="tk">- [&gt;] 締め日を経理に確認</span></div><div class="src"><span class="mt">  - @期限: 2026-11-30</span></div><div class="small muted">（中のエディタ＝ソースモード。色だけで、文字は置き換えない）</div></div></div>
+        <div class="t">会議のつづき</div></div>
+    </div>
+  </div>
+  <div class="mdsrc"><div class="mdsrc-h">md の文字（どちらも同じ）</div><pre>## 会議のメモ
+```include
+[[社内システム#新基幹システム導入#タスク]]
+```
+会議のつづき</pre></div>
+  <ol class="mock-notes">
+    <li><span class="n">◦</span><span>左（今のまま）：囲みの文字は枠に置き換わる。中のエディタもライブプレビュー。</span></li>
+    <li><span class="n">◦</span><span>右（新しい）：囲みの文字は残り、その下に枠が出る。中のエディタもソースモードで、<code>mw-source</code> の見た目（箱を出さず、状態の印に色だけ）。帯の「書き方を見る」は、囲みの文字がすぐ上に見えているので出さない。</span></li>
+    <li><span class="n">◦</span><span>Ctrl+Q（Obsidian の「ソースモードの切り替え」）で左右が切り替わり、<b>中のカーソルと打ちかけの文字は保つ</b>（中のエディタを作り直さない）。</span></li>
+  </ol>
+</div>
+<ul class="small">
+  <li><b>影響</b>：markdownEditor の <code>include/</code>（3 ファイル）・<code>source-mode.spec.ts</code> の「ソースモードでは枠が 0 個」の場面（置き換え）。obsidianExt は単体と E2E だけ。パーサー・designTokens は変えない。</li>
+  <li><b>リスク</b>：Obsidian のソースモードの切り替え（<code>setViewState</code>）は外のエディタを作り直すことがある。そのとき中のエディタも作り直され、入れかけの変更は <code>syncWithSource</code> の <code>destroy</code> が書き出す（今の仕組み）。M31 の E2E で確かめる。</li>
+</ul>
+
+<h3 id="s3-done">3.2 完了で @DONE を足す設定（R3）</h3>
+<ul>
+  <li><b>今の作り</b>：markdownParser の <code>src/patch/state.ts</code> の <code>setState</code>（12 行目）が、完了に入るとき必ず <code>@DONE: 今日</code> を足し、出るとき消す。呼ぶのは、エディタ（Alt+S・箱・右クリック）と、obsidianExt のカレンダー・ダッシュボード・かんばんのビューの 4 経路。</li>
+  <li><b>改修案</b>：<code>ParserSettings.addDoneOnCheck</code>（既定 false）を足し、<code>setState(…, opts?: { addDone?: boolean })</code>（<code>opts</code> を省くと足さない）にする。4 経路が設定を渡す。設定画面「状態」の節にスイッチ（説明つき）。<b>完了から出るときの @DONE の削除は、設定に関係なく行う</b>（質問-207 A）。</li>
+  <li><b>影響（重要）</b>：<code>views/weekly.ts</code>（59〜74 行目）の週報は「その週に <code>@DONE</code> の日付があるタスク」だけを数える。<b>OFF のあいだに完了したタスクは、週報と「今日の完了」に出ない</b>。設定の説明に書く。週報を完了の状態だけで数えるのは、別の要望（完了の日が分からないため、週に入れられない）。質問-209。</li>
+  <li><b>リスク</b>：新しい利用者・今までの利用者とも、既定が OFF になる（今は必ず付く）。保存済みの設定に項目がないので、既定 false になる。オーナーの指示どおり。</li>
+</ul>
+
+<h3 id="s3-check">3.3 チェックの循環と Alt+Q（R4・R5）</h3>
+<div class="mock">
+  <div class="mock-cap"><span class="mtype">画面：エディタ（ライブプレビュー）</span>モック 5 ｜ チェックボックスのクリックと Alt+Q <span class="where">（WIP → DONE → TODO → WIP）</span></div>
+  <div class="mock-body">
+    <div class="cyc"><span class="st"><span class="bx">▶</span>作業中（WIP・<code>[&gt;]</code>）</span><span class="ar">→ クリック／Alt+Q →</span><span class="st"><span class="bx">✓</span>完了（DONE・<code>[x]</code>）</span><span class="ar">→</span><span class="st"><span class="bx"></span>まだ（TODO・<code>[ ]</code>）</span><span class="ar">→</span><span class="st"><span class="bx">▶</span>作業中</span></div>
+    <p class="small" style="margin:10px 0 0">順にない状態（待ち <code>[!]</code>・後回し <code>[/]</code>・計画中 <code>[?]</code>・中止 <code>[-]</code>）の箱を押す・Alt+Q を押すと、作業中になる（質問-205 A）。</p>
+  </div>
+  <div class="mdsrc"><div class="mdsrc-h">md の文字</div><pre>- [ ] 見積もりを出す          ← 1 回目 →  - [&gt;] 見積もりを出す
+- [&gt;] 見積もりを出す          ← 2 回目 →  - [x] 見積もりを出す      （@DONE は設定が ON のときだけ足す）
+- [x] 見積もりを出す          ← 3 回目 →  - [ ] 見積もりを出す      （@DONE があれば、設定に関係なく消す）</pre></div>
+  <ol class="mock-notes">
+    <li><span class="n">◦</span><span>順は、パーサーに <code>CHECK_CYCLE = ['doing','done','todo']</code> と <code>nextCheckState</code>・<code>cycleCheck</code> として 1 か所だけ置く（クリックも Alt+Q も同じ関数）。Alt+S の巡回（設定 <code>parser.stateCycle</code>）とは別。</span></li>
+    <li><span class="n">◦</span><span>箱はライブプレビューだけ（ソースモードは箱がない）。Alt+Q はソースモードでも動く。複数行を選んでいれば、全部が次の状態へ（1 回の変更。Ctrl+Z 1 回で戻る）。</span></li>
+  </ol>
+</div>
+<ul class="small">
+  <li><b>今の作り</b>：箱の押しは <code>decorate/task-lines.ts</code> の <code>toggleDone</code>（100〜112 行目。完了なら「まだ」、それ以外は「完了」の 2 択）。Alt+S は <code>state-cycle/state-cycle.ts</code> の <code>cycleStateCommand</code>。</li>
+  <li><b>キー</b>：markdownEditor のデモの <code>defaultKeymap()</code> に <code>Alt-q</code>、obsidianExt の <code>COMMAND_DEFS</code> に <code>cycle-check</code>（Alt+Q）。差し込みの中のエディタにも、<code>nestedBindings</code> が定義から自動で入れる。</li>
+  <li><b>リスク</b>：Alt+Q が Windows の Obsidian の別の動きとぶつかるかは、実機でしか分からない（確認手順の項目 27）。</li>
+</ul>
+</section>
+
+<!-- ============================================================ 4 -->
+<section id="s4">
+<h2>4. 今までの実装の未確認部分</h2>
+<p>元は、<code>20261125/doc-27 - knowledge-002_orchestration-log-20261125.md</code>（前回の指揮 AI の記録。「既知の制限」「代理回答」「コミュニケーション」）・<code>20261119/doc-25 - knowledge-001_…</code>・前回のレポートのコメント。<b>オーナーが確認していないものを、全部ここに並べます</b>。最後（obsidianExt M34）の確認手順の「前回までの分」の章で、同じ入口から確かめます。</p>
+
+<h3 id="s4-list">4.1 一覧</h3>
+<div class="tbl"><table class="t">
+<thead><tr><th>番号</th><th>中身</th><th>今の状態</th><th>今回の改修との関係</th></tr></thead>
+<tbody>
+<tr><td class="nw">作業依頼-101<br><span class="small muted">（2026-11-25）</span></td><td>前回（11/25）の改修の実機確認。確認手順 <code>実機確認20261125_確認手順_20261126.html</code>（項目 11〜22）</td><td>未実施（オーナーの実機確認待ち）。AI は全 12 マイルストーン合格済み</td><td><b>一部置き換わる</b>：日時ヘルパーの項目 16・17・18 は、今回の項目 28・29・32 に置き換える。ほかの項目（11〜15・19〜22）はそのまま再掲</td></tr>
+<tr><td class="nw">作業依頼-001<br><span class="small muted">（2026-11-19）</span></td><td>11/19 の改修の実機確認（<code>実機確認20261119_確認手順_20261119.html</code> の項目 1〜10）</td><td>未実施</td><td>前回の確認手順の「前回の分」で、項目 1〜5・7・8・10 を再掲済み（6・9 のキーは前回の項目 13・14 に代わった）。今回も同じ入口で再掲</td></tr>
+<tr><td class="nw">質問-005<br><span class="small muted">（doc-25）</span></td><td>ガントの既定の行の高さを 24.5px のままにするか、28px にするか</td><td>答えなし（仮定 A＝24.5px）</td><td>ぶつからない。前回の項目 10 を見て答える</td></tr>
+<tr><td class="nw">代理回答 6 件<br><span class="small muted">（doc-25）</span></td><td>質問-001〜004・006・007 の、指揮 AI が代わりに答えたもの（dashboard の狭い幅・止まった部品・知らせ 1 回・レンズの行・ボタンが 2px 高い・メタ行の字の比）</td><td>オーナーのチェックなし</td><td>ぶつからない。実機確認で問題がなければ「この答えでよい」を付ける</td></tr>
+<tr><td class="nw">質問-101〜111・確認-101<br><span class="small muted">（2026-11-25）</span></td><td>前回のレポートの質問 11 件とモック 1〜7 の確認。<b>会話の指示（2026-11-26）で推奨案に決定し、そのまま実装済み</b></td><td>オーナーの答えは未確認（推奨案で進行）</td><td><b>質問-104（時刻の欄を自前の HH:MM にする）は今回も引き継ぐ</b>（新しい格子の時刻の欄は <code>TimeField</code>）。<b>確認-101 のモック 4・5（日時ヘルパー）は、今回のモック 1〜3 に置き換わる</b>。ほかはぶつからない</td></tr>
+<tr><td class="nw">C-006<br><span class="small muted">（前回のコメント）</span></td><td>11/17 の記録の過去 47 件の代理回答を、新しい形で書き直すか</td><td>答えがなければ書き直さない（推奨）</td><td>ぶつからない</td></tr>
+<tr><td class="nw">質問-001・確認依頼-001<br><span class="small muted">（plan-003）</span></td><td>ワークスペースの spec（doc-20）を今回の改修に合わせる task を作るか／止める条件は governance-901 のままでよいか</td><td>未回答（質問-001 は推奨 A＝完走後に task を作る）</td><td>今回の改修も入れて、完走後に doc-20 を直す task を作る（A のまま）</td></tr>
+<tr><td class="nw">指揮 AI の判断<br><span class="small muted">（記録の表）</span></td><td>①calendar TASK-41 AC5「今日やるを別の日の終日欄へ」は仕様どおり作らない ②editor TASK-54 の取消コールバックの確認先を <code>dist/picker/picker.d.ts</code> にした（(b)）</td><td>記録の表にあるが、代理回答一覧には書かれていない</td><td>ぶつからない。確認手順の項目 19〜21 で見える範囲</td></tr>
+</tbody></table></div>
+
+<h3 id="s4-limit">4.2 前回の既知の制限（直さずに残したもの。doc-27 と記録の表から）</h3>
+<div class="tbl"><table class="t">
+<thead><tr><th>制限</th><th>今回の扱い</th></tr></thead>
+<tbody>
+<tr><td>editor TASK-43：題が折り返して 2 段になる行の E2E がない</td><td>残る（前回の項目 11 で実機を見る）</td></tr>
+<tr><td>editor TASK-44：E2E は本文の字を継承の形では測っていない</td><td>残る（前回の項目 8 で実機を見る）</td></tr>
+<tr><td>obsidianExt TASK-66：<b>差し込みの枠の中の Alt+Space・Ctrl+Space の実機の E2E がない</b></td><td><b>置き換わる</b>：今回 M31（TASK-82）が、差し込みの中の Ctrl+Space などを実機の E2E で固定する</td></tr>
+<tr><td>obsidianExt TASK-67：確認手順の項目 6 の引用に <code>[ ] </code> がない（任意）</td><td>前回の確認手順は今回の「前回の分」で作り直すので消える</td></tr>
+<tr><td>dashboard TASK-19：一覧が長いときの「コピーしました」の貼り付きは、一時スクリプトで確かめた</td><td>残る</td></tr>
+<tr><td>dashboard M11 の任意 2・4（レビュー）</td><td>残る（前回の確認手順の項目 22 で見る）</td></tr>
+<tr><td>全件の Obsidian E2E で、meeting・context-click・source-mode が全件の中だけ落ちる（単独で通る。時刻・DevTools の切断）</td><td>残る（既知。今回の全件でも同じ扱い）</td></tr>
+<tr><td>obsidianExt の単体 473 件中 1 件（nested-keys）が前から失敗</td><td>今回 TASK-85 が <code>nested-keys.test.ts</code> を直すので、その件も合わせて確かめる</td></tr>
+<tr><td>日時ヘルパーの取消（Esc）のあとの Ctrl+Z の動き（前回の項目 19 で見て書く）</td><td>今回も、項目 32 で同じ見方をする</td></tr>
+</tbody></table></div>
+<ul class="small">
+  <li>決まりに反したこと（前回の記録）：署名が Sonnet になったコミット 2 件（書き換えず残した）・<code>cat &gt;&gt;</code> での追記など。今回の依頼文の「特に気をつけること」に、具体例を足します（記録の文書 knowledge-003）。</li>
+</ul>
+
+<h3 id="s4-clash">4.3 今回の改修と<b>ぶつかるもの</b>（置き換わるもの）</h3>
+<div class="tbl"><table class="t">
+<thead><tr><th>前回の分</th><th>どうなるか</th></tr></thead>
+<tbody>
+<tr><td>前回の日時ヘルパーの作り直し（markdownEditor M21・M22。TASK-51〜54）</td><td>画面（<code>DatePicker.svelte</code>）と値（<code>RangeDraft</code> の形の選択）は、今回の M28〜M30 で<b>作り直す</b>。<code>TimeField</code>（自前の時刻の欄）・Esc の取消の仕組み（<code>cancelActiveDatePicker</code>・<code>onCancel</code>）・<code>range-model.ts</code> の <code>validate</code> の文は引き継ぐ。</td></tr>
+<tr><td>前回の確認手順の項目 16（日をまたぐ）・17（誤り・終日・一瞬）</td><td><b>今回の項目 28（格子）・29（長さ）・32（下の 2 行・取消・決定・誤り）に置き換わる</b>。「前回までの分」では「置き換え済み」と書き、前回の手順では確かめない。</td></tr>
+<tr><td>前回の項目 18（Esc でヘルパー・プロパティパネルが閉じるか）</td><td>ヘルパーの Esc は今回の項目 32 に含める。<b>プロパティパネルの Esc は前回の項目 18 のまま残す</b>。</td></tr>
+<tr><td>前回のモック 4・5・確認-101・質問-104</td><td>モック 1〜3 と確認-201 に置き換わる。質問-104 は引き継ぐ。</td></tr>
+<tr><td>obsidianExt TASK-66 の制限</td><td>3.1・M31 で置き換え（上の表）。</td></tr>
+</tbody></table></div>
+<p class="small">前回の項目の番号は、前回の確認手順の文書を開いて確かめた（項目 13・14＝キー、18＝Esc、19・20＝ドロップ、21＝過去の予定、22＝案件タブ。日時ヘルパーの節は「項目 16・17・18」）。実装の task（obsidianExt TASK-88）には、「実際の項目の番号と名前を、前回の文書を開いて確かめてから置き換えを書く」と書きました。</p>
+</section>
+
+<!-- ============================================================ 5 -->
+<section id="s5">
+<h2>5. 決めてほしいこと（質問）</h2>
+<p>答えは、その行へのコメントで書いてください。<b>すべて推奨の A で決まったものとして、task を作ってあります</b>（オーナーの指示。2026-11-27）。違う答えなら、直す task にします。前回の未確認の分（4 章）も、あわせてお願いします。</p>
+<div class="tbl"><table class="t x-q q-ans">
+<thead><tr><th>番号</th><th>決めてほしいこと</th><th>選択肢（推奨は A）</th><th>回答</th></tr></thead>
+<tbody>
+<tr><td>質問-201</td><td>日時ヘルパーで、開始の日付・時刻を直したとき、終了と長さはどう動くか</td><td>A. 開始だけが変わり、長さが変わる。開始が終了を越えたときだけ、終了が前の長さを保って後ろへ動く（要望の「どちらかだけ変えたい場合は…」と合う）／ B. 長さを保って、終了も同じだけ動く（今の画面と同じ）</td><td>まだ</td></tr>
+<tr><td>質問-202</td><td>時刻 OFF（日付だけ）の範囲の長さは、何日と数えるか</td><td>A. 終わりの日を含めて数える（11/20〜11/21 は 2 日間。パーサーの <code>dateRange</code> と同じ）／ B. 日付の差（1 日）</td><td>まだ</td></tr>
+<tr><td>質問-203</td><td>ソースモードのとき、include の中身をどう出すか</td><td>A. 囲みの文字は残し、その下に枠を出して中もソースモードにする（文字を置き換えない決まりを守る）／ B. ライブプレビューと同じに、囲みを枠に置き換える（ソースモードの文字が見えなくなる）／ C. 今のまま（出さない）</td><td>まだ</td></tr>
+<tr><td>質問-204</td><td>include の中の候補の判定に、include した側の文脈（外側の見出しの階層など）を足すか</td><td>A. 足さない。中のエディタの文書（差し込みの範囲）だけで判定する（作りが単純。要望の「あたかも include した側に書かれているかのように」は、キー・サジェスト・ヘルパーが同じに使えることで満たす）／ B. 足す（パーサーの見出しの引き継ぎまで広がる。大きい）</td><td>まだ</td></tr>
+<tr><td>質問-205</td><td>順にない状態（待ち・後回し・計画中・中止）の箱をクリック／Alt+Q したら</td><td>A. 作業中（WIP）にする ／ B. 何もしない ／ C. まだ（TODO）にする</td><td>まだ</td></tr>
+<tr><td>質問-206</td><td>「完了で @DONE を足す」の設定は、エディタ以外（カレンダー・ダッシュボード・かんばんのチェック）にも効かせるか</td><td>A. 全部の経路に効かせる（パーサーの設定 <code>parser.addDoneOnCheck</code>。動きがそろう）／ B. エディタだけ（ほかは今までどおり必ず足す）</td><td>まだ</td></tr>
+<tr><td>質問-207</td><td>設定が OFF のとき、完了から戻した（まだ・作業中にした）タスクに残っている @DONE を消すか</td><td>A. 消す（今と同じ。古い完了の日付が残らない）／ B. 残す</td><td>まだ</td></tr>
+<tr><td>質問-208</td><td>時刻の最小単位（刻み）の選択肢と既定</td><td>A. 5・10・15・30・60 分から選ぶ。既定 15 分 ／ B. 自由な分（1 分から。60 の約数でなくても）</td><td>まだ</td></tr>
+<tr><td>質問-209</td><td>@DONE を足さない設定のとき、週報・「今日の完了」はどうするか</td><td>A. 今のまま（@DONE のあるものだけ数える）。OFF のあいだに完了したタスクは出ないと、設定の説明に書く ／ B. 設定が OFF のあいだは、週報を状態だけで数える（完了の日が分からないので、その週に入れられない。大きい変更）</td><td>まだ</td></tr>
+<tr><td>確認-201</td><td>モック 1〜5 の形（helper.drawio の再現・include・チェックの循環）で task を作って進めてよいか</td><td>A. この形で task を作る ／ B. 直してほしい所を、モックの部品へのコメントで</td><td>まだ</td></tr>
+</tbody></table></div>
+<p class="small muted">答えが推奨と違ったときの直す場所の見当：質問-201 B は <code>grid-model.ts</code> の <code>setStartDate・setStartTime</code> の差し替え。質問-203 B・C は <code>include-field.ts</code> の <code>buildDecorations</code>（ソースモードの分岐）の差し替え。質問-205 B・C は <code>nextCheckState</code>（パーサー）の 1 行。質問-206 B は、呼ぶ 3 つのビューの引数を外すだけ。</p>
+</section>
+
+<!-- ============================================================ 6 -->
+<section id="s6">
+<h2>6. マイルストーン・task と実装の順（波）・モデル</h2>
+<p>全体の計画は <code>doc-28 - plan-004_all-request-20261126.md</code>（ワークスペース）。各リポジトリの計画は、markdownParser doc-26・markdownEditor doc-28・obsidianExt doc-28。難易度は Haiku 5.5（effort: medium）を 3 とした目安（governance-103 の 11.5）。<b>使うモデルは Sonnet 5.5・Haiku 5.5・nemotron（OpenCode。無料・回数制限あり・品質は Haiku よりやや下）だけ。Opus は使わない</b>。nemotron は、UI でなく仕様が明確な実装（設定項目・状態の循環・ショートカット・純粋な関数）に限る。nemotron が実装したレビューは Sonnet、UI の task のレビューは 1 段上げる（governance-901 の 2.1）。</p>
+
+<h3 id="s6-ms">6.1 リポジトリごとのマイルストーンと task</h3>
+<div class="tbl"><table class="t">
+<thead><tr><th>リポジトリ</th><th>マイルストーン</th><th>task</th><th>中身</th></tr></thead>
+<tbody>
+<tr><td rowspan="1">markdownParser</td><td>M25 完了の @DONE の設定とチェックの循環の関数</td><td>TASK-32・33</td><td>32：<code>addDoneOnCheck</code>（既定 false）・<code>setState</code> に <code>opts</code>。33：<code>nextCheckState</code>・<code>cycleCheck</code>・dist</td></tr>
+<tr><td rowspan="5">markdownEditor</td><td>M26 include の中の表示と操作</td><td>TASK-55・56・57</td><td>55：ソースモードで囲みの下に枠。56：中のエディタが外のモードを追う。57：中でサジェスト・ヘルパー・キーを E2E で固定・dist</td></tr>
+<tr><td>M27 チェックの循環・Alt+Q・@DONE の設定</td><td>TASK-58〜61</td><td>58：設定を通す。59：箱のクリックを循環に。60：<code>cycleCheckCommand</code>・Alt+Q。61：<code>timeStepMinutes</code></td></tr>
+<tr><td>M28 日時ヘルパーの値の関数</td><td>TASK-62〜64</td><td>62：<code>GridDraft</code>。63：長さ・刻み。64：カレンダーの操作・表記</td></tr>
+<tr><td>M29 日時ヘルパーの画面（格子・下の 2 行）</td><td>TASK-65・66</td><td>65：格子・スイッチ・長さの欄。66：2 行・取消／決定・キー・aria</td></tr>
+<tr><td>M30 カレンダーとクイック選択</td><td>TASK-67・68</td><td>67：同色塗り・濃淡・ドラッグ。68：クイック選択・<code>quickDays</code> を通す・dist</td></tr>
+<tr><td rowspan="4">obsidianExt</td><td>M31 include の中を Obsidian でも</td><td>TASK-81・82</td><td>81：dist の取り込み・キー対応の固定。82：実機 E2E</td></tr>
+<tr><td>M32 @DONE・刻みの設定・Alt+Q</td><td>TASK-83・84・85</td><td>83：@DONE のスイッチ・4 経路。84：刻みの選択。85：<code>cycle-check</code>・Alt+Q</td></tr>
+<tr><td>M33 実機 E2E（チェック・日時ヘルパー）</td><td>TASK-86・87</td><td>86：チェックの循環・Alt+Q・@DONE。87：日時ヘルパー（格子・ドラッグ・Esc）</td></tr>
+<tr><td>M34 全部を取り込んだ main.js と確認手順</td><td>TASK-88</td><td>main.js・<code>実機確認20261126_確認手順_&lt;日付&gt;.html</code>・確かめ用の md。前回までの未確認の分を再掲し、置き換えを明記</td></tr>
+</tbody></table></div>
+<p class="small">calendar・ganttchart・dashboard・kanban・designTokens・common は変えない（色はモックの名前を <code>--mw-*</code> に読み替える。新しい変数は要らない）。</p>
+
+<h3 id="s6-waves">6.2 実装の順（波）</h3>
+<div class="tbl"><table class="t">
+<thead><tr><th>波</th><th>マイルストーン</th><th>依存（<b>dist を読む順</b>）</th><th>難易度（実装／レビュー）</th><th>モデルとエフォート（実装／レビュー）</th><th>目安の使用量</th><th>止まったときの影響</th></tr></thead>
+<tbody>
+<tr><td class="c">1</td><td>markdownParser M25（TASK-32→33）</td><td>なし</td><td>3 ／ 4</td><td>nemotron ／ Sonnet 5.5（low）</td><td>3%</td><td>editor M27・obsidianExt M32 以降</td></tr>
+<tr><td class="c">1</td><td>markdownEditor M26（TASK-55→56→57）</td><td>なし（同じ波の parser M25 とは別のリポジトリ）</td><td>6 ／ 7</td><td>Sonnet 5.5（low）／ Sonnet 5.5（medium）</td><td>14%</td><td>editor M27〜M30・obsidianExt M31・M33・M34</td></tr>
+<tr><td class="c">2</td><td>markdownEditor M27（TASK-58→59→60→61）</td><td>parser M25（<b>dist を読む</b>）・editor M26（同じリポジトリ）。<b>ビルドしない</b></td><td>3 ／ 4</td><td>nemotron ／ Sonnet 5.5（low）</td><td>6%</td><td>editor M28 以降・obsidianExt M32</td></tr>
+<tr><td class="c">2</td><td>obsidianExt M31（TASK-81→82）</td><td>editor M26（<b>dist を読む</b>。M26 の最後のビルド）</td><td>5 ／ 6</td><td>Haiku 5.5（high）／ Sonnet 5.5（low）</td><td>9%</td><td>obsidianExt M33・M34</td></tr>
+<tr><td class="c">2→3</td><td>（指揮 AI が頼む 1 回）editor で <code>npm run build</code></td><td>editor M27 と obsidian M31 の<b>両方が合格したあと</b>。M26・M27 が dist に入る</td><td>–</td><td>editor の AI（続きの指示）</td><td>1%</td><td>obsidianExt M32</td></tr>
+<tr><td class="c">3</td><td>markdownEditor M28（TASK-62→63→64）</td><td>editor M27。<b>ビルドしない</b></td><td>5 ／ 6</td><td>nemotron ／ Sonnet 5.5（medium）</td><td>7%</td><td>editor M29・M30</td></tr>
+<tr><td class="c">3</td><td>obsidianExt M32（TASK-83→84→85）</td><td>parser M25（<b>dist</b>）・editor M27（<b>dist。上のビルドのあと</b>）</td><td>3 ／ 4</td><td>nemotron ／ Sonnet 5.5（low）</td><td>6%</td><td>obsidianExt M33・M34</td></tr>
+<tr><td class="c">4</td><td>markdownEditor M29（TASK-65→66）</td><td>editor M28。<b>ビルドしない</b></td><td>7 ／ 8</td><td>Sonnet 5.5（low）／ Sonnet 5.5（medium）</td><td>14%</td><td>editor M30・obsidianExt M33・M34</td></tr>
+<tr><td class="c">5</td><td>markdownEditor M30（TASK-67→68。最後に <code>npm run build</code>）</td><td>editor M29</td><td>7 ／ 8</td><td>Sonnet 5.5（low）／ Sonnet 5.5（medium）</td><td>12%</td><td>obsidianExt M33・M34</td></tr>
+<tr><td class="c">6</td><td>obsidianExt M33（TASK-86→87）</td><td>obsidian M31・M32・editor M30（<b>dist を読む</b>）</td><td>5 ／ 6</td><td>Haiku 5.5（high）／ Sonnet 5.5（medium）</td><td>12%</td><td>obsidianExt M34</td></tr>
+<tr><td class="c">7</td><td>obsidianExt M34（TASK-88）</td><td>上の全部（7 つのリポジトリの <b>dist を作り直す順</b>：designTokens → common → markdownParser → markdownEditor → calendar → ganttchart → dashboard → obsidianExt）</td><td>3 ／ 4</td><td>Haiku 5.5（medium）／ Haiku 5.5（high）</td><td>8%</td><td>（最後。オーナーの実機確認へ）</td></tr>
+</tbody></table></div>
+<pre class="small">波1  parser M25 ─┐          editor M26 ───────────────┐
+              │                     │ (dist)        │
+波2   editor M27 ←(parser dist)     obsidian M31 ←(editor M26 dist)
+              └─────── 両方合格 → editor を 1 回ビルド ───────┐
+波3   editor M28 (ビルドしない)      obsidian M32 ←(parser dist・editor M27 dist)
+波4   editor M29 (ビルドしない)
+波5   editor M30 (最後にビルド)
+波6                          obsidian M33 ←(M31・M32・editor M30 の dist)
+波7                          obsidian M34 (全部を取り込む)</pre>
+<ul class="small">
+  <li>同じ波の行は、別々の AI に同時に任せてよい。同じリポジトリのマイルストーンは並べない（同じ <code>work</code> ブランチを触るため）。</li>
+  <li><b>読まれる側をビルド中に読まない</b>（前回の注意）：波 2 の obsidian M31 が editor の dist を読んでいる間、editor M27 の AI は<b>ビルドしない</b>。ビルドは、波 2 の両方の合格のあと、指揮 AI が 1 回だけ頼む。</li>
+  <li>いちばん長い道は editor M26 → M27 → M28 → M29 → M30 → obsidian M33 → M34（7 波）。markdownEditor を先に進めると待ちが減る。</li>
+  <li>nemotron が 2 回続けて落ちたら、同じ難易度の Haiku 5.5（high）に上げる（governance-103 の 11.5。最初から高いモデルは選ばない）。</li>
+  <li>目安の使用量は推測（前回の実績から見当）。合計 約 92%（時間枠 1 回分に近いので、リセットをまたいで進む見込み）。<b>合格までの回数は、終わったあと指揮 AI が書き足す</b>（knowledge-003 の「結果のまとめ」）。</li>
+</ul>
+</section>
+
+<!-- ============================================================ 7 -->
+<section id="s7">
+<h2>7. 調べ方と、確かめていないこと・指揮 AI が知らないと失敗すること</h2>
+<ul>
+  <li><b>調べたもの</b>：<code>要望.txt</code>・<code>helper.drawio</code> の XML（各セルの <code>value</code> と callout）・markdownEditor の <code>src/picker/</code>・<code>src/include/</code>・<code>src/state-cycle/</code>・<code>src/decorate/task-lines.ts</code>・<code>src/host.ts</code>・<code>src/keymap.ts</code>・<code>demo/DemoApp.svelte</code>・markdownParser の <code>src/patch/state.ts</code>・<code>src/settings.ts</code>・<code>src/views/weekly.ts</code>・obsidianExt の <code>src/obsidian/editor-host.ts</code>・<code>nested-keys.ts</code>・<code>commands.ts</code>・<code>setting-tab.ts</code>・<code>src/settings/settings.ts</code>。task の参照先（ファイルと行）は、2026-11-27 に開いて確かめた。</li>
+  <li><b>確かめていないこと</b>：①ソースモード切り替え時に、Obsidian が外のエディタを作り直すか（推測。M31 の E2E で見る）。②Alt+Q が Windows の Obsidian の別の動きとぶつかるか（実機のみ）。③ドラッグが Obsidian の shadow root の中で動くか（推測：<code>composedPath</code> で動く。M33 の E2E）。④<code>formatTime</code> の実際の文字（<code>2026-11-20T13:00/2026-11-21T15:00</code> の形は推測。task に「単体で確かめて期待に使う」と書いた）。⑤nemotron が純粋な関数 14 個の仕様を一度で通せるか（落ちたら Haiku 5.5）。</li>
+  <li><b>前回の反省</b>：差し戻しの多くが task の写し誤りだった。参照先の実在（モックの値・関数名・行）を、<b>task を作った AI とは別のセッションで突き合わせる</b>ことを、最初の起動の前に勧める（まだしていない）。</li>
+  <li><b>指揮 AI が知らないと失敗すること</b>は、記録の文書（<code>doc-29 - knowledge-003_orchestration-log-20261126.md</code>）の「次に進めるときの注意」に書いた（ビルドの順・nemotron の使い方・署名・ワークスペースのコミット）。</li>
+</ul>
+</section>
+</main>
+</div>
+
+<script>
+(function () {
+  var root = document.documentElement, KEY = 'spec-report-theme';
+  function apply(v) {
+    if (v === 'light' || v === 'dark') root.setAttribute('data-theme', v); else root.removeAttribute('data-theme');
+    var cur = (v === 'light' || v === 'dark') ? v : 'auto';
+    document.querySelectorAll('.theme-sw button').forEach(function (b) { b.setAttribute('aria-pressed', String(b.getAttribute('data-set') === cur)); });
+  }
+  var saved = null;
+  try { saved = localStorage.getItem(KEY); } catch (e) { saved = null; }
+  apply(saved);
+  document.addEventListener('click', function (e) {
+    var b = e.target && e.target.closest ? e.target.closest('.theme-sw button') : null;
+    if (!b) return;
+    var v = b.getAttribute('data-set');
+    apply(v);
+    try { if (v === 'auto') localStorage.removeItem(KEY); else localStorage.setItem(KEY, v); } catch (e2) { /* 保存できなくても表示は切り替わる */ }
+  });
+  // 目次をたたんだかを覚える（たたむこと自体は CSS だけで動く）
+  var cb = document.getElementById('toc-min'), TK = 'spec-report-toc-min';
+  if (cb) {
+    try { cb.checked = localStorage.getItem(TK) === '1'; } catch (e) { /* なくてよい */ }
+    cb.addEventListener('change', function () { try { localStorage.setItem(TK, cb.checked ? '1' : '0'); } catch (e) { /* なくてよい */ } });
+  }
+})();
+</script>
+<script>
+/* ---------------------------------------------------------------
+   コメント：要素を Alt+クリック → 右のパネルに書く → md に保存。返事で人と AI がやり取りする。
+   md の形（手で直してもよい）:
+     ## C-001
+     - 状態: 未対応 | 確認待ち | 対応済み | 保留     （未対応＝AI の番、確認待ち＝オーナーの番）
+     - 日時: 2026-11-08 23:10
+     - 節: 5.5 タグ… ／ モック 5 …
+     - 対象: （要素の文字の先頭 80 字）
+     - 場所: `main > div:nth-child(3) > …`
+     （空行のあとに本文）
+     ### 返事 AI 2026-11-09 15:00     （返事は時刻の順に末尾へ足す。人が足すと状態は未対応に戻る）
+     （空行のあとに返事の本文）
+   パネルでは、最初のコメントがいちばん上、その下は新しい返事から順に出す。
+   回し方の中心は「md として保存」と「md を読み込む」（ドロップも読み込む）。読み込むときは md を正にし、
+   このブラウザにだけあるコメントと返事は消さずに足す。ファイルに直接つなぐ道（フォルダ・ファイルを選ぶ）は、
+   Chrome が場所を選ばせない・許可を断ることがあるので、たたんで出す。設計は doc-21（development-001_html-report-design）。
+---------------------------------------------------------------- */
+(function () {
+  'use strict';
+  var root = document.documentElement;
+  var main = document.querySelector('main');
+  if (!main || !document.body) return;
+
+  var PAGE = decodeURIComponent((location.pathname.split('/').pop() || 'page.html'));
+  var metaFile = document.querySelector('meta[name="mw-comment-file"]');
+  var FILE = (metaFile && metaFile.content) || PAGE.replace(/\.html?$/i, '') + '_comment.md';
+  var LS_ITEMS = 'mw-comments:' + location.pathname;
+  var LS_UI = 'mw-comments-ui:' + location.pathname;
+  var HAS_DIR = typeof window.showDirectoryPicker === 'function';
+  var HAS_OPEN = typeof window.showOpenFilePicker === 'function';
+  var HAS_FS = HAS_DIR || HAS_OPEN;
+  var LS_DIRTY = 'mw-comments-dirty:' + location.pathname;
+  var STATES = ['未対応', '確認待ち', '対応済み', '保留'];
+
+  // h: つなぐ先（フォルダかファイルのハンドル）。fresh: いま選んだ先か（名前の確かめと記憶をする）
+  // editBody: 開いているコメントの本文を直しているか（いいえなら返事を書く）。dirty: md に保存していない変更があるか
+  var st = { items: [], h: null, fresh: false, connected: false, savedAt: '', editId: null, editBody: false, target: null, open: true, msg: '', bad: false, help: false, dirty: false };
+
+  // ---------- 小さな道具 ----------
+  function norm(s) { return String(s || '').replace(/\s+/g, ' ').trim(); }
+  function two(n) { return String(n).padStart(2, '0'); }
+  function now() { var d = new Date(); return d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()) + ' ' + two(d.getHours()) + ':' + two(d.getMinutes()); }
+  function idNum(id) { var m = /^C-(\d+)$/.exec(id || ''); return m ? Number(m[1]) : 0; }
+  function nextId(items) { var n = 0; items.forEach(function (it) { n = Math.max(n, idNum(it.id)); }); return 'C-' + String(n + 1).padStart(3, '0'); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function btn(label, cls, onClick, kbd) {
+    var b = el('button', 'cm-btn' + (cls ? ' ' + cls : ''), label); b.type = 'button';
+    if (kbd) { var k = el('span', 'kbd', kbd); b.appendChild(k); }
+    b.addEventListener('click', onClick); return b;
+  }
+  function setMsg(text, bad) { st.msg = text || ''; st.bad = !!bad; renderFile(); }
+
+  // ---------- どの要素か（場所・節・文字） ----------
+  var BLOCK = 'li, tr, td, th, p, h1, h2, h3, h4, h5, pre, .card, .mock-cap, .feat-head, .box > *, .mdsrc';
+  function pick(node) {
+    var e = node && node.nodeType === 1 ? node : node && node.parentElement;
+    while (e && e.namespaceURI === 'http://www.w3.org/2000/svg') e = e.parentElement;
+    if (!e || !main.contains(e) || e === main) return null;
+    if (e.closest('.cm-layer')) return null;
+    var body = e.closest('.mock-body');
+    if (body) {
+      var t = e;
+      while (t && t !== body && !(t.classList.length || /^(LI|TR|TD|TH|P|PRE|DIV)$/.test(t.tagName))) t = t.parentElement;
+      if (t && t.classList.contains('n') && t.parentElement) t = t.parentElement;
+      return t && t !== body ? t : body;
+    }
+    return e.closest(BLOCK) || e;
+  }
+  function pathOf(e) {
+    var parts = [];
+    for (var n = e; n && n !== main; n = n.parentElement) {
+      var p = n.parentElement; if (!p) return null;
+      parts.unshift(n.tagName.toLowerCase() + ':nth-child(' + (Array.prototype.indexOf.call(p.children, n) + 1) + ')');
+    }
+    return 'main > ' + parts.join(' > ');
+  }
+  function textOf(e) { return norm(e.textContent).slice(0, 80); }
+  // 見出しの文字（章の番号・施策の番号を前に付ける）
+  function headText(hd) {
+    var fh = hd.closest('.feat-head'), pill = fh && fh.querySelector('.pill'), no = hd.querySelector('.no'), s = '';
+    Array.prototype.forEach.call(hd.childNodes, function (c) { if (c !== no) s += c.textContent; });
+    return norm((pill ? pill.textContent + ' ' : '') + (no ? no.textContent + '. ' : '') + s);
+  }
+  // 節：施策（なければ章）＋小見出し。モックの中なら「＋モック n」（小見出しは付けない）
+  function sectionOf(e) {
+    var hs = main.querySelectorAll('h2, h3, h4'), lv = { 2: '', 3: '', 4: '' };
+    for (var i = 0; i < hs.length; i++) {
+      var hd = hs[i];
+      if (hd !== e && !(hd.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING)) break;
+      var n = Number(hd.tagName.charAt(1)); lv[n] = headText(hd);
+      if (n === 2) { lv[3] = ''; lv[4] = ''; } else if (n === 3) lv[4] = '';
+    }
+    var mock = e.closest('.mock'), parts = [lv[3] || lv[2]];
+    if (mock) { var cap = mock.querySelector('.mock-cap'), m = cap && /モック\s*[0-9A-Z]+/.exec(norm(cap.textContent)); if (m) parts.push(m[0]); }
+    else if (lv[4]) parts.push(lv[4]);
+    return (parts.filter(Boolean).join(' ／ ') || '（先頭）').slice(0, 120);
+  }
+  function resolve(it) {
+    var cand = null;
+    try { cand = it.path ? main.querySelector(it.path.replace(/^main\s*>\s*/, ':scope > ')) : null; } catch (e) { cand = null; }
+    var want = norm(it.quote).slice(0, 40);
+    if (cand && (!want || textOf(cand).indexOf(want) === 0)) return cand;
+    if (!want) return cand;
+    var tag = (/([a-z0-9]+):nth-child\(\d+\)\s*$/.exec(it.path || '') || [])[1] || '*';
+    var all = main.querySelectorAll(tag);
+    for (var i = 0; i < all.length; i++) { if (textOf(all[i]).indexOf(want) === 0) return all[i]; }
+    return null;
+  }
+
+  // ---------- md の形 ----------
+  function trimEnd(s) { return String(s || '').replace(/\s+$/, ''); }
+  function byId(a, b) { return idNum(a.id) - idNum(b.id); }
+  function serialize(items) {
+    var out = ['# ' + PAGE + ' へのコメント', '',
+      'このファイルは、同じフォルダの HTML 版のコメント機能が読み書きします。手で直してもかまいません（`## C-番号` の見出し・`- 項目:` の行・`### 返事 AI|人 日時` の見出しの形を保ってください）。',
+      '状態は「未対応（AI の番）・確認待ち（オーナーの番）・対応済み・保留」のどれか。返事は時刻の順に、そのコメントの末尾へ `### 返事 AI 2026-11-09 15:00` の形で足します。人が返事を足すと、状態は未対応に戻ります。', ''];
+    items.slice().sort(byId).forEach(function (it) {
+      out.push('## ' + it.id, '- 状態: ' + (it.state || '未対応'), '- 日時: ' + (it.date || ''), '- 節: ' + norm(it.section),
+        '- 対象: ' + norm(it.quote), '- 場所: `' + String(it.path || '').replace(/`/g, '') + '`', '', trimEnd(it.body), '');
+      (it.replies || []).forEach(function (r) { out.push('### 返事 ' + r.who + ' ' + r.date, '', trimEnd(r.body), ''); });
+    });
+    return out.join('\n').replace(/\n{3,}/g, '\n\n') + '\n';
+  }
+  // 返事の見出し：「### 返事 AI 2026-11-09 15:00」「### 返事 人 …」（日時は省いてもよい）
+  var REPLY = /^###\s+返事\s+(AI|人)(?:\s+(\d{4}-\d{2}-\d{2}(?:\s+\d{1,2}:\d{2})?))?\s*$/;
+  function parse(text) {
+    var items = [], cur = null, inMeta = false, rp = null;
+    String(text || '').replace(/\r\n?/g, '\n').split('\n').forEach(function (line) {
+      var h = /^##\s+(C-\d+)\b/.exec(line);
+      if (h) { cur = { id: h[1], state: '未対応', date: '', section: '', quote: '', path: '', body: '', replies: [] }; items.push(cur); inMeta = true; rp = null; return; }
+      if (!cur) return;
+      var r = REPLY.exec(line);
+      if (r) { rp = { who: r[1], date: norm(r[2] || ''), body: '' }; cur.replies.push(rp); inMeta = false; return; }
+      if (rp) { rp.body += (rp.body ? '\n' : '') + line; return; }
+      if (inMeta) {
+        var m = /^-\s*(状態|日時|節|対象|場所)\s*[:：]\s?(.*)$/.exec(line);
+        if (m) {
+          var v = m[2];
+          if (m[1] === '状態') cur.state = STATES.indexOf(norm(v)) >= 0 ? norm(v) : '未対応';
+          else if (m[1] === '日時') cur.date = norm(v);
+          else if (m[1] === '節') cur.section = norm(v);
+          else if (m[1] === '対象') cur.quote = norm(v);
+          else cur.path = norm(v).replace(/^`|`$/g, '');
+          return;
+        }
+        if (!line.trim()) return;
+        inMeta = false;
+      }
+      cur.body += (cur.body ? '\n' : '') + line;
+    });
+    items.forEach(function (it) { it.body = trimEnd(it.body); it.replies.forEach(function (x) { x.body = trimEnd(x.body); }); });
+    return items;
+  }
+  function copyReply(r) { return { who: r.who, date: r.date, body: r.body }; }
+  function copyItem(it) { return { id: it.id, state: it.state, date: it.date, section: it.section, quote: it.quote, path: it.path, body: it.body, replies: (it.replies || []).map(copyReply) }; }
+  function replyKey(r) { return r.who + '|' + r.date + '|' + norm(r.body); }
+  // md（fileItems）を正にして、このブラウザ（localItems）にだけあるコメントと返事を足す。どちらからも消さない。
+  // 同じコメントか：番号と書いた日時が同じ。番号だけ同じ別のコメントは、新しい番号にして足す。
+  // 状態・本文・節などは md のもの。ただし、md にない「人」の返事があれば、状態はこのブラウザのもの（人の操作のほうが新しい）。
+  function mergeIn(fileItems, localItems) {
+    var out = fileItems.map(copyItem), keptItems = 0, keptReplies = 0;
+    localItems.forEach(function (lo) {
+      var same = out.filter(function (x) { return x.id === lo.id && x.date === lo.date; })[0];
+      if (!same) {
+        var n = copyItem(lo);
+        if (out.some(function (x) { return x.id === n.id; })) n.id = nextId(out);
+        out.push(n); keptItems++; return;
+      }
+      var have = {}; same.replies.forEach(function (r) { have[replyKey(r)] = true; });
+      var extra = (lo.replies || []).filter(function (r) { return !have[replyKey(r)]; });
+      if (!extra.length) return;
+      same.replies = same.replies.concat(extra.map(copyReply)).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0; });
+      keptReplies += extra.length;
+      if (extra.some(function (r) { return r.who === '人'; })) same.state = lo.state;
+    });
+    return { items: out, keptItems: keptItems, keptReplies: keptReplies };
+  }
+
+  // ---------- 置き場所（ファイル／このブラウザの中） ----------
+  function lsLoad() { try { return parse(localStorage.getItem(LS_ITEMS) || ''); } catch (e) { return []; } }
+  function lsSave(items) { try { if (items.length) localStorage.setItem(LS_ITEMS, serialize(items)); else localStorage.removeItem(LS_ITEMS); } catch (e) { /* 残せない環境 */ } }
+  // md に保存していない変更があるか（このブラウザに残すたびに立て、md として保存したら下ろす）
+  function setDirty(v) { st.dirty = !!v; try { if (v) localStorage.setItem(LS_DIRTY, '1'); else localStorage.removeItem(LS_DIRTY); } catch (e) { /* なくてよい */ } }
+  function idb(mode, fn) {
+    return new Promise(function (res) {
+      try {
+        var rq = indexedDB.open('mw-comments', 1);
+        rq.onupgradeneeded = function () { rq.result.createObjectStore('dirs'); };
+        rq.onerror = function () { res(null); };
+        rq.onsuccess = function () {
+          try { var tx = rq.result.transaction('dirs', mode); var r = fn(tx.objectStore('dirs')); tx.oncomplete = function () { res(r && 'result' in r ? r.result : true); }; tx.onerror = function () { res(null); }; }
+          catch (e) { res(null); }
+        };
+      } catch (e) { res(null); }
+    });
+  }
+  // つなぐ先は、ハンドルのまま覚える（kind が 'directory' か 'file'）。版 2 で覚えたフォルダも、そのまま読める。
+  function rememberLink(h) { return idb('readwrite', function (s) { return s.put(h, location.pathname); }); }
+  function recallLink() { return idb('readonly', function (s) { return s.get(location.pathname); }); }
+  function isDir(h) { return !!h && h.kind === 'directory'; }
+  function fileName(h) { return isDir(h) ? FILE : h.name; }
+  function msgOf(e) { return e && e.message ? e.message : String(e); }
+  // フォルダなら、その中の FILE。ファイルなら、そのファイル。
+  function readFile(h) {
+    if (!isDir(h)) return h.getFile().then(function (f) { return f.text(); });
+    return h.getFileHandle(FILE).then(function (fh) { return fh.getFile(); }).then(function (f) { return f.text(); })
+      .catch(function (e) { if (e && e.name === 'NotFoundError') return ''; throw e; });
+  }
+  function writeFile(h, text) {
+    var p = isDir(h) ? h.getFileHandle(FILE, { create: true }) : Promise.resolve(h);
+    return p.then(function (fh) { return fh.createWritable(); })
+      .then(function (w) { return w.write(text).then(function () { return w.close(); }); });
+  }
+  // コメントのファイルらしいか。spec の md などを、間違えて上書きしない。
+  function looksLikeComments(text) {
+    var t = String(text || '').replace(/^﻿/, '').trim();
+    return !t || /^#\s.*へのコメント\s*$/.test(t.split('\n')[0]) || /^##\s+C-\d+\s*$/m.test(t);
+  }
+  function okName(name) { return /\.(md|markdown|txt)$/i.test(name || ''); }
+  // 書き込みの許可。ask のとき、なければ求める（クリックの直後でないと、ブラウザが断ることがある）。
+  function perm(h, ask) {
+    var o = { mode: 'readwrite' };
+    return Promise.resolve(typeof h.queryPermission === 'function' ? h.queryPermission(o) : 'granted').then(function (p) {
+      if (p === 'granted' || !ask || typeof h.requestPermission !== 'function') return p === 'granted';
+      return h.requestPermission(o).then(function (q) { return q === 'granted'; }, function () { return false; });
+    });
+  }
+  // 変更は、いつも「いまのファイルを読み直す → 1 件だけ変える → 書く」。手で直した分を消さない。
+  function commit(op) {
+    var h = st.h;
+    var p = st.connected ? readFile(h).then(parse) : Promise.resolve(lsLoad());
+    return p.then(function (base) {
+      var r = op(base);
+      if (st.connected) return writeFile(h, serialize(base)).then(function () { return [base, r]; });
+      lsSave(base); setDirty(true); return [base, r];
+    }).then(function (pair) {
+      st.items = pair[0]; st.savedAt = now();
+      setMsg(st.connected ? '保存しました（' + st.savedAt + '）' : 'このブラウザの中に残しました。「md として保存」で md にしてください。');
+      renderAll(); return pair[1];
+    }).catch(function (e) { setMsg('保存できませんでした：' + msgOf(e) + '。書いた文は消えていません。', true); throw e; });
+  }
+  // 許可のある先につなぐ：確かめる → 読む → このブラウザに残っていた分を移す → 覚える
+  function useLink(h, fresh) {
+    var warn = '';
+    var check = fresh && isDir(h)
+      ? h.getFileHandle(PAGE).then(function () { /* ある */ }, function () { warn = 'このフォルダに ' + PAGE + ' が見つかりません。HTML と同じフォルダか、確かめてください。'; })
+      : Promise.resolve();
+    if (fresh && !isDir(h) && h.name !== FILE) warn = 'ファイルの名前が「' + FILE + '」と違いますが、このファイルに書きます。';
+    var local = lsLoad(), fileItems, moved = 0;
+    return check.then(function () { return readFile(h); }).then(function (text) {
+      if (!looksLikeComments(text)) { var e = new Error('「' + fileName(h) + '」はコメントのファイルではないようです。書き換えずにやめました'); e.name = 'NotComments'; throw e; }
+      fileItems = parse(text);
+      if (!local.length) return null;
+      var mg = mergeIn(fileItems, local); fileItems = mg.items; moved = mg.keptItems + mg.keptReplies;
+      return writeFile(h, serialize(fileItems)).then(function () { lsSave([]); setDirty(false); });
+    }).then(function () {
+      st.h = h; st.fresh = false; st.connected = true; st.help = false; st.items = fileItems;
+      if (fresh) rememberLink(h);
+      setMsg(warn || (moved ? 'このブラウザにだけあった ' + moved + ' 件（コメント・返事）を、ファイルに移しました。' : 'コメントのファイルを読みました（' + fileItems.length + ' 件）。'), !!warn);
+      renderAll();
+    });
+  }
+  // h を渡したとき：その先がコメントのファイルでなければ、「前につないだ先」から外す
+  function fail(what, h) {
+    return function (e) {
+      if (h && st.h === h && !st.connected && e && e.name === 'NotComments') { st.h = null; st.fresh = false; }
+      setMsg(what + '：' + msgOf(e), true);
+    };
+  }
+  // ピッカー・ドロップで受け取った先につなぐ。許可が取れなければ「許可してつなぐ」を出す。
+  function linkTo(h) {
+    if (!h) return Promise.resolve();
+    if (!isDir(h) && !okName(h.name)) { setMsg('「' + h.name + '」には書きません。コメントの md（' + FILE + '）を選んでください。', true); return Promise.resolve(); }
+    return perm(h, true).then(function (ok) {
+      if (ok) return useLink(h, true);
+      st.h = h; st.fresh = true; st.connected = false;
+      setMsg('書き込みの許可がまだです。「許可してつなぐ」を押してください。', true); return null;
+    }).catch(fail('つなげませんでした'));
+  }
+  // 選べなかった（取り消した・Chrome が選ばせない場所だった）。どちらかは、ページからは区別できない。
+  function blocked(what) {
+    st.help = true;
+    setMsg(what + 'を選べませんでした（取り消したか、Chrome が選ばせない場所でした）。下の説明を見てください。「md として保存」「md を読み込む」なら、どこでも使えます。', false);
+  }
+  function pickFolder() {
+    window.showDirectoryPicker({ id: 'mw-comments', mode: 'readwrite' }).then(linkTo, function (e) {
+      if (e && e.name === 'AbortError') return blocked('フォルダ');
+      setMsg('フォルダを選べませんでした：' + msgOf(e), true);
+    });
+  }
+  function pickFile() {
+    window.showOpenFilePicker({ id: 'mw-comments', multiple: false, types: [{ description: 'コメントの md', accept: { 'text/markdown': ['.markdown', '.md'] } }] })
+      .then(function (hs) { return linkTo(hs && hs[0]); }, function (e) {
+        if (e && e.name === 'AbortError') return blocked('ファイル');
+        setMsg('ファイルを選べませんでした：' + msgOf(e), true);
+      });
+  }
+  function grant() {
+    var h = st.h, fresh = st.fresh;
+    perm(h, true).then(function (ok) {
+      if (ok) return useLink(h, fresh);
+      setMsg('書き込みが許可されませんでした。', true); return null;
+    }).catch(fail('つなげませんでした', h));
+  }
+  function reload() {
+    if (!st.connected) { st.items = lsLoad(); renderAll(); return; }
+    readFile(st.h).then(function (t) { st.items = parse(t); setMsg('読み直しました。'); renderAll(); }).catch(function (e) { setMsg('読めませんでした：' + msgOf(e), true); });
+  }
+  function download() {
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([serialize(st.items)], { type: 'text/markdown' }));
+    a.download = FILE; document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    setDirty(false);
+    setMsg('「' + FILE + '」を保存しました（ふつうはダウンロードのフォルダ）。HTML と同じフォルダの同じ名前のファイルに上書きしてください（名前に「 (1)」などが付いたら外す）。');
+  }
+  // md を読み込む（ボタン・ドロップ）。md を正にし、このブラウザにだけあるコメントと返事は残す。
+  // ファイルにつないでいるときは、つないだファイルを正にして、読み込んだ md にだけあるものを足す。
+  function readUpload(f) {
+    if (!okName(f.name)) { setMsg('「' + f.name + '」は読み込みません。コメントの md（' + FILE + '）を選んでください。', true); return; }
+    f.text().then(function (t) {
+      if (!looksLikeComments(t)) { setMsg('「' + f.name + '」はコメントのファイルではないようです。読み込みませんでした。', true); return; }
+      var got = parse(t), mg = null;
+      commit(function (base) {
+        mg = st.connected ? mergeIn(base, got) : mergeIn(got, base);
+        base.length = 0; Array.prototype.push.apply(base, mg.items);
+      }).then(function () {
+        var kept = mg.keptItems + mg.keptReplies, replies = 0;
+        st.items.forEach(function (it) { replies += (it.replies || []).length; });
+        if (!st.connected) setDirty(kept > 0);
+        setMsg('「' + f.name + '」を読み込みました（' + st.items.length + ' 件・返事 ' + replies + ' 件）。' +
+          (kept ? (st.connected ? '読み込んだ md にだけあった ' + kept + ' 件をファイルに足しました。' : 'このブラウザにだけあった ' + kept + ' 件（コメント・返事）は残しました。「md として保存」で md にしてください。') : ''));
+      }, function () { /* 知らせは commit が出す */ });
+    });
+  }
+  function upload() {
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = '.md,.markdown,text/markdown,text/plain';
+    inp.addEventListener('change', function () { var f = inp.files && inp.files[0]; if (f) readUpload(f); });
+    inp.click();
+  }
+  // エクスプローラーからのドロップは「md を読み込む」と同じ（WSL の中のファイルも読める）。
+  // 版 2 ではドロップでファイルにつないだが、許可の画面で断られる環境があったので、読み込むだけにした（C-006）。
+  function dropFiles(dt) {
+    var f = dt && dt.files && dt.files[0];
+    if (!f) {
+      var its = Array.prototype.filter.call((dt && dt.items) || [], function (it) { return it.kind === 'file'; });
+      f = its.length && its[0].getAsFile ? its[0].getAsFile() : null;
+    }
+    if (f) readUpload(f);
+  }
+
+  // ---------- パネル ----------
+  var panel = el('aside', 'cm-panel'); panel.setAttribute('aria-label', 'コメント');
+  var tab = el('button', 'cm-tab'); tab.type = 'button';
+  var head = el('div', 'cm-h'), headC = el('span', 'c');
+  head.appendChild(el('span', 't', 'コメント')); head.appendChild(headC);
+  head.appendChild(btn('▸ たたむ', '', function () { setOpen(false); }));
+  var fileBar = el('div', 'cm-file');
+  var ed = el('div', 'cm-ed'); ed.hidden = true;
+  var edSec = el('div', 'lab'), edQ = el('div', 'q'), edTh = el('div', 'cm-th'), edTa = el('textarea'), edSel = el('select'), edRow = el('div', 'cm-row');
+  edTa.setAttribute('aria-label', 'コメントの本文');
+  STATES.forEach(function (s) { var o = el('option', '', s); o.value = s; edSel.appendChild(o); });
+  edSel.setAttribute('aria-label', '状態');
+  var edOk = btn('保存 ', 'pri', function () { saveItem(); }, 'Ctrl+Enter');
+  var edBody = btn('本文を直す', '', function () { st.editBody = !st.editBody; fillEditor(findItem(st.editId)); edTa.focus(); });
+  var edDel = btn('消す', 'del', function () { removeItem(); });
+  edRow.appendChild(edOk);
+  edRow.appendChild(btn('取消 ', '', function () { closeEditor(); }, 'Esc'));
+  edRow.appendChild(edSel); edRow.appendChild(edBody); edRow.appendChild(edDel);
+  [edSec, edQ, edTh, edTa, edRow].forEach(function (x) { ed.appendChild(x); });
+  var list = el('div', 'cm-list');
+  [head, fileBar, ed, list].forEach(function (x) { panel.appendChild(x); });
+  tab.addEventListener('click', function () { setOpen(true); });
+  document.body.appendChild(panel); document.body.appendChild(tab);
+  var layer = el('div', 'cm-layer'); main.appendChild(layer);
+
+  function setOpen(v) {
+    st.open = v; panel.hidden = !v; tab.hidden = v; root.classList.toggle('cm-open', v);
+    try { localStorage.setItem(LS_UI, v ? 'open' : 'min'); } catch (e) { /* なくてよい */ }
+    placeMarks();
+  }
+  function row(parent, buttons) { var r = el('div', 'cm-row'); buttons.forEach(function (b) { if (b) r.appendChild(b); }); parent.appendChild(r); return r; }
+  // ファイルに直接つなぐ道（たたんでおく）。Chrome が場所を選ばせない・許可を断る環境があるため、中心にしない。
+  function renderDirect() {
+    var d = el('details', 'cm-help'); d.open = st.help;
+    d.addEventListener('toggle', function () { st.help = d.open; });
+    d.appendChild(el('summary', '', st.connected ? 'つなぐ先を変える' : 'ファイルに直接つなぐ（うまくいかないことがあります）'));
+    if (st.h && !st.connected) {
+      d.appendChild(el('div', '', (isDir(st.h) ? 'つなぐフォルダ' : 'つなぐファイル') + '（' + st.h.name + '）の、読み書きの許可がいります。'));
+      row(d, [btn('許可してつなぐ', '', grant)]);
+    }
+    row(d, [HAS_DIR ? btn('フォルダを選ぶ', '', pickFolder) : null, HAS_OPEN ? btn('ファイルを選ぶ', '', pickFile) : null]);
+    var ul = el('ul');
+    [
+      'つなぐと、保存のたびに md へ書きます（保存して置き直さなくてよい）。',
+      'Chrome と Edge は、次の場所をフォルダとして選ばせません（「システム ファイルが含まれている」と出ます）：WSL の中（\\\\wsl.localhost\\… や \\\\wsl$\\…）、ユーザー・デスクトップ・ドキュメント・ダウンロードのフォルダそのもの（その中のフォルダはよい）、C:\\Windows・Program Files・AppData。',
+      'ダウンロードなどのフォルダそのものに置いたときは、「ファイルを選ぶ」で選べます。',
+      '許可の画面で断られることもあります（file:// で開いたページで起きました。原因は確かめていません）。そのときは「md として保存」「md を読み込む」を使ってください。',
+    ].forEach(function (t) { ul.appendChild(el('li', '', t)); });
+    d.appendChild(ul);
+    fileBar.appendChild(d);
+  }
+  // 中心は「md として保存」「md を読み込む」。直接つないでいるときは、そのファイルの名前と「読み直す」。
+  function renderFile() {
+    fileBar.textContent = '';
+    if (st.connected) {
+      fileBar.appendChild(el('span', '', 'ファイル：')); fileBar.appendChild(el('span', 'fn', fileName(st.h)));
+      if (isDir(st.h)) fileBar.appendChild(el('span', 'sub', '（フォルダ「' + st.h.name + '」の中）'));
+      row(fileBar, [btn('読み直す', '', reload)]);
+      fileBar.appendChild(el('div', 'cm-drop', 'md をこのパネルへドロップすると、その md にだけある分をファイルに足します'));
+      renderDirect();
+    } else {
+      var n = st.items.length;
+      fileBar.appendChild(el('span', '', 'コメントは、このブラウザの中にあります' + (n ? '（' + n + ' 件）' : '') + '。「md として保存」で md にし、HTML と同じフォルダに置いてください。'));
+      if (st.dirty) fileBar.appendChild(el('span', 'dirty', 'まだ md に保存していない変更があります。'));
+      row(fileBar, [btn('md として保存', 'pri', download), btn('md を読み込む', '', upload)]);
+      fileBar.appendChild(el('div', 'cm-drop', 'md をこのパネルへドロップしても読み込めます（AI の返事も入ります）'));
+      if (HAS_FS) renderDirect();
+    }
+    // 知らせは、いまの状態の文のすぐ下（ボタンの上）に出す
+    var m = el('div', 'cm-msg' + (st.bad ? ' bad' : ''), st.msg);
+    fileBar.insertBefore(m, fileBar.querySelector(':scope > .cm-row, :scope > .cm-drop, :scope > .cm-help'));
+  }
+  function stClass(s) { return s === '対応済み' ? 'done' : s === '確認待ち' ? 'ask' : 'open'; }
+  function countOf(s) { return st.items.filter(function (it) { return it.state === s; }).length; }
+  function findItem(id) { return st.items.filter(function (x) { return x.id === id; })[0] || null; }
+  function renderList() {
+    list.textContent = '';
+    var hold = countOf('保留');
+    headC.textContent = st.items.length ? st.items.length + ' 件（未対応 ' + countOf('未対応') + '・確認待ち ' + countOf('確認待ち') + (hold ? '・保留 ' + hold : '') + '）' : '';
+    tab.textContent = ''; tab.appendChild(document.createTextNode('◂ コメント ')); tab.appendChild(el('b', '', String(st.items.length)));
+    if (!st.items.length) { list.appendChild(el('div', 'cm-empty', 'まだコメントはありません。要素を Alt+クリックすると書けます。')); return; }
+    st.items.slice().sort(byId).forEach(function (it) {
+      var box = el('div', 'cm-item' + (st.editId === it.id ? ' on' : '')); box.tabIndex = 0;
+      var top = el('div', 'top'); top.appendChild(el('span', '', it.id)); top.appendChild(el('span', '', it.date));
+      top.appendChild(el('span', 'st ' + stClass(it.state), it.state)); box.appendChild(top);
+      box.appendChild(el('div', 'sec', it.section)); box.appendChild(el('div', 'q', '「' + it.quote + '」'));
+      if (!it._el) box.appendChild(el('div', 'lost', '場所が見つかりません（ページが変わった可能性）。md の「対象」で探してください。'));
+      box.appendChild(el('div', 'b', it.body));
+      // 返事があれば、いちばん新しい返事だけを短く出す（全部は開いたときに出す）
+      var rs = it.replies || [];
+      if (rs.length) {
+        var last = rs[rs.length - 1], lr = el('div', 'rp' + (last.who === 'AI' ? ' ai' : ''));
+        lr.appendChild(el('div', 'who', '返事 ' + rs.length + ' 件 ・ 最新：' + last.who + ' ' + last.date));
+        lr.appendChild(el('div', 'b', last.body)); box.appendChild(lr);
+      }
+      var go = function () { openItem(it.id, true); };
+      box.addEventListener('click', go);
+      box.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+      list.appendChild(box);
+    });
+  }
+  function renderAll() {
+    st.items.forEach(function (it) { it._el = resolve(it); });
+    renderFile(); renderList(); placeMarks();
+  }
+
+  // ---------- 行の右端の印 ----------
+  function placeMarks() {
+    layer.textContent = '';
+    var mr = main.getBoundingClientRect(), groups = [];
+    st.items.forEach(function (it) {
+      if (!it._el || !it._el.isConnected) return;
+      var g = groups.filter(function (x) { return x.el === it._el; })[0];
+      if (!g) { g = { el: it._el, items: [] }; groups.push(g); }
+      g.items.push(it);
+    });
+    groups.forEach(function (g) {
+      var r = g.el.getBoundingClientRect(); if (!r.width && !r.height) return;
+      // 灰色：すべて対応済み。黄色：オーナーの番（確認待ち）がある。ほかは青。
+      var done = g.items.every(function (it) { return it.state === '対応済み'; });
+      var ask = g.items.some(function (it) { return it.state === '確認待ち'; });
+      var b = el('button', 'cm-mark' + (done ? ' done' : ask ? ' ask' : ''), '◀' + (g.items.length > 1 ? g.items.length : ''));
+      b.type = 'button'; b.title = g.items.map(function (it) { return it.id + '：' + it.body.slice(0, 40); }).join('\n');
+      b.setAttribute('aria-label', 'コメント ' + g.items.map(function (it) { return it.id; }).join('・') + ' を開く');
+      b.style.top = Math.max(0, r.top - mr.top + Math.min(4, r.height / 2 - 10)) + 'px';
+      b.addEventListener('click', function () { openItem(g.items[0].id, false); });
+      b.addEventListener('mouseenter', function () { g.el.classList.add('cm-hl'); });
+      b.addEventListener('mouseleave', function () { g.el.classList.remove('cm-hl'); });
+      layer.appendChild(b);
+    });
+  }
+  var raf = 0;
+  function schedule() { if (raf) return; raf = requestAnimationFrame(function () { raf = 0; placeMarks(); }); }
+  window.addEventListener('resize', schedule);
+  if (window.ResizeObserver) new ResizeObserver(schedule).observe(main);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(schedule);
+
+  // ---------- 書く・直す・消す ----------
+  // 開いたコメントのやり取り：最初のコメントがいちばん上、その下は新しい返事から順に（C-006）
+  function renderThread(it) {
+    edTh.textContent = ''; edTh.hidden = !it; if (!it) return;
+    var first = el('div', 'm first');
+    first.appendChild(el('div', 'who', '最初のコメント ・ ' + it.date)); first.appendChild(el('div', 'b', it.body)); edTh.appendChild(first);
+    (it.replies || []).slice().reverse().forEach(function (r) {
+      var m = el('div', 'm' + (r.who === 'AI' ? ' ai' : ''));
+      m.appendChild(el('div', 'who', '返事 ' + r.who + ' ・ ' + r.date)); m.appendChild(el('div', 'b', r.body)); edTh.appendChild(m);
+    });
+  }
+  // 書く欄の役目：新しいコメント（本文）／開いたコメントへの返事（既定）／開いたコメントの本文を直す
+  function fillEditor(it) {
+    var reply = !!it && !st.editBody;
+    edTa.value = reply ? '' : (it ? it.body : '');
+    edTa.placeholder = reply ? '返事を書く（AI への返事・足りない点など）' : 'コメントを書く';
+    edTa.setAttribute('aria-label', reply ? '返事' : 'コメントの本文');
+    edOk.firstChild.nodeValue = reply ? '返事を足す ' : '保存 ';
+    edSel.value = it ? it.state : '未対応';
+    edBody.hidden = !it; edBody.textContent = st.editBody ? '返事を書く' : '本文を直す';
+    edDel.hidden = !it;
+  }
+  function openEditor(target, it) {
+    st.target = target; st.editId = it ? it.id : null; st.editBody = false;
+    edSec.textContent = (it ? it.id + ' ・ ' : '新しいコメント ・ ') + (it ? it.section : sectionOf(target));
+    edQ.textContent = '「' + (it ? it.quote : textOf(target)) + '」';
+    renderThread(it); fillEditor(it);
+    ed.hidden = false; setOpen(true); renderList(); edTa.focus();
+  }
+  function closeEditor() { ed.hidden = true; st.editId = null; st.editBody = false; st.target = null; renderList(); }
+  function openItem(id, scroll) {
+    var it = findItem(id); if (!it) return;
+    if (scroll && it._el) { it._el.scrollIntoView({ block: 'center' }); it._el.classList.add('cm-hl'); setTimeout(function () { it._el.classList.remove('cm-hl'); }, 1600); }
+    openEditor(it._el, it);
+  }
+  // 保存：新しいコメント・本文を直す・返事を足す。返事を足すと、状態を選び直していなければ「未対応」（AI の番）に戻す。
+  function saveItem() {
+    var text = edTa.value.replace(/\s+$/, '');
+    var id = st.editId, target = st.target, stateV = edSel.value, mode = !id ? 'new' : st.editBody ? 'body' : 'reply';
+    var cur0 = id ? findItem(id) : null, changed = !!cur0 && stateV !== cur0.state;
+    if (!text && !(mode === 'reply' && changed)) { setMsg(mode === 'reply' ? '返事が空です。' : '本文が空です。', true); edTa.focus(); return; }
+    commit(function (base) {
+      var cur = id ? base.filter(function (x) { return x.id === id; })[0] : null;
+      if (id && !cur) throw new Error(id + ' が md にありません（ほかで消された可能性）');
+      if (mode === 'body') { cur.body = text; cur.state = stateV; return cur.id; }
+      if (mode === 'reply') {
+        if (text) { cur.replies = cur.replies || []; cur.replies.push({ who: '人', date: now(), body: text }); }
+        cur.state = changed ? stateV : text ? '未対応' : cur.state;
+        return cur.id;
+      }
+      var it = { id: nextId(base), state: stateV, date: now(), section: target ? sectionOf(target) : '', quote: target ? textOf(target) : '', path: target ? pathOf(target) : '', body: text, replies: [] };
+      base.push(it); return it.id;
+    }).then(function () { closeEditor(); }, function () { /* 文は残す */ });
+  }
+  function removeItem() {
+    var id = st.editId; if (!id) return;
+    if (!window.confirm(id + ' を消しますか？（md からも消えます）')) return;
+    commit(function (base) { var i = base.map(function (x) { return x.id; }).indexOf(id); if (i >= 0) base.splice(i, 1); }).then(closeEditor, function () { /* 残す */ });
+  }
+
+  // ---------- Alt+クリックで選ぶ ----------
+  var hover = null;
+  function setHover(e) { if (hover === e) return; if (hover) hover.classList.remove('cm-hover'); hover = e; if (hover) hover.classList.add('cm-hover'); }
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'Alt') root.classList.add('cm-picking');
+    if (!ed.hidden && e.key === 'Escape') { e.preventDefault(); closeEditor(); }
+    if (!ed.hidden && e.key === 'Enter' && (e.ctrlKey || e.metaKey) && document.activeElement === edTa) { e.preventDefault(); saveItem(); }
+  });
+  function stopPick() { root.classList.remove('cm-picking'); setHover(null); }
+  document.addEventListener('keyup', function (e) { if (e.key === 'Alt') stopPick(); });
+  window.addEventListener('blur', stopPick);
+  document.addEventListener('mousemove', function (e) { if (e.altKey) { root.classList.add('cm-picking'); setHover(pick(e.target)); } else if (hover) stopPick(); });
+  document.addEventListener('click', function (e) {
+    if (!e.altKey) return;
+    var t = pick(e.target); if (!t) return;
+    e.preventDefault(); e.stopPropagation(); stopPick();
+    openEditor(t, null);
+  }, true);
+
+  // ---------- ファイルのドロップ（パネルかタブの上だけ。ほかの場所では、ページが md に移らないよう止める） ----------
+  function hasFiles(e) { var t = e.dataTransfer && e.dataTransfer.types; return !!t && Array.prototype.indexOf.call(t, 'Files') >= 0; }
+  function onPanel(e) { return panel.contains(e.target) || tab.contains(e.target); }
+  document.addEventListener('dragover', function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); var inP = onPanel(e);
+    try { e.dataTransfer.dropEffect = inP ? 'copy' : 'none'; } catch (er) { /* 読むだけの環境 */ }
+    panel.classList.toggle('drag', inP);
+  });
+  document.addEventListener('dragleave', function (e) { if (!e.relatedTarget) panel.classList.remove('drag'); });
+  document.addEventListener('drop', function (e) {
+    if (!hasFiles(e)) return;
+    e.preventDefault(); panel.classList.remove('drag');
+    if (!onPanel(e)) return;
+    if (!st.open) setOpen(true);
+    dropFiles(e.dataTransfer);
+  });
+
+  // ---------- はじめに ----------
+  try { st.open = localStorage.getItem(LS_UI) !== 'min'; st.dirty = localStorage.getItem(LS_DIRTY) === '1'; } catch (e) { st.open = true; }
+  st.items = lsLoad();
+  setOpen(st.open); renderAll();
+  if (HAS_FS) {
+    recallLink().then(function (h) {
+      if (!h || typeof h.queryPermission !== 'function') return null;
+      st.h = h; st.fresh = false; renderFile();
+      return perm(h, false).then(function (ok) { return ok ? useLink(h, false).catch(fail('前につないだ先を読めませんでした', h)) : null; });
+    }).catch(function () { /* 前の先が使えなければ、つなぐボタンのまま */ });
+  }
+  // テスト用の入口（ページの動きには使わない）
+  window.__mwComments = { parse: parse, serialize: serialize, mergeIn: mergeIn, state: st, FILE: FILE };
+})();
+</script>
+</body>
+</html>
