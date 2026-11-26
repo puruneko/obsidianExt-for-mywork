@@ -77,6 +77,12 @@ ordinal: 71000
 
 **M22 の後の E2E で確かめる残り（この task）**: AC7（`dashboard.e2e.ts` の先頭に足した 1 場面。作成済み・未実行）・AC8（`npm run check` と `dashboard.e2e.ts` が終了コード 0。doc-20 の直しは済み）。
 
+### レビュー-002（2026-11-26 13:25・M21 の残り）
+
+- 判定: 条件つき合格のまま（OK でない必須 0 件。AC8 が残る）
+- 見たもの: `npm run test:obs -- --spec tests/obs-e2e/dashboard.e2e.ts` → 11 passing・1 failing。AC7 の先頭の場面は通過。失敗の 1 件は TASK-72 の場面 4（TASK-72 のレビュー-002 に書いた。この task の変更とは関係ない）。
+- まとめ: AC8（`dashboard.e2e.ts` が終了コード 0）は、TASK-72 の場面 4 が直ってから確かめて、チェックを付ける。新しい指摘なし。
+
 ## コミュニケーション
 
 - お知らせ（実装 AI）: AC7（実機の E2E。`dashboard.e2e.ts` の先頭に 1 場面を足した）は、ビルドが markdownEditor の `dist/` の食い違い（TASK-70 のお知らせを参照）で通らないため未確認。

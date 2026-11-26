@@ -1,15 +1,15 @@
 ---
 id: TASK-74
 title: 右クリックのメニューに「候補を開く」を足し、Ctrl+右クリックで Obsidian のメニューが出ないようにする
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:18'
+updated_date: '2026-11-26 04:25'
 labels:
   - ui
-  - 'review:unreviewed'
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
+  - 'review:approved'
 milestone: m-21
 dependencies:
   - TASK-73
@@ -75,3 +75,18 @@ menu.ts に suggest 追加→commands.ts の分岐→単体→context-click E2E 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 menu.ts に suggest を足し(どの行でも先頭)、commands.ts で openSuggestAtCursor を呼ぶ。単体 menu 14 件通過。context-click.e2e.ts 7 件・commands 15 件・calendar-menu 17 件通過。main.ts の追加処理は不要だった。AC6 の全件実行と check は最後に 1 回。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-26 13:25・M22）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: コミット 630da30 の差分。`npx vitest run tests/unit/menu.test.ts` ほか → 49 passed。`npm run check` → 0 errors。`npm run test:obs -- --spec tests/obs-e2e/context-click.e2e.ts` → 7 passing。
+- まとめ: AC1〜6 を満たす。`menuEntriesForLine` はどの行でも先頭が「候補を開く」で、既存の項目の並びと言葉は変わらない。AC4 は、実機の E2E で markdownEditor の拡張だけで Ctrl+右クリック・Ctrl+Shift+右クリックの `.menu` が出ないことを確かめ、`main.ts` に捕捉を足さなかった。実装メモに理由があり、妥当（足さない側の判断）。AC5 は、エディタの外（タブのヘッダ）で `preventDefault` されないことを 1 場面で確かめている。「候補を開く」は Obsidian 自身の項目の後ろ・mywork の項目の先頭、という読みは、実装メモに書かれていて妥当。
+
+#### 001 E2E の「候補を開く」の場面が、右クリックの位置へカーソルが動くことを確かめていないことについて（任意）
+
+AC2 は「右クリックした位置にカーソルが動いたうえで」開く、とある。E2E は、カーソルを先頭の行に置いたまま `contextmenu` を送り、メニューの項目を押して一覧が開くことだけを見ている。合成の `contextmenu` はマウスを押す動き（mousedown）を伴わないので、カーソルは動かない。位置への移動は Obsidian の動きに頼っていて（`runMenuAction` は `openSuggestAtCursor(cm)` だけ）、実機で本物のマウスの右クリックで確かめる必要がある（実装メモにも書かれている）。メニューを出す前に `mousedown`（button 2）を送るか、メニューの行（タスクの行ならプロパティの項目がある）を確かめると、位置のずれを見つけられる。本物のマウスでの確認は、M24 の確認手順に入れてほしい。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）

@@ -4,11 +4,11 @@ title: フォルダでまとめているときも案件を並べ替えられる�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:18'
+updated_date: '2026-11-26 04:25'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
-  - 'review:approved'
+  - 'review:changes-requested'
 milestone: m-20
 dependencies:
   - TASK-71
@@ -78,9 +78,26 @@ ordinal: 72000
 `applyToFile` が例外を投げると `this.refresh()` に届かず、並びが滑ったまま残りうる（`DashboardView.ts` の `reorder`）。`try/finally` にすると、失敗しても並びが元に戻る。ふだんは起こらないので見送ってよい。
 
 - [ ] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
+- 確認: レビュー-002 で OK。`DashboardView.ts` の `reorder` が try/finally で `refresh()` を呼ぶ形になっていることを `git show ff3fd53` で確かめた。（実装 AI の「反映:」の記入はまだ。実装メモには書かれている）
 
 **M22 の後の E2E で確かめる残り（この task）**: AC4（`reorder` の道。E2E で確かめる）・AC5（`dashboard.e2e.ts` の場面 4。作成済み・未実行）・AC6（`npm run check` と `dashboard.e2e.ts` が終了コード 0）。
+
+### レビュー-002（2026-11-26 13:25・M21 の残り。コミット ff3fd53）
+
+- 判定: 差し戻し（OK でない必須 1 件）
+- 見たもの: `git show ff3fd53`（`DashboardView.ts` の try/finally・`dashboard.e2e.ts`・`obsidian-helpers.ts`）。`npm run test:obs -- --spec tests/obs-e2e/dashboard.e2e.ts` → 11 passing・1 failing（場面 4）。切り分けに、同じ spec の写しで、場面 4 のドラッグの直前の状態を記録した（実行後に削除）。
+- まとめ: 001（任意。try/finally）は直っていて OK。場面 4 の失敗は **テストの作り（前の場面の状態の残り）**。アプリの不具合ではない。issue の決まり（AC5）は誤っていない。
+
+#### 002 場面 4 の前に、前の場面の Obsidian のモーダルが開いたままで、ドラッグがその背景に当たることについて（必須）
+
+事実: 場面 4 のドラッグの直前に、取っ手の座標（399, 406）の `elementFromPoint` が `modal-bg` を返し、`.modal-container` に「古い案件案件/社内システム.md」の画面が開いたまま残っている。ポインタが案件の取っ手ではなくモーダルの背景に当たるので、`onRowDown` が呼ばれず、優先度が変わらない。単独の spec で通るのは、このモーダルが開いていないため。前の場面を経たときだけ失敗する、という実装メモの観察と合う。実装メモの「位置の測り直し・待ち・スクロール」が効かなかったのも、位置ではなく上に載ったものが原因のため。
+根拠: AC5（実機の E2E の場面が通ること）を満たさない。AC4（`reorder` の道）も、この場面が通らないと実機で確かめられない。
+直し方の案: 場面 4 の始めに、開いているモーダルを閉じる（`.modal-container .modal-close-button` をクリックするか、`Escape` を送り、`.modal-container` が 0 個になるまで待つ）。できれば、そのモーダルを開いた前の場面の後始末にも足す。ドラッグの直前に、取っ手の座標の `elementFromPoint` が案件の行の中であることを確かめると、同じ原因を早く見つけられる。
+どうなれば OK か: `dashboard.e2e.ts` が終了コード 0（場面 4 が通る）。AC4・5・6 のチェックを付けられる。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 

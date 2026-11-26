@@ -4,11 +4,11 @@ title: 持ち越しの元の予定を動かしたとき、元の行の実施日�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:18'
+updated_date: '2026-11-26 04:25'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
-  - 'review:approved'
+  - 'review:changes-requested'
 milestone: m-20
 dependencies: []
 references:
@@ -86,6 +86,23 @@ M22 のあとに、`#ghost` のブロックのチェックで元の行が完了�
 - [ ] OK（レビュー AI）
 
 **M22 の後の E2E で確かめる残り（この task）**: AC5（`#ghost` のチェック。E2E 未作成）・AC6（`calendar-ops.e2e.ts` の 2 場面。作成済み・未実行）・AC7（`npm run check` と E2E 全件が終了コード 0。`nested-keys.test.ts` の前からの 1 件は別）。
+
+### レビュー-002（2026-11-26 13:25・M21 の残り。コミット ff3fd53）
+
+- 判定: 差し戻し（OK でない必須 1 件）
+- 見たもの: `git show ff3fd53`（`calendar-ops.e2e.ts`）。`npm run test:obs -- --spec tests/obs-e2e/calendar-ops.e2e.ts` → 8 passing・1 failing（AC6b）。原因の切り分けに、一時の spec（実行後に削除）で、持ち越しの元ではない通常の予定を月の表示で隣の日へドラッグしたところ、同じく `view.move` が呼ばれなかった。`calendar-for-mywork/src/components/MonthView.svelte`（読むだけ）。
+- まとめ: AC6a は通過。AC6b は **アプリの不具合**。テストの作りの問題ではない。issue の決まり（AC6b の中身）は誤っていない（月の表示で持ち越しの元を動かせることが仕様）。
+
+#### 002 月の表示のマウスのドラッグが、Shadow DOM の中では書き込みに届かないことについて（必須）
+
+事実: 月の表示で予定をマウスでドラッグして別の日で離しても、`CalendarView.move` が呼ばれない（持ち越しの元でも、通常の予定でも同じ。`view.move` を直接呼ぶと書ける）。ポインタのイベントは予定に届き（pointerdown・pointermove・pointerup）、予定の `data-draggable` も `true`。
+原因（1 行）: `MonthView.svelte:63` の `cellDateAt` が `document.elementFromPoint(x, y)` を使う。カレンダーは Shadow DOM の中（TASK-32）に描かれるので、これは host（`mw-shadow-host`）を返し、`closest('[data-testid="cal-month-cell"]')` が見つからず `cur` が null になる。`mUp` で `to` が null になり `onMove` が呼ばれない。TASK-70 だけでなく、月の表示の予定の移動全般（calendar の TASK-28）が実際の画面で動かない。
+根拠: AC6b（月の表示でドラッグして `@実施日時` が変わる）を満たさない。
+直し方の案: calendar-for-mywork 側で、`(e.currentTarget.getRootNode() as Document | ShadowRoot).elementFromPoint(x, y)` を使う（ほかの部品の `getRootNode` の使い方に合わせる）。直したら calendar の `dist/` を作り直し、このリポジトリの `calendar-ops.e2e.ts` の AC6b が通ることを確かめる。このリポジトリのコードは直さない（calendar の担当へ回す）。
+どうなれば OK か: `calendar-ops.e2e.ts` の AC6b が通り、AC6 のチェックを付けられること。AC5 の E2E（`#ghost` のチェック）は、レビュー-001 の 001（任意）のまま。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 

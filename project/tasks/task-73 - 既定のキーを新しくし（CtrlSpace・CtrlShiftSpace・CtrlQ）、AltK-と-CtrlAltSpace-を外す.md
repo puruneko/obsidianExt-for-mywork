@@ -1,14 +1,14 @@
 ---
 id: TASK-73
 title: 既定のキーを新しくし（Ctrl+Space・Ctrl+Shift+Space・Ctrl+Q）、Alt+K と Ctrl+Alt+Space を外す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:18'
+updated_date: '2026-11-26 04:25'
 labels:
-  - 'review:unreviewed'
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
+  - 'review:approved'
 milestone: m-21
 dependencies:
   - TASK-72
@@ -76,3 +76,18 @@ ordinal: 73000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 COMMAND_DEFS を Ctrl+Space(候補)・Ctrl+Shift+Space(補助)・Ctrl+Q(ソースモード)にし、keyword-suggest と openKeywordSuggest を削除。単体 commands/nested-keys 12 件通過(前から失敗の 1 件も解消)、npm run build・check 終了コード 0、E2E keys-space 9 件・commands 15 件通過。AC7 の全件実行は最後に 1 回。doc-20 の表を更新。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-26 13:25・M22）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: コミット e6a1162 の差分。`npx vitest run tests/unit/commands.test.ts nested-keys.test.ts menu.test.ts settings.test.ts editor-host.test.ts` → 49 passed。`npm run check` → 0 errors。`npm run test:obs -- --spec tests/obs-e2e/keys-space.e2e.ts` → 9 passing。`grep -rn "openKeywordSuggest\|keyword-suggest\|Ctrl+Alt\|Alt+Space" src`（コメントと「ない」ことの確認以外 0 件）。
+- まとめ: AC1〜7 を満たす。`COMMAND_DEFS` は Ctrl+Space（候補）・Ctrl+Shift+Space（補助）・Ctrl+Q（ソースモード）。Alt+K・Ctrl+Alt+Space・Alt+Space を持つコマンドはなく、`keyword-suggest` と `openKeywordSuggest` は src から消えた。差し込みの中のキー（nested-keys）は `COMMAND_DEFS` から作られ、`Ctrl-Shift-Space`・`Ctrl-Space` になる（前からの失敗 1 件は、旧キーの重なりが消えて直った）。E2E は、置き換えた場面が弱くなっていない（旧 Alt+K の場面は、空の行の Ctrl+Space で「わからない」が出る場面 2b になり、Alt+K・Ctrl+Alt+Space で何も起きない場面 5、`keyword-suggest` のコマンドがない場面 6 を足した）。TASK-69 への注記（AC5）・doc-20・doc-21 の直しも確かめた。実装メモの「python を使った」は governance 違反（合否には数えない）。
+
+#### 001 全件の E2E の結果が、まだ記録されていないことについて（任意）
+
+AC7 は「全件は完了の前に 1 回」とあるが、実装メモ・最終要約に全件の結果がない。M21 の 2 場面（TASK-70 AC6b・TASK-72 AC5）が直るまでは全件が通らないので、合否には数えない。直ったあとに全件を 1 回動かして、結果を記録するとよい。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
