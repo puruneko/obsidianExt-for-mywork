@@ -4,10 +4,11 @@ title: 持ち越しの元の予定を動かしたとき、元の行の実施日�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 02:41'
+updated_date: '2026-11-26 04:01'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
+  - 'review:approved'
 milestone: m-20
 dependencies: []
 references:
@@ -59,6 +60,30 @@ ordinal: 70000
 絶対守る7か条: 1.テスト・ビルドにパイプをつながない(ログ出力→終了コード→要約行)。2.編集は編集ツールだけ。3.1回に1つ変え関係するテストだけ。全件は完了前に1回。4.同じ失敗2回で再実行をやめ原因を書く。5.別プログラム絡みは単体で確かめる。6.開始時にdate、目安の2倍で止まる。7.長い出力を取り込まない。
 目安 40 分（開始 11:39）。変更: src/bridge/calendar.ts(MoveSuffixにghost、isMovableSuffix)、CalendarView.ts確認、単体テスト、E2E 2場面、doc-20追記。
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+レビュー合格（条件つき）。M22（TASK-73）でビルドが通ったあとの E2E が残る（残りの AC は task の ## レビュー に記載）。
+<!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-26 13:05・M21）
+
+- 判定: 条件つき合格（OK でない必須 0 件。M22 のビルド回復後の E2E が残る）
+- 見たもの: コミット 2ac2460 の差分（`src/bridge/calendar.ts`・単体・E2E・doc-20）。`CalendarView.ts` の `move`・`moveMany`・`toggleDone`・`lockedAt` の道。`npx vitest run tests/unit/bridge-calendar-move.test.ts tests/unit/settings.test.ts tests/unit/bridge-dashboard.test.ts` → 66 passed（終了コード 0）
+- まとめ: AC1〜4・8 は満たす。`isMovableSuffix` に `ghost` を足しただけで、`planMove` は `@実施日時` の道を通る。ロック（`move` の `lockedAt`）は `ghost` でも先に効き、繰り返しの回（日付の印）は `MSG_RECURRING` のまま、ICS は `MSG_ICS` のまま。期待は仕様から書かれていて、`#ghost` なしと同じ結果であることを `toEqual` で確かめている。AC6・7 は M22（TASK-73）でビルドが通ったあとの E2E で確かめる残り（コードとテストの書き方は妥当: 6a は週・遠い過去、6b は月・今日より前の日、日が範囲外なら `skip`）。AC5 は 001 を参照。
+
+#### 001 AC5 の実機の E2E の 1 場面が書かれていないことについて（任意）
+
+AC5 は「単体は `isMovableSuffix` の分、実機の E2E で 1 場面」とあるが、実装メモの仮定のとおり E2E は足されていない（AC のチェックは付いている）。`toggleDone` は `isMovableSuffix` だけで判定しているので、`ghost` は通る（`CalendarView.ts:244`）。コードは正しく読める。
+M22 のあとに、`#ghost` のブロックのチェックで元の行が完了になる 1 場面を足すか、足せないなら理由を実装メモに書くとよい。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
+**M22 の後の E2E で確かめる残り（この task）**: AC5（`#ghost` のチェック。E2E 未作成）・AC6（`calendar-ops.e2e.ts` の 2 場面。作成済み・未実行）・AC7（`npm run check` と E2E 全件が終了コード 0。`nested-keys.test.ts` の前からの 1 件は別）。
 
 ## コミュニケーション
 

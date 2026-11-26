@@ -4,11 +4,11 @@ title: フォルダでまとめているときも案件を並べ替えられる�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 02:44'
+updated_date: '2026-11-26 04:01'
 labels:
-  - 'review:unreviewed'
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
+  - 'review:approved'
 milestone: m-20
 dependencies:
   - TASK-71
@@ -55,6 +55,29 @@ ordinal: 72000
 絶対守る7か条: 1.テスト・ビルドにパイプをつながない。2.編集は編集ツールだけ。3.1回に1つ変え関係するテストだけ。全件は完了前に1回。4.同じ失敗2回で再実行をやめる。5.別プログラム絡みは単体で確かめる。6.開始時にdate、目安の2倍で止まる。7.長い出力を取り込まない。
 目安 30 分（開始 11:43）。bridge/dashboard.ts に mergeFolderOrder・shownBoardOf、DashboardView の buildProps・reorder、単体、E2E 1場面、doc-20。
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+レビュー合格（条件つき）。M22（TASK-73）でビルドが通ったあとの E2E が残る（残りの AC は task の ## レビュー に記載）。
+<!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-26 13:05・M21）
+
+- 判定: 条件つき合格（OK でない必須 0 件。M22 のビルド回復後の E2E が残る）
+- 見たもの: コミット 0cffe8b の差分（`bridge/dashboard.ts`・`DashboardView.ts`・単体・E2E・doc-20）。`npx vitest run tests/unit/bridge-dashboard.test.ts`（3 ファイルで 66 passed、終了コード 0）
+- まとめ: AC1〜3 を満たす。`mergeFolderOrder` は task の例（F1 入れ替え・F2 入れ替え・変化なし・集合が違うとき・元の配列を変えない）をそのまま単体にしている。`reorder` は `groupByFolder` のとき `baseIds`（優先度の並びのうち来た id だけ）へ入れ直し、そうでなければ `ids` のまま。書き込みのあと必ず `refresh()` を呼ぶので、書き換えが 0 件でも滑った行が残らない（dashboard の `onReorder` の決まり）。`sortable` の食い違い（task 本文は優先度のときだけ true と読めるが、`toBoardVM` は常に true）は、実装メモに書かれていて、既存の動き（まとめないときも常に true）と同じなので、判断は妥当。AC3 の単体は「上書きしない」を確かめるもので、task の本文の読みとは違うが仕様どおり。AC4 の `reorder` の道・AC5・6 は M22 のあと。
+
+#### 001 `reorder` の途中で書き込みが失敗したとき、`refresh()` が呼ばれないことについて（任意）
+
+`applyToFile` が例外を投げると `this.refresh()` に届かず、並びが滑ったまま残りうる（`DashboardView.ts` の `reorder`）。`try/finally` にすると、失敗しても並びが元に戻る。ふだんは起こらないので見送ってよい。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
+**M22 の後の E2E で確かめる残り（この task）**: AC4（`reorder` の道。E2E で確かめる）・AC5（`dashboard.e2e.ts` の場面 4。作成済み・未実行）・AC6（`npm run check` と `dashboard.e2e.ts` が終了コード 0）。
 
 ## コミュニケーション
 

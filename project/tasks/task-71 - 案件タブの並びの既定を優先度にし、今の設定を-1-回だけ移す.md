@@ -4,11 +4,11 @@ title: 案件タブの並びの既定を優先度にし、今の設定を 1 回�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 02:42'
+updated_date: '2026-11-26 04:01'
 labels:
-  - 'review:unreviewed'
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
+  - 'review:approved'
 milestone: m-20
 dependencies:
   - TASK-70
@@ -58,6 +58,22 @@ ordinal: 71000
 絶対守る7か条: 1.テスト・ビルドにパイプをつながない。2.編集は編集ツールだけ。3.1回に1つ変え関係するテストだけ。全件は完了前に1回。4.同じ失敗2回で再実行をやめる。5.別プログラム絡みは単体で確かめる。6.開始時にdate、目安の2倍で止まる。7.長い出力を取り込まない。
 目安 30 分（開始 11:41）。settings.ts(既定・sortModeMigrated・mergeSettings の移行・migrated)、main.ts(saveAll)、単体、E2E dashboard、doc-20。
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+レビュー合格（条件つき）。M22（TASK-73）でビルドが通ったあとの E2E が残る（残りの AC は task の ## レビュー に記載）。
+<!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-26 13:05・M21）
+
+- 判定: 条件つき合格（OK でない必須 0 件。M22 のビルド回復後の E2E が残る）
+- 見たもの: コミット 9aed7db の差分（`settings.ts`・`main.ts`・`settings.test.ts`・`dashboard.e2e.ts`・doc-20）。`npx vitest run tests/unit/settings.test.ts`（bridge-calendar-move・bridge-dashboard と合わせて 66 passed、終了コード 0）
+- まとめ: AC1〜6 を満たす。移行は `saved` が undefined・null・非オブジェクトのとき移行済み扱いで `migrated: false`、保存値で `sortModeMigrated` が true でないとき 1 回だけ（`standard` のみ `priority` へ。`nextMilestone` は保つ）、true なら何もしない。boolean でない値は errors に入り移行を行う。`main.ts` は `migrated` のとき 1 回 `saveAll()`（`saveAll` は `this.settings` などを保存するだけで、そこで使える）。AC4 の「もう一度読むと false」の単体もある。直した既存の単体 3 件（`undefined`・`{foo:1}`・文字や配列）は、期待に `sortModeMigrated: true` を足しただけで、ほかの項目の `toEqual` は残り、弱めていない（新しい利用者・保存値が不正のときは移行済み扱い、という新しい決まりに合っている）。AC7・8 の E2E と全件は M22 のあと。
+
+**M22 の後の E2E で確かめる残り（この task）**: AC7（`dashboard.e2e.ts` の先頭に足した 1 場面。作成済み・未実行）・AC8（`npm run check` と `dashboard.e2e.ts` が終了コード 0。doc-20 の直しは済み）。
 
 ## コミュニケーション
 
