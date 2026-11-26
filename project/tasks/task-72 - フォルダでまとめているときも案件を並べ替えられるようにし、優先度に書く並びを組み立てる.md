@@ -4,7 +4,7 @@ title: フォルダでまとめているときも案件を並べ替えられる�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:25'
+updated_date: '2026-11-26 04:40'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -44,9 +44,9 @@ ordinal: 72000
 - [x] #1 `mergeFolderOrder(baseIds, receivedIds, folderOf)`（`src/bridge/dashboard.ts`）が、`baseIds`（今の優先度の並び）の中の各フォルダの席に、`receivedIds`（ダッシュボードから来た並び）の中のそのフォルダの案件を、来た順で入れ直した並びを返す（単体。`baseIds = ['a1','b1','a2','b2']`・フォルダは a が F1、b が F2・`receivedIds = ['a2','a1','b1','b2']`（F1 の中で入れ替え）→ `['a2','b1','a1','b2']`。F2 の中で `['a1','a2','b2','b1']` が来たら → `['a1','b2','a2','b1']`。来た並びがフォルダ順のままで何も変わらないとき → `baseIds` と同じ中身）
 - [x] #2 `receivedIds` が `baseIds` と同じ集合でないとき（長さが違う・知らない id がある）は、`receivedIds` をそのまま返す（単体）。元の配列を変えない
 - [x] #3 `DashboardView.buildProps` の、フォルダでまとめているとき（`groupByFolder`）の `shownBoard` が、案件の `sortable` を false に上書きしない（`sortMode` が `'priority'` のとき true のまま。`'standard'`・`'nextMilestone'` のとき false のまま。`toBoardVM` の元の値）（単体。`src/bridge/dashboard.ts` に、この組み立てを純粋な関数 `shownBoardOf(narrowed, groupByFolder)` として切り出して確かめる）
-- [ ] #4 `DashboardView.reorder(ids)` が、`groupByFolder` のとき、`mergeFolderOrder(今の優先度の並びの id, ids, 案件の id → フォルダ)` の結果を `renumberPriorities` に渡す。`groupByFolder` でないときは、今までどおり `ids` をそのまま使う（単体は `mergeFolderOrder` で、`reorder` の道は実機の E2E で確かめる）
-- [ ] #5 実機の E2E（`tests/obs-e2e/dashboard.e2e.ts` に 1 場面。テストの中で `writeVaultFile` で、2 つのフォルダに 2 件ずつの案件（`@優先度` 付き）の md を作り、あとで消す）: 「フォルダごとにまとめる」を ON・並びを「優先度」にして、片方のフォルダの案件を行のどこかを押して、同じフォルダのもう 1 件の上へドラッグすると、その 2 件の `@優先度` が入れ替わり、もう片方のフォルダの 2 件の `@優先度` の相対的な順（どちらが大きいか）は変わらない（実機の E2E。ログに `failing` が 0）
-- [ ] #6 `npm run test:unit`・`npm run check`・実機の E2E の `dashboard.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の案件タブの節に「フォルダでまとめているときも、まとめの中で並べ替えられる」と書いた（レビュー）
+- [x] #4 `DashboardView.reorder(ids)` が、`groupByFolder` のとき、`mergeFolderOrder(今の優先度の並びの id, ids, 案件の id → フォルダ)` の結果を `renumberPriorities` に渡す。`groupByFolder` でないときは、今までどおり `ids` をそのまま使う（単体は `mergeFolderOrder` で、`reorder` の道は実機の E2E で確かめる）
+- [x] #5 実機の E2E（`tests/obs-e2e/dashboard.e2e.ts` に 1 場面。テストの中で `writeVaultFile` で、2 つのフォルダに 2 件ずつの案件（`@優先度` 付き）の md を作り、あとで消す）: 「フォルダごとにまとめる」を ON・並びを「優先度」にして、片方のフォルダの案件を行のどこかを押して、同じフォルダのもう 1 件の上へドラッグすると、その 2 件の `@優先度` が入れ替わり、もう片方のフォルダの 2 件の `@優先度` の相対的な順（どちらが大きいか）は変わらない（実機の E2E。ログに `failing` が 0）
+- [x] #6 `npm run test:unit`・`npm run check`・実機の E2E の `dashboard.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の案件タブの節に「フォルダでまとめているときも、まとめの中で並べ替えられる」と書いた（レビュー）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -63,6 +63,9 @@ ordinal: 72000
 
 - 任意の指摘に対応: reorder の applyToFile を try/finally にし、途中で失敗しても refresh() に届くようにした。
 - M22 でビルドが通ったあと（2026-11-26）: AC4・AC5 は未チェック。dashboard.e2e.ts の AC5 の場面は、まず writeVaultFile が親フォルダなしで失敗していたため helper に親フォルダ作成を足して直した。その後は、ドラッグ後に優先度が入れ替わらず未通過。単独の確認では、reorder を直接呼ぶと 甲2=2・甲1=3 となり乙の順も保たれ（ロジックは正しい）、同じドラッグを単独の spec で動かしても通る。同じ spec の前の場面を経たときだけ失敗するので、前の場面の状態との相互作用の疑い（原因は未特定）。位置の測り直し・待ち・スクロールを試したが直らず、3 回で止めた。
+
+- AC5 は、前の場面（閉じた案件の一覧）のモーダルが残って、ドラッグの座標が modal-bg に当たっていたのが原因（テストの作り）。直した: 前の場面の最後でモーダルを閉じる（closeModals）。場面 4 の始めにも閉じる。ドラッグの直前に、つかむ点が案件の行の中・落とす点が案件の行の中かを確かめる。dashboard.e2e.ts 12 件通過。
+- 全件 E2E（2026-11-26 13:4x、calendar ff52a70・markdownEditor M22 の dist でビルドし直し）: 34 spec 中 31 通過・3 失敗。(1) context-click.e2e.ts は全件の中で最後の場面（タブのヘッダへの Ctrl+右クリック）が『disconnected: not connected to DevTools』で落ちたが、単独では 7 件通過（全件のときだけ。原因未特定）。(2) jump.e2e.ts は M21 の既定の並び（優先度）で順が変わった期待を直して単独 7 件通過（全件の走行ののち直したので全件では失敗として残る）。(3) meeting.e2e.ts『カレンダーのその時間には…』は、Alt+M で作る会議メモが『今』の時刻で、14:00 固定の会議メモ 2 件と重なる時間帯（この走行は 13:4x）に走ったため +n に入って見えず落ちる（時刻に左右されるテスト。M21・M22 の変更ではない。直すのは別の作業）。markdownEditor の M22（日時ヘルパー・Esc）が原因で落ちた spec はなかった。
 <!-- SECTION:NOTES:END -->
 
 ## レビュー

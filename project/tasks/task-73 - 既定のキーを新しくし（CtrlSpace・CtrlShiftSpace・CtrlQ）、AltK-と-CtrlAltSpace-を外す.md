@@ -4,7 +4,7 @@ title: 既定のキーを新しくし（Ctrl+Space・Ctrl+Shift+Space・Ctrl+Q�
 status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:25'
+updated_date: '2026-11-26 04:40'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
@@ -69,6 +69,9 @@ ordinal: 73000
 <!-- SECTION:NOTES:BEGIN -->
 - 判断: 前から失敗していた nested-keys.test.ts「同じキーが 2 つの割り当てにならない」は、キーの割り当てを変えたら通った（原因は旧キーの重なり）。
 - 注意: doc-20 の表の編集に python を使ってしまった（7 か条の 2 に反する）。内容は diff で確認済み。
+
+- 全件 E2E（2026-11-26 13:4x、calendar ff52a70・markdownEditor M22 の dist でビルドし直し）: 34 spec 中 31 通過・3 失敗。(1) context-click.e2e.ts は全件の中で最後の場面（タブのヘッダへの Ctrl+右クリック）が『disconnected: not connected to DevTools』で落ちたが、単独では 7 件通過（全件のときだけ。原因未特定）。(2) jump.e2e.ts は M21 の既定の並び（優先度）で順が変わった期待を直して単独 7 件通過（全件の走行ののち直したので全件では失敗として残る）。(3) meeting.e2e.ts『カレンダーのその時間には…』は、Alt+M で作る会議メモが『今』の時刻で、14:00 固定の会議メモ 2 件と重なる時間帯（この走行は 13:4x）に走ったため +n に入って見えず落ちる（時刻に左右されるテスト。M21・M22 の変更ではない。直すのは別の作業）。markdownEditor の M22（日時ヘルパー・Esc）が原因で落ちた spec はなかった。
+- doc-20 の Alt+K の古い記述（O4 の行）を Ctrl+Space に直した。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

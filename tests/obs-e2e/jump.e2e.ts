@@ -65,8 +65,9 @@ describe('案件ジャンプ（Alt+J）', () => {
   it('Alt+J で、閉じた案件を除く案件が出る。各行に気にすることのチップと次の区切りが出る', async () => {
     await open('_その他.md')
     await openJump()
-    // 古い書き方.md（案件/ の外）の「旧案件」も案件（M14：フォルダで決めない）。パスの順で先頭
-    expect(await jumpNames()).toEqual(['旧案件', '新基幹システム導入', '勤怠システムの更新'])
+    // 古い書き方.md（案件/ の外）の「旧案件」も案件（M14：フォルダで決めない）。
+    // 並びはボードの並び（M21 の TASK-71 で既定が「優先度」になった）。優先度の 1 番が先頭
+    expect(await jumpNames()).toEqual(['新基幹システム導入', '旧案件', '勤怠システムの更新'])
     // 新基幹システム導入の行：チップと次の区切り
     const first = await browser.execute(() => {
       const item = Array.from(document.querySelectorAll('[data-testid="mw-jump-item"]')).find((e) =>

@@ -265,8 +265,25 @@ describe('ダッシュボード（案件タブ）', () => {
       async () => browser.execute(() => ((window as unknown as MwWin).mwqa('.suggestion-item')).some((e) => (e.textContent ?? '').includes('古い案件'))),
       { timeout: 3000, interval: 100 },
     )
+    // 開いた一覧（モーダル）を閉じる。残ると、あとの場面のドラッグの座標が modal-bg に当たる
+    await closeModals()
   })
 })
+
+/** 開いているモーダルをすべて閉じる（Escape。閉じるまで待つ） */
+async function closeModals(): Promise<void> {
+  for (let i = 0; i < 3; i++) {
+    const open = await browser.execute(() => document.querySelectorAll('.modal-container').length)
+    if (open === 0) return
+    await browser.keys(['Escape'])
+    await browser.pause(300)
+  }
+  await browser.waitUntil(async () => (await browser.execute(() => document.querySelectorAll('.modal-container').length)) === 0, {
+    timeout: 3000,
+    interval: 100,
+    timeoutMsg: 'モーダルが閉じない',
+  })
+}
 
 describe('ダッシュボード：置き場所・次の区切りの言葉・フォルダごとにまとめる（TASK-60）', () => {
   const groupOn = () => browser.execute(() => (window as any).app.plugins.plugins['mywork'].settings.dashboard.groupByFolder as boolean)
@@ -369,6 +386,8 @@ describe('ダッシュボード：置き場所・次の区切りの言葉・フ�
       const before乙 = (await priority(files[1], '乙1')) < (await priority(files[1], '乙2'))
       expect(before乙).toBe(true)
 
+      // 前の場面のモーダルが残っていても左右されないよう、先に閉じる
+      await closeModals()
       // 設定を変えた直後の描き直しが落ち着くのを待つ（途中の位置で測ると、つかむ場所がずれる）
       await browser.pause(800)
       const idFrom = await projectId('甲2')
@@ -386,6 +405,25 @@ describe('ダッシュボード：置き場所・次の区切りの言葉・フ�
         idFrom,
         idTo,
       )
+      // ドラッグの直前：つかむ点が取っ手の上、落とす点が案件の行の中であること（ほかのものが重なっていないこと）
+      const hit = await browser.execute(
+        (x: number, y1: number, y2: number) => {
+          const w = window as unknown as MwWin
+          const inside = (y: number): string => {
+            const roots = [document, ...w.mwqa('.mw-shadow-host').map((h) => (h as HTMLElement).shadowRoot).filter((r): r is ShadowRoot => !!r)]
+            for (const r of roots) {
+              const el = r.elementFromPoint(x, y)
+              if (el && !el.classList.contains('mw-shadow-host')) return el.closest('[data-testid="db-project"]') ? 'row' : el.className
+            }
+            return 'none'
+          }
+          return { from: inside(y1), to: inside(y2) }
+        },
+        Math.round(pos.fromX),
+        Math.round(pos.fromY),
+        Math.round(pos.toY),
+      )
+      expect(hit).toEqual({ from: 'row', to: 'row' })
       await browser
         .action('pointer', { parameters: { pointerType: 'mouse' } })
         .move({ x: Math.round(pos.fromX), y: Math.round(pos.fromY) })
