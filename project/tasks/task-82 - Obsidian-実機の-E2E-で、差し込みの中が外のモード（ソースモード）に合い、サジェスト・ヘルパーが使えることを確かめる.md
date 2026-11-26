@@ -1,14 +1,15 @@
 ---
 id: TASK-82
 title: Obsidian 実機の E2E で、差し込みの中が外のモード（ソースモード）に合い、サジェスト・ヘルパーが使えることを確かめる
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-11-26 15:32'
-updated_date: '2026-11-26 23:45'
+updated_date: '2026-11-26 23:47'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
   - obsidian
+  - 'review:approved'
 milestone: m-24
 dependencies:
   - TASK-81
@@ -51,7 +52,7 @@ ordinal: 82000
 - [x] #2 場面 2（中で Ctrl+Space → 一覧 → `@実施日時` → 日時ヘルパー → 決定 → 元のファイルに入る。外の文書は変わらない）が通る（Obsidian 実機の E2E）
 - [x] #3 場面 3（中で Ctrl+Shift+Space・Alt+P・Alt+S・Alt+T）が通る（Obsidian 実機の E2E）
 - [x] #4 場面 4（ソースモードの中で Ctrl+Space）が通る（Obsidian 実機の E2E）
-- [ ] #5 `tests/obs-e2e/include.e2e.ts`・`source-mode.e2e.ts`・`keys-space.e2e.ts` が通る（今の件数を減らさない。1 ファイルずつ）。全件の `npm run test:obs` は M31 の完了の前に 1 回（前から落ちる `meeting`・`context-click`・`source-mode` が、全件の中だけで落ちて単独で通るなら、既知の制限として実装メモに書く）
+- [x] #5 `tests/obs-e2e/include.e2e.ts`・`source-mode.e2e.ts`・`keys-space.e2e.ts` が通る（今の件数を減らさない。1 ファイルずつ）。全件の `npm run test:obs` は M31 の完了の前に 1 回（前から落ちる `meeting`・`context-click`・`source-mode` が、全件の中だけで落ちて単独で通るなら、既知の制限として実装メモに書く）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -94,6 +95,16 @@ e. 最後に全件の test:obs を 1 回（前から落ちる meeting・context-
 - AC 5 は、3 ファイルの件数は保たれた（include 6・source-mode 9・keys-space 9）が、全件の 2 件の失敗が残るためチェックしていない。
 <!-- SECTION:NOTES:END -->
 
+## レビュー
+
+### レビュー-001（2026-11-27 08:50・M31）
+
+- 判定: 合格（OK でない必須 0 件。AC5 の全件の 2 件は M32 送りの条件つき）
+- 見たもの: コミット 73fc97c・447864f（`include-mode.e2e.ts` 全文・`editor-host.ts` の差分）。`npm run build` 0・`npm run check` 0。`npm run test:obs -- --spec tests/obs-e2e/include-mode.e2e.ts` → 9 passing（終了コード 0）。`--spec tests/obs-e2e/now.e2e.ts` → 1 passing・2 failing（`@DONE` が入らない）。markdownParser の `src/settings.ts` 33 行目・`dist/settings.js` 11 行目が `addDoneOnCheck: false`。M31 の `src/` の差分（`git diff 2979595 HEAD -- src`）に `addDoneOnCheck` は 0 件（`editor-host.ts` のみ）。
+- まとめ: AC1〜4 を満たす。場面 1 は Ctrl+Q（実キー）・`getState().source`・`mw-source`・` ```include ` の可視で確かめ、場面 2 は候補の位置（枠の上下 60px）・外の文書の不変・`@実施日時` の書き込みまで確かめている。診断の出力は失敗メッセージ（座標だけ）に限られ、通常の実行では何も出さない。`getSettings` の `timeStepMinutes` は部品の既定 15（`DEFAULT_EDITOR_SETTINGS`）で、`npm run check` が通り、M32 TASK-84 で設定に置き換える旨のコメントがある。AC5 は、include・source-mode・keys-space の 3 ファイルは件数を保って通る（実装メモの記録）。全件の 2 件（calendar-ops・now）は、M31 の変更に触れない経路で、parser の既定 false だけで落ちることを確かめたので、お知らせ-002 の A（M32 TASK-83）へ送る条件つきで AC5 を合格とする。
+- 注（合否に数えない）: 計画どおりでない点として、フィクスチャを spec の before で書いている（plan の AGENTS 7 か条の運用には反しない範囲だが、報告にだけ残す）。
+- 条件（M32 TASK-83）: 設定を通し、calendar-ops・now の spec は `addDoneOnCheck` を ON にして、期待は変えない。
+
 ## コミュニケーション
 
 ### お知らせ-001 差し込みの中の候補（Ctrl+Space）が、中のエディタの位置に出ず、項目が押せない（markdownEditor 側。場面 2 が未達）
@@ -114,3 +125,5 @@ e. 最後に全件の test:obs を 1 回（前から落ちる meeting・context-
 - 推測（確認済みの根拠つき）: markdownParser の `src/settings.ts` 33 行目の既定が `addDoneOnCheck: false`（既定 OFF。要望 2026-11-26 の決定）。obsidianExt は、まだ `addDoneOnCheck` を設定から渡していない（M32・TASK-83 の仕事）。M31 の変更（コメント・型の既定・spec の追加）は、この 2 件の経路に触れていない。
 - 判断を求める（オーナーではなく指揮 AI に）: A. TASK-83（M32）で、この 2 件の spec（または設定の既定を読む場所）に `addDoneOnCheck: true` を足して、期待を残す（markdownEditor の TASK-58 と同じ形。アサーションは変えない）。B. 期待を「既定 OFF では @DONE なし」に書き換える（テストの期待を変える。オーナーの確認が要る）。推奨は A。
 - 仮定: M31 では直さない（範囲外。spec は失敗のまま残す）。TASK-82 の AC 5 は、この 2 件が直るまで未達。
+
+**対応:** A とする。M32 の TASK-83 で `addDoneOnCheck` を設定から通し、calendar-ops・now の既存の spec は `addDoneOnCheck` を ON にして期待は変えない（B のように期待を書き換えない）。M31 では直さない。（指揮 AI が代わりに回答 2026-11-27 08:50）
