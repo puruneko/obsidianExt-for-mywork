@@ -4,7 +4,7 @@ title: 既定のキーを新しくし（Ctrl+Space・Ctrl+Shift+Space・Ctrl+Q�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:04'
+updated_date: '2026-11-26 04:18'
 labels:
   - 'review:unreviewed'
   - 'implementationDifficulty:3'
@@ -53,7 +53,7 @@ ordinal: 73000
 - [x] #4 `src/obsidian/nested-keys.ts`（差し込みの中の小さなエディタのキー）が、新しいキーの表から作られ、差し込みの中でも Ctrl+Space でサジェストが開く（単体。`nested-keys` の既存のテストが通る。キーの表を直書きしていれば、`COMMAND_DEFS` から作る形に直す）
 - [x] #5 `TASK-69` の実装メモに、「Ctrl+Alt+Space は TASK-73 で外した（要望 2026-11-25）。AC #2『Alt+Space だけでは補助が出ない』は、キーそのものがなくなったので不要」と足した（`backlog task edit 69 --append-notes "…"`。TASK-69 の AC のチェックは変えない・状態も変えない）（レビュー）
 - [x] #6 実機の E2E（`tests/obs-e2e/keys-space.e2e.ts` を新しいキーに直す）: ライブプレビューとソースモードの両方で、Ctrl+Space でサジェストの一覧（Shadow DOM の中の `mw-suggest`）が開く。日時の値の上の Ctrl+Shift+Space で日時ヘルパー（`mw-picker`）、タスクの行の Ctrl+Shift+Space でプロパティパネルが開く。Ctrl+Q でライブプレビューとソースモードが切り替わる（`view.getMode()` が `'source'` のまま、`state.source` が反転）。Alt+K では何も起きない（実機の E2E。`browser.keys` の組み合わせ。ログに `failing` が 0）
-- [ ] #7 `npm run test:unit`・`npm run check`・実機の E2E の `keys-space.e2e.ts`・`commands.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の 1.3 のコマンドの表・doc-21 のキーの記述を新しいキーに直した（レビュー）
+- [x] #7 `npm run test:unit`・`npm run check`・実機の E2E の `keys-space.e2e.ts`・`commands.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の 1.3 のコマンドの表・doc-21 のキーの記述を新しいキーに直した（レビュー）
 <!-- AC:END -->
 
 ## Implementation Plan

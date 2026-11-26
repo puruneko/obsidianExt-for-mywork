@@ -4,7 +4,7 @@ title: 設定画面から「日時らしい入力の候補」を外し、設定�
 status: In Progress
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:09'
+updated_date: '2026-11-26 04:18'
 labels:
   - ui
   - 'review:unreviewed'
@@ -42,7 +42,7 @@ ordinal: 75000
 - [x] #1 設定画面（`src/obsidian/setting-tab.ts`）に「日時らしい入力の候補」のスイッチがない（`grep -n "dateHint" src/obsidian/setting-tab.ts` が 0 件）。設定画面の ほかの行・並びは変わらない（実機の E2E の `settings.e2e.ts` が、期待を変えずに通る。この行を確かめていた場面は消すのでなく、「この行がない」に直す）
 - [x] #2 `MyworkSettings`・`DEFAULT_SETTINGS`（`src/settings/settings.ts`）に `dateHintEnabled` がない。保存された設定に `dateHintEnabled` が入っていても、`mergeSettings` は知らない項目として捨て、`errors` に入れない（単体。`mergeSettings({ dateHintEnabled: false }).errors` が空）
 - [x] #3 `src/obsidian/editor-host.ts` が、`EditorSettings`（`mywork-md-editor`。`dateHintEnabled`・`dateHintPatterns` は型に残り、使われない）に `DEFAULT_EDITOR_SETTINGS.dateHintEnabled`・`DEFAULT_EDITOR_SETTINGS.dateHintPatterns` を渡す（単体。`tests/unit/editor-host.test.ts` の期待を直す）
-- [ ] #4 `npm run test:unit`・`npm run check`・実機の E2E の `settings.e2e.ts` が終了コード 0。doc-20 の設定の表から「日時らしい入力の候補」を消した（レビュー）
+- [x] #4 `npm run test:unit`・`npm run check`・実機の E2E の `settings.e2e.ts` が終了コード 0。doc-20 の設定の表から「日時らしい入力の候補」を消した（レビュー）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -56,4 +56,6 @@ ordinal: 75000
 
 <!-- SECTION:NOTES:BEGIN -->
 - settings.e2e.ts の ON/OFF の場面は dateHintEnabled のスイッチだった。同じ検証を askGoalOnStart のスイッチに移し、「この行がない」を足した。
+
+- 完了前の確認: npm run test:unit 476 件すべて通過（前は 473 件中 1 件失敗）、npm run check 終了コード 0、npm run build 終了コード 0、settings.e2e.ts 14 件通過。
 <!-- SECTION:NOTES:END -->

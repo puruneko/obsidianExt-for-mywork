@@ -4,7 +4,7 @@ title: 右クリックのメニューに「候補を開く」を足し、Ctrl+�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:08'
+updated_date: '2026-11-26 04:18'
 labels:
   - ui
   - 'review:unreviewed'
@@ -51,7 +51,7 @@ ordinal: 74000
 - [x] #3 Ctrl を押しながら右クリックすると、Obsidian の右クリックのメニュー（`.menu` の要素）が出ず、サジェストの一覧（`mw-suggest`）が開く。Ctrl+Shift+右クリックでも `.menu` が出ず、ヘルパーが直接開く（日時の値の上なら日時ヘルパー、タスクの行ならプロパティパネル）。ふつうの右クリックでは、これまでどおり `.menu` が出る（実機の E2E。`browser.execute` で `contextmenu` イベントを `ctrlKey: true` で `.cm-content` に送り、`.menu` が 0 個かを `waitUntil` で 1 秒見る）
 - [x] #4 実機の E2E で、markdownEditor の拡張だけでは Obsidian のメニューが出てしまう場合、`src/main.ts`（または `src/obsidian/commands.ts` の登録の所）で `this.registerDomEvent(document, 'contextmenu', handler, { capture: true })` を足す。`handler` は、`event.ctrlKey` が true で `altKey`・`metaKey` が false で、`event.target` が Markdown のビューのエディタ（`.cm-content`）の中のときだけ、`event.preventDefault()`・`event.stopPropagation()` を呼び、`event.shiftKey` で `openHelperAtCursor`・`openSuggestAtCursor` を呼ぶ（呼ぶ前に、`view.posAtCoords` で押した位置へカーソルを動かす）。足したかどうかと理由を、実装メモに書く（実装メモ）
 - [x] #5 Ctrl 付きの右クリックの処理が、読む画面（プレビュー）・カレンダーなどの別のビュー・差し込みの中の小さなエディタの外では何もしない（`.cm-content` の外では `preventDefault` しない）（実機の E2E 1 場面）
-- [ ] #6 `npm run test:unit`・`npm run check`・実機の E2E（右クリックの場面を足したファイルと `calendar-menu.e2e.ts`・`commands.e2e.ts`）が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の右クリックのメニューの節に「候補を開く」と Ctrl+右クリックの動きを書いた（レビュー）
+- [x] #6 `npm run test:unit`・`npm run check`・実機の E2E（右クリックの場面を足したファイルと `calendar-menu.e2e.ts`・`commands.e2e.ts`）が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の右クリックのメニューの節に「候補を開く」と Ctrl+右クリックの動きを書いた（レビュー）
 <!-- AC:END -->
 
 ## Implementation Plan
