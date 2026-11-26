@@ -22,6 +22,7 @@ describe('コマンドの表（doc-20 の 1.3）', () => {
     expect(['lens-all', 'lens-headings', 'lens-tasks', 'lens-focus'].map((i) => byId[i])).toEqual(['Alt+1', 'Alt+2', 'Alt+3', 'Alt+4'])
     expect(byId['state-next']).toBe('Alt+s')
     expect(byId['state-prev']).toBe('Alt+Shift+s')
+    expect(byId['cycle-check']).toBe('Alt+q')
     expect(byId['keyword-suggest']).toBeUndefined()
     expect(byId['toggle-meta-lines']).toBe('Ctrl+Shift+m')
   })

@@ -1,9 +1,10 @@
 ---
 id: TASK-85
 title: チェックの循環のコマンド（cycle-check）を足し、既定のキー Alt+Q を割り当て、差し込みの中でも効くようにする
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-11-26 15:32'
+updated_date: '2026-11-26 23:50'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
@@ -53,3 +54,18 @@ ordinal: 85000
 - [ ] #4 登録されたコマンド（`registerCommands`）の `editorCheckCallback` が、`commandTarget(cm)` に対して `cycle-check` を動かす（`tests/unit/commands.test.ts` の既存の形で 1 場面。または `tests/obs-e2e/commands.e2e.ts` に、`app.commands.commands['mywork:cycle-check']` があり、`hotkeys` が Alt+Q であることを 1 場面）
 - [ ] #5 `npm run check`・`npm run test:unit` が終了コード 0（前の結果より失敗を増やさない）。`doc-20`（`project/docs/specs/doc-20 - spec-001_obsidian-integration.md`）の 1.3（57 行目。コマンドの表）に `cycle-check`・Alt+Q を足した（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 25 分（開始 08:48）
+
+1. src/bridge/commands.ts: COMMAND_DEFS に cycle-check を追加（state-prev の次、scope: 'editor', hotkey: Alt+q）
+2. src/obsidian/editor-commands.ts: cycleCheckCommand を import し、EDITOR_COMMANDS に 'cycle-check': cycleCheckCommand() を追加（state-prev の次）
+3. tests/unit/commands.test.ts: 表のキーのテストに cycle-check の Alt+q を追加
+4. tests/unit/nested-keys.test.ts: 期待の一覧（11個）に cycle-check を追加（state-prev の次、CodeMirror の書き方 Alt-q）
+5. 単体テストを動かして確認（npm run test:unit）
+6. npm run check で型チェック確認
+7. doc-20 の 1.3（コマンドの表）に cycle-check・Alt+Q を追加
+8. task を Implemented に更新
+<!-- SECTION:PLAN:END -->
