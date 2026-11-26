@@ -1,14 +1,14 @@
 ---
 id: TASK-79
 title: 文字の落とし先が書けない場合（タスクでない行・ロック・見出し 2 以下・raw）に、何も書かずに知らせる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 05:52'
+updated_date: '2026-11-26 05:55'
 labels:
-  - 'review:unreviewed'
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
+  - 'review:approved'
 milestone: m-22
 dependencies:
   - TASK-78
@@ -90,3 +90,20 @@ ordinal: 79000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 decideDrop と MSG_*（features/external-drop.ts、obsidian/external-drop.ts から再輸出）で書けない場合を知らせ、md を変えない。続けて落としたときの位置ずれを mapPos で直した。単体 19 件・E2E 19 件通過、全件単体 495 件（前 476）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-26 14:55・M23）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: コミット 48e8c18 の差分（`decideDrop`・`MSG_*`・`lastRevert` による位置ずれの直し・単体 7 件・E2E の 11 場面）。単体 `npx vitest run tests/unit/external-drop.test.ts` → 19 passed、`npm run check` → 0、実機 E2E（ビルドせず既存の main.js〔14:52 ビルド・ソースより新しい〕で `npx wdio run wdio.conf.mts --spec` の escape・external-drop・drag-memory）→ 9・19・4 passing（終了コード 0）、source-mode.e2e.ts 単独 → 9 passing。
+- まとめ: AC1〜9 を満たす。`decideDrop` は変更を作る前に、記憶なし → 持ち主なし → ロック → 変更なしの順で判定し、書けないときは md を変えず、ヘルパーも開かない。ロックの知らせは task 本文の `MSG_LOCKED_DROP` で、移動用の `MSG_LOCKED` を使わない判断は妥当。ICS の予定は md の行ではなく、ドロップ先の行の対象にならない。読み取り専用の md の仕組みはこのコードにない。繰り返しの回（日付の印）は持ち主の行ではなく、元の行の `@実施日時` を書くのは、移動の `MSG_RECURRING` の案内（元の行を直す）と同じ向き。
+- 位置ずれの直し（`lastRevert`）: 先の落としの取消で戻した逆の変更を、同じエディタのときだけ `mapPos` で覚えた範囲に当て、選んだ文字が同じ場所にあるか（`sliceDoc === mem.text`）を確かめてから行を決める。`lastRevert` は `handleExternalDrop` の先頭で null にしてから、開いているヘルパーの取消で入るので、前の古い値が次の落としに残らない。別のエディタ・位置が合わないときは、覚えた行のまま（従来と同じ）なので、ほかの場面を壊さない。「続けて落とす」の E2E が通っている。
+- source-mode.e2e.ts の失敗の判定: 退行ではない（全件の中の DevTools の切断 `disconnected: not connected to DevTools` で before all が落ちる型。M23 の変更は Esc の Scope と dragstart/dragend の登録だけで、source-mode の動きに触れない。単独は 9 passing で、レビュー AI も 9 passing を確認）。
+
+#### 001 落とすときに、すべての Markdown のビューの `cancelOverlays` を呼ぶことについて（任意）
+
+`handleExternalDrop` の先頭が、全部のビューの `cancelOverlays` を呼ぶ。開いているヘルパーの取消が目的だが、ほかのビューで開いているサジェストなども閉じる。落とした先のファイルのビューだけに絞るか、前の落としが開いたビューを覚えて取り消すほうが影響が小さい。害は小さいので任意。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）

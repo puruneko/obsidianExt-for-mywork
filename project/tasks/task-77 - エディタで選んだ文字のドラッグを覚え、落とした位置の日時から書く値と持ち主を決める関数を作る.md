@@ -1,14 +1,14 @@
 ---
 id: TASK-77
 title: エディタで選んだ文字のドラッグを覚え、落とした位置の日時から書く値と持ち主を決める関数を作る
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 05:52'
+updated_date: '2026-11-26 05:55'
 labels:
-  - 'review:unreviewed'
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
+  - 'review:approved'
 milestone: m-22
 dependencies:
   - TASK-76
@@ -88,3 +88,11 @@ ordinal: 77000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 ownerOfLine・dropValueOf・scheduleChangesFor・DragMemoryStore（src/features/external-drop.ts）と、dragstart/dragend の記憶（src/obsidian/external-drop.ts の registerDragMemory、main.ts の plugin.dragMemory）を作った。単体 12 件・実機 E2E 4 件通過。AC6 の全件テストは M23 の完了前に 1 回行う。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-26 14:55・M23）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: コミット c98ee3d の差分（`src/features/external-drop.ts`・`src/obsidian/external-drop.ts` の `registerDragMemory`・`main.ts`・単体・`drag-memory.e2e.ts`）。単体 `npx vitest run tests/unit/external-drop.test.ts` → 19 passed、`npm run check` → 0、実機 E2E（ビルドせず既存の main.js〔14:52 ビルド・ソースより新しい〕で `npx wdio run wdio.conf.mts --spec` の escape・external-drop・drag-memory）→ 9・19・4 passing（終了コード 0）、source-mode.e2e.ts 単独 → 9 passing。
+- まとめ: AC1〜6 を満たす。`ownerOfLine` は親をたどり、raw・見出し 2 以下は null。`dropValueOf` の 23:30 は日をまたぐ形。`dragstart` は捕捉で覚えるだけで、エディタの文字に触れない。`registerDomEvent` と `plugin.register`（clear）で無効化時に外れ、`lifecycle` に影響はない。実装メモの「子のメモの行は項目でそれ自体が持ち主」は parser の role の仕様どおりで、task の AC1 の読みとの差も妥当に説明されている。

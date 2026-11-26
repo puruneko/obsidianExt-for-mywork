@@ -1,15 +1,15 @@
 ---
 id: TASK-76
 title: 日時ヘルパー・プロパティパネルを、どこにフォーカスがあっても Esc で取り消せるようにする
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 05:52'
+updated_date: '2026-11-26 05:55'
 labels:
   - ui
-  - 'review:unreviewed'
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
+  - 'review:approved'
 milestone: m-22
 dependencies:
   - TASK-75
@@ -93,3 +93,25 @@ ordinal: 76000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 Esc の取り消しを Markdown ビューの Scope に登録（src/obsidian/escape.ts）。直す前の E2E でヘルパー内 6 か所は通り、フォーカスが body のときだけ閉じないことを再現して直した。escape.e2e 9 件（3 回）・keys-space・lifecycle 通過。全件 E2E は 36/37（source-mode は DevTools 切断、単独 9 件通過）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-26 14:55・M23）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: コミット f97f65e の差分（`src/obsidian/escape.ts`・`src/main.ts`・`commands.ts` の `cmOf` の export・`tests/obs-e2e/escape.e2e.ts`）。単体 `npx vitest run tests/unit/external-drop.test.ts` → 19 passed、`npm run check` → 0、実機 E2E（ビルドせず既存の main.js〔14:52 ビルド・ソースより新しい〕で `npx wdio run wdio.conf.mts --spec` の escape・external-drop・drag-memory）→ 9・19・4 passing（終了コード 0）、source-mode.e2e.ts 単独 → 9 passing。
+- まとめ: AC1〜6 を満たす。Scope の Escape は `cancelOverlays` が true のときだけ `false`（止める）を返し、false のときは `undefined` で Obsidian の Esc に渡す。`view.scope` はそのビューがアクティブなときだけ有効で、モーダルや EditorSuggest は自前の Scope が上に積まれるので奪わない（E2E の AC3 でサジェスト・モーダルの Esc を確認済み）。解除は `plugin.register` で `scope.unregister`、イベントは `registerEvent`。AC1 の 6 か所が直す前から通ったことと、body で落ちたことを実装メモに書いた判断は妥当。
+
+#### 001 登録済みの Scope を持つ Map が、閉じたビューの分を捨てないことについて（任意）
+
+`registerEscape` の `registered`（`Map<Scope, KeymapEventHandler>`）は、閉じたビューの Scope も無効化まで持ち続ける。害は小さい（無効化時の `unregister` は閉じた Scope にも無害）。気になるなら、`layout-change` のたびに、開いているビューにない Scope を外すとよい。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
+#### 002 実機（本物のキーとマウス）でしか確かめられないことについて（任意）
+
+M24 の確認手順の候補: ヘルパーの文字の所をクリックして欄から外れた状態で Esc／ヘルパーが開いていないときの Esc で、検索（Ctrl+F）・ホバー・リンクのサジェスト・コマンドパレットが今までどおり閉じる／分割した 2 つのエディタで、ヘルパーを開いたほうのビューだけが閉じる。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）

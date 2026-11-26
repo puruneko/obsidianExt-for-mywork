@@ -1,10 +1,10 @@
 ---
 id: TASK-70
 title: 持ち越しの元の予定を動かしたとき、元の行の実施日時を書き換える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 05:52'
+updated_date: '2026-11-26 05:55'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -119,6 +119,12 @@ M22 のあとに、`#ghost` のブロックのチェックで元の行が完了�
 - まとめ: 002 は直った。直しは calendar 側だけで、このリポジトリのコードに新しい誤りはない。AC6 を満たす。AC7（全件の E2E が終了コード 0）は、実装 AI の全件の走行（34 中 31 通過。直しの前）が最新で、直しのあとの全件の結果がない。レビュー AI は全件を動かさないので、AC7 のチェックは付けない（直しのあとに全件を 1 回動かして、結果を実装メモに書いてほしい。任意）。
 - 全件の 2 失敗の判定: meeting は退行ではない（前からの時刻依存。M21・M22 は `meeting`・会議の橋渡しのコードを変えておらず、14:34 の単独の走行で 5 passing。Alt+M の会議メモが「今」の時刻で 14:00 固定の会議と重なると `+n` に畳まれる）。context-click は退行ではない（環境依存。全件の中の DevTools の切断で、単独では 7 passing）。どちらも既知の制限として扱う。
 - 既知の制限: `meeting.e2e.ts` は、実行時刻が会議の行の 14:00 前後だと不安定（時刻依存）。`context-click.e2e.ts` は、全件の走行の途中で DevTools が切れることがある（環境依存）。
+
+### レビュー-004（2026-11-26 14:57・M23 のレビューのついで。AC7 の確認）
+
+- 判定: 合格（OK でない必須 0 件）。AC7 を満たす。TASK-70 は Done にする。
+- 見たもの: 実装メモの全件 E2E の結果（37 ファイル中 36 通過・1 失敗）と `/tmp/ai-obs-full.log`（`Spec Files: 36 passed, 1 failed, 37 total`）。失敗は source-mode.e2e.ts の before all の `disconnected: not connected to DevTools`。source-mode.e2e.ts を単独で動かして 9 passing（レビュー AI が確認）。単体 `external-drop.test.ts` 19 passed・`npm run check` 0。
+- まとめ: AC7 の条件は「前の結果から失敗を増やさない」。前の全件（34 中 31 通過・3 失敗）から 1 失敗に減り、残りの 1 件は全件の中だけの DevTools 切断（既知の環境依存。context-click と同じ型。単独で通る）。M23 の変更（Esc の Scope・dragstart の登録）は source-mode の動きに触れず、退行ではない。
 
 ## コミュニケーション
 

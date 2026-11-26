@@ -1,15 +1,15 @@
 ---
 id: TASK-78
 title: カレンダーに落とした文字の行へ実施日時を書き、その行で日時ヘルパーを開いて、取消で元に戻す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 05:52'
+updated_date: '2026-11-26 05:55'
 labels:
   - ui
-  - 'review:unreviewed'
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
+  - 'review:approved'
 milestone: m-22
 dependencies:
   - TASK-77
@@ -103,3 +103,19 @@ ordinal: 78000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 handleExternalDrop と onExternalDrop の接続（カレンダー・ガント）を作り、書き込み 1 回・取消で戻す・ヘルパーを開く動きを実機 E2E 8 場面で確かめた。doc-20 に 1.14 を追加。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-26 14:55・M23）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: コミット 95adef5 の差分（`src/obsidian/external-drop.ts` の `handleExternalDrop`・`CalendarView.ts`・`GanttView.ts`・doc-20 の 1.14・`external-drop.e2e.ts`）。単体 `npx vitest run tests/unit/external-drop.test.ts` → 19 passed、`npm run check` → 0、実機 E2E（ビルドせず既存の main.js〔14:52 ビルド・ソースより新しい〕で `npx wdio run wdio.conf.mts --spec` の escape・external-drop・drag-memory）→ 9・19・4 passing（終了コード 0）、source-mode.e2e.ts 単独 → 9 passing。カレンダー・ガントの `dropEffect` は、calendar の `WeekView.svelte`・`MonthView.svelte`、ganttchart の `Timeline.svelte` が `copy` を設定していることをソースで読んで確認（読むだけ）。
+- まとめ: AC1〜7 を満たす。書き込みは `applyTextChanges` 1 回で、逆の変更を `ChangeSet.invert` で作って 1 回の `dispatch` で戻すので、取消が 1 回の変更で戻る。取消は書いた直後のままのときだけ（違えば知らせて戻さない）。記憶は最初の同期の行で読むので、あとから来る `dragend` の消去に負けない。ドラッグ元の文字は覚えるだけで触れない。
+- 見落としやすい点の確認: E2E の「文字が消えない」は合成イベント（DragEvent）で、`dropEffect` が copy で消えないこと自体は E2E で確かめていない（落とし先のソースで copy と確認した）。本物のドラッグでの確認は M24 の候補（下の 001）。
+
+#### 001 実機（本物のマウス）でしか確かめられないことについて（任意）
+
+M24 の確認手順の候補: (1) 本物のドラッグで、エディタの選んだ文字が消えず（移動にならず）、落とし先に影・ラベルが出る。(2) 書いたあと取消（Esc）して、Ctrl+Z を押したとき。取消は別の変更（`input.mywork.drop-revert`）として履歴に入るので、取消のあとの Ctrl+Z は「落とした日時を書き直す」動きになりうる。この動きを確かめ、気になるなら取消を Obsidian の undo と合わせる（例: 取消のとき undo を 1 回呼ぶ）かを決める。(3) ヘルパーを開いたまま Ctrl+Z を押すと、「戻せませんでした」の知らせで安全に止まる。(4) ヘルパーが開いている間に、本物のマウスで別の文字をつかんで落とす。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
