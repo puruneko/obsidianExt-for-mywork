@@ -2,10 +2,50 @@ import { describe, it, expect } from 'vitest'
 import { DEFAULT_SETTINGS, mergeSettings } from '../../src/settings/settings'
 
 describe('mergeSettings', () => {
-  it('undefined なら既定と同じ値で、errors は 0 件', () => {
+  it('undefined なら既定と同じ値（並びの移行は済み扱い）で、errors は 0 件', () => {
     const { settings, errors } = mergeSettings(undefined)
-    expect(settings).toEqual(DEFAULT_SETTINGS)
+    expect(settings).toEqual({ ...DEFAULT_SETTINGS, dashboard: { ...DEFAULT_SETTINGS.dashboard, sortModeMigrated: true } })
     expect(errors).toEqual([])
+  })
+
+  it('TASK-71 AC1: 既定の並びは priority・sortModeMigrated は false。保存なし（新しい利用者）は priority・true・migrated false', () => {
+    expect(DEFAULT_SETTINGS.dashboard.sortMode).toBe('priority')
+    expect(DEFAULT_SETTINGS.dashboard.sortModeMigrated).toBe(false)
+    const r = mergeSettings(undefined)
+    expect(r.settings.dashboard.sortMode).toBe('priority')
+    expect(r.settings.dashboard.sortModeMigrated).toBe(true)
+    expect(r.migrated).toBe(false)
+  })
+
+  it('TASK-71 AC2: sortModeMigrated のない保存の standard は priority に移る（migrated true）。nextMilestone は保つ', () => {
+    const a = mergeSettings({ dashboard: { sortMode: 'standard' } })
+    expect(a.settings.dashboard).toMatchObject({ sortMode: 'priority', sortModeMigrated: true })
+    expect(a.migrated).toBe(true)
+    const b = mergeSettings({ dashboard: { sortMode: 'nextMilestone' } })
+    expect(b.settings.dashboard).toMatchObject({ sortMode: 'nextMilestone', sortModeMigrated: true })
+    expect(b.migrated).toBe(true)
+  })
+
+  it('TASK-71 AC3: sortModeMigrated が true なら、standard のままでも priority に変えない（migrated false）', () => {
+    const r = mergeSettings({ dashboard: { sortMode: 'standard', sortModeMigrated: true } })
+    expect(r.settings.dashboard.sortMode).toBe('standard')
+    expect(r.migrated).toBe(false)
+  })
+
+  it('TASK-71 AC4: 移行した設定をもう一度読むと migrated は false', () => {
+    const first = mergeSettings({ dashboard: { sortMode: 'standard' } })
+    expect(first.migrated).toBe(true)
+    expect(mergeSettings(JSON.parse(JSON.stringify(first.settings))).migrated).toBe(false)
+  })
+
+  it('TASK-71 AC5: sortMode の不正な値は errors・既定の priority。sortModeMigrated が boolean でなければ errors で、移行を行う', () => {
+    const a = mergeSettings({ dashboard: { sortMode: 'x', sortModeMigrated: true } })
+    expect(a.errors.some((e) => e.startsWith('dashboard.sortMode'))).toBe(true)
+    expect(a.settings.dashboard.sortMode).toBe('priority')
+    const b = mergeSettings({ dashboard: { sortMode: 'standard', sortModeMigrated: 'yes' } })
+    expect(b.errors.some((e) => e.startsWith('dashboard.sortModeMigrated'))).toBe(true)
+    expect(b.settings.dashboard).toMatchObject({ sortMode: 'priority', sortModeMigrated: true })
+    expect(b.migrated).toBe(true)
   })
 
   it('型の違う項目（parser.otherFile が数）は既定のまま、errors 1 件', () => {
@@ -31,7 +71,7 @@ describe('mergeSettings', () => {
 
   it('知らない項目は捨てて、既定と同じ値・errors 0 件', () => {
     const { settings, errors } = mergeSettings({ foo: 1 })
-    expect(settings).toEqual(DEFAULT_SETTINGS)
+    expect(settings).toEqual({ ...DEFAULT_SETTINGS, dashboard: { ...DEFAULT_SETTINGS.dashboard, sortModeMigrated: true } })
     expect(settings).not.toHaveProperty('foo')
     expect(errors).toEqual([])
   })
@@ -75,7 +115,7 @@ describe('mergeSettings', () => {
   it('オブジェクトでない保存値（文字・配列）は既定のまま errors 1 件', () => {
     for (const bad of ['x', 3, [1]]) {
       const { settings, errors } = mergeSettings(bad)
-      expect(settings).toEqual(DEFAULT_SETTINGS)
+      expect(settings).toEqual({ ...DEFAULT_SETTINGS, dashboard: { ...DEFAULT_SETTINGS.dashboard, sortModeMigrated: true } })
       expect(errors).toHaveLength(1)
     }
   })

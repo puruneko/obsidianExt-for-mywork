@@ -76,6 +76,29 @@ describe('ダッシュボード（案件タブ）', () => {
     expect(closed).toContain('閉じた案件 1 件')
   })
 
+  it('TASK-71 AC7: 保存された設定なしで開くと、並びは「優先度」で、取っ手はつかめる（data-sortable が true）', async () => {
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-view-open"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(
+      async () => browser.execute(() => !!(window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-sort"]')),
+      { timeout: 5000, interval: 100, timeoutMsg: '並び方のメニューが出ない' },
+    )
+    const label = await browser.execute(() => (window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-sort"]')?.textContent ?? '')
+    expect(label).toContain('優先度')
+    const sortable = await browser.execute(() =>
+      (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-handle"]').map((h) => h.getAttribute('data-sortable')),
+    )
+    expect(sortable.length).toBeGreaterThan(0)
+    expect(sortable.every((s) => s === 'true')).toBe(true)
+    // メニューを閉じる（次の場面に残さない）
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-view-open"]') as HTMLElement).click()
+      return null
+    })
+  })
+
   it('案件名を押すと、その案件の見出し 1 の行にカーソルが移る', async () => {
     await clickIn('勤怠システムの更新', '.db-project-name')
     await browser.waitUntil(async () => (await activeCursor()).path === SHELF, { timeout: 5000, interval: 100 })

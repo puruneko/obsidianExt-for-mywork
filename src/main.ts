@@ -86,12 +86,14 @@ export default class MyworkPlugin extends Plugin {
 
     const data: unknown = await this.loadData()
     const saved = isRecord(data) ? data : {}
-    const { settings, errors } = mergeSettings(saved.settings)
+    const { settings, errors, migrated } = mergeSettings(saved.settings)
     this.settings = settings
     for (const e of errors) console.warn(`mywork: 設定を読めなかった項目（既定のまま）: ${e}`)
     this.remember = isRecord(saved.remember) ? saved.remember : {}
     this.notified = isRecord(saved.notified) ? (saved.notified as Record<string, string>) : {}
     this.memory = new Memory(this.remember, () => void this.saveAll())
+    // 並びの既定の移行（TASK-71）をしたら、1 回だけ保存する（次からは migrated が false になる）
+    if (migrated) void this.saveAll()
 
     this.index = new IndexService(this.app, () => this.settings)
     await this.index.loadAll()
