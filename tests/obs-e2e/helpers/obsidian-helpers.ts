@@ -37,6 +37,9 @@ export async function writeVaultFile(path: string, content: string): Promise<voi
       if (file) {
         await app.vault.modify(file, c)
       } else {
+        // 親のフォルダがなければ作る（なければ vault.create が失敗する）
+        const dir = filePath.includes('/') ? filePath.slice(0, filePath.lastIndexOf('/')) : ''
+        if (dir && !app.vault.getAbstractFileByPath(dir)) await app.vault.createFolder(dir)
         // vault.create の戻り値（TFile）は循環参照を含みシリアライズできないため返さない
         await app.vault.create(filePath, c)
       }

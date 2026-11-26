@@ -256,11 +256,14 @@ export class MyworkDashboardView extends ItemView {
       const p = byId.get(id)
       return p ? [p] : []
     })
-    for (const [path, changes] of renumberPriorities(index, ordered)) {
-      await applyToFile(this.app, path, changes)
+    try {
+      for (const [path, changes] of renumberPriorities(index, ordered)) {
+        await applyToFile(this.app, path, changes)
+      }
+    } finally {
+      // 書き換えがなくても・途中で書き込みが失敗しても、並びを差し替える（部品は、受けた側が並びを差し替えるまで、滑った行を戻さない）
+      this.refresh()
     }
-    // 書き換えがなくても、並びを差し替える（部品は、受けた側が並びを差し替えるまで、滑った行を戻さない）
-    this.refresh()
   }
 
   /** 区切りを置く：名前と日付を聞き、案件の「## タスク」の最後に足す */

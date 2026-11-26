@@ -4,7 +4,7 @@ title: 持ち越しの元の予定を動かしたとき、元の行の実施日�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:01'
+updated_date: '2026-11-26 04:18'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -65,6 +65,8 @@ ordinal: 70000
 
 <!-- SECTION:NOTES:BEGIN -->
 レビュー合格（条件つき）。M22（TASK-73）でビルドが通ったあとの E2E が残る（残りの AC は task の ## レビュー に記載）。
+
+- M22 でビルドが通ったあと（2026-11-26）: AC6a は calendar-ops.e2e.ts で通過（テストの直し: 週表示へ先に切り替える・ブロックが固定欄の下に隠れないようにスクロールの基準をつかむ側に変更）。AC6b（月表示で #ghost を別の日へドラッグ）は 3 回直しても UI のドラッグが書き込みに届かず未通過（ロジックは単体で確認済み。ドラッグの座標・スクロールの仮説を 2 つ試した）。AC5 の E2E（#ghost のチェック）は未作成のまま。AC6・AC7 のチェックは付けない。
 <!-- SECTION:NOTES:END -->
 
 ## レビュー

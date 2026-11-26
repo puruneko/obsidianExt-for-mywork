@@ -4,7 +4,7 @@ title: 案件タブの並びの既定を優先度にし、今の設定を 1 回�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:01'
+updated_date: '2026-11-26 04:18'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
@@ -48,7 +48,7 @@ ordinal: 71000
 - [x] #4 `mergeSettings` の戻りの型が `{ settings, errors, migrated: boolean }` になり、`src/main.ts` の設定を読む所（89 行付近）が、`migrated` が true のとき `saveAll()` で保存する。同じ設定でもう一度 `mergeSettings` を呼ぶと（保存し直したあと）`migrated` は false（単体。`src/main.ts` の呼び出しは、`tests/obs-e2e` の読み込みで確かめる）
 - [x] #5 `ENUMS['dashboard.sortMode']` の検証は今のまま働く（`'x'` は errors に入り、既定の `'priority'` のまま）。`dashboard.sortModeMigrated` に boolean でない値があれば errors に入る（単体）
 - [x] #6 設定画面（`src/obsidian/setting-tab.ts`）の案件タブの並びの表示（`dashboard.sortMode` を出している所があれば）が、`'priority'` を「優先度」として出す（既存の表示のまま。変更が要らなければ、確かめたことを実装メモに書く）（レビュー）
-- [ ] #7 実機の E2E（`tests/obs-e2e/dashboard.e2e.ts`）: 保存された設定なしで開いたダッシュボードの案件タブの並びが「優先度」（並び方のメニューの表示が `優先度`、取っ手 `db-handle` の `data-sortable` が `true`）（実機の E2E。既存の `dashboard.e2e.ts` の期待が `standard` を前提にしていれば、新しい既定に合わせて直す。弱めない）
+- [x] #7 実機の E2E（`tests/obs-e2e/dashboard.e2e.ts`）: 保存された設定なしで開いたダッシュボードの案件タブの並びが「優先度」（並び方のメニューの表示が `優先度`、取っ手 `db-handle` の `data-sortable` が `true`）（実機の E2E。既存の `dashboard.e2e.ts` の期待が `standard` を前提にしていれば、新しい既定に合わせて直す。弱めない）
 - [ ] #8 `npm run test:unit`・`npm run check`・実機の E2E の `dashboard.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の設定の表（`dashboard.sortMode` の既定）を `priority` に直した（レビュー）
 <!-- AC:END -->
 
@@ -63,6 +63,8 @@ ordinal: 71000
 
 <!-- SECTION:NOTES:BEGIN -->
 レビュー合格（条件つき）。M22（TASK-73）でビルドが通ったあとの E2E が残る（残りの AC は task の ## レビュー に記載）。
+
+- M22 でビルドが通ったあと（2026-11-26）: dashboard.e2e.ts の「TASK-71 AC7」が通過（優先度・取っ手 data-sortable=true）。AC8 は dashboard.e2e.ts 全件がまだ 1 件失敗（TASK-72 AC5 の場面。下の TASK-72 参照）のためチェックしない。
 <!-- SECTION:NOTES:END -->
 
 ## レビュー

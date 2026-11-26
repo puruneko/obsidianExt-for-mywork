@@ -4,7 +4,7 @@ title: フォルダでまとめているときも案件を並べ替えられる�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:01'
+updated_date: '2026-11-26 04:18'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -60,6 +60,9 @@ ordinal: 72000
 
 <!-- SECTION:NOTES:BEGIN -->
 レビュー合格（条件つき）。M22（TASK-73）でビルドが通ったあとの E2E が残る（残りの AC は task の ## レビュー に記載）。
+
+- 任意の指摘に対応: reorder の applyToFile を try/finally にし、途中で失敗しても refresh() に届くようにした。
+- M22 でビルドが通ったあと（2026-11-26）: AC4・AC5 は未チェック。dashboard.e2e.ts の AC5 の場面は、まず writeVaultFile が親フォルダなしで失敗していたため helper に親フォルダ作成を足して直した。その後は、ドラッグ後に優先度が入れ替わらず未通過。単独の確認では、reorder を直接呼ぶと 甲2=2・甲1=3 となり乙の順も保たれ（ロジックは正しい）、同じドラッグを単独の spec で動かしても通る。同じ spec の前の場面を経たときだけ失敗するので、前の場面の状態との相互作用の疑い（原因は未特定）。位置の測り直し・待ち・スクロールを試したが直らず、3 回で止めた。
 <!-- SECTION:NOTES:END -->
 
 ## レビュー

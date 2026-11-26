@@ -321,6 +321,15 @@ describe('過去の予定を動かす（TASK-70）', () => {
     )
   }
 
+  before(async () => {
+    // 前の場面の選択・表示を持ち越さないよう、カレンダーを閉じて開き直す
+    await browser.execute(() => {
+      ;(window as any).app.workspace.detachLeavesOfType('mywork-calendar')
+      return null
+    })
+    await browser.pause(300)
+  })
+
   after(async () => {
     await deleteVaultFile(PAST)
     await deleteVaultFile(GHOST)
@@ -330,18 +339,23 @@ describe('過去の予定を動かす（TASK-70）', () => {
   it('AC6a: 遠い過去の完了したタスクのブロックを 2020-01-07 の 14:00 へドラッグすると、@実施日時 が 2020-01-07T14:00/15:00 になる', async () => {
     await writeVaultFile(PAST, '- [x] 過去の完了\n  - @実施日時: 2020-01-06T10:00/11:00\n')
     await runCommand('mywork:open-calendar')
-    await waitFor('[data-testid="cal-day"]', 7)
+    // 前の場面が月の表示で終わっていることがあるので、先に週の表示にする（月の表示には cal-day がない）
     await showCalendar('week', '2020-01-06')
+    await waitFor('[data-testid="cal-day"]', 7)
     const block = `[data-testid="cal-block"][data-id="${PAST}#0"]`
     await waitFor(block)
     // つかむ点はブロックの真ん中（10:30）。同じ幅だけ下げた 14:30 に落とすと、始まりが 14:00 になる
-    const to = await slotPoint('2020-01-07', 14.5)
+    // 10:30 が画面の中ほどに来るようにスクロールし、そこから見て 4 時間下（14:30）の隣の日へ落とす
+    // （14:30 のほうを中ほどに寄せると、ブロックが画面の上の固定の欄の下に隠れて、つかめない）
+    await slotPoint('2020-01-06', 10.5)
     const from = await centerOf(block, false)
+    const col = await slotPoint('2020-01-07', 10.5)
+    const to = { x: col.x, y: from.y + 4 * HOUR }
     await drag(from, to)
     await browser.waitUntil(async () => ((await readVaultFile(PAST)) as string).includes('@実施日時: 2020-01-07T14:00/15:00'), {
       timeout: 5000,
       interval: 200,
-      timeoutMsg: `@実施日時 が 2020-01-07T14:00/15:00 にならない: ${await readVaultFile(PAST)}`,
+      timeoutMsg: `@実施日時 が 2020-01-07T14:00/15:00 にならない: ${JSON.stringify(await readVaultFile(PAST))} from=${JSON.stringify(from)} to=${JSON.stringify(to)}`,
     })
   })
 
@@ -362,13 +376,14 @@ describe('過去の予定を動かす（TASK-70）', () => {
     await writeVaultFile(GHOST, `- [ ] 持ち越しの元\n  - @実施日時: ${source}T10:00/11:00\n`)
     const ghost = `[data-testid="cal-month-item"][data-id="${GHOST}#0#ghost"]`
     await waitFor(ghost)
-    const from = await centerOf(ghost)
+    // 先に落とす日をスクロールして測り、そのあとスクロールしないでつかむ予定を測る（あとから測るスクロールで、先の座標がずれない）
     const to = await centerOf(`[data-testid="cal-month-cell"][data-date="${target}"]`)
+    const from = await centerOf(ghost, false)
     await drag(from, to)
     await browser.waitUntil(async () => ((await readVaultFile(GHOST)) as string).includes(`@実施日時: ${target}T10:00/11:00`), {
       timeout: 5000,
       interval: 200,
-      timeoutMsg: `@実施日時 が ${target}T10:00/11:00 にならない: ${await readVaultFile(GHOST)}`,
+      timeoutMsg: `@実施日時 が ${target}T10:00/11:00 にならない（ファイル: ${JSON.stringify(await readVaultFile(GHOST))} 通知: ${(await browser.execute(() => Array.from(document.querySelectorAll('.notice')).map((n) => n.textContent).join(' / ')))}）`,
     })
   })
 })

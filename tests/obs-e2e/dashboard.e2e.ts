@@ -369,15 +369,19 @@ describe('ダッシュボード：置き場所・次の区切りの言葉・フ�
       const before乙 = (await priority(files[1], '乙1')) < (await priority(files[1], '乙2'))
       expect(before乙).toBe(true)
 
+      // 設定を変えた直後の描き直しが落ち着くのを待つ（途中の位置で測ると、つかむ場所がずれる）
+      await browser.pause(800)
       const idFrom = await projectId('甲2')
       const idTo = await projectId('甲1')
       const pos = await browser.execute(
         (a: string, b: string) => {
           const handle = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${a}"] [data-testid="db-handle"]`) as HTMLElement
           const target = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${b}"]`) as HTMLElement
+          // 画面の外にあるとポインタを動かせないので、先に見える所へスクロールする
+          handle.scrollIntoView({ block: 'center' })
           const h = handle.getBoundingClientRect()
           const t = target.getBoundingClientRect()
-          return { fromX: h.left + h.width / 2, fromY: h.top + h.height / 2, toY: t.top + 2 }
+          return { fromX: h.left + h.width / 2, fromY: h.top + h.height / 2, toY: t.top + 2, win: window.innerHeight }
         },
         idFrom,
         idTo,
@@ -393,7 +397,7 @@ describe('ダッシュボード：置き場所・次の区切りの言葉・フ�
       await browser.waitUntil(async () => (await priority(files[0], '甲2')) < (await priority(files[0], '甲1')), {
         timeout: 5000,
         interval: 200,
-        timeoutMsg: `甲2 の優先度が甲1 より小さくならない: ${await readVaultFile(files[0])}`,
+        timeoutMsg: `甲2 の優先度が甲1 より小さくならない（位置: ${JSON.stringify(pos)}）`,
       })
       expect((await priority(files[1], '乙1')) < (await priority(files[1], '乙2'))).toBe(true)
     } finally {
