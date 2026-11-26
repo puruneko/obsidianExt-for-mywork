@@ -1,15 +1,15 @@
 ---
 id: TASK-81
 title: markdownEditor の差し込みの改修（M26）の dist を取り込み、差し込みの中のキーと Obsidian のコマンドの対応を固定する
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 15:32'
-updated_date: '2026-11-26 16:03'
+updated_date: '2026-11-26 23:47'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-24
 dependencies: []
 references:
@@ -111,3 +111,11 @@ g. 単体 1 ファイルずつ確かめる。npm run build を 1 回（ログ）
 仕様から外れた判断: テストの MarkdownView は Object.create で作った（コンストラクタの引数の型のため）。
 残っていること: 実機の E2E（TASK-82）。main.js は build の出力（コミットしない）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-27 08:50・M31）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: コミット 1dcf6c1（`git show --stat`・`editor-host.ts`・`nested-keys.test.ts`・`editor-host.test.ts`・stub）。`npm run build` 終了コード 0・`npm run check` 終了コード 0・`npx vitest run tests/unit/nested-keys.test.ts tests/unit/editor-host.test.ts` → 2 ファイル 16 件通過。markdownEditor の `dist/index.d.ts` は 08:35（TASK-57・69 のあと）。
+- まとめ: AC1〜4 を満たす。`editor-host.ts` の変更はコメントのみ（コードは不変）。AC2 は `COMMAND_DEFS` から導いた id 列と `nestedBindings()` の一致、`toggle-source-mode` を含まないことを固定している。AC3 は 3 場面（持ち主が MarkdownView でない・ライブプレビュー・ソースモード）がある。指摘なし。
