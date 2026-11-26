@@ -1,10 +1,10 @@
 ---
 id: TASK-71
 title: 案件タブの並びの既定を優先度にし、今の設定を 1 回だけ移す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:40'
+updated_date: '2026-11-26 05:34'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
@@ -84,6 +84,12 @@ ordinal: 71000
 - 判定: 条件つき合格のまま（OK でない必須 0 件。AC8 が残る）
 - 見たもの: `npm run test:obs -- --spec tests/obs-e2e/dashboard.e2e.ts` → 11 passing・1 failing。AC7 の先頭の場面は通過。失敗の 1 件は TASK-72 の場面 4（TASK-72 のレビュー-002 に書いた。この task の変更とは関係ない）。
 - まとめ: AC8（`dashboard.e2e.ts` が終了コード 0）は、TASK-72 の場面 4 が直ってから確かめて、チェックを付ける。新しい指摘なし。
+
+### レビュー-003（2026-11-26 14:35・M21 の残り 2 回目）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: `dashboard.e2e.ts` → 12 passing（AC7 の場面を含む）。`npm run check` → 0 errors（M22 のあと）。
+- まとめ: AC8 を満たす（`dashboard.e2e.ts` が終了コード 0。AC のチェックを付けた）。
 
 ## コミュニケーション
 

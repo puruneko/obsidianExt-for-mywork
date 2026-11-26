@@ -1,14 +1,14 @@
 ---
 id: TASK-72
 title: フォルダでまとめているときも案件を並べ替えられるようにし、優先度に書く並びを組み立てる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:40'
+updated_date: '2026-11-26 05:34'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-20
 dependencies:
   - TASK-71
@@ -100,7 +100,14 @@ ordinal: 72000
 どうなれば OK か: `dashboard.e2e.ts` が終了コード 0（場面 4 が通る）。AC4・5・6 のチェックを付けられる。
 
 - [ ] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
+- 確認: レビュー-003 で OK。`closeModals()` を前の場面の後始末と場面 4 の始めに足し、ドラッグ直前に取っ手・落とす点が案件の行の上であることを確かめる検査を足した。`dashboard.e2e.ts` → 12 passing。
+
+### レビュー-003（2026-11-26 14:35・M21 の残り 2 回目）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: `git show 65d148f`（`dashboard.e2e.ts`・`jump.e2e.ts`）。`dashboard.e2e.ts` → 12 passing。`jump.e2e.ts` → 7 passing。
+- まとめ: 002 は直った。検査の直しは弱めていない（直前の確認の `expect` が増えた）。`jump.e2e.ts` の期待の変更（旧案件が先頭 → 優先度の順）は、TASK-71 の既定の並びの変更に合い、実際の並びを丸写ししたものではなく優先度の 1 番が先頭という決まりから書かれている。AC4・5・6 のチェックを付けた。
 
 ## コミュニケーション
 

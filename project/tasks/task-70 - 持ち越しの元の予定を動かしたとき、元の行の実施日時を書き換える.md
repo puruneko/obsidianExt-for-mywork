@@ -4,11 +4,11 @@ title: 持ち越しの元の予定を動かしたとき、元の行の実施日�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 04:40'
+updated_date: '2026-11-26 05:34'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-20
 dependencies: []
 references:
@@ -70,6 +70,8 @@ ordinal: 70000
 
 - AC6b は calendar 側の不具合（MonthView の cellDateAt が Shadow DOM のマスを見つけられない）で、calendar ff52a70 で直った。obsidianExt をビルドし直して calendar-ops.e2e.ts 9 件通過（6a・6b とも）。AC5 の E2E（#ghost のチェック）は未作成のまま。AC7 は全件 E2E に失敗 spec（下記）があるため未チェック。
 - 全件 E2E（2026-11-26 13:4x、calendar ff52a70・markdownEditor M22 の dist でビルドし直し）: 34 spec 中 31 通過・3 失敗。(1) context-click.e2e.ts は全件の中で最後の場面（タブのヘッダへの Ctrl+右クリック）が『disconnected: not connected to DevTools』で落ちたが、単独では 7 件通過（全件のときだけ。原因未特定）。(2) jump.e2e.ts は M21 の既定の並び（優先度）で順が変わった期待を直して単独 7 件通過（全件の走行ののち直したので全件では失敗として残る）。(3) meeting.e2e.ts『カレンダーのその時間には…』は、Alt+M で作る会議メモが『今』の時刻で、14:00 固定の会議メモ 2 件と重なる時間帯（この走行は 13:4x）に走ったため +n に入って見えず落ちる（時刻に左右されるテスト。M21・M22 の変更ではない。直すのは別の作業）。markdownEditor の M22（日時ヘルパー・Esc）が原因で落ちた spec はなかった。
+
+レビュー合格（レビュー-003）。AC7（全件の E2E）は、直しのあとの全件の結果が記録されるまでチェックを付けず、状態は Implemented のまま。
 <!-- SECTION:NOTES:END -->
 
 ## レビュー
@@ -105,7 +107,16 @@ M22 のあとに、`#ghost` のブロックのチェックで元の行が完了�
 どうなれば OK か: `calendar-ops.e2e.ts` の AC6b が通り、AC6 のチェックを付けられること。AC5 の E2E（`#ghost` のチェック）は、レビュー-001 の 001（任意）のまま。
 
 - [ ] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
+- 確認: レビュー-003 で OK。calendar の ff52a70・90e4252（月の表示のマスを矩形で探す。表示の外は null）で直り、obsidianExt をビルドし直して `calendar-ops.e2e.ts` → 9 passing（AC6b 通過）。（実装 AI の「反映:」の記入はまだ）
+
+### レビュー-003（2026-11-26 14:35・M21 の残り 2 回目）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: calendar `MonthView.svelte` の `cellDateAt`（`getBoundingClientRect` で探す形。月の表示の外は null）。`npm run build` → 0。`calendar-ops.e2e.ts` → 9 passing。meeting・context-click を単独で動かした結果（下）。
+- まとめ: 002 は直った。直しは calendar 側だけで、このリポジトリのコードに新しい誤りはない。AC6 を満たす。AC7（全件の E2E が終了コード 0）は、実装 AI の全件の走行（34 中 31 通過。直しの前）が最新で、直しのあとの全件の結果がない。レビュー AI は全件を動かさないので、AC7 のチェックは付けない（直しのあとに全件を 1 回動かして、結果を実装メモに書いてほしい。任意）。
+- 全件の 2 失敗の判定: meeting は退行ではない（前からの時刻依存。M21・M22 は `meeting`・会議の橋渡しのコードを変えておらず、14:34 の単独の走行で 5 passing。Alt+M の会議メモが「今」の時刻で 14:00 固定の会議と重なると `+n` に畳まれる）。context-click は退行ではない（環境依存。全件の中の DevTools の切断で、単独では 7 passing）。どちらも既知の制限として扱う。
+- 既知の制限: `meeting.e2e.ts` は、実行時刻が会議の行の 14:00 前後だと不安定（時刻依存）。`context-click.e2e.ts` は、全件の走行の途中で DevTools が切れることがある（環境依存）。
 
 ## コミュニケーション
 
