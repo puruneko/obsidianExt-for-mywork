@@ -1,5 +1,5 @@
 import { browser, expect } from '@wdio/globals'
-import { openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
+import { deleteVaultFile, openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
 // カレンダーは Shadow DOM の中に描く（TASK-32）。探すのは window.mwq・mwqa（Shadow DOM の中を先に探す）
@@ -299,5 +299,76 @@ describe('カレンダーの表示の切り替え', () => {
     })
     await runCommand('mywork:open-calendar')
     await waitFor('[data-testid="cal-month"]')
+  })
+})
+
+describe('過去の予定を動かす（TASK-70）', () => {
+  const PAST = '過去の完了.md'
+  const GHOST = '持ち越しの元.md'
+
+  /** 開いているカレンダーの表示と日を、ビューの中の値を差し替えて変える（遠い過去へ、前へを何十回も押さない） */
+  async function showCalendar(view: 'week' | 'month', anchor: string): Promise<void> {
+    await browser.execute(
+      (v: string, a: string) => {
+        const leaf = (window as any).app.workspace.getLeavesOfType('mywork-calendar')[0]
+        leaf.view.view = v
+        leaf.view.anchorDate = a
+        leaf.view.refresh()
+        return null
+      },
+      view,
+      anchor,
+    )
+  }
+
+  after(async () => {
+    await deleteVaultFile(PAST)
+    await deleteVaultFile(GHOST)
+    await showCalendar('week', await today())
+  })
+
+  it('AC6a: 遠い過去の完了したタスクのブロックを 2020-01-07 の 14:00 へドラッグすると、@実施日時 が 2020-01-07T14:00/15:00 になる', async () => {
+    await writeVaultFile(PAST, '- [x] 過去の完了\n  - @実施日時: 2020-01-06T10:00/11:00\n')
+    await runCommand('mywork:open-calendar')
+    await waitFor('[data-testid="cal-day"]', 7)
+    await showCalendar('week', '2020-01-06')
+    const block = `[data-testid="cal-block"][data-id="${PAST}#0"]`
+    await waitFor(block)
+    // つかむ点はブロックの真ん中（10:30）。同じ幅だけ下げた 14:30 に落とすと、始まりが 14:00 になる
+    const to = await slotPoint('2020-01-07', 14.5)
+    const from = await centerOf(block, false)
+    await drag(from, to)
+    await browser.waitUntil(async () => ((await readVaultFile(PAST)) as string).includes('@実施日時: 2020-01-07T14:00/15:00'), {
+      timeout: 5000,
+      interval: 200,
+      timeoutMsg: `@実施日時 が 2020-01-07T14:00/15:00 にならない: ${await readVaultFile(PAST)}`,
+    })
+  })
+
+  it('AC6b: 持ち越しの元（ghost）を月の表示で別の日へドラッグすると、@実施日時 がその日付に変わる（時刻は同じ）', async function () {
+    const t = await today()
+    const day = (base: string, n: number): string => {
+      const d = new Date(`${base}T00:00:00Z`)
+      d.setUTCDate(d.getUTCDate() + n)
+      return d.toISOString().slice(0, 10)
+    }
+    const source = day(t, -2)
+    const target = day(t, -1)
+    await runCommand('mywork:open-calendar')
+    await showCalendar('month', t)
+    await waitFor('[data-testid="cal-month-cell"]', 28)
+    const cells = await browser.execute((a: string) => (window as unknown as MwWin).mwqa(`${a} [data-testid="cal-month-cell"]`).map((e) => e.getAttribute('data-date') ?? ''), ACTIVE)
+    if (!cells.includes(source) || !cells.includes(target)) return this.skip() // 今日が表示の最初の日に近いときは確かめない
+    await writeVaultFile(GHOST, `- [ ] 持ち越しの元\n  - @実施日時: ${source}T10:00/11:00\n`)
+    const ghost = `[data-testid="cal-month-item"][data-id="${GHOST}#0#ghost"]`
+    await waitFor(ghost)
+    const from = await centerOf(ghost)
+    const to = await centerOf(`[data-testid="cal-month-cell"][data-date="${target}"]`)
+    await drag(from, to)
+    await browser.waitUntil(async () => ((await readVaultFile(GHOST)) as string).includes(`@実施日時: ${target}T10:00/11:00`), {
+      timeout: 5000,
+      interval: 200,
+      timeoutMsg: `@実施日時 が ${target}T10:00/11:00 にならない: ${await readVaultFile(GHOST)}`,
+    })
   })
 })

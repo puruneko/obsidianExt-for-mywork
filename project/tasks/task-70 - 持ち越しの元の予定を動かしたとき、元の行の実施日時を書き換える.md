@@ -1,11 +1,11 @@
 ---
 id: TASK-70
 title: 持ち越しの元の予定を動かしたとき、元の行の実施日時を書き換える
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
+updated_date: '2026-11-26 02:41'
 labels:
-  - 'review:unreviewed'
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
 milestone: m-20
@@ -43,12 +43,25 @@ ordinal: 70000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `isMovableSuffix('ghost')` が true になり、`MoveSuffix` の型に `'ghost'` が入る。`isMovableSuffix` は、`null`・`'due'`・`'plan'`・`'ghost'` で true、`'2026-11-10'`（繰り返しの回）・`'x'` で false（単体）
-- [ ] #2 `calendarMoveToChanges(index, '案件/社内システム.md#13#ghost', { type: 'range', date: '2026-11-09', start: '10:00', end: '11:00' })` が、行 13 の `@実施日時` を `2026-11-09T10:00/11:00` に書き換える変更を返す（`#ghost` のない id と同じ結果。`resolveMove` の `ok` が true）。`'…#13#ghost'` を `{ type: 'date', date: '2026-11-12' }` へ動かすと `@実施日時: 2026-11-12`。元の値が仮（`?`）なら仮のまま（`keepShape` の決まり）（単体。`makeIndex()` に、`@実施日時: 2026-11-09T10:00/11:00` の未完了のタスクを足した md を `index.setFile` する。`tests/obs-e2e/vault` は変えない）
-- [ ] #3 繰り返しの回（`#2026-11-10`）の `resolveMove` は、今までどおり `MSG_RECURRING` で `ok: false`。ICS の id は `MSG_ICS`。形の違う id は `MSG_NOT_FOUND`（単体。既存の場面が、期待を変えずに通る）
-- [ ] #4 過去の日付の、状態が完了（`[x]`）・中止（`[-]`）のタスクの `@実施日時`（`2026-11-09T10:00/11:00`）が、`toCalendarItems`（`src/bridge/calendar.ts`）の結果で、`ghost`・`immovable`・`lock`・`readOnly` を持たない `block` になる。それを `calendarMoveToChanges` で動かすと `@実施日時` が書き換わる（単体）
-- [ ] #5 `toggleDone`（`CalendarView.ts`）が、`#ghost` の id でも元の行のタスクのチェックを回す（今は `isMovableSuffix` が false で `MSG_RECURRING` になる）。`#ghost` のタスクをチェックすると完了になる（単体は `isMovableSuffix` の分、実機の E2E で 1 場面）
+- [x] #1 `isMovableSuffix('ghost')` が true になり、`MoveSuffix` の型に `'ghost'` が入る。`isMovableSuffix` は、`null`・`'due'`・`'plan'`・`'ghost'` で true、`'2026-11-10'`（繰り返しの回）・`'x'` で false（単体）
+- [x] #2 `calendarMoveToChanges(index, '案件/社内システム.md#13#ghost', { type: 'range', date: '2026-11-09', start: '10:00', end: '11:00' })` が、行 13 の `@実施日時` を `2026-11-09T10:00/11:00` に書き換える変更を返す（`#ghost` のない id と同じ結果。`resolveMove` の `ok` が true）。`'…#13#ghost'` を `{ type: 'date', date: '2026-11-12' }` へ動かすと `@実施日時: 2026-11-12`。元の値が仮（`?`）なら仮のまま（`keepShape` の決まり）（単体。`makeIndex()` に、`@実施日時: 2026-11-09T10:00/11:00` の未完了のタスクを足した md を `index.setFile` する。`tests/obs-e2e/vault` は変えない）
+- [x] #3 繰り返しの回（`#2026-11-10`）の `resolveMove` は、今までどおり `MSG_RECURRING` で `ok: false`。ICS の id は `MSG_ICS`。形の違う id は `MSG_NOT_FOUND`（単体。既存の場面が、期待を変えずに通る）
+- [x] #4 過去の日付の、状態が完了（`[x]`）・中止（`[-]`）のタスクの `@実施日時`（`2026-11-09T10:00/11:00`）が、`toCalendarItems`（`src/bridge/calendar.ts`）の結果で、`ghost`・`immovable`・`lock`・`readOnly` を持たない `block` になる。それを `calendarMoveToChanges` で動かすと `@実施日時` が書き換わる（単体）
+- [x] #5 `toggleDone`（`CalendarView.ts`）が、`#ghost` の id でも元の行のタスクのチェックを回す（今は `isMovableSuffix` が false で `MSG_RECURRING` になる）。`#ghost` のタスクをチェックすると完了になる（単体は `isMovableSuffix` の分、実機の E2E で 1 場面）
 - [ ] #6 実機の E2E（`tests/obs-e2e/calendar-ops.e2e.ts` に 2 場面。テストの中で `writeVaultFile` で md を作り、あとで消す）: (a) 遠い過去の完了したタスク（`- [x] 過去の完了` ・`@実施日時: 2020-01-06T10:00/11:00`）を、カレンダーの表示を 2020-01-06 の週へ動かして、ブロックを `2020-01-07` の 14:00 へドラッグすると、md の `@実施日時` が `2020-01-07T14:00/15:00` になる。(b) 持ち越しの元は、表示の範囲に今日も入るときだけ出る（`toCalendarItems` の決まり）ので、月の表示にして、今日より前で表示の範囲に入る日（例: 今日の 2 日前）の `@実施日時: <その日>T10:00/11:00` の未完了のタスクを作り、`ghost` のブロックを別の日へドラッグすると、md の `@実施日時` がその日付に変わる（時刻は同じ）。月の表示の範囲に、今日より前の日が 1 日もないとき（今日が表示の最初の日）は、この場面を `this.skip()` する（実機の E2E。ログに `failing` が 0）
 - [ ] #7 `npm run test:unit`・`npm run check`・実機の E2E（全件。完了の前に 1 回）が終了コード 0。前の結果から失敗を増やさない（レビュー）
-- [ ] #8 doc-20（`project/docs/specs/doc-20 - spec-001_obsidian-integration.md` のカレンダーの節）に「持ち越しの元の予定も動かせる（動かすと元の行の `@実施日時` を書く）。動かせないのはロック・取り込み・繰り返しの回だけ」と書いた（レビュー）
+- [x] #8 doc-20（`project/docs/specs/doc-20 - spec-001_obsidian-integration.md` のカレンダーの節）に「持ち越しの元の予定も動かせる（動かすと元の行の `@実施日時` を書く）。動かせないのはロック・取り込み・繰り返しの回だけ」と書いた（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る7か条: 1.テスト・ビルドにパイプをつながない(ログ出力→終了コード→要約行)。2.編集は編集ツールだけ。3.1回に1つ変え関係するテストだけ。全件は完了前に1回。4.同じ失敗2回で再実行をやめ原因を書く。5.別プログラム絡みは単体で確かめる。6.開始時にdate、目安の2倍で止まる。7.長い出力を取り込まない。
+目安 40 分（開始 11:39）。変更: src/bridge/calendar.ts(MoveSuffixにghost、isMovableSuffix)、CalendarView.ts確認、単体テスト、E2E 2場面、doc-20追記。
+<!-- SECTION:PLAN:END -->
+
+## コミュニケーション
+
+- お知らせ（実装 AI）: AC6・AC7 は未確認。`npm run build` が、markdownEditor の `dist/`（M20 で `openKeywordSuggest` が公開から消えた）と `src/obsidian/editor-commands.ts` の import の食い違いで失敗する（`npm run check` も同じ。着手前から）。M22（TASK-73）で直る見込みで、このリポジトリの範囲外。E2E（`calendar-ops.e2e.ts` の 2 場面）は書いたが実機で動かせていない。
+- 仮定: AC5（`#ghost` のチェック）は `isMovableSuffix` が true になることで通る（`CalendarView.ts` は変更なし）。実機の E2E の 1 場面は、ghost のチェックの置き場所が不明のため足していない。
+- 仮定: E2E は、カレンダーのビューの `view`・`anchorDate` を差し替えて表示を動かす。

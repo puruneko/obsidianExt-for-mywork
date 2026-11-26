@@ -271,12 +271,12 @@ export function parseCalendarId(id: string): { path: string; line: number; suffi
   return m ? { path: m[1], line: Number(m[2]), suffix: m[3] ?? null } : null
 }
 
-/** 動かせる id の後ろの印。なし（@実施日時）・'due'（@期限）・'plan'（@想定期間の帯） */
-export type MoveSuffix = 'due' | 'plan' | null
+/** 動かせる id の後ろの印。なし（@実施日時）・'due'（@期限）・'plan'（@想定期間の帯）・'ghost'（持ち越しの元。@実施日時を書く） */
+export type MoveSuffix = 'due' | 'plan' | 'ghost' | null
 
-/** 動かせる印か（繰り返しの回の日付・#ghost などは動かさない） */
+/** 動かせる印か（繰り返しの回の日付は動かさない。持ち越しの元 #ghost は元の行の @実施日時を動かす） */
 export function isMovableSuffix(suffix: string | null): suffix is MoveSuffix {
-  return suffix === null || suffix === 'due' || suffix === 'plan'
+  return suffix === null || suffix === 'due' || suffix === 'plan' || suffix === 'ghost'
 }
 
 /**
