@@ -68,10 +68,9 @@ tags:
 | リストとタスクを切り替える | Alt+T | `toggleListTaskCommand` |
 | 表示：全部／見出しだけ／タスクだけ／いまのタスク | Alt+1〜4 | `setLens` |
 | 状態を次へ／前へ | Alt+S／Alt+Shift+S | `cycleStateCommand(1 / -1)` |
-| 決まった書き方の候補 | Alt+K | `openKeywordSuggest` |
-| カーソルの場所の補助を開く（日付・プロパティ） | Ctrl+Alt+Space | `openHelperAtCursor`（日時の値の中は日付ピッカー、タスクの行はプロパティパネル。ソースモードでも同じ）。Windows 11 の Alt+Space（ウィンドウのメニュー）とぶつかるため、Ctrl+Alt+Space にした（2026-11-20 のオーナーの指示） |
+| カーソルの場所の補助を開く（日付・プロパティ） | Ctrl+Shift+Space | `openHelperAtCursor`（日時の値の中は日付ピッカー、タスクの行はプロパティパネル。ソースモードでも同じ）。Alt+Space・Ctrl+Alt+Space は外した（2026-11-25 の要望。TASK-73） |
 | カーソルの場所の候補を開く | Ctrl+Space | `openSuggestAtCursor`（打ちかけの ## の候補 → 項目の ## の候補 → 決まった書き方の候補。ソースモードでも同じ） |
-| ライブプレビューとソースモードを切り替える | Ctrl+Shift+Space | 編集の画面でだけ動く（Obsidian の「ソースモードの切り替え」と同じ動き。読む画面では何もしない） |
+| ライブプレビューとソースモードを切り替える | Ctrl+Q | 編集の画面でだけ動く（Obsidian の「ソースモードの切り替え」と同じ動き。読む画面では何もしない） |
 | メタ行を開く・たたむ | Ctrl+Shift+M | `toggleMetaLines` |
 | 新しい案件を作成 | なし | 1.8 |
 | テンプレート：<名前>を入れる | なし | 1.8 |
@@ -293,7 +292,7 @@ Obsidian の既定のキーは Ctrl が中心なので、拡張のキーは **Al
 | Alt+T | リスト⇄タスク（質問-003） | Task | C3 |
 | Alt+1〜4 | 表示レンズ（全部／見出し／タスク／いま） | 数字＝細かさ | B3 |
 | Alt+S・Alt+Shift+S | 状態を次へ・前へ（7 つをぐるぐる回す） | Status | A2 |
-| Alt+K | 決まった書き方の候補（`わからない：`・`→` など） | Kakikata（書き方） | 8 章 |
+| Ctrl+Space | 候補（`わからない：`・`→` などの決まった書き方も含む。Alt+K は外した） | Kakikata（書き方） | 8 章 |
 
 ### S1 案件ボードと状況
 

@@ -22,15 +22,20 @@ describe('コマンドの表（doc-20 の 1.3）', () => {
     expect(['lens-all', 'lens-headings', 'lens-tasks', 'lens-focus'].map((i) => byId[i])).toEqual(['Alt+1', 'Alt+2', 'Alt+3', 'Alt+4'])
     expect(byId['state-next']).toBe('Alt+s')
     expect(byId['state-prev']).toBe('Alt+Shift+s')
-    expect(byId['keyword-suggest']).toBe('Alt+k')
+    expect(byId['keyword-suggest']).toBeUndefined()
     expect(byId['toggle-meta-lines']).toBe('Ctrl+Shift+m')
   })
 
   it('AC1（TASK-66）：補助・候補・ソースモードの 3 つが、エディタのコマンドで、キーは Space（キーの値は空白の文字）', () => {
     const byId = Object.fromEntries(COMMAND_DEFS.map((d) => [d.id, d]))
-    expect(byId['open-helper']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Ctrl', 'Alt'], key: ' ' } })
+    expect(byId['open-helper']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Ctrl', 'Shift'], key: ' ' } })
     expect(byId['open-suggest']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Ctrl'], key: ' ' } })
-    expect(byId['toggle-source-mode']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Ctrl', 'Shift'], key: ' ' } })
+    expect(byId['toggle-source-mode']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Ctrl'], key: 'q' } })
+    // Alt+K・Alt+Space・Ctrl+Alt+Space を持つコマンドはない（TASK-73）
+    const ids = COMMAND_DEFS.filter((d) => d.hotkey).map((d) => hotkeyId(d.hotkey!))
+    expect(ids).not.toContain('Alt+k')
+    expect(ids).not.toContain('Alt+ ')
+    expect(ids).not.toContain('Alt+Ctrl+ ')
   })
 
   it('キーのないコマンドは、新しい案件・テンプレート・差し込み・書き留める など', () => {

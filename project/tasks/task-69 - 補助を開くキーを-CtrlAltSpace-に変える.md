@@ -4,7 +4,7 @@ title: 補助を開くキーを Ctrl+Alt+Space に変える
 status: Done
 assignee: []
 created_date: '2026-11-19 15:36'
-updated_date: '2026-11-19 15:39'
+updated_date: '2026-11-26 04:03'
 labels:
   - keys
   - 'review:unreviewed'
@@ -92,6 +92,8 @@ ordinal: 69000
 - 完了時の確かめ: test:unit 34 ファイル・454 件 通過（前と同じ）／npm run check 0 ERRORS（WARNING 1 件は tsconfig の svelte 入力の警告で既存）／npm run build 終了コード 0／keys-space.e2e.ts 6 件 通過／commands.e2e.ts 15 件 通過。
 
 指揮 AI（2026-11-20）: オーナーの指示でレビューなし。AC #3 は、残る 2 か所（task が求めた説明の 1 文と、1003 行の過去の文）が意図どおりなのでチェックした（grep の条件の書き方は計画を書いた AI の誤り）。AC #2 のうち「Alt+Space だけでは出ない」は E2E で確かめていないので、チェックせずに残す（既知の制限）。
+
+Ctrl+Alt+Space は TASK-73 で外した（要望 2026-11-25）。AC #2『Alt+Space だけでは補助が出ない』は、キーそのものがなくなったので不要
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

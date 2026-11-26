@@ -1,9 +1,10 @@
 ---
 id: TASK-73
 title: 既定のキーを新しくし（Ctrl+Space・Ctrl+Shift+Space・Ctrl+Q）、Alt+K と Ctrl+Alt+Space を外す
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
+updated_date: '2026-11-26 04:04'
 labels:
   - 'review:unreviewed'
   - 'implementationDifficulty:3'
@@ -46,11 +47,32 @@ ordinal: 73000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `COMMAND_DEFS`（`src/bridge/commands.ts`）が、`open-suggest` の既定のキーを Ctrl+Space（`{ modifiers: ['Ctrl'], key: ' ' }`）、`open-helper` を Ctrl+Shift+Space（`{ modifiers: ['Ctrl', 'Shift'], key: ' ' }`）、`toggle-source-mode` を Ctrl+Q（`{ modifiers: ['Ctrl'], key: 'q' }`）にする。名前は、`open-helper` が「カーソルの場所の補助を開く（日付・プロパティ）」のまま、`toggle-source-mode` が「ライブプレビューとソースモードを切り替える」のまま（単体）
-- [ ] #2 `COMMAND_DEFS` に `keyword-suggest`（Alt+K・「決まった書き方の候補」）がない。`EDITOR_COMMANDS`（`src/obsidian/editor-commands.ts`）に `'keyword-suggest'` がなく、`openKeywordSuggest` の import がない（`grep -rn "openKeywordSuggest\|keyword-suggest" src` が 0 件）（単体・レビュー）
-- [ ] #3 `COMMAND_DEFS` のキーの組（`hotkeyId`）が、どのコマンドとも重ならない（既存の重なりのテストが通る）。Ctrl+Alt+Space・Alt+Space・Alt+K を持つコマンドがない（単体）
-- [ ] #4 `src/obsidian/nested-keys.ts`（差し込みの中の小さなエディタのキー）が、新しいキーの表から作られ、差し込みの中でも Ctrl+Space でサジェストが開く（単体。`nested-keys` の既存のテストが通る。キーの表を直書きしていれば、`COMMAND_DEFS` から作る形に直す）
-- [ ] #5 `TASK-69` の実装メモに、「Ctrl+Alt+Space は TASK-73 で外した（要望 2026-11-25）。AC #2『Alt+Space だけでは補助が出ない』は、キーそのものがなくなったので不要」と足した（`backlog task edit 69 --append-notes "…"`。TASK-69 の AC のチェックは変えない・状態も変えない）（レビュー）
-- [ ] #6 実機の E2E（`tests/obs-e2e/keys-space.e2e.ts` を新しいキーに直す）: ライブプレビューとソースモードの両方で、Ctrl+Space でサジェストの一覧（Shadow DOM の中の `mw-suggest`）が開く。日時の値の上の Ctrl+Shift+Space で日時ヘルパー（`mw-picker`）、タスクの行の Ctrl+Shift+Space でプロパティパネルが開く。Ctrl+Q でライブプレビューとソースモードが切り替わる（`view.getMode()` が `'source'` のまま、`state.source` が反転）。Alt+K では何も起きない（実機の E2E。`browser.keys` の組み合わせ。ログに `failing` が 0）
+- [x] #1 `COMMAND_DEFS`（`src/bridge/commands.ts`）が、`open-suggest` の既定のキーを Ctrl+Space（`{ modifiers: ['Ctrl'], key: ' ' }`）、`open-helper` を Ctrl+Shift+Space（`{ modifiers: ['Ctrl', 'Shift'], key: ' ' }`）、`toggle-source-mode` を Ctrl+Q（`{ modifiers: ['Ctrl'], key: 'q' }`）にする。名前は、`open-helper` が「カーソルの場所の補助を開く（日付・プロパティ）」のまま、`toggle-source-mode` が「ライブプレビューとソースモードを切り替える」のまま（単体）
+- [x] #2 `COMMAND_DEFS` に `keyword-suggest`（Alt+K・「決まった書き方の候補」）がない。`EDITOR_COMMANDS`（`src/obsidian/editor-commands.ts`）に `'keyword-suggest'` がなく、`openKeywordSuggest` の import がない（`grep -rn "openKeywordSuggest\|keyword-suggest" src` が 0 件）（単体・レビュー）
+- [x] #3 `COMMAND_DEFS` のキーの組（`hotkeyId`）が、どのコマンドとも重ならない（既存の重なりのテストが通る）。Ctrl+Alt+Space・Alt+Space・Alt+K を持つコマンドがない（単体）
+- [x] #4 `src/obsidian/nested-keys.ts`（差し込みの中の小さなエディタのキー）が、新しいキーの表から作られ、差し込みの中でも Ctrl+Space でサジェストが開く（単体。`nested-keys` の既存のテストが通る。キーの表を直書きしていれば、`COMMAND_DEFS` から作る形に直す）
+- [x] #5 `TASK-69` の実装メモに、「Ctrl+Alt+Space は TASK-73 で外した（要望 2026-11-25）。AC #2『Alt+Space だけでは補助が出ない』は、キーそのものがなくなったので不要」と足した（`backlog task edit 69 --append-notes "…"`。TASK-69 の AC のチェックは変えない・状態も変えない）（レビュー）
+- [x] #6 実機の E2E（`tests/obs-e2e/keys-space.e2e.ts` を新しいキーに直す）: ライブプレビューとソースモードの両方で、Ctrl+Space でサジェストの一覧（Shadow DOM の中の `mw-suggest`）が開く。日時の値の上の Ctrl+Shift+Space で日時ヘルパー（`mw-picker`）、タスクの行の Ctrl+Shift+Space でプロパティパネルが開く。Ctrl+Q でライブプレビューとソースモードが切り替わる（`view.getMode()` が `'source'` のまま、`state.source` が反転）。Alt+K では何も起きない（実機の E2E。`browser.keys` の組み合わせ。ログに `failing` が 0）
 - [ ] #7 `npm run test:unit`・`npm run check`・実機の E2E の `keys-space.e2e.ts`・`commands.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の 1.3 のコマンドの表・doc-21 のキーの記述を新しいキーに直した（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る7か条: 1 テスト・ビルド・E2Eにパイプをつながない(ログに出し終了コードと要約行だけ)。2 編集は編集ツールだけ。3 1回に1つ変え関係するテストだけ、全件は完了前に1回。4 同じ失敗2回で再実行をやめる。5 別プログラム絡みは直接動かして確かめる。6 date確認し目安を書く。7 長い出力を取り込まない。
+目安 60 分（開始 13:02）
+変える: src/bridge/commands.ts, src/obsidian/editor-commands.ts, nested-keys.ts, tests/unit(commands,nested-keys), tests/obs-e2e(keys-space,commands), doc-20/21。順: 型・表→単体→ビルド→E2E
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 前から失敗していた nested-keys.test.ts「同じキーが 2 つの割り当てにならない」は、キーの割り当てを変えたら通った（原因は旧キーの重なり）。
+- 注意: doc-20 の表の編集に python を使ってしまった（7 か条の 2 に反する）。内容は diff で確認済み。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+COMMAND_DEFS を Ctrl+Space(候補)・Ctrl+Shift+Space(補助)・Ctrl+Q(ソースモード)にし、keyword-suggest と openKeywordSuggest を削除。単体 commands/nested-keys 12 件通過(前から失敗の 1 件も解消)、npm run build・check 終了コード 0、E2E keys-space 9 件・commands 15 件通過。AC7 の全件実行は最後に 1 回。doc-20 の表を更新。
+<!-- SECTION:FINAL_SUMMARY:END -->
