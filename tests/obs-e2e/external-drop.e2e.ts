@@ -514,6 +514,38 @@ describe('書けない場合の知らせと場合分け（TASK-79）', () => {
     expect(await fileText()).toBe(MIX)
   })
 
+  it('分割した別のエディタのサジェストの一覧は、落としで閉じない（先の落としのヘルパーだけを閉じる）', async () => {
+    const OTHER = '落とし先の別のエディタ.md'
+    await writeVaultFile(OTHER, '# 別\n##\n')
+    await reset(MIX)
+    await setSource(false)
+    // 分割した葉に別のファイルを開き、## の行で候補の一覧を出す
+    await browser.execute(async (o: string) => {
+      const app = (window as any).app
+      const leaf = app.workspace.getLeaf('split')
+      await leaf.openFile(app.vault.getAbstractFileByPath(o))
+      app.workspace.setActiveLeaf(leaf, { focus: true })
+      leaf.view.editor.setCursor({ line: 1, ch: 2 })
+      leaf.view.editor.focus()
+      app.commands.executeCommandById('mywork:open-suggest')
+      return null
+    }, OTHER)
+    await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('[data-testid="mw-suggest"]').length > 0), { timeout: 3000, interval: 100, timeoutMsg: '別のエディタの候補が出ない' })
+    await pick('一つ目のタスク')
+    await dropToday11(day)
+    await browser.waitUntil(async () => (await pickerState()).count === 1, { timeout: 5000, interval: 100, timeoutMsg: 'ヘルパーが開かない' })
+    expect(await browser.execute(() => (window as unknown as MwWin).mwqa('[data-testid="mw-suggest"]').length)).toBeGreaterThan(0)
+    await browser.keys(['Escape'])
+    await pickerClosed()
+    await dragEnd()
+    await browser.execute(async (o: string) => {
+      const app = (window as any).app
+      for (const l of app.workspace.getLeavesOfType('markdown')) if (l.view.file?.path === o) l.detach()
+      return null
+    }, OTHER)
+    await deleteVaultFile(OTHER)
+  })
+
   it('続けて落とす：ヘルパーが開いている間に別の落としが来ると、先の分が取り消されて（戻って）から、新しい落としが書かれる', async () => {
     await reset(MIX)
     await setSource(false)

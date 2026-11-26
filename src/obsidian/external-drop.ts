@@ -14,6 +14,8 @@ export { MSG_LOCKED_DROP, MSG_NOT_TASK, MSG_NO_DRAG }
 /** 落とした日時を取り消したとき、文書が変わっていて戻せなかったときの知らせ */
 export const MSG_CANNOT_REVERT = '落とした日時を戻せませんでした（文書が変わっています）'
 
+/** この機能が日時ヘルパーを開いているエディタ（続けて落とすとき、先のヘルパーだけを取り消すのに使う） */
+let openedBy: EditorView | null = null
 /** 直前に「落とした日時」を元に戻したときの、エディタと逆の変更（続けて落とすとき、覚えた位置をずらすのに使う） */
 let lastRevert: { cm: EditorView; inverse: ChangeSet } | null = null
 
@@ -29,11 +31,10 @@ export async function handleExternalDrop(plugin: MyworkPlugin, drop: ExternalDro
     return
   }
   // 前の落としのヘルパーが開いたままなら、先に取り消す（onCancel が走って元に戻る）。そのあとで新しい落としを処理する
+  // 閉じるのは、この機能が開いたヘルパーのあるエディタだけ（ほかのビューのサジェスト・パネルは閉じない）
   lastRevert = null
-  for (const leaf of plugin.app.workspace.getLeavesOfType('markdown')) {
-    const open = leaf.view instanceof MarkdownView ? cmOf(leaf.view.editor) : null
-    if (open) cancelOverlays(open)
-  }
+  if (openedBy) cancelOverlays(openedBy)
+  openedBy = null
   const view = await openAtLine(plugin.app, mem.path, mem.line)
   const cm = view ? cmOf(view.editor) : null
   if (!cm) return
@@ -62,8 +63,10 @@ export async function handleExternalDrop(plugin: MyworkPlugin, drop: ExternalDro
 
   cm.dispatch({ selection: { anchor: cm.state.doc.line(ownerLine + 1).to } })
   cm.focus()
+  openedBy = cm
   openDatePicker(cm, ownerLine, 'schedule', {
     onCancel: () => {
+      if (openedBy === cm) openedBy = null
       if (cm.state.doc.toString() === after) {
         cm.dispatch({ changes: inverse, userEvent: 'input.mywork.drop-revert' })
         lastRevert = { cm, inverse }

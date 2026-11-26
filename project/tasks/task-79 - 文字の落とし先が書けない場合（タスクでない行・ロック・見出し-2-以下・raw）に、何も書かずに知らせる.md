@@ -4,7 +4,7 @@ title: 文字の落とし先が書けない場合（タスクでない行・ロ�
 status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 05:55'
+updated_date: '2026-11-26 05:57'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -83,6 +83,8 @@ ordinal: 79000
 - AC9 の全件の実機 E2E の結果は、全件の実行のあとに記録する。
 
 - 全件の実機 E2E（2026-11-26、npm run test:obs）: 37 ファイル中 36 通過・1 失敗。失敗は source-mode.e2e.ts の before all が「disconnected: not connected to DevTools」（全件の中だけの DevTools の切断。既知の context-click と同じ型）。単独で動かすと 9 件通過。M23 の変更に関係する escape・drag-memory・external-drop・keys-space・lifecycle は全件の中でも通過。meeting・context-click は今回は通過。
+
+- 任意の指摘への対応: handleExternalDrop の先頭で全 Markdown ビューに cancelOverlays を呼ぶのをやめ、この機能が開いたヘルパーのエディタ（openedBy）だけを閉じる。E2E に「分割した別のエディタのサジェストは落としで閉じない」を追加（external-drop.e2e 20 件通過）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

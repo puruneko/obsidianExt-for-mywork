@@ -4,7 +4,7 @@ title: 日時ヘルパー・プロパティパネルを、どこにフォーカ�
 status: Done
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 05:55'
+updated_date: '2026-11-26 05:57'
 labels:
   - ui
   - 'implementationDifficulty:5'
@@ -86,6 +86,8 @@ ordinal: 76000
 - 判断: task の確認（grep -c が dist/index.d.ts）は再輸出で 0 になるため、指揮 AI の判断で index.d.ts の export 行・commands.d.ts の確認に直した。
 
 - 全件の実機 E2E（2026-11-26、npm run test:obs）: 37 ファイル中 36 通過・1 失敗。失敗は source-mode.e2e.ts の before all が「disconnected: not connected to DevTools」（全件の中だけの DevTools の切断。既知の context-click と同じ型）。単独で動かすと 9 件通過。M23 の変更に関係する escape・drag-memory・external-drop・keys-space・lifecycle は全件の中でも通過。meeting・context-click は今回は通過。
+
+- 任意の指摘への対応: registerEscape が、閉じたビューの Scope を attach のたびに unregister して Map から外す（開いているビューの Scope だけ持つ）。escape・lifecycle 通過。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

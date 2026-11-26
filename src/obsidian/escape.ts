@@ -15,9 +15,19 @@ export function registerEscape(plugin: MyworkPlugin): void {
   const registered = new Map<Scope, KeymapEventHandler>()
 
   const attach = (): void => {
-    for (const leaf of plugin.app.workspace.getLeavesOfType('markdown')) {
-      const view = leaf.view
-      if (!(view instanceof MarkdownView) || !view.scope || registered.has(view.scope)) continue
+    const views = plugin.app.workspace
+      .getLeavesOfType('markdown')
+      .map((leaf) => leaf.view)
+      .filter((v): v is MarkdownView => v instanceof MarkdownView)
+    // 閉じたビューの Scope は外して持たない（開いているビューの Scope だけ残す）
+    const live = new Set(views.map((v) => v.scope))
+    for (const [scope, handler] of registered) {
+      if (live.has(scope)) continue
+      scope.unregister(handler)
+      registered.delete(scope)
+    }
+    for (const view of views) {
+      if (!view.scope || registered.has(view.scope)) continue
       const scope = view.scope
       const handler = scope.register([], 'Escape', () => {
         const cm = cmOf(view.editor)
