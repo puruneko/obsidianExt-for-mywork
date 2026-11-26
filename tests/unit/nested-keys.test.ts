@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { COMMAND_DEFS } from '../../src/bridge/commands'
 import { cmKeyOf, nestedBindings, nestedKeymap } from '../../src/obsidian/nested-keys'
+import { EDITOR_COMMANDS } from '../../src/obsidian/editor-commands'
 
 describe('nested-keys：差し込みの中のエディタに入れるキー', () => {
   const bindings = nestedBindings()
@@ -23,6 +24,13 @@ describe('nested-keys：差し込みの中のエディタに入れるキー', ()
       'open-suggest',
       'toggle-meta-lines',
     ])
+  })
+
+  it('AC2: 中のキーの id は、COMMAND_DEFS のエディタのコマンドで既定のキーがあり EDITOR_COMMANDS にあるものと一致する（定義から導く。M26 のあとも）', () => {
+    // 期待の一覧（上の it）とは別に、定義から導く。Obsidian のコマンドの対応が、中のキーで 1 対 1 になっていることを固定する
+    const derived = COMMAND_DEFS.filter((d) => d.scope === 'editor' && d.hotkey && d.id in EDITOR_COMMANDS).map((d) => d.id)
+    expect(bindings.map((b) => b.id)).toEqual(derived)
+    expect(derived).not.toContain('toggle-source-mode')
   })
 
   it('キーは CodeMirror の書き方（Alt-p・Alt-t・Alt-1〜4・Alt-s・Alt-Shift-s・Ctrl-Shift-Space・Ctrl-Space・Ctrl-Shift-m）', () => {

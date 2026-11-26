@@ -10,3 +10,5 @@ export class Notice {
 }
 export class Plugin {}
 export const editorInfoField = { __stub: 'editorInfoField' }
+// Obsidian の公開の値。ライブプレビューのとき true、ソースモードのとき false（editor-host の readSourceMode が読む）
+export const editorLivePreviewField = { __stub: 'editorLivePreviewField' }

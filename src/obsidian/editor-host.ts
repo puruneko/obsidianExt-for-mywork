@@ -41,13 +41,17 @@ export class ObsidianEditorHost implements EditorHost {
    * そのエディタ（state）がソースモードか。取引のたびに、Obsidian の公開の値（editorLivePreviewField）を読む（TASK-65）。
    * ライブプレビューの値が false のときだけ、ソースモード。値がない state はライブプレビューとして扱う。
    * エディタの持ち主（editorInfoField）が MarkdownView でないとき（差し込みの中の小さなエディタ）は、false（今と同じ）。
+   * 差し込みの中のエディタは、markdownEditor の childHostOf が外のエディタのモードを読むので、この関数は外のエディタだけ（M26）。
    */
   readSourceMode(state: EditorState): boolean {
     if (!(state.field(editorInfoField, false) instanceof MarkdownView)) return false
     return !(state.field(editorLivePreviewField, false) ?? true)
   }
 
-  /** 部品が readSourceMode を使わないときの読み方。state がないときは false（ライブプレビュー） */
+  /**
+   * 部品が readSourceMode を使わないときの読み方。state がないときは false（ライブプレビュー）。
+   * 差し込みの中のエディタは markdownEditor の childHostOf が追うので、ここには来ない（外のエディタだけ。M26）。
+   */
   isSourceMode(state?: EditorState): boolean {
     return state ? this.readSourceMode(state) : false
   }

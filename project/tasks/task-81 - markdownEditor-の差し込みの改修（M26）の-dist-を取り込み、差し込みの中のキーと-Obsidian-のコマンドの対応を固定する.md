@@ -1,13 +1,15 @@
 ---
 id: TASK-81
 title: markdownEditor の差し込みの改修（M26）の dist を取り込み、差し込みの中のキーと Obsidian のコマンドの対応を固定する
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-26 15:32'
+updated_date: '2026-11-26 16:03'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
+  - 'review:unreviewed'
 milestone: m-24
 dependencies: []
 references:
@@ -58,8 +60,54 @@ ordinal: 81000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `npm run check`・`npm run test:unit`・`npm run build` が終了コード 0（`npm run test:unit` の失敗は、前から失敗している `nested-keys` の 1 件の件数より増えない。前の結果を最初に控える）
-- [ ] #2 `tests/unit/nested-keys.test.ts` に、`COMMAND_DEFS` から導いた「中のキーの id の集合 = エディタのコマンドで既定のキーがあり `EDITOR_COMMANDS` にあるもの」の場面がある（単体）
-- [ ] #3 `tests/unit/editor-host.test.ts` に `readSourceMode` の 3 場面（ふつうの state・ライブプレビュー・ソースモード）がある（単体）
-- [ ] #4 `src/obsidian/editor-host.ts` の `readSourceMode`・`isSourceMode` のコメントに「差し込みの中のエディタは markdownEditor の `childHostOf` が追う」がある（レビュー）
+- [x] #1 `npm run check`・`npm run test:unit`・`npm run build` が終了コード 0（`npm run test:unit` の失敗は、前から失敗している `nested-keys` の 1 件の件数より増えない。前の結果を最初に控える）
+- [x] #2 `tests/unit/nested-keys.test.ts` に、`COMMAND_DEFS` から導いた「中のキーの id の集合 = エディタのコマンドで既定のキーがあり `EDITOR_COMMANDS` にあるもの」の場面がある（単体）
+- [x] #3 `tests/unit/editor-host.test.ts` に `readSourceMode` の 3 場面（ふつうの state・ライブプレビュー・ソースモード）がある（単体）
+- [x] #4 `src/obsidian/editor-host.ts` の `readSourceMode`・`isSourceMode` のコメントに「差し込みの中のエディタは markdownEditor の `childHostOf` が追う」がある（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+7 か条（governance-001）:
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログは scratchpad に出し、終了コードと要約の行だけ読む。
+2. ファイルの編集は Edit・Write だけ。sed -i・cat >・cat >>・ヒアドキュメントを使わない。
+3. 1 回に 1 つ変え、関係するテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書く。3 周で直らなければ止まる。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 60 分（開始 01:01）。目安の 2 倍を過ぎたら止まりの報告を書く。
+7. 長い出力を取り込まない。
+
+変えるもの（順番）:
+a. 全件 test:unit を 1 回。前の結果を実装メモに控える（前から失敗する nested-keys の件数）。
+b. npm run check を 1 回（markdownEditor M26 の公開の変更で壊れていないか）。
+c. src/obsidian/editor-host.ts の readSourceMode・isSourceMode のコメントに、差し込みの中は markdownEditor の childHostOf が追う、を足す（コードは変えない）。
+d. tests/unit/stubs/obsidian.ts に editorLivePreviewField を足す（テスト用の stub。実機の値の代わり）。
+e. tests/unit/nested-keys.test.ts に、COMMAND_DEFS から導く it（scope editor かつ hotkey かつ EDITOR_COMMANDS にあるもの = nestedBindings の id）を足す。既存の 8〜26 行目の it は残す（xcheck の行の食い違いは実装メモに書く）。
+f. tests/unit/editor-host.test.ts に readSourceMode の 3 場面（ふつうの state＝false、MarkdownView でライブプレビュー＝false、MarkdownView でソースモード＝true）を足す。
+g. 単体 1 ファイルずつ確かめる。npm run build を 1 回（ログ）。全件 test:unit を 1 回。コミット（件名 TASK-81: ..., 署名 Opus 5.5）。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+実装メモ（2026-11-27 01:0x〜）:
+- 着手の前: TASK-55・56・57 が Done。markdownEditor の dist/index.d.ts は 00:57（TASK-57 のビルドのあと）。確認した。
+- 着手時の全件（前）: test:unit 35 ファイル・495 件すべて通過（終了コード 0）。npm run check は 0 エラー・警告 1 件（前から）。
+- 参照先の食い違い（xcheck.md）: nested-keys.test.ts の期待の一覧は 6〜16 行目ではなく 8〜26 行目（期待の 11 個は 13〜25 行目）。task 本文は直していない。
+- 判断: 読み方の確かめ（markdownEditor の src/include/nested.ts 54〜63 行目の childHostOf が、外のエディタの state のモードを読む）と、dist/include/nested.d.ts に childHostOf があることを確かめた。readSourceMode・isSourceMode のコメントに、外のエディタだけであることを足した（コードは変えない）。
+- 判断: 単体の stub に editorLivePreviewField を足した（tests/unit/stubs/obsidian.ts）。MarkdownView のテストは Object.create(MarkdownView.prototype) で作った（実際の型はコンストラクタに引数 1 つ。tsc で見つけて直した）。
+- 追加した単体: nested-keys.test.ts の AC2（COMMAND_DEFS から導く it。既存の期待の一覧の it は残した）。editor-host.test.ts の AC3（readSourceMode の 3 場面）。
+- 後: npm run check 0 エラー・npm run build 終了コード 0・test:unit 35 ファイル・499 件すべて通過（+4 は追加分）。
+- 範囲の外: 実機の E2E（TASK-82）。main.js は build の出力のため、コミットに入れない。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+変えたもの: src/obsidian/editor-host.ts（コメントのみ。readSourceMode・isSourceMode は外のエディタだけ、と書いた）、tests/unit/stubs/obsidian.ts（editorLivePreviewField を足した）、tests/unit/nested-keys.test.ts（COMMAND_DEFS から導く AC2 の it を 1 つ足した。既存の it は残した）、tests/unit/editor-host.test.ts（readSourceMode の AC3 の 3 場面を足した）。
+確かめ方: npm run check 終了コード 0（0 エラー）。npm run build 終了コード 0。npm run test:unit 終了コード 0（35 ファイル・499 件）。個別: nested-keys.test.ts 6 件・editor-host.test.ts 10 件（どちらも通過）。
+基準とテストの対応: AC1 = check・build・test:unit の終了コード 0。AC2 = nested-keys.test.ts の「AC2: ...」。AC3 = editor-host.test.ts の「readSourceMode：...」の 3 場面。AC4 = editor-host.ts の readSourceMode・isSourceMode のコメント（レビューで確認）。
+仕様から外れた判断: テストの MarkdownView は Object.create で作った（コンストラクタの引数の型のため）。
+残っていること: 実機の E2E（TASK-82）。main.js は build の出力（コミットしない）。
+<!-- SECTION:FINAL_SUMMARY:END -->

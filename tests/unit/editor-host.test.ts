@@ -2,7 +2,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { DEFAULT_EDITOR_SETTINGS } from 'mywork-md-editor'
 import { ObsidianEditorHost, clockFromDate } from '../../src/obsidian/editor-host'
 import { mergeSettings } from '../../src/settings/settings'
-import { editorInfoField } from 'obsidian'
+import { MarkdownView, editorInfoField, editorLivePreviewField } from 'obsidian'
 
 /** プラグインの代わり（EditorHost が使う分だけ） */
 function fakePlugin() {
@@ -35,6 +35,26 @@ describe('ObsidianEditorHost（時計は 2026-11-10 10:40 に固定）', () => {
 describe('clockFromDate', () => {
   it('1 桁の月・日・時・分を 0 で埋める', () => {
     expect(clockFromDate(new Date(2026, 0, 5, 7, 3))).toEqual({ today: '2026-01-05', now: '2026-01-05T07:03' })
+  })
+})
+
+describe('readSourceMode：外のエディタ（MarkdownView）だけがモードを持つ（M26）', () => {
+  /** エディタの state の代わり。持ち主（editorInfoField）と、ライブプレビューの値（editorLivePreviewField）だけを持つ */
+  const stateOf = (owner: unknown, livePreview: unknown) => ({
+    field: (f: unknown) => (f === editorInfoField ? owner : f === editorLivePreviewField ? livePreview : undefined),
+  })
+
+  it('AC3: 持ち主が MarkdownView でない state（差し込みの中の小さなエディタ）は false', () => {
+    expect(makeHost().readSourceMode(stateOf(undefined, true) as never)).toBe(false)
+    expect(makeHost().readSourceMode(stateOf(undefined, false) as never)).toBe(false)
+  })
+
+  it('AC3: MarkdownView のライブプレビューは false（ソースモードではない）', () => {
+    expect(makeHost().readSourceMode(stateOf(Object.create(MarkdownView.prototype), true) as never)).toBe(false)
+  })
+
+  it('AC3: MarkdownView のソースモードは true', () => {
+    expect(makeHost().readSourceMode(stateOf(Object.create(MarkdownView.prototype), false) as never)).toBe(true)
   })
 })
 
