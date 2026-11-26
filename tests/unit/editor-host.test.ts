@@ -70,6 +70,15 @@ describe('ObsidianEditorHost のほかの項目', () => {
     expect(s.tagStyles).toBe(plugin.settings.tagStyles)
   })
 
+  it('TASK-84 AC2: getSettings().timeStepMinutes は設定の値（既定 15・30 なら 30）。壊れた値（7）は 15 に正規化する', () => {
+    const plugin = fakePlugin()
+    expect(new ObsidianEditorHost(plugin as never).getSettings().timeStepMinutes).toBe(15)
+    plugin.settings.timeStepMinutes = 30
+    expect(new ObsidianEditorHost(plugin as never).getSettings().timeStepMinutes).toBe(30)
+    plugin.settings.timeStepMinutes = 7
+    expect(new ObsidianEditorHost(plugin as never).getSettings().timeStepMinutes).toBe(15)
+  })
+
   it('getPath(state) は、そのエディタの state の file のパスを返し、無ければ空', () => {
     const host = makeHost()
     const withFile = { field: (f: unknown) => (f === editorInfoField ? { file: { path: '案件/社内システム.md' } } : undefined) }

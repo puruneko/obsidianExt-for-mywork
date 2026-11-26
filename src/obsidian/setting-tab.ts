@@ -1,5 +1,6 @@
 import { PluginSettingTab, Setting, ToggleComponent, Notice, type App } from 'obsidian'
 import { DEFAULT_LAYOUT_RULES, KINDS, mergeLayoutRules, type StateId } from 'mywork-design-tokens'
+import { TIME_STEP_CHOICES } from 'mywork-md-editor'
 import type { TagColor } from 'mywork-md-editor'
 import { writeClipboard } from './clipboard'
 import { removeView, viewsOf } from '../features/myview'
@@ -289,6 +290,17 @@ export class MyworkSettingTab extends PluginSettingTab {
       }
     }
     draw()
+    // TASK-84：日時ヘルパーの時刻の刻み（5・10・15・30・60 分。既定 15）。開いているエディタにも効かせる
+    const step = new Setting(el).setName('日時ヘルパーの時刻の刻み').setDesc('時刻の欄の ↑↓ と、長さの丸めの単位です')
+    step.addDropdown((d) => {
+      for (const n of TIME_STEP_CHOICES) d.addOption(String(n), `${n} 分`)
+      d.setValue(String(this.s.timeStepMinutes))
+      d.selectEl.setAttr('data-testid', 'mw-set-timeStepMinutes')
+      d.onChange((v) => {
+        this.s.timeStepMinutes = Number(v)
+        void this.commit({ editor: true })
+      })
+    })
     this.switchRow(el, { id: 'askGoalOnStart', name: '作業中にしたらゴールを聞く', value: this.s.askGoalOnStart, apply: (on) => (this.s.askGoalOnStart = on) })
   }
 

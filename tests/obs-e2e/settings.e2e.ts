@@ -144,7 +144,7 @@ describe('設定画面（TASK-19）', () => {
     const ids = [
       'mw-set-otherFile',
       'mw-set-workday-start', 'mw-set-workday-end', 'mw-set-lunch-start', 'mw-set-lunch-end', 'mw-set-extraHolidays', 'mw-set-defaultDurationMin',
-      'mw-set-quickDay-today', 'mw-set-quickDay-bd+10', 'mw-set-askGoalOnStart',
+      'mw-set-quickDay-today', 'mw-set-quickDay-bd+10', 'mw-set-timeStepMinutes', 'mw-set-askGoalOnStart',
       'mw-set-state-todo', 'mw-set-state-planning', 'mw-set-addDoneOnCheck',
       'mw-set-shelfOpenLimit', 'mw-set-hiddenHeadings',
       'mw-set-templateFolder', 'mw-set-projectTemplateFile',
@@ -218,6 +218,20 @@ describe('設定画面（TASK-19）', () => {
     expect(await textOf('mw-err-quickDays')).toBe('すぐ選べる日は 6 つまでです')
     expect(await browser.execute(() => ((window as any).app.setting.activeTab.containerEl.querySelector('[data-testid="mw-set-quickDay-endOfMonth"]') as HTMLInputElement).checked)).toBe(false)
     expect((await settingsNow()).quickDays).toHaveLength(6)
+  })
+
+  it('TASK-84 AC3: 日時ヘルパーの時刻の刻みは 5・10・15・30・60 分の選択で、既定は 15 分。30 分を選ぶと設定が 30 になり保存される（戻す）', async () => {
+    const options = await browser.execute(() =>
+      Array.from((window as any).app.setting.activeTab.containerEl.querySelector('[data-testid="mw-set-timeStepMinutes"]').options as HTMLOptionElement[]).map((o) => o.textContent),
+    )
+    expect(options).toEqual(['5 分', '10 分', '15 分', '30 分', '60 分'])
+    expect(await fieldValue('mw-set-timeStepMinutes')).toBe('15')
+    expect((await settingsNow()).timeStepMinutes).toBe(15)
+    await setField('mw-set-timeStepMinutes', '30')
+    await browser.waitUntil(async () => (await settingsNow()).timeStepMinutes === 30, { timeout: 3000, interval: 100, timeoutMsg: '設定が変わらない' })
+    await browser.waitUntil(async () => (await savedSettings()).timeStepMinutes === 30, { timeout: 3000, interval: 100, timeoutMsg: '保存されない' })
+    await setField('mw-set-timeStepMinutes', '15')
+    await browser.waitUntil(async () => (await settingsNow()).timeStepMinutes === 15, { timeout: 3000, interval: 100 })
   })
 
   it('状態を回す順：前へで並びが変わり、OFF で回す順から外れる', async () => {

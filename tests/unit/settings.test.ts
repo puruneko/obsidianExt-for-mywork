@@ -157,6 +157,19 @@ describe('mergeSettings', () => {
     expect(bad.errors[0]).toContain('parser.addDoneOnCheck')
   })
 
+  it('TASK-84 AC1: timeStepMinutes の既定は 15。5・10・15・30・60 の数は読み、ほかの数・文字は既定のまま errors 1 件', () => {
+    expect(mergeSettings(undefined).settings.timeStepMinutes).toBe(15)
+    expect(mergeSettings({ timeStepMinutes: 30 }).settings.timeStepMinutes).toBe(30)
+    expect(mergeSettings({ timeStepMinutes: 30 }).errors).toHaveLength(0)
+    const seven = mergeSettings({ timeStepMinutes: 7 })
+    expect(seven.settings.timeStepMinutes).toBe(15)
+    expect(seven.errors).toHaveLength(1)
+    expect(seven.errors[0]).toContain('timeStepMinutes')
+    const text = mergeSettings({ timeStepMinutes: '30' })
+    expect(text.settings.timeStepMinutes).toBe(15)
+    expect(text.errors).toHaveLength(1)
+  })
+
   it('返した設定を書き換えても既定は変わらない', () => {
     const { settings } = mergeSettings(undefined)
     settings.parser.hiddenHeadings.push('X')

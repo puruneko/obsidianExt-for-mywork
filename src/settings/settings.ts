@@ -1,6 +1,6 @@
 import { DEFAULT_SETTINGS as PARSER_DEFAULTS, withDefaults } from 'mywork-md-parser'
 import type { ParserSettings, QuickDayPreset, QueryConditions } from 'mywork-md-parser'
-import { DEFAULT_EDITOR_SETTINGS } from 'mywork-md-editor'
+import { DEFAULT_EDITOR_SETTINGS, TIME_STEP_CHOICES } from 'mywork-md-editor'
 import type { TagStyle } from 'mywork-md-editor'
 import type { LayoutRulesPatch } from 'mywork-design-tokens'
 
@@ -42,6 +42,8 @@ export function validGanttLook(v: unknown): GanttLookSetting {
 export interface MyworkSettings {
   parser: ParserSettings
   quickDays: QuickDayPreset[]
+  /** 日時ヘルパーの時刻の刻み（分。5・10・15・30・60 のどれか。TASK-84。既定 15） */
+  timeStepMinutes: number
   askGoalOnStart: boolean
   shelfOpenLimit: number
   templateFolder: string
@@ -68,6 +70,7 @@ export interface MyworkSettings {
 export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSettings>({
   parser: PARSER_DEFAULTS,
   quickDays: DEFAULT_EDITOR_SETTINGS.quickDays,
+  timeStepMinutes: DEFAULT_EDITOR_SETTINGS.timeStepMinutes,
   askGoalOnStart: DEFAULT_EDITOR_SETTINGS.askGoalOnStart,
   shelfOpenLimit: 10,
   templateFolder: '',
@@ -90,6 +93,11 @@ const ENUMS: Record<string, readonly string[]> = {
   'gantt.writeTarget': ['plan', 'schedule'],
   'gantt.scale': ['day', 'halfDay', 'threeHours', 'hour'],
   'dashboard.sortMode': ['priority', 'nextMilestone', 'standard'],
+}
+
+/** 決まった数だけを受ける項目（TASK-84。時刻の刻みは部品の選べる値 5・10・15・30・60 分） */
+const NUMBER_ENUMS: Record<string, readonly number[]> = {
+  timeStepMinutes: TIME_STEP_CHOICES,
 }
 
 /** 配列の中身の種類（string の配列か、オブジェクトの配列か）。表にない配列は受けない */
@@ -147,6 +155,8 @@ function mergeInto(base: Record<string, unknown>, saved: Record<string, unknown>
       errors.push(`${path}: ${typeof bv} が必要です（${typeof sv} が入っていた）`)
     } else if (ENUMS[path] && !ENUMS[path].includes(sv as string)) {
       errors.push(`${path}: ${ENUMS[path].join('・')} のどれかが必要です`)
+    } else if (NUMBER_ENUMS[path] && !NUMBER_ENUMS[path].includes(sv as number)) {
+      errors.push(`${path}: ${NUMBER_ENUMS[path].join('・')} のどれかが必要です`)
     } else if (typeof sv === 'number' && !Number.isFinite(sv)) {
       errors.push(`${path}: 有限の数が必要です`)
     } else {
