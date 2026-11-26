@@ -69,6 +69,8 @@ export class ObsidianEditorHost implements EditorHost {
       // 自動の日時の候補は M20（markdownEditor）でやめた。型に残る項目は部品の既定を渡す（使われない。TASK-75）
       dateHintEnabled: DEFAULT_EDITOR_SETTINGS.dateHintEnabled,
       dateHintPatterns: DEFAULT_EDITOR_SETTINGS.dateHintPatterns,
+      // 日時ヘルパーの刻みは、設定（M32・TASK-84）から渡す。今は部品の既定（15 分）。markdownEditor M27 で型に入った
+      timeStepMinutes: DEFAULT_EDITOR_SETTINGS.timeStepMinutes,
       askGoalOnStart: s.askGoalOnStart,
       tagStyles: s.tagStyles,
     }

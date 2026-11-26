@@ -4,7 +4,7 @@ title: Obsidian 実機の E2E で、差し込みの中が外のモード（ソ�
 status: In Progress
 assignee: []
 created_date: '2026-11-26 15:32'
-updated_date: '2026-11-26 16:09'
+updated_date: '2026-11-26 23:45'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
@@ -48,7 +48,7 @@ ordinal: 82000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 `tests/obs-e2e/include-mode.e2e.ts` の場面 1（ライブプレビュー ⇄ ソースモードで、枠と中のエディタの `mw-source` が外に合う）が通る（Obsidian 実機の E2E）
-- [ ] #2 場面 2（中で Ctrl+Space → 一覧 → `@実施日時` → 日時ヘルパー → 決定 → 元のファイルに入る。外の文書は変わらない）が通る（Obsidian 実機の E2E）
+- [x] #2 場面 2（中で Ctrl+Space → 一覧 → `@実施日時` → 日時ヘルパー → 決定 → 元のファイルに入る。外の文書は変わらない）が通る（Obsidian 実機の E2E）
 - [x] #3 場面 3（中で Ctrl+Shift+Space・Alt+P・Alt+S・Alt+T）が通る（Obsidian 実機の E2E）
 - [x] #4 場面 4（ソースモードの中で Ctrl+Space）が通る（Obsidian 実機の E2E）
 - [ ] #5 `tests/obs-e2e/include.e2e.ts`・`source-mode.e2e.ts`・`keys-space.e2e.ts` が通る（今の件数を減らさない。1 ファイルずつ）。全件の `npm run test:obs` は M31 の完了の前に 1 回（前から落ちる `meeting`・`context-click`・`source-mode` が、全件の中だけで落ちて単独で通るなら、既知の制限として実装メモに書く）
@@ -87,6 +87,11 @@ e. 最後に全件の test:obs を 1 回（前から落ちる meeting・context-
 - 未実施: 全件の test:obs（場面 2 が直ったあとに、M31 の完了の前に 1 回）。
 - 仮定: 場面 2 は it.skip にせず、失敗のまま残す（AC 2 は未達）。
 - 差し込みの中のエディタの候補の診断（一時の対照実験）は外した（spec には残していない）。
+- markdownEditor TASK-69（818643d・4efc6ff、dist 08:35）のあと、include-mode.e2e.ts は 9 件すべて通過（3 回。うち 1 回は全件の中）。場面 2 の候補の位置は、中のエディタの位置に出るように直った。spec の失敗メッセージには、候補の座標（top・bottom）と枠の座標を出す（診断用。残してある）。
+- 型チェックで、markdownEditor の EditorSettings に timeStepMinutes が入ったため、src/obsidian/editor-host.ts の getSettings() に部品の既定（15 分）を渡すようにした（M32・TASK-84 で設定から渡す）。npm run check は 0 エラー。
+- 単体: test:unit 35 ファイル・499 件すべて通過（editor-host の変更のあと）。
+- 全件の test:obs を 1 回（08:4x）: 38 ファイル中 36 件通過・2 件失敗（calendar-ops.e2e.ts・now.e2e.ts）。2 件は単独でも落ちる。原因は、addDoneOnCheck の既定 OFF（markdownParser src/settings.ts 33 行目）でチェックしても @DONE が付かないこと（お知らせ-002）。前回の既知（meeting・context-click・source-mode）は今回は通った。
+- AC 5 は、3 ファイルの件数は保たれた（include 6・source-mode 9・keys-space 9）が、全件の 2 件の失敗が残るためチェックしていない。
 <!-- SECTION:NOTES:END -->
 
 ## コミュニケーション
@@ -99,4 +104,13 @@ e. 最後に全件の test:obs を 1 回（前から落ちる meeting・context-
 - 推測（未確認）: markdownEditor の `src/overlay/overlay.ts` の配置。中のエディタの `view.coordsAtPos` が値を返さず、`placeAbove` と、その下の `requestAnimationFrame` の中の maxHeight が掛からないため、候補が画面の上端に寄って高さが画面いっぱいになる。さらに外のエディタの表示レンズの帯が、候補の上に重なる。
 - obsidianExt 側で確かめたこと: Ctrl+Space は中のエディタに届き、候補の一覧は開く（場面 4 のソースモードでも開く）。`commands.ts` の入口は `commandTarget` で中のビューを選ぶ。obsidianExt 側（`nested-keys.ts`・`editor-host.ts`・`styles.css`）に原因は見つからなかった。直していない。
 - 仮定: spec の場面 2 は失敗のまま残す（`it.skip` にしない）。AC 2 は未達。markdownEditor の AI が直したあと、同じ spec を 1 ファイルずつ動かす。
-- 確かめたこと: 既存の `include.e2e.ts` 6 件・`source-mode.e2e.ts` 9 件・`keys-space.e2e.ts` 9 件は通過。`include-mode.e2e.ts` は 9 件中 7 件通過（場面 1・1 の戻る・3a・3b・3c・3d・4）、2 件失敗（場面 2・場面 2（続き））。
+- 確かめたこと: 既存の `include.e2e.ts` 6 件・`source-mode.e2e.ts` 9 件・`keys-space.e2e.ts` 9 件は通過。`include-mode.e2e.ts` は 9 件中 7 件通過（場面 1・1 の戻る・3a・3b・3c・3d・4）、2 件失敗（場面 2・場面 2（続き））。（追記。markdownEditor TASK-69 の反映のあと、9 件すべて通過。下の お知らせ-002 の再確認も参照）
+
+### お知らせ-002 全件の obs E2E で、calendar-ops と now の 2 件が落ちる（既定の @DONE の変更が原因。M31 の変更とは別）
+
+- 場面: 全件の `npm run test:obs`（08:4x）。結果は 38 ファイル中 36 件通過・2 件失敗。失敗は `tests/obs-e2e/calendar-ops.e2e.ts` の「今日やるのチェックで [x] と @DONE: <今日> になり、もう一度押すと [ ] に戻って @DONE が消える」と、`tests/obs-e2e/now.e2e.ts` の「ダッシュボードのいまタブ 今日やるのチェックを押すと、md が [x]（@DONE: 今日）になり、今日の完了に移る」「…md で [ ] に戻す（@DONE を消す）と…」。
+- 期待: 既存の E2E は、チェックで `@DONE` が付くことを期待している（設定は既定で ON だった）。
+- 実際: 2 件とも単独で実行しても落ちる（calendar-ops は 8 件通過・1 件失敗、now は 1 件通過・2 件失敗）。チェックで `- [x] 今日やる試験 A` になり、`@実施日時` の行はあるが、`@DONE` の行が入らない。
+- 推測（確認済みの根拠つき）: markdownParser の `src/settings.ts` 33 行目の既定が `addDoneOnCheck: false`（既定 OFF。要望 2026-11-26 の決定）。obsidianExt は、まだ `addDoneOnCheck` を設定から渡していない（M32・TASK-83 の仕事）。M31 の変更（コメント・型の既定・spec の追加）は、この 2 件の経路に触れていない。
+- 判断を求める（オーナーではなく指揮 AI に）: A. TASK-83（M32）で、この 2 件の spec（または設定の既定を読む場所）に `addDoneOnCheck: true` を足して、期待を残す（markdownEditor の TASK-58 と同じ形。アサーションは変えない）。B. 期待を「既定 OFF では @DONE なし」に書き換える（テストの期待を変える。オーナーの確認が要る）。推奨は A。
+- 仮定: M31 では直さない（範囲外。spec は失敗のまま残す）。TASK-82 の AC 5 は、この 2 件が直るまで未達。

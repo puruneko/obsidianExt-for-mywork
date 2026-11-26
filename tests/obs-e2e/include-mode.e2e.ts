@@ -137,13 +137,7 @@ async function suggestNearInner(): Promise<{ near: boolean; detail: string }> {
     const w = window as unknown as MwWin
     const s = w.mwqa('[data-testid="mw-suggest"]')[0]?.getBoundingClientRect()
     const body = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-body"]')?.getBoundingClientRect()
-    // 候補の親の style（配置の原因を見るため）
-    const el = w.mwqa('[data-testid="mw-suggest"]')[0]
-    const chain: string[] = []
-    for (let a: Element | null = el ?? null, i = 0; a && i < 3; a = a.parentElement, i++) {
-      chain.push(`${a.tagName}:${(a.getAttribute('style') ?? '').slice(0, 160)}`)
-    }
-    const detail = `候補 top=${s?.top} bottom=${s?.bottom} / 枠 top=${body?.top} bottom=${body?.bottom} / 親: ${chain.join(' | ')}`
+    const detail = `候補 top=${s?.top} bottom=${s?.bottom} / 枠 top=${body?.top} bottom=${body?.bottom}`
     if (!s || !body) return { near: false, detail }
     return { near: s.top >= body.top - 60 && s.top <= body.bottom + 60, detail }
   })
@@ -231,13 +225,8 @@ describe('差し込みの中を、外のモード・キー・候補に合わせ�
     await browser.waitUntil(async () => (await helpersNow()).suggest > 0, { timeout: 3000, interval: 100, timeoutMsg: '中の Ctrl+Space で候補が出ない' })
     await browser.waitUntil(async () => (await suggestItemCenter('実施日時')) !== null, { timeout: 3000, interval: 100, timeoutMsg: '候補に 実施日時 がない' })
     const p = await suggestItemCenter('実施日時')
-    // 押す位置にあった要素（ほかの要素が重なっていないかを見るため）
-    const hit = await browser.execute((x: number, y: number) => {
-      const h = document.elementFromPoint(x, y)
-      return `${h?.tagName}.${h?.className}`
-    }, p!.x, p!.y)
     await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p!.x, y: p!.y }).down().up().perform()
-    await browser.waitUntil(async () => (await helpersNow()).picker > 0, { timeout: 3000, interval: 100, timeoutMsg: `@実施日時 で日付の入力が開かない（押した位置の要素: ${hit}）` })
+    await browser.waitUntil(async () => (await helpersNow()).picker > 0, { timeout: 3000, interval: 100, timeoutMsg: '@実施日時 で日付の入力が開かない' })
     await clickDecide()
     await browser.waitUntil(async () => ((await readVaultFile(SOURCE)) ?? '').includes('@実施日時'), {
       timeout: 5000,
