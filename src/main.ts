@@ -9,6 +9,8 @@ import { syncOpenFiles } from './obsidian/shelf-ops'
 import { ObsidianEditorHost } from './obsidian/editor-host'
 import { registerCommands, registerEditorMenu } from './obsidian/commands'
 import { registerEscape } from './obsidian/escape'
+import { registerDragMemory } from './obsidian/external-drop'
+import { DragMemoryStore } from './features/external-drop'
 import { registerStatusBar } from './obsidian/statusbar'
 import { registerPaste } from './obsidian/paste'
 import { registerNotifier } from './obsidian/notifier'
@@ -42,6 +44,8 @@ export default class MyworkPlugin extends Plugin {
   templates!: Templates
   /** カレンダーの右クリックで最後に写した md の文字（貼ったときの字下げ合わせに使う） */
   lastClip: string | null = null
+  /** エディタで選んだ文字のドラッグの記録（dragstart で入れ、dragend で消す。カレンダー・ガントへの落としが読む） */
+  readonly dragMemory = new DragMemoryStore()
   /** 最後に Markdown のエディタでカーソルがあった場所（ガントが、カーソルのある案件を出すために使う。行は 0 始まり） */
   cursor: { path: string; line: number } | null = null
   private readonly cursorListeners = new Set<() => void>()
@@ -128,6 +132,7 @@ export default class MyworkPlugin extends Plugin {
     this.templates.watch()
     registerEditorMenu(this)
     registerEscape(this)
+    registerDragMemory(this)
     registerStatusBar(this)
     registerPaste(this)
     registerNotifier(this)

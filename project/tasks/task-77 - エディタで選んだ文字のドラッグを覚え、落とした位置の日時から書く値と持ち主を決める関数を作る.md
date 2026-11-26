@@ -1,9 +1,10 @@
 ---
 id: TASK-77
 title: エディタで選んだ文字のドラッグを覚え、落とした位置の日時から書く値と持ち主を決める関数を作る
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
+updated_date: '2026-11-26 05:39'
 labels:
   - 'review:unreviewed'
   - 'implementationDifficulty:3'
@@ -42,10 +43,46 @@ ordinal: 77000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `ownerOfLine(doc, line)`（`src/features/external-drop.ts`）が、行の持ち主を `{ owner: MetaOwner, line: number }`（`line` は持ち主の行）で返す。タスク（`role: 'task'`）の行・ふつうの項目（`'item'`）の行・それらの子のメタ行・メモの行（持ち主の項目をたどる）は `{ owner: { item: 項目の id }, line: 項目の行 }`、見出し 1 の行（とその直下のメタ行）は `{ owner: { heading: 見出しの index }, line: 見出しの行 }`。見出し 2 以下の行・どの項目・見出しにも属さない行・空の行・`##raw` の配下（`item.raw` か `heading.raw` が true）は null（単体。`parseDocument` の結果で確かめる）
-- [ ] #2 `dropValueOf(drop)` が、`start` があれば `start` から 30 分の範囲を返す: `{ date: '2026-11-26', start: '11:00' }` → `{ type: 'timeRange', date: '2026-11-26', start: '11:00', end: '11:30', tentative: false }`、`start: '23:30'` → 0 時をまたぐので `{ type: 'dateTimeRange', start: { date: '2026-11-26', time: '23:30' }, end: { date: '2026-11-27', time: '00:00' }, tentative: false }`、`start` がなければ `{ type: 'date', date: '2026-11-26', tentative: false }`（単体。`formatTime` すると `2026-11-26T11:00/11:30`・`2026-11-26T23:30/2026-11-27T00:00`・`2026-11-26`）
-- [ ] #3 `scheduleChangesFor(doc, line, drop)` が、`ownerOfLine` と `dropValueOf` と `setProperty(doc, owner, 'schedule', formatTime(value))` から、1 回の変更（`TextChange[]`）を返す。持ち主がなければ null。すでに `@実施日時` があれば、その値を置き換える変更（メタ行を足さない）、なければ、メタ行を足す変更（単体。`- [ ] 見積もりを出す` に `{ date: '2026-11-26', start: '11:00' }` → 子のメタ行 `  - @実施日時: 2026-11-26T11:00/11:30` が足される。すでに `  - @実施日時: 2026-11-20` があるとき → その行が `2026-11-26T11:00/11:30` に置き換わる）
-- [ ] #4 `DragMemory`（`{ path: string; from: number; to: number; line: number; text: string }`）を持つ入れ物 `DragMemoryStore`（`set`・`get`・`clear`）があり、`MyworkPlugin`（`src/main.ts`）が 1 つ持つ（`plugin.dragMemory`）（単体。`set` した値が `get` で返り、`clear` で null）
-- [ ] #5 プラグインが読み込まれると、`document` の `dragstart`（捕捉）で、イベントの対象が Markdown のビューのエディタ（`.cm-content` の中）で、そのエディタの選択範囲が空でないとき、`plugin.dragMemory` に `{ path: ファイルのパス, from, to, line: 選択の始まりの行（0 始まり）, text: 選んだ文字 }` を入れる。`dragend`（捕捉）と、プラグインの無効化で、`clear` する。読む画面（プレビュー）・カレンダーなどの別のビュー・選択が空・`path` が取れないときは入れない（実機の E2E。`editor.setSelection` で選んでから、`.cm-content` に `new DragEvent('dragstart', { bubbles: true })` を送って `plugin.dragMemory.get()` を見る。ライブプレビューとソースモードの両方。`dragend` を送ると null。読む画面で `dragstart` を送ると null）
+- [x] #1 `ownerOfLine(doc, line)`（`src/features/external-drop.ts`）が、行の持ち主を `{ owner: MetaOwner, line: number }`（`line` は持ち主の行）で返す。タスク（`role: 'task'`）の行・ふつうの項目（`'item'`）の行・それらの子のメタ行・メモの行（持ち主の項目をたどる）は `{ owner: { item: 項目の id }, line: 項目の行 }`、見出し 1 の行（とその直下のメタ行）は `{ owner: { heading: 見出しの index }, line: 見出しの行 }`。見出し 2 以下の行・どの項目・見出しにも属さない行・空の行・`##raw` の配下（`item.raw` か `heading.raw` が true）は null（単体。`parseDocument` の結果で確かめる）
+- [x] #2 `dropValueOf(drop)` が、`start` があれば `start` から 30 分の範囲を返す: `{ date: '2026-11-26', start: '11:00' }` → `{ type: 'timeRange', date: '2026-11-26', start: '11:00', end: '11:30', tentative: false }`、`start: '23:30'` → 0 時をまたぐので `{ type: 'dateTimeRange', start: { date: '2026-11-26', time: '23:30' }, end: { date: '2026-11-27', time: '00:00' }, tentative: false }`、`start` がなければ `{ type: 'date', date: '2026-11-26', tentative: false }`（単体。`formatTime` すると `2026-11-26T11:00/11:30`・`2026-11-26T23:30/2026-11-27T00:00`・`2026-11-26`）
+- [x] #3 `scheduleChangesFor(doc, line, drop)` が、`ownerOfLine` と `dropValueOf` と `setProperty(doc, owner, 'schedule', formatTime(value))` から、1 回の変更（`TextChange[]`）を返す。持ち主がなければ null。すでに `@実施日時` があれば、その値を置き換える変更（メタ行を足さない）、なければ、メタ行を足す変更（単体。`- [ ] 見積もりを出す` に `{ date: '2026-11-26', start: '11:00' }` → 子のメタ行 `  - @実施日時: 2026-11-26T11:00/11:30` が足される。すでに `  - @実施日時: 2026-11-20` があるとき → その行が `2026-11-26T11:00/11:30` に置き換わる）
+- [x] #4 `DragMemory`（`{ path: string; from: number; to: number; line: number; text: string }`）を持つ入れ物 `DragMemoryStore`（`set`・`get`・`clear`）があり、`MyworkPlugin`（`src/main.ts`）が 1 つ持つ（`plugin.dragMemory`）（単体。`set` した値が `get` で返り、`clear` で null）
+- [x] #5 プラグインが読み込まれると、`document` の `dragstart`（捕捉）で、イベントの対象が Markdown のビューのエディタ（`.cm-content` の中）で、そのエディタの選択範囲が空でないとき、`plugin.dragMemory` に `{ path: ファイルのパス, from, to, line: 選択の始まりの行（0 始まり）, text: 選んだ文字 }` を入れる。`dragend`（捕捉）と、プラグインの無効化で、`clear` する。読む画面（プレビュー）・カレンダーなどの別のビュー・選択が空・`path` が取れないときは入れない（実機の E2E。`editor.setSelection` で選んでから、`.cm-content` に `new DragEvent('dragstart', { bubbles: true })` を送って `plugin.dragMemory.get()` を見る。ライブプレビューとソースモードの両方。`dragend` を送ると null。読む画面で `dragstart` を送ると null）
 - [ ] #6 登録は `registerDomEvent` で、プラグインを無効にすると外れる（`lifecycle.e2e.ts` が期待を変えずに通る）。`npm run test:unit`・`npm run check`・実機の E2E（新しいファイル `tests/obs-e2e/drag-memory.e2e.ts`）が終了コード 0（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 25 分（開始 14:38）
+
+絶対守る 7 か条（governance-001 と同じ）:
+1. テスト・ビルド・E2E のコマンドにパイプをつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。見えなかった部分を見るためにテストを動かし直さない。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを直接動かして確かめる。
+6. 開始時に date を確かめ、目安を書く。目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+計画:
+1. 着手前の確認: dist/types.d.ts の ExternalDrop（calendar・ganttchart）は確認済み。
+2. src/features/external-drop.ts（ownerOfLine・dropValueOf・scheduleChangesFor・DragMemoryStore）と単体テスト。
+3. main.ts に dragMemory と dragstart・dragend の registerDomEvent。実機の E2E drag-memory.e2e.ts。
+4. lifecycle E2E・check。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: dragstart の登録は task の指定どおり registerDomEvent（捕捉）。関数は main.ts に直接書かず src/obsidian/external-drop.ts の registerDragMemory にまとめ、main.ts から呼ぶ（TASK-78 のファイルに同居）。無効化時の clear は plugin.register。
+- 単体 12 件（tests/unit/external-drop.test.ts）、実機 E2E drag-memory.e2e.ts 4 件を 3 回通過。lifecycle 5 件・check 通過。
+- 気づき: 単体の AC1 の「メモの行は親のタスクをたどる」は、「  - メモの行」のような子の項目は role が item でそれ自体が持ち主になる（仕様どおり）。親をたどるのは meta 行など role が task・item 以外の行。
+- 注意: AC6 の npm run test:unit 全件は完了前に 1 回（TASK-79 のあと）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+ownerOfLine・dropValueOf・scheduleChangesFor・DragMemoryStore（src/features/external-drop.ts）と、dragstart/dragend の記憶（src/obsidian/external-drop.ts の registerDragMemory、main.ts の plugin.dragMemory）を作った。単体 12 件・実機 E2E 4 件通過。AC6 の全件テストは M23 の完了前に 1 回行う。
+<!-- SECTION:FINAL_SUMMARY:END -->
