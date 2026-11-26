@@ -15,6 +15,7 @@ import {
   type TimeValue,
 } from 'mywork-md-parser'
 import type { ExternalDrop } from 'svelte-calendar-lib'
+import { lockedAt } from '../bridge/lock'
 
 /** 落とした位置の日時で書く期間の長さ（分） */
 const DROP_MINUTES = 30
@@ -73,6 +74,31 @@ export function dropValueOf(drop: ExternalDrop): TimeValue {
     }
   }
   return { type: 'timeRange', date: drop.date, start: drop.start, end: fromMinutes(endMin), tentative: false }
+}
+
+/** 覚えたドラッグがないとき（エディタの外からのドラッグなど）の知らせ */
+export const MSG_NO_DRAG = 'エディタで文字を選んで、そのままドラッグしてください'
+/** 落とした行の持ち主がないとき（タスクでも項目でもない行・見出し 2 以下・raw）の知らせ */
+export const MSG_NOT_TASK = 'タスクの行を選んでください'
+/** 落とした行の持ち主がロックされているときの知らせ */
+export const MSG_LOCKED_DROP = 'ロックされているので書けません'
+
+/** 落としたときにすること：知らせて何も書かない、または持ち主の行へ書く（ownerLine は持ち主の行。0 始まり） */
+export type DropDecision = { type: 'write'; changes: TextChange[]; ownerLine: number } | { type: 'notice'; message: string }
+
+/**
+ * 落としたときの判定（書く前に、すべてここで決める。書けないときは md を 1 文字も変えない）。
+ * 順：覚えたドラッグがない → 持ち主がない → 持ち主がロック → 変更が作れない、のどれかなら知らせる。それ以外は書く。
+ * line は選んだ範囲の始まりの行（0 始まり）。
+ */
+export function decideDrop(mem: DragMemory | null, doc: MdDocument | null, line: number, drop: ExternalDrop): DropDecision {
+  if (!mem || !doc) return { type: 'notice', message: MSG_NO_DRAG }
+  const found = ownerOfLine(doc, line)
+  if (!found) return { type: 'notice', message: MSG_NOT_TASK }
+  if (lockedAt(doc, found.line)) return { type: 'notice', message: MSG_LOCKED_DROP }
+  const changes = scheduleChangesFor(doc, line, drop)
+  if (!changes) return { type: 'notice', message: MSG_NOT_TASK }
+  return { type: 'write', changes, ownerLine: found.line }
 }
 
 /** line の持ち主の @実施日時 を落とした位置の値にする 1 回分の変更。持ち主がなければ null */

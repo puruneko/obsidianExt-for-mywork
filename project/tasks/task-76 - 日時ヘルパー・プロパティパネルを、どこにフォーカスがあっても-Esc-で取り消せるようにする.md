@@ -1,10 +1,10 @@
 ---
 id: TASK-76
 title: 日時ヘルパー・プロパティパネルを、どこにフォーカスがあっても Esc で取り消せるようにする
-status: In Progress
+status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 05:37'
+updated_date: '2026-11-26 05:52'
 labels:
   - ui
   - 'review:unreviewed'
@@ -51,8 +51,8 @@ ordinal: 76000
 - [x] #2 どの場所でも Esc で閉じる状態になる（markdownEditor の M22 の直しだけで通るならそのまま。通らない場所があれば、下の「直し方」の 1 → 2 の順で足す）: 上の 6 か所すべてで、Esc を 1 回押すと `mw-picker` が 0 個になり、md が変わらず、エディタにフォーカスが戻る（実機の E2E。ログに `failing` が 0）
 - [x] #3 ヘルパーが開いていないときの Esc は、これまでの動きのまま: サジェストの一覧が開いていれば閉じ、何も開いていなければ Obsidian の Esc の動き（開いているモーダルを閉じるなど）が邪魔されない（`cancelOverlays` が false を返したとき、イベントを止めない）（実機の E2E 1 場面）
 - [x] #4 プロパティパネル（`open-property-panel`）を開いて、パネルの欄にフォーカスがある状態の Esc でも閉じる（`cancelOverlays` の道）（実機の E2E 1 場面）
-- [ ] #5 Esc の処理が、Markdown のビューの `Scope`（またはイベントの捕捉）の登録として 1 か所にまとまっていて、プラグインを無効にしたとき（`onunload`）に、登録したものが全部外れる（`registerEvent`・`registerDomEvent`・`scope.register` の戻りを片付ける。実機の E2E の `lifecycle.e2e.ts` が、期待を変えずに通る）（レビュー）
-- [ ] #6 `npm run test:unit`・`npm run check`・実機の E2E の `escape.e2e.ts`・`keys-space.e2e.ts`・`lifecycle.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）
+- [x] #5 Esc の処理が、Markdown のビューの `Scope`（またはイベントの捕捉）の登録として 1 か所にまとまっていて、プラグインを無効にしたとき（`onunload`）に、登録したものが全部外れる（`registerEvent`・`registerDomEvent`・`scope.register` の戻りを片付ける。実機の E2E の `lifecycle.e2e.ts` が、期待を変えずに通る）（レビュー）
+- [x] #6 `npm run test:unit`・`npm run check`・実機の E2E の `escape.e2e.ts`・`keys-space.e2e.ts`・`lifecycle.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -84,4 +84,12 @@ ordinal: 76000
 - 直し: src/obsidian/escape.ts（registerEscape）。Markdown のビューの view.scope に Escape を登録し、cancelOverlays が true のときだけ false を返す。active-leaf-change・layout-change・onLayoutReady で Scope ごとに 1 回登録し、plugin.register で無効化時に unregister。document の捕捉は不要だった。結果: 9 通過。keys-space 9・lifecycle 5 通過。escape.e2e.ts は 3 回通した。
 - 判断: task の AC1 は 6 か所だが、直前の 6 か所は直す前から通っていたため、実際に効かない場所（body）の場面を足した。実機でのマウス操作（ヘルパーの文字の所をクリックして Esc）の確認が望ましい。
 - 判断: task の確認（grep -c が dist/index.d.ts）は再輸出で 0 になるため、指揮 AI の判断で index.d.ts の export 行・commands.d.ts の確認に直した。
+
+- 全件の実機 E2E（2026-11-26、npm run test:obs）: 37 ファイル中 36 通過・1 失敗。失敗は source-mode.e2e.ts の before all が「disconnected: not connected to DevTools」（全件の中だけの DevTools の切断。既知の context-click と同じ型）。単独で動かすと 9 件通過。M23 の変更に関係する escape・drag-memory・external-drop・keys-space・lifecycle は全件の中でも通過。meeting・context-click は今回は通過。
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Esc の取り消しを Markdown ビューの Scope に登録（src/obsidian/escape.ts）。直す前の E2E でヘルパー内 6 か所は通り、フォーカスが body のときだけ閉じないことを再現して直した。escape.e2e 9 件（3 回）・keys-space・lifecycle 通過。全件 E2E は 36/37（source-mode は DevTools 切断、単独 9 件通過）。
+<!-- SECTION:FINAL_SUMMARY:END -->

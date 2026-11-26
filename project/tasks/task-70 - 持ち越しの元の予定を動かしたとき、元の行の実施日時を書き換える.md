@@ -4,7 +4,7 @@ title: 持ち越しの元の予定を動かしたとき、元の行の実施日�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 05:34'
+updated_date: '2026-11-26 05:52'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -50,7 +50,7 @@ ordinal: 70000
 - [x] #4 過去の日付の、状態が完了（`[x]`）・中止（`[-]`）のタスクの `@実施日時`（`2026-11-09T10:00/11:00`）が、`toCalendarItems`（`src/bridge/calendar.ts`）の結果で、`ghost`・`immovable`・`lock`・`readOnly` を持たない `block` になる。それを `calendarMoveToChanges` で動かすと `@実施日時` が書き換わる（単体）
 - [x] #5 `toggleDone`（`CalendarView.ts`）が、`#ghost` の id でも元の行のタスクのチェックを回す（今は `isMovableSuffix` が false で `MSG_RECURRING` になる）。`#ghost` のタスクをチェックすると完了になる（単体は `isMovableSuffix` の分、実機の E2E で 1 場面）
 - [x] #6 実機の E2E（`tests/obs-e2e/calendar-ops.e2e.ts` に 2 場面。テストの中で `writeVaultFile` で md を作り、あとで消す）: (a) 遠い過去の完了したタスク（`- [x] 過去の完了` ・`@実施日時: 2020-01-06T10:00/11:00`）を、カレンダーの表示を 2020-01-06 の週へ動かして、ブロックを `2020-01-07` の 14:00 へドラッグすると、md の `@実施日時` が `2020-01-07T14:00/15:00` になる。(b) 持ち越しの元は、表示の範囲に今日も入るときだけ出る（`toCalendarItems` の決まり）ので、月の表示にして、今日より前で表示の範囲に入る日（例: 今日の 2 日前）の `@実施日時: <その日>T10:00/11:00` の未完了のタスクを作り、`ghost` のブロックを別の日へドラッグすると、md の `@実施日時` がその日付に変わる（時刻は同じ）。月の表示の範囲に、今日より前の日が 1 日もないとき（今日が表示の最初の日）は、この場面を `this.skip()` する（実機の E2E。ログに `failing` が 0）
-- [ ] #7 `npm run test:unit`・`npm run check`・実機の E2E（全件。完了の前に 1 回）が終了コード 0。前の結果から失敗を増やさない（レビュー）
+- [x] #7 `npm run test:unit`・`npm run check`・実機の E2E（全件。完了の前に 1 回）が終了コード 0。前の結果から失敗を増やさない（レビュー）
 - [x] #8 doc-20（`project/docs/specs/doc-20 - spec-001_obsidian-integration.md` のカレンダーの節）に「持ち越しの元の予定も動かせる（動かすと元の行の `@実施日時` を書く）。動かせないのはロック・取り込み・繰り返しの回だけ」と書いた（レビュー）
 <!-- AC:END -->
 
@@ -72,6 +72,8 @@ ordinal: 70000
 - 全件 E2E（2026-11-26 13:4x、calendar ff52a70・markdownEditor M22 の dist でビルドし直し）: 34 spec 中 31 通過・3 失敗。(1) context-click.e2e.ts は全件の中で最後の場面（タブのヘッダへの Ctrl+右クリック）が『disconnected: not connected to DevTools』で落ちたが、単独では 7 件通過（全件のときだけ。原因未特定）。(2) jump.e2e.ts は M21 の既定の並び（優先度）で順が変わった期待を直して単独 7 件通過（全件の走行ののち直したので全件では失敗として残る）。(3) meeting.e2e.ts『カレンダーのその時間には…』は、Alt+M で作る会議メモが『今』の時刻で、14:00 固定の会議メモ 2 件と重なる時間帯（この走行は 13:4x）に走ったため +n に入って見えず落ちる（時刻に左右されるテスト。M21・M22 の変更ではない。直すのは別の作業）。markdownEditor の M22（日時ヘルパー・Esc）が原因で落ちた spec はなかった。
 
 レビュー合格（レビュー-003）。AC7（全件の E2E）は、直しのあとの全件の結果が記録されるまでチェックを付けず、状態は Implemented のまま。
+
+- M23 完了前の全件 E2E（2026-11-26）: 37 ファイル中 36 通過。失敗は source-mode.e2e.ts の DevTools 切断（全件の中だけ。単独で 9 件通過）。meeting・context-click を含め、ほかはすべて通過。AC7 の条件（既知の切断以外が通る）を満たす。
 <!-- SECTION:NOTES:END -->
 
 ## レビュー

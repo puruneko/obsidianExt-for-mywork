@@ -4,7 +4,7 @@ title: エディタで選んだ文字のドラッグを覚え、落とした位�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 05:39'
+updated_date: '2026-11-26 05:52'
 labels:
   - 'review:unreviewed'
   - 'implementationDifficulty:3'
@@ -48,7 +48,7 @@ ordinal: 77000
 - [x] #3 `scheduleChangesFor(doc, line, drop)` が、`ownerOfLine` と `dropValueOf` と `setProperty(doc, owner, 'schedule', formatTime(value))` から、1 回の変更（`TextChange[]`）を返す。持ち主がなければ null。すでに `@実施日時` があれば、その値を置き換える変更（メタ行を足さない）、なければ、メタ行を足す変更（単体。`- [ ] 見積もりを出す` に `{ date: '2026-11-26', start: '11:00' }` → 子のメタ行 `  - @実施日時: 2026-11-26T11:00/11:30` が足される。すでに `  - @実施日時: 2026-11-20` があるとき → その行が `2026-11-26T11:00/11:30` に置き換わる）
 - [x] #4 `DragMemory`（`{ path: string; from: number; to: number; line: number; text: string }`）を持つ入れ物 `DragMemoryStore`（`set`・`get`・`clear`）があり、`MyworkPlugin`（`src/main.ts`）が 1 つ持つ（`plugin.dragMemory`）（単体。`set` した値が `get` で返り、`clear` で null）
 - [x] #5 プラグインが読み込まれると、`document` の `dragstart`（捕捉）で、イベントの対象が Markdown のビューのエディタ（`.cm-content` の中）で、そのエディタの選択範囲が空でないとき、`plugin.dragMemory` に `{ path: ファイルのパス, from, to, line: 選択の始まりの行（0 始まり）, text: 選んだ文字 }` を入れる。`dragend`（捕捉）と、プラグインの無効化で、`clear` する。読む画面（プレビュー）・カレンダーなどの別のビュー・選択が空・`path` が取れないときは入れない（実機の E2E。`editor.setSelection` で選んでから、`.cm-content` に `new DragEvent('dragstart', { bubbles: true })` を送って `plugin.dragMemory.get()` を見る。ライブプレビューとソースモードの両方。`dragend` を送ると null。読む画面で `dragstart` を送ると null）
-- [ ] #6 登録は `registerDomEvent` で、プラグインを無効にすると外れる（`lifecycle.e2e.ts` が期待を変えずに通る）。`npm run test:unit`・`npm run check`・実機の E2E（新しいファイル `tests/obs-e2e/drag-memory.e2e.ts`）が終了コード 0（レビュー）
+- [x] #6 登録は `registerDomEvent` で、プラグインを無効にすると外れる（`lifecycle.e2e.ts` が期待を変えずに通る）。`npm run test:unit`・`npm run check`・実機の E2E（新しいファイル `tests/obs-e2e/drag-memory.e2e.ts`）が終了コード 0（レビュー）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -79,6 +79,8 @@ ordinal: 77000
 - 単体 12 件（tests/unit/external-drop.test.ts）、実機 E2E drag-memory.e2e.ts 4 件を 3 回通過。lifecycle 5 件・check 通過。
 - 気づき: 単体の AC1 の「メモの行は親のタスクをたどる」は、「  - メモの行」のような子の項目は role が item でそれ自体が持ち主になる（仕様どおり）。親をたどるのは meta 行など role が task・item 以外の行。
 - 注意: AC6 の npm run test:unit 全件は完了前に 1 回（TASK-79 のあと）。
+
+- 全件の実機 E2E（2026-11-26、npm run test:obs）: 37 ファイル中 36 通過・1 失敗。失敗は source-mode.e2e.ts の before all が「disconnected: not connected to DevTools」（全件の中だけの DevTools の切断。既知の context-click と同じ型）。単独で動かすと 9 件通過。M23 の変更に関係する escape・drag-memory・external-drop・keys-space・lifecycle は全件の中でも通過。meeting・context-click は今回は通過。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

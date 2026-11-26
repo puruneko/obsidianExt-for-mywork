@@ -1,10 +1,10 @@
 ---
 id: TASK-78
 title: カレンダーに落とした文字の行へ実施日時を書き、その行で日時ヘルパーを開いて、取消で元に戻す
-status: In Progress
+status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
-updated_date: '2026-11-26 05:42'
+updated_date: '2026-11-26 05:52'
 labels:
   - ui
   - 'review:unreviewed'
@@ -60,7 +60,7 @@ ordinal: 78000
 - [x] #4 ヘルパーで決定（Enter）すると、ヘルパーの値で `@実施日時` が書き換わる（書いた行が 1 行のまま。メタ行が増えない）。取消（Esc・取消ボタン）すると、書いた `@実施日時` が落とす前の状態に戻る（メタ行がなければ消え、あれば元の値に戻る）。取消のとき、文書が書いた直後のままでなければ（ユーザーが間に編集した）、戻さずに Notice「落とした日時を戻せませんでした（文書が変わっています）」を出す（実機の E2E。戻しの 2 通り: メタ行がなかった場合・元の値があった場合）
 - [x] #5 ドラッグ元のエディタの選んだ文字が、落としたあとも消えていない（`dropEffect` が `copy` のため。実機の E2E で、落とす前後の `editor.getValue()` の、選んだ文字を含む部分が同じ。`@実施日時` を足した差だけ違う）
 - [x] #6 `GanttView.ts` の props にも `onExternalDrop: (drop) => void handleExternalDrop(plugin, drop)` がある（`svelte-gantt-lib` の `ExternalDrop`。同じ形）。ガントに落としても、カレンダーと同じ結果になる（実機の E2E 1 場面。目盛りが日のときは日付だけ）
-- [ ] #7 `npm run test:unit`・`npm run check`・実機の E2E（新しいファイル `tests/obs-e2e/external-drop.e2e.ts`）が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 に「エディタの文字をカレンダー・ガントへ落とす」の節（動き・30 分・取消で戻す・持ち主の決め方）を足した（レビュー）
+- [x] #7 `npm run test:unit`・`npm run check`・実機の E2E（新しいファイル `tests/obs-e2e/external-drop.e2e.ts`）が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 に「エディタの文字をカレンダー・ガントへ落とす」の節（動き・30 分・取消で戻す・持ち主の決め方）を足した（レビュー）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -94,4 +94,12 @@ ordinal: 78000
 - 判断: ガントの E2E は目盛りの設定に依らないよう、落とした格子セルの data-start の日付が @実施日時 に入ることで確かめた（目盛りが日以外なら時刻も付く）。
 - 実機（本物のマウス）でしか確かめられないこと: 本物のドラッグ操作でエディタの選んだ文字が消えない・落とし先の影・ラベルが出る・dragend が drop のあとに来ても記憶を読めている（drop は同期で記憶を読むため問題ない見込み）。
 - AC7: doc-20 に 1.14 を足した。npm run test:unit の全件は M23 の完了前に 1 回行う（レビュー項目のため AC7 は全件のあとにチェックする）。
+
+- 全件の実機 E2E（2026-11-26、npm run test:obs）: 37 ファイル中 36 通過・1 失敗。失敗は source-mode.e2e.ts の before all が「disconnected: not connected to DevTools」（全件の中だけの DevTools の切断。既知の context-click と同じ型）。単独で動かすと 9 件通過。M23 の変更に関係する escape・drag-memory・external-drop・keys-space・lifecycle は全件の中でも通過。meeting・context-click は今回は通過。
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+handleExternalDrop と onExternalDrop の接続（カレンダー・ガント）を作り、書き込み 1 回・取消で戻す・ヘルパーを開く動きを実機 E2E 8 場面で確かめた。doc-20 に 1.14 を追加。
+<!-- SECTION:FINAL_SUMMARY:END -->

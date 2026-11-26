@@ -1,19 +1,21 @@
 import { MarkdownView, Notice } from 'obsidian'
 import { ChangeSet } from '@codemirror/state'
-import { applyTextChanges, openDatePicker } from 'mywork-md-editor'
+import type { EditorView } from '@codemirror/view'
+import { applyTextChanges, cancelOverlays, openDatePicker } from 'mywork-md-editor'
 import { parseDocument } from 'mywork-md-parser'
 import type { ExternalDrop } from 'svelte-calendar-lib'
 import { cmOf } from './commands'
 import { openAtLine } from './navigate'
-import { ownerOfLine, scheduleChangesFor } from '../features/external-drop'
+import { MSG_LOCKED_DROP, MSG_NOT_TASK, MSG_NO_DRAG, decideDrop } from '../features/external-drop'
 import type MyworkPlugin from '../main'
 
-/** 覚えたドラッグがないとき（エディタの外からのドラッグなど）の知らせ */
-export const MSG_NO_DRAG = 'エディタで文字を選んで、そのままドラッグしてください'
-/** 落とした行の持ち主がないときの知らせ */
-export const MSG_NOT_TASK = 'タスクの行を選んでください'
+// 知らせの文は判定（純粋な関数）と同じ所で定義し、ここから使えるようにまとめて出す
+export { MSG_LOCKED_DROP, MSG_NOT_TASK, MSG_NO_DRAG }
 /** 落とした日時を取り消したとき、文書が変わっていて戻せなかったときの知らせ */
 export const MSG_CANNOT_REVERT = '落とした日時を戻せませんでした（文書が変わっています）'
+
+/** 直前に「落とした日時」を元に戻したときの、エディタと逆の変更（続けて落とすとき、覚えた位置をずらすのに使う） */
+let lastRevert: { cm: EditorView; inverse: ChangeSet } | null = null
 
 /**
  * カレンダー・ガントに、エディタの選んだ文字が落とされたとき（TASK-78）。
@@ -26,20 +28,31 @@ export async function handleExternalDrop(plugin: MyworkPlugin, drop: ExternalDro
     new Notice(MSG_NO_DRAG)
     return
   }
+  // 前の落としのヘルパーが開いたままなら、先に取り消す（onCancel が走って元に戻る）。そのあとで新しい落としを処理する
+  lastRevert = null
+  for (const leaf of plugin.app.workspace.getLeavesOfType('markdown')) {
+    const open = leaf.view instanceof MarkdownView ? cmOf(leaf.view.editor) : null
+    if (open) cancelOverlays(open)
+  }
   const view = await openAtLine(plugin.app, mem.path, mem.line)
   const cm = view ? cmOf(view.editor) : null
   if (!cm) return
 
+  // 覚えた範囲は、ヘルパーが書いた行を含む文書での位置。先の落としを戻したなら、その戻しで位置をずらす
+  const revert = lastRevert as { cm: EditorView; inverse: ChangeSet } | null
+  const from = revert?.cm === cm ? revert.inverse.mapPos(mem.from, 1) : mem.from
+  const to = revert?.cm === cm ? revert.inverse.mapPos(mem.to, -1) : mem.to
   // 選んだ文字がまだ同じ場所にあれば、その位置の行を使う（ドラッグのあとに編集されていたら、覚えた行のまま）
-  const unchanged = mem.to <= cm.state.doc.length && cm.state.sliceDoc(mem.from, mem.to) === mem.text
-  const line = unchanged ? cm.state.doc.lineAt(mem.from).number - 1 : mem.line
+  const unchanged = to <= cm.state.doc.length && from <= to && cm.state.sliceDoc(from, to) === mem.text
+  const line = unchanged ? cm.state.doc.lineAt(from).number - 1 : mem.line
   const doc = parseDocument(cm.state.doc.toString(), mem.path)
-  const found = ownerOfLine(doc, line)
-  const changes = scheduleChangesFor(doc, line, drop)
-  if (!found || !changes) {
-    new Notice(MSG_NOT_TASK)
+  // 書けるかどうかは、変更を作る前にここで決める（書けないときは md を 1 文字も変えず、ヘルパーも開かない）
+  const decision = decideDrop(mem, doc, line, drop)
+  if (decision.type === 'notice') {
+    new Notice(decision.message)
     return
   }
+  const { changes, ownerLine } = decision
 
   // 1 回の変更で書き、取り消しも 1 回で戻せるように、逆の変更を作っておく
   const before = cm.state.doc
@@ -47,12 +60,14 @@ export async function handleExternalDrop(plugin: MyworkPlugin, drop: ExternalDro
   const after = cm.state.doc.toString()
   const inverse = ChangeSet.of(changes, before.length).invert(before)
 
-  cm.dispatch({ selection: { anchor: cm.state.doc.line(found.line + 1).to } })
+  cm.dispatch({ selection: { anchor: cm.state.doc.line(ownerLine + 1).to } })
   cm.focus()
-  openDatePicker(cm, found.line, 'schedule', {
+  openDatePicker(cm, ownerLine, 'schedule', {
     onCancel: () => {
-      if (cm.state.doc.toString() === after) cm.dispatch({ changes: inverse, userEvent: 'input.mywork.drop-revert' })
-      else new Notice(MSG_CANNOT_REVERT)
+      if (cm.state.doc.toString() === after) {
+        cm.dispatch({ changes: inverse, userEvent: 'input.mywork.drop-revert' })
+        lastRevert = { cm, inverse }
+      } else new Notice(MSG_CANNOT_REVERT)
     },
   })
 }

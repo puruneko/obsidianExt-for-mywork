@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { applyChanges, formatTime, parseDocument } from 'mywork-md-parser'
-import { DragMemoryStore, dropValueOf, ownerOfLine, scheduleChangesFor } from '../../src/features/external-drop'
+import { DragMemoryStore, MSG_LOCKED_DROP, MSG_NOT_TASK, MSG_NO_DRAG, decideDrop, dropValueOf, ownerOfLine, scheduleChangesFor } from '../../src/features/external-drop'
 
 // 行の番号（0 始まり）
 const DOC = [
@@ -100,6 +100,80 @@ describe('scheduleChangesFor（TASK-77 AC3）', () => {
 
   it('持ち主がなければ null', () => {
     expect(scheduleChangesFor(doc, 7, drop)).toBeNull()
+  })
+})
+
+// 行の番号（0 始まり）
+const DOC79 = [
+  '# 案件', // 0
+  '## 見出し 2', // 1
+  '普通の文', // 2
+  '> 引用', // 3
+  '- [ ] 普通のタスク', // 4
+  '- [x] 終わったタスク', // 5
+  '- [-] 中止したタスク', // 6
+  '- [ ] ロックのタスク', // 7
+  '  - @実施日時: 2026-11-10T10:00/11:00', // 8
+  '  - @EVENT_LOCK:', // 9
+  '# 11/12 会議 ##会議', // 10
+  '- @実施日時: 2026-11-12T10:00/11:30', // 11
+  '# 生の見出し ##raw', // 12
+  '- [ ] 生の中のタスク', // 13
+  '',
+].join('\n')
+
+describe('decideDrop（TASK-79 AC8）', () => {
+  const doc = parseDocument(DOC79, '落とし/判定.md')
+  const mem = { path: '落とし/判定.md', from: 0, to: 1, line: 0, text: 'x' }
+  const drop = { date: '2026-11-26', start: '11:00' }
+  const notice = (line: number, m = mem) => decideDrop(m, doc, line, drop)
+
+  it('覚えたドラッグがなければ MSG_NO_DRAG', () => {
+    expect(decideDrop(null, doc, 4, drop)).toEqual({ type: 'notice', message: MSG_NO_DRAG })
+  })
+
+  it('見出し 2・ふつうの文・引用・空の行は MSG_NOT_TASK（変更なし）', () => {
+    for (const line of [1, 2, 3, 14]) expect(notice(line)).toEqual({ type: 'notice', message: MSG_NOT_TASK })
+  })
+
+  it('ロックのタスクは MSG_LOCKED_DROP', () => {
+    expect(notice(7)).toEqual({ type: 'notice', message: MSG_LOCKED_DROP })
+    expect(notice(8)).toEqual({ type: 'notice', message: MSG_LOCKED_DROP })
+  })
+
+  it('raw の配下は MSG_NOT_TASK', () => {
+    expect(notice(12)).toEqual({ type: 'notice', message: MSG_NOT_TASK })
+    expect(notice(13)).toEqual({ type: 'notice', message: MSG_NOT_TASK })
+  })
+
+  it('タスク・完了・中止のタスクは書く（持ち主の行つき）', () => {
+    for (const line of [4, 5, 6]) {
+      const d = notice(line)
+      expect(d.type).toBe('write')
+      if (d.type === 'write') {
+        expect(d.ownerLine).toBe(line)
+        expect(applyChanges(DOC79, d.changes)).toContain('@実施日時: 2026-11-26T11:00/11:30')
+      }
+    }
+  })
+
+  it('見出し 1（会議メモ）は、見出しの行を持ち主にして、メタ行の値を置き換える', () => {
+    const d = notice(10)
+    expect(d.type).toBe('write')
+    if (d.type === 'write') {
+      expect(d.ownerLine).toBe(10)
+      expect(applyChanges(DOC79, d.changes).split('\n')[11]).toBe('- @実施日時: 2026-11-26T11:00/11:30')
+    }
+  })
+
+  it('複数のタスクにまたがる選択でも、始まりの行のタスクにだけ書く', () => {
+    const d = notice(4)
+    expect(d.type).toBe('write')
+    if (d.type === 'write') {
+      const lines = applyChanges(DOC79, d.changes).split('\n')
+      expect(lines.filter((l) => l.includes('2026-11-26T11:00/11:30'))).toHaveLength(1)
+      expect(lines[5]).toBe('  - @実施日時: 2026-11-26T11:00/11:30')
+    }
   })
 })
 

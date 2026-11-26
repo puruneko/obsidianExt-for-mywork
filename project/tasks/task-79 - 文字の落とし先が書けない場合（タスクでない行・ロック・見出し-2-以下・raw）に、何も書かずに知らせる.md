@@ -1,9 +1,10 @@
 ---
 id: TASK-79
 title: 文字の落とし先が書けない場合（タスクでない行・ロック・見出し 2 以下・raw）に、何も書かずに知らせる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
+updated_date: '2026-11-26 05:52'
 labels:
   - 'review:unreviewed'
   - 'implementationDifficulty:4'
@@ -41,13 +42,51 @@ ordinal: 79000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 選んだ文字の始まりの行がタスクでも項目でもない（空の行・ふつうの文・引用・見出し 2 以下）とき、落としても md が 1 文字も変わらず、日時ヘルパーも開かず、Notice「タスクの行を選んでください」が出る（実機の E2E。選ぶ文字を 4 通り: 見出し 2 の行・ふつうの文・引用・空の行以外の本文）
-- [ ] #2 選んだ文字の始まりの行の持ち主が、ロックされたタスク（`@EVENT_LOCK`。`lockedAt(doc, ownerLine)` が true）のとき、md が変わらず、ヘルパーも開かず、Notice「ロックされているので書けません」が出る（実機の E2E 1 場面。`MSG_LOCKED` があればその文を使う）
-- [ ] #3 選んだ文字が `##raw` の配下の行のとき、md が変わらず、ヘルパーも開かず、「タスクの行を選んでください」と同じ知らせが出る（単体は `ownerOfLine` が null を返すこと。実機の E2E 1 場面）
-- [ ] #4 見出し 1（会議メモを含む）の行を選んで落とすと、見出しの直下のメタ行に `@実施日時` が書かれ（`setProperty` の `heading` の道）、見出しの行でヘルパーが開く。取消で元に戻る（実機の E2E 1 場面）
-- [ ] #5 選んだ文字が複数のタスクにまたがるとき、始まりの行のタスクにだけ書かれ、ほかのタスクは変わらない（実機の E2E 1 場面）
-- [ ] #6 選んだ文字が、状態が完了（`[x]`）・中止（`[-]`）のタスクの行のときも、`@実施日時` が書かれる（過去の予定を動かすのと同じく、書けるものは書く。実機の E2E 1 場面）
-- [ ] #7 覚えたドラッグが、落とす前に `dragend` で消えていた場合（ほかのウィンドウからのドラッグ・読む画面の文字のドラッグ）は「エディタで文字を選んで、そのままドラッグしてください」（TASK-78 の文）で、何も書かない（実機の E2E 1 場面。読む画面は、`dragstart` を読む画面の要素に送って、`plugin.dragMemory.get()` が null のまま落とす）
-- [ ] #8 知らせの文は、定数としてまとめる（`src/obsidian/external-drop.ts` の `MSG_NO_DRAG`・`MSG_NOT_TASK`・`MSG_LOCKED_DROP`）。単体では、`handleExternalDrop` の判定を `decideDrop(mem, doc, line, drop)`（純粋な関数。戻りは `{ type: 'write'; changes; ownerLine } | { type: 'notice'; message }`）に切り出し、`MSG_*` と変更が正しく返ることを確かめる（単体。AC の 6 通り分）
-- [ ] #9 `npm run test:unit`・`npm run check`・実機の E2E の `external-drop.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）
+- [x] #1 選んだ文字の始まりの行がタスクでも項目でもない（空の行・ふつうの文・引用・見出し 2 以下）とき、落としても md が 1 文字も変わらず、日時ヘルパーも開かず、Notice「タスクの行を選んでください」が出る（実機の E2E。選ぶ文字を 4 通り: 見出し 2 の行・ふつうの文・引用・空の行以外の本文）
+- [x] #2 選んだ文字の始まりの行の持ち主が、ロックされたタスク（`@EVENT_LOCK`。`lockedAt(doc, ownerLine)` が true）のとき、md が変わらず、ヘルパーも開かず、Notice「ロックされているので書けません」が出る（実機の E2E 1 場面。`MSG_LOCKED` があればその文を使う）
+- [x] #3 選んだ文字が `##raw` の配下の行のとき、md が変わらず、ヘルパーも開かず、「タスクの行を選んでください」と同じ知らせが出る（単体は `ownerOfLine` が null を返すこと。実機の E2E 1 場面）
+- [x] #4 見出し 1（会議メモを含む）の行を選んで落とすと、見出しの直下のメタ行に `@実施日時` が書かれ（`setProperty` の `heading` の道）、見出しの行でヘルパーが開く。取消で元に戻る（実機の E2E 1 場面）
+- [x] #5 選んだ文字が複数のタスクにまたがるとき、始まりの行のタスクにだけ書かれ、ほかのタスクは変わらない（実機の E2E 1 場面）
+- [x] #6 選んだ文字が、状態が完了（`[x]`）・中止（`[-]`）のタスクの行のときも、`@実施日時` が書かれる（過去の予定を動かすのと同じく、書けるものは書く。実機の E2E 1 場面）
+- [x] #7 覚えたドラッグが、落とす前に `dragend` で消えていた場合（ほかのウィンドウからのドラッグ・読む画面の文字のドラッグ）は「エディタで文字を選んで、そのままドラッグしてください」（TASK-78 の文）で、何も書かない（実機の E2E 1 場面。読む画面は、`dragstart` を読む画面の要素に送って、`plugin.dragMemory.get()` が null のまま落とす）
+- [x] #8 知らせの文は、定数としてまとめる（`src/obsidian/external-drop.ts` の `MSG_NO_DRAG`・`MSG_NOT_TASK`・`MSG_LOCKED_DROP`）。単体では、`handleExternalDrop` の判定を `decideDrop(mem, doc, line, drop)`（純粋な関数。戻りは `{ type: 'write'; changes; ownerLine } | { type: 'notice'; message }`）に切り出し、`MSG_*` と変更が正しく返ることを確かめる（単体。AC の 6 通り分）
+- [x] #9 `npm run test:unit`・`npm run check`・実機の E2E の `external-drop.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 30 分（開始 14:42）
+
+絶対守る 7 か条（governance-001 と同じ）:
+1. テスト・ビルド・E2E のコマンドにパイプをつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。見えなかった部分を見るためにテストを動かし直さない。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを直接動かして確かめる。
+6. 開始時に date を確かめ、目安を書く。目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+計画:
+1. 判定を decideDrop（純粋。features/external-drop.ts）に切り出し、MSG_* はそこで定義して obsidian/external-drop.ts から再輸出する（unit で obsidian を読まないため）。
+2. handleExternalDrop が decideDrop の type で分ける。落とす前に開いているヘルパーを cancelOverlays で取り消す。
+3. 単体 6 通り、E2E に AC1〜7 の場面を足す。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: MSG_NO_DRAG・MSG_NOT_TASK・MSG_LOCKED_DROP は、単体テストが obsidian を読み込まないよう、判定 decideDrop と同じ src/features/external-drop.ts に定義し、src/obsidian/external-drop.ts から再輸出した（AC8 の「src/obsidian/external-drop.ts にまとめる」を満たす入口）。
+- 判断: ロックの知らせは、task 本文の MSG_LOCKED_DROP（「ロックされているので書けません」）を使った。既存の MSG_LOCKED（「ロックされている予定です。動かすときは…」）は「動かす」操作向けの文で、書く操作に合わないため。
+- 実機の E2E で見つけた不具合を直した: 続けて落としたとき、先のヘルパーを取り消して元に戻すと文書が縮み、覚えた位置（from・to・line）がずれて別の行（ロックのタスク）に当たった。取消で戻した逆の変更（ChangeSet）を覚え、位置を mapPos でずらしてから行を決める（src/obsidian/external-drop.ts の lastRevert）。
+- 単体: decideDrop 7 件（tests/unit/external-drop.test.ts 計 19 件）。E2E external-drop.e2e.ts は TASK-78 の 8 場面に TASK-79 の 11 場面を足して 19 件、3 回通過。npm run check・npm run test:unit（495 件）通過。
+- AC9 の全件の実機 E2E の結果は、全件の実行のあとに記録する。
+
+- 全件の実機 E2E（2026-11-26、npm run test:obs）: 37 ファイル中 36 通過・1 失敗。失敗は source-mode.e2e.ts の before all が「disconnected: not connected to DevTools」（全件の中だけの DevTools の切断。既知の context-click と同じ型）。単独で動かすと 9 件通過。M23 の変更に関係する escape・drag-memory・external-drop・keys-space・lifecycle は全件の中でも通過。meeting・context-click は今回は通過。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+decideDrop と MSG_*（features/external-drop.ts、obsidian/external-drop.ts から再輸出）で書けない場合を知らせ、md を変えない。続けて落としたときの位置ずれを mapPos で直した。単体 19 件・E2E 19 件通過、全件単体 495 件（前 476）。
+<!-- SECTION:FINAL_SUMMARY:END -->
