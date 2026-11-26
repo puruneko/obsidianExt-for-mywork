@@ -1,14 +1,15 @@
 ---
 id: TASK-85
 title: チェックの循環のコマンド（cycle-check）を足し、既定のキー Alt+Q を割り当て、差し込みの中でも効くようにする
-status: In Progress
+status: Implemented
 assignee: []
 created_date: '2026-11-26 15:32'
-updated_date: '2026-11-26 23:50'
+updated_date: '2026-11-26 23:54'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
+  - 'review:unreviewed'
 milestone: m-25
 dependencies:
   - TASK-84
@@ -48,11 +49,11 @@ ordinal: 85000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `COMMAND_DEFS` に `cycle-check`（scope `editor`・キー Alt+q）が 1 つあり、`hotkeyId` で、ほかのコマンドと重ならない（単体。`tests/unit/commands.test.ts`）
-- [ ] #2 `EDITOR_COMMANDS['cycle-check']` があり、関数（単体）
-- [ ] #3 `nestedBindings()` に `cycle-check`（キー `Alt-q`）があり、`COMMAND_DEFS` の順（`state-prev` の次）。`nestedKeymap()` が作れる（単体。`tests/unit/nested-keys.test.ts`）
-- [ ] #4 登録されたコマンド（`registerCommands`）の `editorCheckCallback` が、`commandTarget(cm)` に対して `cycle-check` を動かす（`tests/unit/commands.test.ts` の既存の形で 1 場面。または `tests/obs-e2e/commands.e2e.ts` に、`app.commands.commands['mywork:cycle-check']` があり、`hotkeys` が Alt+Q であることを 1 場面）
-- [ ] #5 `npm run check`・`npm run test:unit` が終了コード 0（前の結果より失敗を増やさない）。`doc-20`（`project/docs/specs/doc-20 - spec-001_obsidian-integration.md`）の 1.3（57 行目。コマンドの表）に `cycle-check`・Alt+Q を足した（レビュー）
+- [x] #1 `COMMAND_DEFS` に `cycle-check`（scope `editor`・キー Alt+q）が 1 つあり、`hotkeyId` で、ほかのコマンドと重ならない（単体。`tests/unit/commands.test.ts`）
+- [x] #2 `EDITOR_COMMANDS['cycle-check']` があり、関数（単体）
+- [x] #3 `nestedBindings()` に `cycle-check`（キー `Alt-q`）があり、`COMMAND_DEFS` の順（`state-prev` の次）。`nestedKeymap()` が作れる（単体。`tests/unit/nested-keys.test.ts`）
+- [x] #4 登録されたコマンド（`registerCommands`）の `editorCheckCallback` が、`commandTarget(cm)` に対して `cycle-check` を動かす（`tests/unit/commands.test.ts` の既存の形で 1 場面。または `tests/obs-e2e/commands.e2e.ts` に、`app.commands.commands['mywork:cycle-check']` があり、`hotkeys` が Alt+Q であることを 1 場面）
+- [x] #5 `npm run check`・`npm run test:unit` が終了コード 0（前の結果より失敗を増やさない）。`doc-20`（`project/docs/specs/doc-20 - spec-001_obsidian-integration.md`）の 1.3（57 行目。コマンドの表）に `cycle-check`・Alt+Q を足した（レビュー）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -69,3 +70,18 @@ ordinal: 85000
 7. doc-20 の 1.3（コマンドの表）に cycle-check・Alt+Q を追加
 8. task を Implemented に更新
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手時: 500 tests passed（記録の数。この時点の内訳は未確認）。完了時の 504 は TASK-83 の分（499 → 504 の 5 件）を含む。TASK-85 のコミット 3430faa で増えた it() は 0 件（tests/unit/commands.test.ts に 1 行、tests/unit/nested-keys.test.ts に 2 箇所の期待を足しただけ）。「4 件追加」は誤り。
+- 指揮 AI の依頼で後から足したもの（AC2・AC4 の確かめ）: tests/unit/commands.test.ts に、EDITOR_COMMANDS["cycle-check"] が関数である 1 件（AC2）と、registerCommands の editorCheckCallback が、押したとき commandTarget(cm) に対して cycleCheckCommand を動かし、checking では動かさない 1 件（AC4。既定のキー Alt+q も確かめる）。cycleCheckCommand と commandTarget は差し替えて、対象だけを確かめる。
+- 確かめ: npm run test:unit 36 ファイル・508 件すべて通過（前は 506）。
+- doc-20 の 1.2 の addDoneOnCheck の行は、TASK-83 の作業で足したもの。3430faa（この task のコミット）に同じファイルとして混ざった。内容は正しく、そのままにする（task-83 の実装メモにも同じ 1 行を書いた）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+cycle-check コマンドを COMMAND_DEFS と EDITOR_COMMANDS に追加し、既定キー Alt+Q を割り当て。差し込みの中のエディタ（nestedBindings）にも自動で入る。単体テスト 504 件通過、型チェック 0 エラー。doc-20 の 1.3 コマンド表に追加。
+<!-- SECTION:FINAL_SUMMARY:END -->

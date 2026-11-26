@@ -1,5 +1,31 @@
-import { describe, it, expect } from 'vitest'
+import { describe, it, expect, vi } from 'vitest'
 import { COMMAND_DEFS, hotkeyId } from '../../src/bridge/commands'
+import { EDITOR_COMMANDS } from '../../src/obsidian/editor-commands'
+import { registerCommands } from '../../src/obsidian/commands'
+
+// TASK-85 AC4：cycle-check を押したとき、差し込みの中を考えた対象（commandTarget）に cycleCheckCommand を動かす。
+// 部品の cycleCheckCommand と commandTarget は差し替えて、「どの対象に動かしたか」だけを確かめる。
+const { cycleSpy, targetView } = vi.hoisted(() => ({ cycleSpy: vi.fn((_view: unknown) => true), targetView: { tag: 'target' } }))
+
+vi.mock('mywork-md-editor', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  cycleCheckCommand: () => cycleSpy,
+}))
+vi.mock('../../src/obsidian/nested-keys', async (importOriginal) => ({
+  ...(await importOriginal<Record<string, unknown>>()),
+  commandTarget: () => targetView,
+}))
+// 読み込みで継承される Obsidian の名前（モーダル・ビューの基底など）を、何もしない class にそろえる（views-add-done.test.ts と同じ）
+vi.mock('obsidian', async (importOriginal) => {
+  const base = await importOriginal<Record<string, unknown>>()
+  class StubClass {
+    constructor(..._args: unknown[]) {}
+  }
+  const names = ['FuzzySuggestModal', 'ItemView', 'KeymapEventHandler', 'MarkdownRenderChild', 'MarkdownRenderer', 'Menu', 'MenuItem', 'Modal', 'PluginSettingTab', 'Scope', 'Setting', 'SuggestModal', 'TFolder', 'ToggleComponent']
+  const out: Record<string, unknown> = { ...base }
+  for (const n of names) if (!(n in out)) out[n] = StubClass
+  return out
+})
 
 describe('コマンドの表（doc-20 の 1.3）', () => {
   it('id と名前に重なりがない', () => {
@@ -56,5 +82,31 @@ describe('コマンドの表（doc-20 の 1.3）', () => {
 
   it('hotkeyId は Mod を Ctrl として、修飾キーの順に関わらず同じ文字にする', () => {
     expect(hotkeyId({ modifiers: ['Shift', 'Mod'], key: 'M' })).toBe(hotkeyId({ modifiers: ['Ctrl', 'Shift'], key: 'm' }))
+  })
+
+  it('TASK-85 AC2：EDITOR_COMMANDS["cycle-check"] があり、関数である', () => {
+    expect(typeof EDITOR_COMMANDS['cycle-check']).toBe('function')
+  })
+})
+
+describe('TASK-85 AC4：registerCommands の cycle-check', () => {
+  it('editorCheckCallback は、押したときだけ commandTarget(cm) に対して cycle-check を動かす（checking では動かさない）。既定のキーは Alt+Q', () => {
+    const added: Array<{ id: string; hotkeys?: Array<{ modifiers: string[]; key: string }>; editorCheckCallback?: (checking: boolean, editor: unknown) => boolean }> = []
+    registerCommands({ addCommand: (c: (typeof added)[number]) => added.push(c) } as never)
+    const cmd = added.find((c) => c.id === 'cycle-check')
+    expect(cmd).toBeDefined()
+    expect(cmd?.hotkeys).toEqual([{ modifiers: ['Alt'], key: 'q' }])
+
+    const outer = { tag: 'outer' }
+    const editor = { cm: outer }
+    cycleSpy.mockClear()
+    // 候補の確かめ（checking）では動かさない
+    expect(cmd?.editorCheckCallback?.(true, editor)).toBe(true)
+    expect(cycleSpy).not.toHaveBeenCalled()
+    // 押したとき：外のエディタではなく、commandTarget が返した対象に動かす
+    expect(cmd?.editorCheckCallback?.(false, editor)).toBe(true)
+    expect(cycleSpy).toHaveBeenCalledTimes(1)
+    expect(cycleSpy).toHaveBeenCalledWith(targetView)
+    expect(cycleSpy.mock.calls[0][0]).not.toBe(outer)
   })
 })

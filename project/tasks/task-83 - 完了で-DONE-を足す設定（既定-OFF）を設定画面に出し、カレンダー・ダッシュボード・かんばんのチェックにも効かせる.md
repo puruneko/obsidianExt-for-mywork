@@ -4,7 +4,7 @@ title: 完了で @DONE を足す設定（既定 OFF）を設定画面に出し�
 status: Implemented
 assignee: []
 created_date: '2026-11-26 15:32'
-updated_date: '2026-11-26 23:54'
+updated_date: '2026-11-26 23:58'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
@@ -93,6 +93,8 @@ ordinal: 83000
 - 確かめ: npm run check 終了コード 0。npm run test:unit 36 ファイル・504 件すべて通過（前は 35・499。増えたのは AC1 の 1 件・views-add-done の 4 件）。npm run build 終了コード 0（main.js は作り直し、コミットしない）。
 - E2E（1 本ずつ・ログは scratchpad）: settings.e2e.ts 15 passing（AC2 の場面を含む）・calendar-ops.e2e.ts 9 passing・now.e2e.ts 3 passing。
 - 判断: calendar-ops・now の ON は、設定を保存せずメモリの値だけを before で ON・after で元に戻す（保存された設定を変えないため）。setState は呼ぶたびに plugin.settings を読むので効く。
+
+- doc-20 の 1.2 の addDoneOnCheck の行（この task の変更）は、TASK-85 のコミット 3430faa に同じファイルとして混ざった（両者が同じファイルを編集したため）。内容は正しく、そのままにする。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
