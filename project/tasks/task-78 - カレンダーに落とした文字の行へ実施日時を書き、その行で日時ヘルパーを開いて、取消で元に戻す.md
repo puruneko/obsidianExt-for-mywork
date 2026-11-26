@@ -1,9 +1,10 @@
 ---
 id: TASK-78
 title: カレンダーに落とした文字の行へ実施日時を書き、その行で日時ヘルパーを開いて、取消で元に戻す
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-11-26 01:47'
+updated_date: '2026-11-26 05:42'
 labels:
   - ui
   - 'review:unreviewed'
@@ -53,11 +54,44 @@ ordinal: 78000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `handleExternalDrop(plugin, drop)`（新しいファイル `src/obsidian/external-drop.ts`）が、カレンダーの `onExternalDrop` から呼ばれる（`CalendarView.ts` の props に `onExternalDrop: (drop) => void handleExternalDrop(plugin, drop)`）。覚えたドラッグ（`plugin.dragMemory.get()`）がないとき、Notice「エディタで文字を選んで、そのままドラッグしてください」を出して何もしない（実機の E2E 1 場面）
-- [ ] #2 覚えたドラッグがあるとき、そのファイルのエディタのタブが前に出て（`workspace.activeLeaf` がそのファイルの `MarkdownView`）、選んだ範囲の始まりの行の持ち主の行へカーソルが動き、`@実施日時` が 1 回の変更で書かれる。時間の欄に落とした（`{ date: '2026-11-26', start: '11:00' }`）なら `@実施日時: 2026-11-26T11:00/11:30`（30 分）、終日欄・月に落とした（`{ date }` だけ）なら `@実施日時: 2026-11-26`。タスクの行 `- [ ] 見積もりを出す` なら、子のメタ行として足される。すでに `@実施日時` があれば、その行が置き換わる（実機の E2E。ライブプレビューとソースモードの両方）
-- [ ] #3 書いたあと、その行（持ち主の行）で日時ヘルパー（`mw-picker`。Shadow DOM の中）が開き、フォーカスがヘルパーの開始の日付の欄にある（`document.activeElement` の道は Shadow DOM のため、`mwq('[data-testid="mw-picker-date"][data-row="start"]')` が `getRootNode().activeElement` と同じ）。ヘルパーの値は、書いた `@実施日時` の値（開始 11:00・終了 11:30）で開く（実機の E2E）
-- [ ] #4 ヘルパーで決定（Enter）すると、ヘルパーの値で `@実施日時` が書き換わる（書いた行が 1 行のまま。メタ行が増えない）。取消（Esc・取消ボタン）すると、書いた `@実施日時` が落とす前の状態に戻る（メタ行がなければ消え、あれば元の値に戻る）。取消のとき、文書が書いた直後のままでなければ（ユーザーが間に編集した）、戻さずに Notice「落とした日時を戻せませんでした（文書が変わっています）」を出す（実機の E2E。戻しの 2 通り: メタ行がなかった場合・元の値があった場合）
-- [ ] #5 ドラッグ元のエディタの選んだ文字が、落としたあとも消えていない（`dropEffect` が `copy` のため。実機の E2E で、落とす前後の `editor.getValue()` の、選んだ文字を含む部分が同じ。`@実施日時` を足した差だけ違う）
-- [ ] #6 `GanttView.ts` の props にも `onExternalDrop: (drop) => void handleExternalDrop(plugin, drop)` がある（`svelte-gantt-lib` の `ExternalDrop`。同じ形）。ガントに落としても、カレンダーと同じ結果になる（実機の E2E 1 場面。目盛りが日のときは日付だけ）
+- [x] #1 `handleExternalDrop(plugin, drop)`（新しいファイル `src/obsidian/external-drop.ts`）が、カレンダーの `onExternalDrop` から呼ばれる（`CalendarView.ts` の props に `onExternalDrop: (drop) => void handleExternalDrop(plugin, drop)`）。覚えたドラッグ（`plugin.dragMemory.get()`）がないとき、Notice「エディタで文字を選んで、そのままドラッグしてください」を出して何もしない（実機の E2E 1 場面）
+- [x] #2 覚えたドラッグがあるとき、そのファイルのエディタのタブが前に出て（`workspace.activeLeaf` がそのファイルの `MarkdownView`）、選んだ範囲の始まりの行の持ち主の行へカーソルが動き、`@実施日時` が 1 回の変更で書かれる。時間の欄に落とした（`{ date: '2026-11-26', start: '11:00' }`）なら `@実施日時: 2026-11-26T11:00/11:30`（30 分）、終日欄・月に落とした（`{ date }` だけ）なら `@実施日時: 2026-11-26`。タスクの行 `- [ ] 見積もりを出す` なら、子のメタ行として足される。すでに `@実施日時` があれば、その行が置き換わる（実機の E2E。ライブプレビューとソースモードの両方）
+- [x] #3 書いたあと、その行（持ち主の行）で日時ヘルパー（`mw-picker`。Shadow DOM の中）が開き、フォーカスがヘルパーの開始の日付の欄にある（`document.activeElement` の道は Shadow DOM のため、`mwq('[data-testid="mw-picker-date"][data-row="start"]')` が `getRootNode().activeElement` と同じ）。ヘルパーの値は、書いた `@実施日時` の値（開始 11:00・終了 11:30）で開く（実機の E2E）
+- [x] #4 ヘルパーで決定（Enter）すると、ヘルパーの値で `@実施日時` が書き換わる（書いた行が 1 行のまま。メタ行が増えない）。取消（Esc・取消ボタン）すると、書いた `@実施日時` が落とす前の状態に戻る（メタ行がなければ消え、あれば元の値に戻る）。取消のとき、文書が書いた直後のままでなければ（ユーザーが間に編集した）、戻さずに Notice「落とした日時を戻せませんでした（文書が変わっています）」を出す（実機の E2E。戻しの 2 通り: メタ行がなかった場合・元の値があった場合）
+- [x] #5 ドラッグ元のエディタの選んだ文字が、落としたあとも消えていない（`dropEffect` が `copy` のため。実機の E2E で、落とす前後の `editor.getValue()` の、選んだ文字を含む部分が同じ。`@実施日時` を足した差だけ違う）
+- [x] #6 `GanttView.ts` の props にも `onExternalDrop: (drop) => void handleExternalDrop(plugin, drop)` がある（`svelte-gantt-lib` の `ExternalDrop`。同じ形）。ガントに落としても、カレンダーと同じ結果になる（実機の E2E 1 場面。目盛りが日のときは日付だけ）
 - [ ] #7 `npm run test:unit`・`npm run check`・実機の E2E（新しいファイル `tests/obs-e2e/external-drop.e2e.ts`）が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 に「エディタの文字をカレンダー・ガントへ落とす」の節（動き・30 分・取消で戻す・持ち主の決め方）を足した（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 50 分（開始 14:41）
+
+絶対守る 7 か条（governance-001 と同じ）:
+1. テスト・ビルド・E2E のコマンドにパイプをつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。見えなかった部分を見るためにテストを動かし直さない。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを直接動かして確かめる。
+6. 開始時に date を確かめ、目安を書く。目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+計画:
+1. 着手前の確認（指揮 AI の判断で直した）: onExternalDrop は calendar・ganttchart の dist/types.d.ts、onCancel は markdownEditor の dist/picker/picker.d.ts で確認済み。
+2. src/obsidian/external-drop.ts に handleExternalDrop を足す（記憶 → openAtLine → 変更 → 1 回の dispatch → カーソル → openDatePicker + onCancel で巻き戻し）。
+3. CalendarView.ts・GanttView.ts の props に onExternalDrop。
+4. 実機 E2E external-drop.e2e.ts（カレンダーとガント、LP とソース、取消 2 通り、文字が消えない）。
+5. doc-20 に節を足す。check・単体。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 着手前の確認（指揮 AI の判断で直した）: onExternalDrop は calendar・ganttchart の dist/types.d.ts、onCancel は markdownEditor の dist/picker/picker.d.ts で確認（index.d.ts は再輸出のため 0 件）。
+- 実装: src/obsidian/external-drop.ts の handleExternalDrop。記憶は最初の同期の行で読む（dragend の消去より先）。書く前に before・after を取り、ChangeSet.invert で取消の変更を作る。
+- E2E external-drop.e2e.ts 8 場面（記憶なし・LP・ソース・Enter 決定・置き換え取消・終日欄・間の編集で戻さない・ガント）を 3 回通過。check 通過。
+- 判断: ガントの E2E は目盛りの設定に依らないよう、落とした格子セルの data-start の日付が @実施日時 に入ることで確かめた（目盛りが日以外なら時刻も付く）。
+- 実機（本物のマウス）でしか確かめられないこと: 本物のドラッグ操作でエディタの選んだ文字が消えない・落とし先の影・ラベルが出る・dragend が drop のあとに来ても記憶を読めている（drop は同期で記憶を読むため問題ない見込み）。
+- AC7: doc-20 に 1.14 を足した。npm run test:unit の全件は M23 の完了前に 1 回行う（レビュー項目のため AC7 は全件のあとにチェックする）。
+<!-- SECTION:NOTES:END -->
