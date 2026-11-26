@@ -43,7 +43,7 @@ function runNotifyCommand(view: EditorView, add: (view: EditorView) => boolean):
 }
 
 /** Obsidian の Editor の中の CodeMirror の EditorView（公開された型にはない） */
-function cmOf(editor: Editor): EditorView | null {
+export function cmOf(editor: Editor): EditorView | null {
   return (editor as unknown as { cm?: EditorView }).cm ?? null
 }
 

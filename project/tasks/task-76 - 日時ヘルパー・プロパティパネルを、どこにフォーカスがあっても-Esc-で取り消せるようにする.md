@@ -1,9 +1,10 @@
 ---
 id: TASK-76
 title: 日時ヘルパー・プロパティパネルを、どこにフォーカスがあっても Esc で取り消せるようにする
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-11-26 01:47'
+updated_date: '2026-11-26 05:37'
 labels:
   - ui
   - 'review:unreviewed'
@@ -46,10 +47,41 @@ ordinal: 76000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 **先に再現する**: 実機の E2E（新しいファイル `tests/obs-e2e/escape.e2e.ts`）で、日時の値の上で `open-helper`（Ctrl+Shift+Space の `executeCommandById('mywork:open-helper')`）を開き、フォーカスを次の 6 か所に置いて `browser.keys('Escape')` を送り、ヘルパー（Shadow DOM の中の `mw-picker`。`installShadowQuery` の `mwq`）が閉じて md が変わらないかを見る: 開始の日付の欄・開始の時刻の欄・終了の日付の欄・終了の時刻の欄・カレンダーの日のボタン・決定のボタン。**この E2E を、直す前に 1 回だけ動かし、結果（どの場所で閉じ、どの場所で閉じないか）を実装メモに書く**（実装メモ）
-- [ ] #2 どの場所でも Esc で閉じる状態になる（markdownEditor の M22 の直しだけで通るならそのまま。通らない場所があれば、下の「直し方」の 1 → 2 の順で足す）: 上の 6 か所すべてで、Esc を 1 回押すと `mw-picker` が 0 個になり、md が変わらず、エディタにフォーカスが戻る（実機の E2E。ログに `failing` が 0）
-- [ ] #3 ヘルパーが開いていないときの Esc は、これまでの動きのまま: サジェストの一覧が開いていれば閉じ、何も開いていなければ Obsidian の Esc の動き（開いているモーダルを閉じるなど）が邪魔されない（`cancelOverlays` が false を返したとき、イベントを止めない）（実機の E2E 1 場面）
-- [ ] #4 プロパティパネル（`open-property-panel`）を開いて、パネルの欄にフォーカスがある状態の Esc でも閉じる（`cancelOverlays` の道）（実機の E2E 1 場面）
+- [x] #1 **先に再現する**: 実機の E2E（新しいファイル `tests/obs-e2e/escape.e2e.ts`）で、日時の値の上で `open-helper`（Ctrl+Shift+Space の `executeCommandById('mywork:open-helper')`）を開き、フォーカスを次の 6 か所に置いて `browser.keys('Escape')` を送り、ヘルパー（Shadow DOM の中の `mw-picker`。`installShadowQuery` の `mwq`）が閉じて md が変わらないかを見る: 開始の日付の欄・開始の時刻の欄・終了の日付の欄・終了の時刻の欄・カレンダーの日のボタン・決定のボタン。**この E2E を、直す前に 1 回だけ動かし、結果（どの場所で閉じ、どの場所で閉じないか）を実装メモに書く**（実装メモ）
+- [x] #2 どの場所でも Esc で閉じる状態になる（markdownEditor の M22 の直しだけで通るならそのまま。通らない場所があれば、下の「直し方」の 1 → 2 の順で足す）: 上の 6 か所すべてで、Esc を 1 回押すと `mw-picker` が 0 個になり、md が変わらず、エディタにフォーカスが戻る（実機の E2E。ログに `failing` が 0）
+- [x] #3 ヘルパーが開いていないときの Esc は、これまでの動きのまま: サジェストの一覧が開いていれば閉じ、何も開いていなければ Obsidian の Esc の動き（開いているモーダルを閉じるなど）が邪魔されない（`cancelOverlays` が false を返したとき、イベントを止めない）（実機の E2E 1 場面）
+- [x] #4 プロパティパネル（`open-property-panel`）を開いて、パネルの欄にフォーカスがある状態の Esc でも閉じる（`cancelOverlays` の道）（実機の E2E 1 場面）
 - [ ] #5 Esc の処理が、Markdown のビューの `Scope`（またはイベントの捕捉）の登録として 1 か所にまとまっていて、プラグインを無効にしたとき（`onunload`）に、登録したものが全部外れる（`registerEvent`・`registerDomEvent`・`scope.register` の戻りを片付ける。実機の E2E の `lifecycle.e2e.ts` が、期待を変えずに通る）（レビュー）
 - [ ] #6 `npm run test:unit`・`npm run check`・実機の E2E の `escape.e2e.ts`・`keys-space.e2e.ts`・`lifecycle.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 40 分（開始 14:35）
+
+絶対守る 7 か条（governance-001 と同じ）:
+1. テスト・ビルド・E2E のコマンドにパイプをつながない。ログのファイルに出し、終了コードを見て、要約の行だけ読む。見えなかった部分を見るためにテストを動かし直さない。
+2. ファイルの編集は編集ツールだけ。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを直接動かして確かめる。
+6. 開始時に date を確かめ、目安を書く。目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力をそのまま取り込まない。
+
+計画:
+1. 着手前の確認（指揮 AI の判断で直した）: dist/index.d.ts は types の再輸出なので、cancelOverlays は dist/commands.d.ts・index.d.ts の export 行で確かめる。
+2. tests/obs-e2e/escape.e2e.ts を作り（6 か所の Esc・サジェスト・何も開いていない Esc・パネル）、直す前に 1 回だけ動かして結果を実装メモに書く。
+3. 効かない場所があれば src/obsidian/escape.ts に Scope（view.scope.register([], 'Escape')）を足す。それでも駄目なら document の keydown 捕捉。
+4. lifecycle・keys-space・escape の E2E と test:unit・check。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 直す前の再現（E2E 1 回目。ヘルパー内の 6 か所）: 開始の日付・開始の時刻・終了の日付・終了の時刻・日のボタン・決定のボタンはすべて Esc で閉じた（markdownEditor M22 の外枠の捕捉だけで通る）。サジェスト・モーダル・パネルも通る。
+- 追加で、フォーカスが body に落ちた状態（ヘルパーの欄から外れた状態）を足して再現: ヘルパーが閉じなかった（8 通過・1 失敗）。原因（推測ではなく E2E の結果）: キーが markdownEditor の外枠を通らず、Obsidian の Scope に行く。
+- 直し: src/obsidian/escape.ts（registerEscape）。Markdown のビューの view.scope に Escape を登録し、cancelOverlays が true のときだけ false を返す。active-leaf-change・layout-change・onLayoutReady で Scope ごとに 1 回登録し、plugin.register で無効化時に unregister。document の捕捉は不要だった。結果: 9 通過。keys-space 9・lifecycle 5 通過。escape.e2e.ts は 3 回通した。
+- 判断: task の AC1 は 6 か所だが、直前の 6 か所は直す前から通っていたため、実際に効かない場所（body）の場面を足した。実機でのマウス操作（ヘルパーの文字の所をクリックして Esc）の確認が望ましい。
+- 判断: task の確認（grep -c が dist/index.d.ts）は再輸出で 0 になるため、指揮 AI の判断で index.d.ts の export 行・commands.d.ts の確認に直した。
+<!-- SECTION:NOTES:END -->

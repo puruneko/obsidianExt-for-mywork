@@ -8,6 +8,7 @@ import { planIncludeRename } from './features/include-rename'
 import { syncOpenFiles } from './obsidian/shelf-ops'
 import { ObsidianEditorHost } from './obsidian/editor-host'
 import { registerCommands, registerEditorMenu } from './obsidian/commands'
+import { registerEscape } from './obsidian/escape'
 import { registerStatusBar } from './obsidian/statusbar'
 import { registerPaste } from './obsidian/paste'
 import { registerNotifier } from './obsidian/notifier'
@@ -126,6 +127,7 @@ export default class MyworkPlugin extends Plugin {
     registerCommands(this)
     this.templates.watch()
     registerEditorMenu(this)
+    registerEscape(this)
     registerStatusBar(this)
     registerPaste(this)
     registerNotifier(this)
