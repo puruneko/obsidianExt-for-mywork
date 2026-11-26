@@ -1,9 +1,10 @@
 ---
 id: TASK-72
 title: フォルダでまとめているときも案件を並べ替えられるようにし、優先度に書く並びを組み立てる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
+updated_date: '2026-11-26 02:44'
 labels:
   - 'review:unreviewed'
   - 'implementationDifficulty:4'
@@ -40,10 +41,24 @@ ordinal: 72000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `mergeFolderOrder(baseIds, receivedIds, folderOf)`（`src/bridge/dashboard.ts`）が、`baseIds`（今の優先度の並び）の中の各フォルダの席に、`receivedIds`（ダッシュボードから来た並び）の中のそのフォルダの案件を、来た順で入れ直した並びを返す（単体。`baseIds = ['a1','b1','a2','b2']`・フォルダは a が F1、b が F2・`receivedIds = ['a2','a1','b1','b2']`（F1 の中で入れ替え）→ `['a2','b1','a1','b2']`。F2 の中で `['a1','a2','b2','b1']` が来たら → `['a1','b2','a2','b1']`。来た並びがフォルダ順のままで何も変わらないとき → `baseIds` と同じ中身）
-- [ ] #2 `receivedIds` が `baseIds` と同じ集合でないとき（長さが違う・知らない id がある）は、`receivedIds` をそのまま返す（単体）。元の配列を変えない
-- [ ] #3 `DashboardView.buildProps` の、フォルダでまとめているとき（`groupByFolder`）の `shownBoard` が、案件の `sortable` を false に上書きしない（`sortMode` が `'priority'` のとき true のまま。`'standard'`・`'nextMilestone'` のとき false のまま。`toBoardVM` の元の値）（単体。`src/bridge/dashboard.ts` に、この組み立てを純粋な関数 `shownBoardOf(narrowed, groupByFolder)` として切り出して確かめる）
+- [x] #1 `mergeFolderOrder(baseIds, receivedIds, folderOf)`（`src/bridge/dashboard.ts`）が、`baseIds`（今の優先度の並び）の中の各フォルダの席に、`receivedIds`（ダッシュボードから来た並び）の中のそのフォルダの案件を、来た順で入れ直した並びを返す（単体。`baseIds = ['a1','b1','a2','b2']`・フォルダは a が F1、b が F2・`receivedIds = ['a2','a1','b1','b2']`（F1 の中で入れ替え）→ `['a2','b1','a1','b2']`。F2 の中で `['a1','a2','b2','b1']` が来たら → `['a1','b2','a2','b1']`。来た並びがフォルダ順のままで何も変わらないとき → `baseIds` と同じ中身）
+- [x] #2 `receivedIds` が `baseIds` と同じ集合でないとき（長さが違う・知らない id がある）は、`receivedIds` をそのまま返す（単体）。元の配列を変えない
+- [x] #3 `DashboardView.buildProps` の、フォルダでまとめているとき（`groupByFolder`）の `shownBoard` が、案件の `sortable` を false に上書きしない（`sortMode` が `'priority'` のとき true のまま。`'standard'`・`'nextMilestone'` のとき false のまま。`toBoardVM` の元の値）（単体。`src/bridge/dashboard.ts` に、この組み立てを純粋な関数 `shownBoardOf(narrowed, groupByFolder)` として切り出して確かめる）
 - [ ] #4 `DashboardView.reorder(ids)` が、`groupByFolder` のとき、`mergeFolderOrder(今の優先度の並びの id, ids, 案件の id → フォルダ)` の結果を `renumberPriorities` に渡す。`groupByFolder` でないときは、今までどおり `ids` をそのまま使う（単体は `mergeFolderOrder` で、`reorder` の道は実機の E2E で確かめる）
 - [ ] #5 実機の E2E（`tests/obs-e2e/dashboard.e2e.ts` に 1 場面。テストの中で `writeVaultFile` で、2 つのフォルダに 2 件ずつの案件（`@優先度` 付き）の md を作り、あとで消す）: 「フォルダごとにまとめる」を ON・並びを「優先度」にして、片方のフォルダの案件を行のどこかを押して、同じフォルダのもう 1 件の上へドラッグすると、その 2 件の `@優先度` が入れ替わり、もう片方のフォルダの 2 件の `@優先度` の相対的な順（どちらが大きいか）は変わらない（実機の E2E。ログに `failing` が 0）
 - [ ] #6 `npm run test:unit`・`npm run check`・実機の E2E の `dashboard.e2e.ts` が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の案件タブの節に「フォルダでまとめているときも、まとめの中で並べ替えられる」と書いた（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る7か条: 1.テスト・ビルドにパイプをつながない。2.編集は編集ツールだけ。3.1回に1つ変え関係するテストだけ。全件は完了前に1回。4.同じ失敗2回で再実行をやめる。5.別プログラム絡みは単体で確かめる。6.開始時にdate、目安の2倍で止まる。7.長い出力を取り込まない。
+目安 30 分（開始 11:43）。bridge/dashboard.ts に mergeFolderOrder・shownBoardOf、DashboardView の buildProps・reorder、単体、E2E 1場面、doc-20。
+<!-- SECTION:PLAN:END -->
+
+## コミュニケーション
+
+- お知らせ（実装 AI）: AC4 の `reorder` の道と AC5（実機の E2E。`dashboard.e2e.ts` の「フォルダごとにまとめる」の describe に場面 4 を足した）は、ビルドが markdownEditor の `dist/` の食い違い（TASK-70 のお知らせを参照）で通らないため未確認。AC4 のチェックは付けていない。
+- 気づき: task の本文は「`toBoardVM` の `sortable` は、並びが priority のとき true・ほかは false」と読めるが、`src/bridge/dashboard.ts` では常に `sortable: true`（並びの判定は部品が `sortMode` で行う）。AC3 の単体は「元の値のまま（`orderByFolder` の結果と同じ）」で確かめた。
+- 判断: `reorder` の `baseIds` は、優先度の並びの全案件のうち `ids` に入っているものだけ（絞り込み中の `ids` と同じ集合）にした。書き換えがなくても `reorder` の最後に `this.refresh()` を呼ぶ（dashboard M11：受けた側が並びを差し替えないと、滑った行が残る）。
+- 仮定: E2E のドラッグは、既存の場面と同じ取っ手（`db-handle`）の中心から始める。

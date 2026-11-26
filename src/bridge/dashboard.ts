@@ -91,6 +91,39 @@ export function orderByFolder<T extends { folder?: string }>(projects: readonly 
     .map((x) => x.p)
 }
 
+/**
+ * 「フォルダごとにまとめる」ときに部品へ渡す案件ボード。まとめるなら案件をフォルダ順にする。
+ * sortable は触らない（並びが優先度のときの true が、まとめの中の並べ替えに使われる。TASK-72）。
+ */
+export function shownBoardOf(narrowed: BoardVM, groupByFolder: boolean): BoardVM {
+  return groupByFolder ? { ...narrowed, projects: orderByFolder(narrowed.projects) } : narrowed
+}
+
+/**
+ * フォルダでまとめているときに、部品から来た並び（receivedIds＝フォルダ順の全体で、あるフォルダの中だけ入れ替えたもの）を、
+ * 優先度の並び（baseIds）に入れ直す。各フォルダの案件が baseIds で占めていた席に、receivedIds の中のそのフォルダの案件を
+ * 来た順で入れる。ほかのフォルダの相対的な順は変わらない。
+ * receivedIds が baseIds と同じ集合でない（長さが違う・知らない id がある）ときは、receivedIds をそのまま返す。元の配列は変えない。
+ */
+export function mergeFolderOrder(baseIds: readonly string[], receivedIds: readonly string[], folderOf: (id: string) => string): string[] {
+  const baseSet = new Set(baseIds)
+  const sameSet = baseIds.length === receivedIds.length && baseSet.size === baseIds.length && receivedIds.every((id) => baseSet.has(id))
+  if (!sameSet) return [...receivedIds]
+  // フォルダごとの、来た順の案件
+  const queues = new Map<string, string[]>()
+  for (const id of receivedIds) {
+    const f = folderOf(id)
+    queues.set(f, [...(queues.get(f) ?? []), id])
+  }
+  const cursor = new Map<string, number>()
+  return baseIds.map((id) => {
+    const f = folderOf(id)
+    const n = cursor.get(f) ?? 0
+    cursor.set(f, n + 1)
+    return queues.get(f)![n]
+  })
+}
+
 /** 案件の id（案件の見出し 1 の行） */
 export function projectKey(p: ProjectNode): string {
   return taskKey(p.path, p.line)

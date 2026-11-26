@@ -116,7 +116,7 @@ tags:
 - **ダッシュボード**：パーサーの `boardRow`・`sortBoardRows`・`projectStatus`・`statusCopyText`・`unownedTasks`・`todayEntries`・`runQuery`・`weeklyMaterials`・`contextRows` の結果を、ダッシュボードの VM にする。
   - 置き場所とフォルダ（M16 の TASK-60）：案件の VM に `location`（`text` は Vault からのパス。`target` はそのファイルの 0 行目）と `folder`（パスの最後の `/` より前。Vault の直下は `''`）を入れる。
   - 次の区切りの文字：`次の区切り M/D ・ あと n 日`（2 日以上あと）・`・ あした`・`・ 今日`・`・ n 日超過`（`nextMilestoneText`）。
-  - フォルダごとにまとめる：設定 `dashboard.groupByFolder`（既定 OFF）が ON のとき、案件をフォルダの名前の順（文字コードの順。`''` が最初）→ その中は今の並びの順にして渡し、`sortable: false`（ドラッグでの並べ替えを止める）にする。
+  - フォルダごとにまとめる：設定 `dashboard.groupByFolder`（既定 OFF）が ON のとき、案件をフォルダの名前の順（文字コードの順。`''` が最初）→ その中は今の並びの順にして渡す（`shownBoardOf`）。フォルダでまとめているときも、まとめの中で並べ替えられる（TASK-72）：部品は、全部の案件の並びの中で、そのフォルダの案件の席に新しい順で入れ直した並びを `onReorder` に渡す。受けた側（`DashboardView.reorder`）は `mergeFolderOrder` で、優先度の並びの各フォルダの席に入れ直してから優先度を振り直す。ほかのフォルダの相対的な順は変わらない。
 
 ### 1.5 md を書き換えるとき
 

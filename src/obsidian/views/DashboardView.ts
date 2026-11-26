@@ -7,7 +7,7 @@ import { ScopeController } from '../scope-controller'
 import type { EditorView } from '@codemirror/view'
 import { parseDocument, renumberPriorities, resolveUnknown, setState, type QueryConditions } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
-import { conditionsFromVM, orderByFolder, projectKey, toBoardVM, toMyViewVM, toNowVM, toWeeklyVM } from '../../bridge/dashboard'
+import { conditionsFromVM, folderOf, mergeFolderOrder, parseTaskKey, projectKey, shownBoardOf, toBoardVM, toMyViewVM, toNowVM, toWeeklyVM } from '../../bridge/dashboard'
 import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
 import { applyToFile, readCurrentText } from '../apply'
 import { clearSchedules, pickDayFor } from '../carry-ops'
@@ -131,8 +131,8 @@ export class MyworkDashboardView extends ItemView {
     const weekly = toWeeklyVM(index, clock, plugin.settings)
     const groupByFolder = plugin.settings.dashboard.groupByFolder
     const narrowed = sc === 'all' ? board : narrowBoardVM(board, index, sc, clock)
-    // フォルダごとにまとめるとき：フォルダの名前の順 → その中は今の並び。まとめているあいだは、ドラッグでの並べ替えを止める
-    const shownBoard = groupByFolder ? { ...narrowed, projects: orderByFolder(narrowed.projects).map((p) => ({ ...p, sortable: false })) } : narrowed
+    // フォルダごとにまとめるとき：フォルダの名前の順 → その中は今の並び。並べ替えはまとめの中だけで、受け取りは reorder（TASK-72）
+    const shownBoard = shownBoardOf(narrowed, groupByFolder)
     const props = {
       tab: this.tab,
       board: shownBoard,
@@ -242,8 +242,15 @@ export class MyworkDashboardView extends ItemView {
   }
 
   /** ドラッグで並べ替えたあと：優先度を振り直し、ファイルごとに書き換える */
-  private async reorder(ids: string[]): Promise<void> {
+  private async reorder(receivedIds: string[]): Promise<void> {
     const index = this.plugin.index.index
+    let ids = receivedIds
+    if (this.plugin.settings.dashboard.groupByFolder) {
+      // フォルダでまとめているときは、まとめの中の並びが来る。優先度の並び（来た案件だけ）の各フォルダの席に入れ直す
+      const received = new Set(receivedIds)
+      const baseIds = toBoardVM(index, this.plugin.host.getClock(), this.plugin.settings).projects.map((p) => p.id).filter((id) => received.has(id))
+      ids = mergeFolderOrder(baseIds, receivedIds, (id) => folderOf(parseTaskKey(id)?.path ?? ''))
+    }
     const byId = new Map(index.projects().map((p) => [projectKey(p), p]))
     const ordered = ids.flatMap((id) => {
       const p = byId.get(id)
@@ -252,6 +259,8 @@ export class MyworkDashboardView extends ItemView {
     for (const [path, changes] of renumberPriorities(index, ordered)) {
       await applyToFile(this.app, path, changes)
     }
+    // 書き換えがなくても、並びを差し替える（部品は、受けた側が並びを差し替えるまで、滑った行を戻さない）
+    this.refresh()
   }
 
   /** 区切りを置く：名前と日付を聞き、案件の「## タスク」の最後に足す */

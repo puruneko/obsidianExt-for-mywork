@@ -342,4 +342,62 @@ describe('ダッシュボード：置き場所・次の区切りの言葉・フ�
     await browser.waitUntil(async () => (await folders()).length > 0, { timeout: 3000, interval: 100, timeoutMsg: '開き直したら、まとめていない' })
     expect(await groupOn()).toBe(true)
   })
+
+  it('4（TASK-72 AC5）: まとめているとき、同じフォルダの案件を上へドラッグすると、その 2 件の優先度が入れ替わり、ほかのフォルダの 2 件の順は変わらない', async () => {
+    const files = ['フォルダ甲/甲.md', 'フォルダ乙/乙.md']
+    await writeVaultFile(files[0], '# 甲1\n- @優先度: 10\n\n## タスク\n- [ ] 甲1のタスク\n\n# 甲2\n- @優先度: 11\n\n## タスク\n- [ ] 甲2のタスク\n')
+    await writeVaultFile(files[1], '# 乙1\n- @優先度: 12\n\n## タスク\n- [ ] 乙1のタスク\n\n# 乙2\n- @優先度: 13\n\n## タスク\n- [ ] 乙2のタスク\n')
+    try {
+      await browser.execute(async () => {
+        const p = (window as any).app.plugins.plugins['mywork']
+        p.settings.dashboard.groupByFolder = true
+        p.settings.dashboard.sortMode = 'priority'
+        await p.applySettings()
+        return null
+      })
+      await openDashboard()
+      await browser.waitUntil(async () => (await projectNames()).includes('乙2') && (await projectNames()).includes('甲2'), {
+        timeout: 5000,
+        interval: 100,
+        timeoutMsg: '甲・乙の案件が出ない',
+      })
+      const priority = async (file: string, name: string): Promise<number> => {
+        const text = (await readVaultFile(file)) as string
+        const part = text.slice(text.indexOf(`# ${name}\n`))
+        return Number(/@優先度: (\d+)/.exec(part)?.[1] ?? '0')
+      }
+      const before乙 = (await priority(files[1], '乙1')) < (await priority(files[1], '乙2'))
+      expect(before乙).toBe(true)
+
+      const idFrom = await projectId('甲2')
+      const idTo = await projectId('甲1')
+      const pos = await browser.execute(
+        (a: string, b: string) => {
+          const handle = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${a}"] [data-testid="db-handle"]`) as HTMLElement
+          const target = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${b}"]`) as HTMLElement
+          const h = handle.getBoundingClientRect()
+          const t = target.getBoundingClientRect()
+          return { fromX: h.left + h.width / 2, fromY: h.top + h.height / 2, toY: t.top + 2 }
+        },
+        idFrom,
+        idTo,
+      )
+      await browser
+        .action('pointer', { parameters: { pointerType: 'mouse' } })
+        .move({ x: Math.round(pos.fromX), y: Math.round(pos.fromY) })
+        .down()
+        .move({ x: Math.round(pos.fromX), y: Math.round((pos.fromY + pos.toY) / 2) })
+        .move({ x: Math.round(pos.fromX), y: Math.round(pos.toY) })
+        .up()
+        .perform()
+      await browser.waitUntil(async () => (await priority(files[0], '甲2')) < (await priority(files[0], '甲1')), {
+        timeout: 5000,
+        interval: 200,
+        timeoutMsg: `甲2 の優先度が甲1 より小さくならない: ${await readVaultFile(files[0])}`,
+      })
+      expect((await priority(files[1], '乙1')) < (await priority(files[1], '乙2'))).toBe(true)
+    } finally {
+      for (const f of files) await deleteVaultFile(f)
+    }
+  })
 })
