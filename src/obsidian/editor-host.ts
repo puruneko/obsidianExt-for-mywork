@@ -56,13 +56,14 @@ export class ObsidianEditorHost implements EditorHost {
     return clockFromDate(new Date())
   }
 
-  /** MyworkSettings から EditorSettings を作る。dateHintPatterns は設定画面に出さず、部品の既定を使う */
+  /** MyworkSettings から EditorSettings を作る。dateHintEnabled・dateHintPatterns は使われないので、部品の既定を使う */
   getSettings(): EditorSettings {
     const s = this.plugin.settings
     return {
       parser: s.parser,
       quickDays: s.quickDays,
-      dateHintEnabled: s.dateHintEnabled,
+      // 自動の日時の候補は M20（markdownEditor）でやめた。型に残る項目は部品の既定を渡す（使われない。TASK-75）
+      dateHintEnabled: DEFAULT_EDITOR_SETTINGS.dateHintEnabled,
       dateHintPatterns: DEFAULT_EDITOR_SETTINGS.dateHintPatterns,
       askGoalOnStart: s.askGoalOnStart,
       tagStyles: s.tagStyles,

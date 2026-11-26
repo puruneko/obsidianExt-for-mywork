@@ -289,7 +289,6 @@ export class MyworkSettingTab extends PluginSettingTab {
       }
     }
     draw()
-    this.switchRow(el, { id: 'dateHintEnabled', name: '日時らしい入力の候補', value: this.s.dateHintEnabled, apply: (on) => (this.s.dateHintEnabled = on) })
     this.switchRow(el, { id: 'askGoalOnStart', name: '作業中にしたらゴールを聞く', value: this.s.askGoalOnStart, apply: (on) => (this.s.askGoalOnStart = on) })
   }
 

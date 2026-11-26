@@ -144,7 +144,7 @@ describe('設定画面（TASK-19）', () => {
     const ids = [
       'mw-set-otherFile',
       'mw-set-workday-start', 'mw-set-workday-end', 'mw-set-lunch-start', 'mw-set-lunch-end', 'mw-set-extraHolidays', 'mw-set-defaultDurationMin',
-      'mw-set-quickDay-today', 'mw-set-quickDay-bd+10', 'mw-set-dateHintEnabled', 'mw-set-askGoalOnStart',
+      'mw-set-quickDay-today', 'mw-set-quickDay-bd+10', 'mw-set-askGoalOnStart',
       'mw-set-state-todo', 'mw-set-state-planning',
       'mw-set-shelfOpenLimit', 'mw-set-hiddenHeadings',
       'mw-set-templateFolder', 'mw-set-projectTemplateFile',
@@ -156,25 +156,27 @@ describe('設定画面（TASK-19）', () => {
     const missing: string[] = []
     for (const id of ids) if (!(await exists(id))) missing.push(id)
     expect(missing).toEqual([])
+    // TASK-75：「日時らしい入力の候補」の行はない
+    expect(await exists('mw-set-dateHintEnabled')).toBe(false)
   })
 
   it('ON／OFF は「言葉 → スイッチ → ON／OFF の文字」の順で、押すと文字が変わり、保存される', async () => {
     const order = await browser.execute(() => {
       const root = (window as any).app.setting.activeTab.containerEl as HTMLElement
-      const toggle = root.querySelector('[data-testid="mw-set-dateHintEnabled"]') as HTMLElement
+      const toggle = root.querySelector('[data-testid="mw-set-askGoalOnStart"]') as HTMLElement
       const item = toggle.closest('.setting-item') as HTMLElement
       const name = item.querySelector('.setting-item-name') as HTMLElement
-      const label = item.querySelector('[data-testid="mw-onoff-dateHintEnabled"]') as HTMLElement
+      const label = item.querySelector('[data-testid="mw-onoff-askGoalOnStart"]') as HTMLElement
       const before = (a: Node, b: Node) => !!(a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING)
       return { nameThenToggle: before(name, toggle), toggleThenLabel: before(toggle, label), text: label.textContent }
     })
     expect(order).toEqual({ nameThenToggle: true, toggleThenLabel: true, text: 'ON' })
-    await clickTestId('mw-set-dateHintEnabled')
-    await browser.waitUntil(async () => (await textOf('mw-onoff-dateHintEnabled')) === 'OFF', { timeout: 3000, interval: 100 })
-    expect((await settingsNow()).dateHintEnabled).toBe(false)
-    await browser.waitUntil(async () => (await savedSettings()).dateHintEnabled === false, { timeout: 3000, interval: 100, timeoutMsg: '保存されない' })
-    await clickTestId('mw-set-dateHintEnabled')
-    await browser.waitUntil(async () => (await settingsNow()).dateHintEnabled === true, { timeout: 3000, interval: 100 })
+    await clickTestId('mw-set-askGoalOnStart')
+    await browser.waitUntil(async () => (await textOf('mw-onoff-askGoalOnStart')) === 'OFF', { timeout: 3000, interval: 100 })
+    expect((await settingsNow()).askGoalOnStart).toBe(false)
+    await browser.waitUntil(async () => (await savedSettings()).askGoalOnStart === false, { timeout: 3000, interval: 100, timeoutMsg: '保存されない' })
+    await clickTestId('mw-set-askGoalOnStart')
+    await browser.waitUntil(async () => (await settingsNow()).askGoalOnStart === true, { timeout: 3000, interval: 100 })
   })
 
   it('フォルダは末尾に / を付けて保存する（テンプレートのフォルダ 雛形 → 雛形/）', async () => {

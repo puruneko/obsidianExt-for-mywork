@@ -42,7 +42,6 @@ export function validGanttLook(v: unknown): GanttLookSetting {
 export interface MyworkSettings {
   parser: ParserSettings
   quickDays: QuickDayPreset[]
-  dateHintEnabled: boolean
   askGoalOnStart: boolean
   shelfOpenLimit: number
   templateFolder: string
@@ -69,7 +68,6 @@ export interface MyworkSettings {
 export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSettings>({
   parser: PARSER_DEFAULTS,
   quickDays: DEFAULT_EDITOR_SETTINGS.quickDays,
-  dateHintEnabled: DEFAULT_EDITOR_SETTINGS.dateHintEnabled,
   askGoalOnStart: DEFAULT_EDITOR_SETTINGS.askGoalOnStart,
   shelfOpenLimit: 10,
   templateFolder: '',

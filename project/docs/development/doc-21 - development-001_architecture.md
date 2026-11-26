@@ -88,7 +88,7 @@ export interface SavedViewData { name: string; conditions: QueryConditions; buil
 export interface MyworkSettings {
   parser: ParserSettings
   // 案件・会議・週報のフォルダは設定にしない（M14）。作るときに選び、plugin.memory の folder.project・folder.meeting・folder.weekly に覚える
-  quickDays: QuickDayPreset[]; dateHintEnabled: boolean; askGoalOnStart: boolean
+  quickDays: QuickDayPreset[]; askGoalOnStart: boolean
   shelfOpenLimit: number                   // 10
   templateFolder: string                   // ''
   projectTemplateFile: string              // ''
@@ -210,7 +210,7 @@ export class ObsidianEditorHost implements EditorHost {
   readSourceMode(state: EditorState): boolean  // 部品が取引のたびに呼ぶ。持ち主（editorInfoField）が MarkdownView でなければ false（差し込みの小さなエディタ）。そうでなければ !(state.field(editorLivePreviewField, false) ?? true)。Obsidian の公開の値を読むので、押し込み（setSourceMode）は使わない（TASK-65）
   isSourceMode(state?: EditorState): boolean  // readSourceMode を返す（readSourceMode のない部品の読み方）。state がなければ false
   // getClock：PC の今の時刻（地方時）。markdownParser の Clock の形で返す：{ today: 'YYYY-MM-DD', now: 'YYYY-MM-DDTHH:MM' }（now は日付つき。'HH:MM' だけを入れると、parser は now.slice(11, 16) で時刻を読めず、過ぎた判定が黙って狂う）
-  // getSettings：設定から作る（EditorSettings。dateHintPatterns は MyworkSettings にないので DEFAULT_EDITOR_SETTINGS.dateHintPatterns をそのまま使う）・getIndex：IndexService.index
+  // getSettings：設定から作る（EditorSettings。dateHintEnabled・dateHintPatterns は MyworkSettings にない（M22 で消した。部品の型に残るが使われない）ので DEFAULT_EDITOR_SETTINGS の値をそのまま使う）・getIndex：IndexService.index
   // readFile／writeFile：Vault の cachedRead／modify・onFileChanged：Vault の modify・openFile：workspace.openLinkText と行へ移る・notify：Notice・remember：プラグインのデータ
 }
 // 時刻の形（2026-11-11 に足した）：Clock は上のとおり日付つき。ビューの props の now は時刻だけ（CalendarProps・GanttProps の now は 'HH:MM'。clock.now.slice(11, 16) を渡す）。today はどれも 'YYYY-MM-DD'。

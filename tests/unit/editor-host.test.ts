@@ -23,6 +23,10 @@ describe('ObsidianEditorHost（時計は 2026-11-10 10:40 に固定）', () => {
     expect(makeHost().getClock()).toEqual({ today: '2026-11-10', now: '2026-11-10T10:40' })
   })
 
+  it('getSettings().dateHintEnabled は markdownEditor の既定と同じ（TASK-75。使われない）', () => {
+    expect(makeHost().getSettings().dateHintEnabled).toBe(DEFAULT_EDITOR_SETTINGS.dateHintEnabled)
+  })
+
   it('getSettings().dateHintPatterns は markdownEditor の既定と同じ', () => {
     expect(makeHost().getSettings().dateHintPatterns).toEqual(DEFAULT_EDITOR_SETTINGS.dateHintPatterns)
   })

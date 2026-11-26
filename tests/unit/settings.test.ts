@@ -112,6 +112,12 @@ describe('mergeSettings', () => {
     expect(errors).toHaveLength(2)
   })
 
+  it('TASK-75：保存された dateHintEnabled は知らない項目として捨て、errors に入れない', () => {
+    const r = mergeSettings({ dateHintEnabled: false })
+    expect(r.errors).toEqual([])
+    expect('dateHintEnabled' in r.settings).toBe(false)
+  })
+
   it('オブジェクトでない保存値（文字・配列）は既定のまま errors 1 件', () => {
     for (const bad of ['x', 3, [1]]) {
       const { settings, errors } = mergeSettings(bad)
@@ -128,7 +134,7 @@ describe('mergeSettings', () => {
     expect(s.parser.lunch).toEqual({ start: '12:00', end: '13:00' })
     expect(s.parser.defaultDurationMin).toBe(30)
     expect(s.quickDays).toEqual(['today', 'tomorrow', 'bd+5', 'bd+10'])
-    expect(s.dateHintEnabled).toBe(true)
+    expect('dateHintEnabled' in s).toBe(false) // TASK-75：設定の項目を消した
     expect(s.askGoalOnStart).toBe(true)
     expect(s.shelfOpenLimit).toBe(10)
     expect(s.parser.hiddenHeadings).toEqual([]) // markdownParser の M9 で既定が空になった
