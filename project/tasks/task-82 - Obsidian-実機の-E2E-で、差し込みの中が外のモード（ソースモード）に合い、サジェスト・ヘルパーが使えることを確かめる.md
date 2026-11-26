@@ -1,9 +1,10 @@
 ---
 id: TASK-82
 title: Obsidian 実機の E2E で、差し込みの中が外のモード（ソースモード）に合い、サジェスト・ヘルパーが使えることを確かめる
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-11-26 15:32'
+updated_date: '2026-11-26 16:09'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
@@ -46,9 +47,56 @@ ordinal: 82000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `tests/obs-e2e/include-mode.e2e.ts` の場面 1（ライブプレビュー ⇄ ソースモードで、枠と中のエディタの `mw-source` が外に合う）が通る（Obsidian 実機の E2E）
+- [x] #1 `tests/obs-e2e/include-mode.e2e.ts` の場面 1（ライブプレビュー ⇄ ソースモードで、枠と中のエディタの `mw-source` が外に合う）が通る（Obsidian 実機の E2E）
 - [ ] #2 場面 2（中で Ctrl+Space → 一覧 → `@実施日時` → 日時ヘルパー → 決定 → 元のファイルに入る。外の文書は変わらない）が通る（Obsidian 実機の E2E）
-- [ ] #3 場面 3（中で Ctrl+Shift+Space・Alt+P・Alt+S・Alt+T）が通る（Obsidian 実機の E2E）
-- [ ] #4 場面 4（ソースモードの中で Ctrl+Space）が通る（Obsidian 実機の E2E）
+- [x] #3 場面 3（中で Ctrl+Shift+Space・Alt+P・Alt+S・Alt+T）が通る（Obsidian 実機の E2E）
+- [x] #4 場面 4（ソースモードの中で Ctrl+Space）が通る（Obsidian 実機の E2E）
 - [ ] #5 `tests/obs-e2e/include.e2e.ts`・`source-mode.e2e.ts`・`keys-space.e2e.ts` が通る（今の件数を減らさない。1 ファイルずつ）。全件の `npm run test:obs` は M31 の完了の前に 1 回（前から落ちる `meeting`・`context-click`・`source-mode` が、全件の中だけで落ちて単独で通るなら、既知の制限として実装メモに書く）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+7 か条（governance-001）:
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログは scratchpad に出し、終了コードと要約の行だけ読む。
+2. ファイルの編集は Edit・Write だけ。sed -i・cat >・cat >>・ヒアドキュメントを使わない。
+3. 1 回に 1 つ変え、関係するファイル 1 つだけ動かす。全件 test:obs は M31 の完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書く。3 周で直らなければ止まる。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 120 分（開始 01:04）。目安の 2 倍を過ぎたら止まりの報告を書く。
+7. 長い出力を取り込まない。
+
+前提の確認: TASK-81 は実装済み（1dcf6c1。レビュー待ち）。markdownEditor の dist は 00:57（TASK-57 のビルドのあと）。markdownEditor のビルドはしない。
+
+変えるもの:
+a. tests/obs-e2e/include-mode.e2e.ts を新しく作る（Write）。フィクスチャ（案件/差し込み元.md・会議/差し込み試験.md）は before で writeVaultFile で書く（既存の include.e2e と同じ形。vault のほかの spec の一覧を変えないため、vault には足さない）。
+b. 場面 1（ライブプレビュー ⇄ ソースモード。Ctrl+Q・mw-source・枠）→ 場面 2（中の Ctrl+Space の位置・@実施日時・決定で元のファイルに入る）→ 場面 3（中の Ctrl+Shift+Space・Alt+P・Alt+S・Alt+T を 1 場面ずつ）→ 場面 4（ソースモードの中で Ctrl+Space）。
+c. 1 ファイルずつ: timeout 900 npm run test:obs -- --spec tests/obs-e2e/include-mode.e2e.ts。通るまで 1 回ずつ直す。
+d. 既存の include.e2e.ts・source-mode.e2e.ts・keys-space.e2e.ts を 1 ファイルずつ（今の件数を減らさない）。
+e. 最後に全件の test:obs を 1 回（前から落ちる meeting・context-click・source-mode は単独で通れば既知として実装メモに書く）。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+実装メモ（2026-11-27 01:0x〜）:
+- 前提: TASK-81 は実装済み（1dcf6c1・レビュー待ち）。markdownEditor の dist は 00:57（TASK-57 のビルドのあと）。markdownEditor はビルドしていない。
+- 新しい spec: tests/obs-e2e/include-mode.e2e.ts（9 件）。フィクスチャは before で writeVaultFile（vault には足していない。ほかの spec の一覧を変えないため。include.e2e.ts と同じ形）。
+- 実機の E2E の結果（1 ファイルずつ・4 回）: include-mode は 7 件通過・2 件失敗（場面 2・場面 2（続き））。失敗の原因は、お知らせ-001（markdownEditor 側の候補の配置。obsidianExt 側には見つからなかった）。診断の数値は spec の失敗メッセージに出る（候補の top・bottom・親の style・押した位置の要素）。
+- 既存の E2E: include.e2e.ts 6 件・source-mode.e2e.ts 9 件・keys-space.e2e.ts 9 件、すべて通過（1 ファイルずつ）。
+- 未実施: 全件の test:obs（場面 2 が直ったあとに、M31 の完了の前に 1 回）。
+- 仮定: 場面 2 は it.skip にせず、失敗のまま残す（AC 2 は未達）。
+- 差し込みの中のエディタの候補の診断（一時の対照実験）は外した（spec には残していない）。
+<!-- SECTION:NOTES:END -->
+
+## コミュニケーション
+
+### お知らせ-001 差し込みの中の候補（Ctrl+Space）が、中のエディタの位置に出ず、項目が押せない（markdownEditor 側。場面 2 が未達）
+
+- 場面: ライブプレビューで、中のタスクの行の終わりに Ctrl+Space（場面 2 と 場面 2（続き））。spec は `tests/obs-e2e/include-mode.e2e.ts`。
+- 期待: 候補の一覧が、中のエディタのカーソルの近く（枠の上下 60px の中）に出る。@実施日時 の項目を押すと日付の入力が開き、決定すると 0.5 秒後に元のファイルに @実施日時 が入る。
+- 実際: 候補の top=3・bottom=742.75（画面の高さに近い）。枠は top=317.7・bottom=373.7。@実施日時 の項目の中央にあった要素は外のエディタの表示レンズの帯（`DIV.mw-lens-panel cm-panel`）で、押しても日付の入力が開かない。対照（同じ画面で、外のエディタの元の案件の task 行に Ctrl+Space）では候補が top=308・bottom=755 で、task 行の近くに出た。
+- 推測（未確認）: markdownEditor の `src/overlay/overlay.ts` の配置。中のエディタの `view.coordsAtPos` が値を返さず、`placeAbove` と、その下の `requestAnimationFrame` の中の maxHeight が掛からないため、候補が画面の上端に寄って高さが画面いっぱいになる。さらに外のエディタの表示レンズの帯が、候補の上に重なる。
+- obsidianExt 側で確かめたこと: Ctrl+Space は中のエディタに届き、候補の一覧は開く（場面 4 のソースモードでも開く）。`commands.ts` の入口は `commandTarget` で中のビューを選ぶ。obsidianExt 側（`nested-keys.ts`・`editor-host.ts`・`styles.css`）に原因は見つからなかった。直していない。
+- 仮定: spec の場面 2 は失敗のまま残す（`it.skip` にしない）。AC 2 は未達。markdownEditor の AI が直したあと、同じ spec を 1 ファイルずつ動かす。
+- 確かめたこと: 既存の `include.e2e.ts` 6 件・`source-mode.e2e.ts` 9 件・`keys-space.e2e.ts` 9 件は通過。`include-mode.e2e.ts` は 9 件中 7 件通過（場面 1・1 の戻る・3a・3b・3c・3d・4）、2 件失敗（場面 2・場面 2（続き））。
