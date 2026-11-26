@@ -146,6 +146,17 @@ describe('mergeSettings', () => {
     expect(s.ics).toEqual({ mode: 'manual', folder: '外部予定/', url: '' })
   })
 
+  it('TASK-83 AC1: parser.addDoneOnCheck は既定 false、保存した true が読まれ、boolean でない値は既定のまま errors 1 件', () => {
+    expect(mergeSettings(undefined).settings.parser.addDoneOnCheck).toBe(false)
+    const on = mergeSettings({ parser: { addDoneOnCheck: true } })
+    expect(on.settings.parser.addDoneOnCheck).toBe(true)
+    expect(on.errors).toHaveLength(0)
+    const bad = mergeSettings({ parser: { addDoneOnCheck: 'yes' } })
+    expect(bad.settings.parser.addDoneOnCheck).toBe(false)
+    expect(bad.errors).toHaveLength(1)
+    expect(bad.errors[0]).toContain('parser.addDoneOnCheck')
+  })
+
   it('返した設定を書き換えても既定は変わらない', () => {
     const { settings } = mergeSettings(undefined)
     settings.parser.hiddenHeadings.push('X')

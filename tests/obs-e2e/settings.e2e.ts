@@ -145,7 +145,7 @@ describe('設定画面（TASK-19）', () => {
       'mw-set-otherFile',
       'mw-set-workday-start', 'mw-set-workday-end', 'mw-set-lunch-start', 'mw-set-lunch-end', 'mw-set-extraHolidays', 'mw-set-defaultDurationMin',
       'mw-set-quickDay-today', 'mw-set-quickDay-bd+10', 'mw-set-askGoalOnStart',
-      'mw-set-state-todo', 'mw-set-state-planning',
+      'mw-set-state-todo', 'mw-set-state-planning', 'mw-set-addDoneOnCheck',
       'mw-set-shelfOpenLimit', 'mw-set-hiddenHeadings',
       'mw-set-templateFolder', 'mw-set-projectTemplateFile',
       'mw-tag-table', 'mw-tag-add', 'mw-css-link', 'mw-advanced',
@@ -230,6 +230,17 @@ describe('設定画面（TASK-19）', () => {
     expect((await settingsNow()).parser.stateCycle.slice(0, 2)).toEqual(['doing', 'todo'])
     await clickTestId('mw-set-state-later')
     await browser.waitUntil(async () => !(await settingsNow()).parser.stateCycle.includes('later'), { timeout: 3000, interval: 100 })
+  })
+
+  it('TASK-83 AC2: 完了で @DONE を足すスイッチは既定 OFF。押すと文字と設定が変わり、保存される（戻すと OFF に戻る）', async () => {
+    expect(await textOf('mw-onoff-addDoneOnCheck')).toBe('OFF')
+    expect((await settingsNow()).parser.addDoneOnCheck).toBe(false)
+    await clickTestId('mw-set-addDoneOnCheck')
+    await browser.waitUntil(async () => (await textOf('mw-onoff-addDoneOnCheck')) === 'ON', { timeout: 3000, interval: 100 })
+    await browser.waitUntil(async () => (await settingsNow()).parser.addDoneOnCheck === true, { timeout: 3000, interval: 100, timeoutMsg: '設定が変わらない' })
+    await browser.waitUntil(async () => (await savedSettings()).parser.addDoneOnCheck === true, { timeout: 3000, interval: 100, timeoutMsg: '保存されない' })
+    await clickTestId('mw-set-addDoneOnCheck')
+    await browser.waitUntil(async () => (await settingsNow()).parser.addDoneOnCheck === false, { timeout: 3000, interval: 100 })
   })
 
   it('タグの見た目：表に行を足して保存すると、エディタのそのタグの行に面とラベルがすぐ付く', async () => {

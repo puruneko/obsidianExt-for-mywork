@@ -248,7 +248,8 @@ export class MyworkCalendarView extends ItemView {
     const found = await locateTask(this.app, this.plugin.index.index, taskKey(key.path, key.line))
     if (!found) return
     const next = found.item.state === 'done' ? 'todo' : 'done'
-    await applyToFile(this.app, found.path, setState(found.doc, found.item.id, next, this.plugin.host.getClock()))
+    // TASK-83：完了に入るときの @DONE は設定（既定 OFF）で決まる
+    await applyToFile(this.app, found.path, setState(found.doc, found.item.id, next, this.plugin.host.getClock(), { addDone: this.plugin.settings.parser.addDoneOnCheck }))
   }
 
   /**

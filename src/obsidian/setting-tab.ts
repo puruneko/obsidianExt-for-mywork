@@ -347,6 +347,14 @@ export class MyworkSettingTab extends PluginSettingTab {
       draw()
     }
     draw()
+    // TASK-83：完了（チェック）にしたとき @DONE を足すか（既定 OFF）。エディタ・カレンダー・ダッシュボード・かんばんに効く
+    this.switchRow(el, {
+      id: 'addDoneOnCheck',
+      name: '完了にしたとき @DONE を足す',
+      desc: '完了（チェック）にしたタスクに「@DONE: 今日の日付」を書きます。OFF のあいだに完了したタスクは、週報と「今日の完了」に出ません。完了から戻したときは、OFF でも @DONE を消します。',
+      value: this.s.parser.addDoneOnCheck,
+      apply: (on) => (this.s.parser.addDoneOnCheck = on),
+    })
   }
 
   // ---- 案件 ----

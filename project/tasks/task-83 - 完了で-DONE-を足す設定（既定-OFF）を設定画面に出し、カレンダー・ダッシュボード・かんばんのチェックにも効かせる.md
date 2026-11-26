@@ -1,13 +1,15 @@
 ---
 id: TASK-83
 title: 完了で @DONE を足す設定（既定 OFF）を設定画面に出し、カレンダー・ダッシュボード・かんばんのチェックにも効かせる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-26 15:32'
+updated_date: '2026-11-26 23:54'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
+  - 'review:unreviewed'
 milestone: m-25
 dependencies: []
 references:
@@ -52,8 +54,55 @@ ordinal: 83000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `mergeSettings(undefined).settings.parser.addDoneOnCheck` が false、`mergeSettings({ parser: { addDoneOnCheck: true } }).settings.parser.addDoneOnCheck` が true、`mergeSettings({ parser: { addDoneOnCheck: 'yes' } })` は false のまま `errors` に 1 件入る（単体。`tests/unit/settings.test.ts`）
-- [ ] #2 設定画面の「状態」の節に、スイッチ（`data-testid="mw-set-addDoneOnCheck"`）があり、既定は OFF（`mw-onoff-addDoneOnCheck` の文字が `OFF`）。切り替えると `plugin.settings.parser.addDoneOnCheck` が変わり、保存される（`tests/obs-e2e/settings.e2e.ts` に 1 場面足す。Obsidian 実機の E2E）
-- [ ] #3 カレンダー・ダッシュボード・かんばんの `setState` が、設定が OFF のとき `@DONE` を足さず、ON のとき足す（`tests/unit/views-mount.test.ts` か新しい単体で、`setState` に渡る第 5 引数を確かめる。または、`tests/obs-e2e/` の既存の確かめ（`views.e2e.ts` のチェックの場面）で `@DONE` の有無を確かめる。どちらか 1 つ）
-- [ ] #4 `npm run check`・`npm run test:unit` が終了コード 0（前の結果より失敗を増やさない）。`tests/obs-e2e/settings.e2e.ts` が通る（1 ファイルだけ動かす）。`doc-20`（`project/docs/specs/doc-20 - spec-001_obsidian-integration.md`）の 1.2（29 行目。設定の表）に `parser.addDoneOnCheck` を足した（レビュー）
+- [x] #1 `mergeSettings(undefined).settings.parser.addDoneOnCheck` が false、`mergeSettings({ parser: { addDoneOnCheck: true } }).settings.parser.addDoneOnCheck` が true、`mergeSettings({ parser: { addDoneOnCheck: 'yes' } })` は false のまま `errors` に 1 件入る（単体。`tests/unit/settings.test.ts`）
+- [x] #2 設定画面の「状態」の節に、スイッチ（`data-testid="mw-set-addDoneOnCheck"`）があり、既定は OFF（`mw-onoff-addDoneOnCheck` の文字が `OFF`）。切り替えると `plugin.settings.parser.addDoneOnCheck` が変わり、保存される（`tests/obs-e2e/settings.e2e.ts` に 1 場面足す。Obsidian 実機の E2E）
+- [x] #3 カレンダー・ダッシュボード・かんばんの `setState` が、設定が OFF のとき `@DONE` を足さず、ON のとき足す（`tests/unit/views-mount.test.ts` か新しい単体で、`setState` に渡る第 5 引数を確かめる。または、`tests/obs-e2e/` の既存の確かめ（`views.e2e.ts` のチェックの場面）で `@DONE` の有無を確かめる。どちらか 1 つ）
+- [x] #4 `npm run check`・`npm run test:unit` が終了コード 0（前の結果より失敗を増やさない）。`tests/obs-e2e/settings.e2e.ts` が通る（1 ファイルだけ動かす）。`doc-20`（`project/docs/specs/doc-20 - spec-001_obsidian-integration.md`）の 1.2（29 行目。設定の表）に `parser.addDoneOnCheck` を足した（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 60 分（開始 08:49）
+絶対守る 7 か条（governance-001）:
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードと要約の行を読む。
+2. ファイルの編集は Edit・Write だけ。sed -i・>>・ヒアドキュメントで書き換えない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. 目安の 2 倍を過ぎたら止まりの報告を書いて止まる。
+7. 長い出力を取り込まない（git status --short | head -20・git diff --stat・grep -c）。
+
+計画:
+1. 着手時の全件 test:unit の結果を実装メモに書く。
+2. src/settings/settings.ts: 既定（parser は withDefaults のまま。addDoneOnCheck は自動で入る）を確かめる。単体テスト tests/unit/settings.test.ts に AC1 の 3 場面を足す。
+3. src/obsidian/setting-tab.ts の stateSection の末尾に switchRow（id addDoneOnCheck・既定 OFF・説明に週報への影響）を足す。settings.e2e.ts に 1 場面（後で）。
+4. KanbanView.ts・CalendarView.ts・DashboardView.ts の setState（3 か所）に第 5 引数 { addDone: this.plugin.settings.parser.addDoneOnCheck } を足す。grep で ほかの setState がないことを確かめる。
+5. AC3 は単体で満たす: views-mount.test.ts か新しい単体で、setState に渡る opts を確かめる（既存の mock の形を見て決める）。
+6. doc-20（project/docs/specs/doc-20 - spec-001_obsidian-integration.md）の 1.2 の設定の表に parser.addDoneOnCheck を足す（1.3 は TASK-85 の担当なので触らない）。
+7. npm run check・npm run test:unit（ログのファイルに出す）。E2E は settings.e2e.ts・calendar-ops.e2e.ts・now.e2e.ts を 1 本ずつ（calendar-ops・now は spec に addDoneOnCheck を ON にして期待は変えない。お知らせ-002 の対応 A）。
+8. コミットは自分の変えたファイルだけ名前で。件名 TASK-83: ...。署名は Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 着手前の全件（test:unit）: 35 ファイル・499 件すべて通過（前の結果）。
+- 変えたもの: src/obsidian/setting-tab.ts（状態の節の末尾に switchRow addDoneOnCheck・既定 OFF）、KanbanView.ts・CalendarView.ts・DashboardView.ts（setState の第 5 引数 { addDone: parser.addDoneOnCheck }）、tests/unit/settings.test.ts（AC1）、tests/unit/views-add-done.test.ts（新規。AC3。setState の opts を確かめる）、tests/obs-e2e/settings.e2e.ts（AC2 の 1 場面・まとまりの一覧に 1 項目）、tests/obs-e2e/calendar-ops.e2e.ts・now.e2e.ts（before で addDoneOnCheck を ON、after で元に戻す。期待は変えず。お知らせ-002 の対応 A）、project/docs/specs/doc-20 - spec-001_obsidian-integration.md（1.2 の表に 1 行）。
+- 単体の AC3 の判断: views.e2e.ts に DONE の場面がない（xcheck）ため、AC3 は「どちらか」の単体で満たした。views の基底（ItemView・Modal 等）は tests/unit/stubs/obsidian.ts に無いので、views-add-done.test.ts の vi.mock("obsidian") で、読み込みで継承される名前を何もしない class にそろえた（stub は変えていない）。
+- 確かめ: npm run check 終了コード 0。npm run test:unit 36 ファイル・504 件すべて通過（前は 35・499。増えたのは AC1 の 1 件・views-add-done の 4 件）。npm run build 終了コード 0（main.js は作り直し、コミットしない）。
+- E2E（1 本ずつ・ログは scratchpad）: settings.e2e.ts 15 passing（AC2 の場面を含む）・calendar-ops.e2e.ts 9 passing・now.e2e.ts 3 passing。
+- 判断: calendar-ops・now の ON は、設定を保存せずメモリの値だけを before で ON・after で元に戻す（保存された設定を変えないため）。setState は呼ぶたびに plugin.settings を読むので効く。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+AC1〜4 を満たす。設定画面の「状態」の節に「完了にしたとき @DONE を足す」（既定 OFF。説明に週報・今日の完了への影響）を足し、カレンダー・ダッシュボード・かんばんの setState に設定を渡す。単体: settings.test.ts（AC1）・views-add-done.test.ts（AC3。setState の第 5 引数を 3 ビュー・ON/OFF で確かめる）。npm run check 0、test:unit 36 ファイル 504 件すべて通過。E2E（1 本ずつ）: settings.e2e.ts 15 passing（AC2 の場面）、calendar-ops.e2e.ts 9 passing、now.e2e.ts 3 passing（後の 2 本は spec の before で ON にし、期待は変えず）。doc-20 1.2 に 1 行。仕様から外れた点: AC3 は views.e2e.ts でなく単体。残っていること: 全件の obs E2E は指揮 AI が頼む。
+<!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+- 仮定: 保存された設定に `addDoneOnCheck` がない利用者は、既定の OFF で読む（会話の指示 2026-11-27 の「既定は OFF」どおり。これまでの「必ず足す」から変わる。OFF のあいだに完了したタスクは週報と「今日の完了」に出ない。設定の説明に書いた）。
+- お知らせ-001: AC3 は、views.e2e.ts に @DONE を確かめる場面がないため、単体（tests/unit/views-add-done.test.ts）で満たした（TASK-83 の AC3 の「どちらか」）。
+- お知らせ-002: 全件の obs E2E で落ちていた calendar-ops・now は、spec の before で設定をメモリ上 ON にして通した（期待は変えていない。M31 の対応 A のとおり）。全件の実行は指揮 AI が頼む（この task では全件を動かしていない）。

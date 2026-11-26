@@ -3,8 +3,22 @@ import { readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
 // ダッシュボードは Shadow DOM の中に描く（TASK-33）。探すのは window.mwq・mwqa
+// TASK-83：完了で @DONE を足す設定（既定 OFF）を、この spec の間だけ ON にする（チェックで @DONE が付く期待はそのまま。M31 の対応 A）。終わったら元に戻す
+let addDoneWas = false
 before(async () => {
   await installShadowQuery()
+  addDoneWas = await browser.execute(() => {
+    const p = (window as any).app.plugins.plugins['mywork']
+    const was = p.settings.parser.addDoneOnCheck as boolean
+    p.settings.parser.addDoneOnCheck = true
+    return was
+  })
+})
+after(async () => {
+  await browser.execute((was: boolean) => {
+    ;(window as any).app.plugins.plugins['mywork'].settings.parser.addDoneOnCheck = was
+    return null
+  }, addDoneWas)
 })
 
 const FILE = 'いま試験.md'
