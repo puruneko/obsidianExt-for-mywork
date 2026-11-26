@@ -1,7 +1,7 @@
 import { MarkdownView, Notice, type Editor, type Menu, type MenuItem } from 'obsidian'
 import type { EditorView } from '@codemirror/view'
 import { setKind } from 'mywork-md-parser'
-import { addNotifyAtCursor, addReminderTaskAtCursor, applyTextChanges, docField, openPropertyPanel, resolveUnknownAt, setStateCommand } from 'mywork-md-editor'
+import { addNotifyAtCursor, addReminderTaskAtCursor, applyTextChanges, docField, openPropertyPanel, openSuggestAtCursor, resolveUnknownAt, setStateCommand } from 'mywork-md-editor'
 import { EDITOR_COMMANDS } from './editor-commands'
 import { commandTarget } from './nested-keys'
 import { COMMAND_DEFS } from '../bridge/commands'
@@ -174,6 +174,10 @@ function addEntry(plugin: MyworkPlugin, menu: Menu, entry: MenuEntry, cm: Editor
 /** 右クリックの項目を選んだときにすること */
 function runMenuAction(plugin: MyworkPlugin, action: MenuAction, cm: EditorView, line: number): void {
   switch (action.type) {
+    case 'suggest':
+      // 右クリックした行にカーソルがある（Obsidian が動かす）。選択範囲・候補 0 件のときは何も開かない（部品の動き）
+      openSuggestAtCursor(cm)
+      break
     case 'panel':
       openPropertyPanel(cm, line)
       break

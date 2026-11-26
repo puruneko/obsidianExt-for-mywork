@@ -38,7 +38,13 @@ describe('notifyTargetAt（通知の 2 つのコマンドの判定。TASK-56 の
 
 describe('menuEntriesForLine（右クリックの項目）', () => {
   it('タスクの行：プロパティ・種類 ▸・状態 ▸・通知を追加・リマインドタスクを追加', () => {
-    expect(labels(lineOf('帳票レイアウト確認'))).toEqual(['プロパティ', '種類', '状態', '通知を追加', 'リマインドタスクを追加'])
+    expect(labels(lineOf('帳票レイアウト確認'))).toEqual(['候補を開く', 'プロパティ', '種類', '状態', '通知を追加', 'リマインドタスクを追加'])
+  })
+
+  it('どの行でも先頭は「候補を開く」（suggest）', () => {
+    for (let i = 0; i < doc.lines.length; i++) {
+      expect(menuEntriesForLine(doc, i)[0]).toEqual({ label: '候補を開く', action: { type: 'suggest' } })
+    }
   })
 
   it('種類 ▸ は 7 つ、状態 ▸ は 7 つ', () => {
@@ -50,7 +56,7 @@ describe('menuEntriesForLine（右クリックの項目）', () => {
   })
 
   it('##依頼 のタスク：依頼のボタンは出ず、通知の 2 つが出る', () => {
-    expect(labels(lineOf('Bさんに見積を依頼'))).toEqual(['プロパティ', '種類', '状態', '通知を追加', 'リマインドタスクを追加'])
+    expect(labels(lineOf('Bさんに見積を依頼'))).toEqual(['候補を開く', 'プロパティ', '種類', '状態', '通知を追加', 'リマインドタスクを追加'])
   })
 
   it('通知の 2 つの動き（addNotify・addReminderTask）', () => {
@@ -62,13 +68,14 @@ describe('menuEntriesForLine（右クリックの項目）', () => {
   it('完了のタスクには、通知の 2 つは出ない', () => {
     const done = parseDocument('# 案件\n- [x] 終わったもの\n', 'a.md')
     const line = done.lines.findIndex((l) => l.text.includes('終わったもの'))
-    expect(menuEntriesForLine(done, line).map((e) => e.label)).toEqual(['プロパティ', '種類', '状態'])
+    expect(menuEntriesForLine(done, line).map((e) => e.label)).toEqual(['候補を開く', 'プロパティ', '種類', '状態'])
   })
 
   it('##会議 のタスク：通知の 2 つの後ろに、会議メモを作る が最後に出る', () => {
     const meeting = parseDocument('# 案件\n- [ ] 定例 ##会議\n', 'a.md')
     const line = meeting.lines.findIndex((l) => l.text.includes('定例'))
     expect(menuEntriesForLine(meeting, line).map((e) => e.label)).toEqual([
+      '候補を開く',
       'プロパティ',
       '種類',
       '状態',
@@ -78,23 +85,23 @@ describe('menuEntriesForLine（右クリックの項目）', () => {
     ])
   })
 
-  it('わからない の行：解決にする だけ', () => {
+  it('わからない の行：候補を開く・解決にする', () => {
     const entries = menuEntriesForLine(doc, lineOf('わからない：送料の扱い'))
-    expect(entries.map((e) => e.label)).toEqual(['解決にする'])
-    expect(entries[0].action).toEqual({ type: 'resolveUnknown' })
+    expect(entries.map((e) => e.label)).toEqual(['候補を開く', '解決にする'])
+    expect(entries[1].action).toEqual({ type: 'resolveUnknown' })
   })
 
   it('見出し 1：プロパティ・自分のファイルにする', () => {
-    expect(labels(lineOf('新基幹システム導入'))).toEqual(['プロパティ', '自分のファイルにする'])
+    expect(labels(lineOf('新基幹システム導入'))).toEqual(['候補を開く', 'プロパティ', '自分のファイルにする'])
   })
 
-  it('空白の行：テンプレートを入れる', () => {
+  it('空白の行：候補を開く・テンプレートを入れる', () => {
     const blank = doc.lines.findIndex((l) => l.text.trim() === '')
-    expect(labels(blank)).toEqual(['テンプレートを入れる'])
+    expect(labels(blank)).toEqual(['候補を開く', 'テンプレートを入れる'])
   })
 
-  it('ふつうの文の行・範囲の外の行は項目なし', () => {
-    expect(labels(lineOf('棚のメモ：社内システムの案件'))).toEqual([])
+  it('ふつうの文の行は「候補を開く」だけ・範囲の外の行は項目なし', () => {
+    expect(labels(lineOf('棚のメモ：社内システムの案件'))).toEqual(['候補を開く'])
     expect(menuEntriesForLine(doc, 9999)).toEqual([])
   })
 })

@@ -1,9 +1,10 @@
 ---
 id: TASK-74
 title: 右クリックのメニューに「候補を開く」を足し、Ctrl+右クリックで Obsidian のメニューが出ないようにする
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-26 01:47'
+updated_date: '2026-11-26 04:08'
 labels:
   - ui
   - 'review:unreviewed'
@@ -45,10 +46,32 @@ ordinal: 74000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `menuEntriesForLine(doc, line)`（`src/bridge/menu.ts`）が、どの行でも（タスク・項目・見出し・わからない の行・空の行・ふつうの文）、先頭に `{ label: '候補を開く', action: { type: 'suggest' } }` を返す。`MenuAction` に `{ type: 'suggest' }` が入る。わからない の行は `[候補を開く, 解決にする]`、空の行は `[候補を開く, テンプレートを入れる]`、ふつうの文（今は空の配列）は `[候補を開く]`（単体。既存の項目の並びと言葉は変えない）
-- [ ] #2 右クリックのメニューで「候補を開く」を選ぶと、右クリックした位置にカーソルが動いたうえで、サジェストの一覧が開く（`openSuggestAtCursor`。ライブプレビューとソースモードの両方）。選択範囲があるとき・候補が 0 件のときは、何も開かず Notice は出さない（実機の E2E。右クリックの位置は、`editor-menu` を開いた行のカーソル）
-- [ ] #3 Ctrl を押しながら右クリックすると、Obsidian の右クリックのメニュー（`.menu` の要素）が出ず、サジェストの一覧（`mw-suggest`）が開く。Ctrl+Shift+右クリックでも `.menu` が出ず、ヘルパーが直接開く（日時の値の上なら日時ヘルパー、タスクの行ならプロパティパネル）。ふつうの右クリックでは、これまでどおり `.menu` が出る（実機の E2E。`browser.execute` で `contextmenu` イベントを `ctrlKey: true` で `.cm-content` に送り、`.menu` が 0 個かを `waitUntil` で 1 秒見る）
-- [ ] #4 実機の E2E で、markdownEditor の拡張だけでは Obsidian のメニューが出てしまう場合、`src/main.ts`（または `src/obsidian/commands.ts` の登録の所）で `this.registerDomEvent(document, 'contextmenu', handler, { capture: true })` を足す。`handler` は、`event.ctrlKey` が true で `altKey`・`metaKey` が false で、`event.target` が Markdown のビューのエディタ（`.cm-content`）の中のときだけ、`event.preventDefault()`・`event.stopPropagation()` を呼び、`event.shiftKey` で `openHelperAtCursor`・`openSuggestAtCursor` を呼ぶ（呼ぶ前に、`view.posAtCoords` で押した位置へカーソルを動かす）。足したかどうかと理由を、実装メモに書く（実装メモ）
-- [ ] #5 Ctrl 付きの右クリックの処理が、読む画面（プレビュー）・カレンダーなどの別のビュー・差し込みの中の小さなエディタの外では何もしない（`.cm-content` の外では `preventDefault` しない）（実機の E2E 1 場面）
+- [x] #1 `menuEntriesForLine(doc, line)`（`src/bridge/menu.ts`）が、どの行でも（タスク・項目・見出し・わからない の行・空の行・ふつうの文）、先頭に `{ label: '候補を開く', action: { type: 'suggest' } }` を返す。`MenuAction` に `{ type: 'suggest' }` が入る。わからない の行は `[候補を開く, 解決にする]`、空の行は `[候補を開く, テンプレートを入れる]`、ふつうの文（今は空の配列）は `[候補を開く]`（単体。既存の項目の並びと言葉は変えない）
+- [x] #2 右クリックのメニューで「候補を開く」を選ぶと、右クリックした位置にカーソルが動いたうえで、サジェストの一覧が開く（`openSuggestAtCursor`。ライブプレビューとソースモードの両方）。選択範囲があるとき・候補が 0 件のときは、何も開かず Notice は出さない（実機の E2E。右クリックの位置は、`editor-menu` を開いた行のカーソル）
+- [x] #3 Ctrl を押しながら右クリックすると、Obsidian の右クリックのメニュー（`.menu` の要素）が出ず、サジェストの一覧（`mw-suggest`）が開く。Ctrl+Shift+右クリックでも `.menu` が出ず、ヘルパーが直接開く（日時の値の上なら日時ヘルパー、タスクの行ならプロパティパネル）。ふつうの右クリックでは、これまでどおり `.menu` が出る（実機の E2E。`browser.execute` で `contextmenu` イベントを `ctrlKey: true` で `.cm-content` に送り、`.menu` が 0 個かを `waitUntil` で 1 秒見る）
+- [x] #4 実機の E2E で、markdownEditor の拡張だけでは Obsidian のメニューが出てしまう場合、`src/main.ts`（または `src/obsidian/commands.ts` の登録の所）で `this.registerDomEvent(document, 'contextmenu', handler, { capture: true })` を足す。`handler` は、`event.ctrlKey` が true で `altKey`・`metaKey` が false で、`event.target` が Markdown のビューのエディタ（`.cm-content`）の中のときだけ、`event.preventDefault()`・`event.stopPropagation()` を呼び、`event.shiftKey` で `openHelperAtCursor`・`openSuggestAtCursor` を呼ぶ（呼ぶ前に、`view.posAtCoords` で押した位置へカーソルを動かす）。足したかどうかと理由を、実装メモに書く（実装メモ）
+- [x] #5 Ctrl 付きの右クリックの処理が、読む画面（プレビュー）・カレンダーなどの別のビュー・差し込みの中の小さなエディタの外では何もしない（`.cm-content` の外では `preventDefault` しない）（実機の E2E 1 場面）
 - [ ] #6 `npm run test:unit`・`npm run check`・実機の E2E（右クリックの場面を足したファイルと `calendar-menu.e2e.ts`・`commands.e2e.ts`）が終了コード 0。全件は完了の前に 1 回（レビュー）。doc-20 の右クリックのメニューの節に「候補を開く」と Ctrl+右クリックの動きを書いた（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る7か条: 1 テスト・ビルド・E2Eにパイプをつながない。2 編集は編集ツールだけ。3 1回に1つ変え関係するテストだけ、全件は完了前に1回。4 同じ失敗2回で再実行をやめる。5 別プログラム絡みは直接確かめる。6 date確認。7 長い出力を取り込まない。
+目安 60 分（開始 13:04）
+menu.ts に suggest 追加→commands.ts の分岐→単体→context-click E2E で Obsidian のメニューが出るか確認→必要なら main.ts に capture
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- AC4: main.ts の捕捉の contextmenu は足さなかった。理由: 実機の E2E（context-click.e2e.ts。ライブプレビュー・ソースモード）で、markdownEditor の拡張だけで Ctrl+右クリック・Ctrl+Shift+右クリックの .menu が出ないことを確かめられたため。ただし E2E は contextmenu を dispatchEvent で送る合成イベント。本物のマウス（特に Windows で mouseup のあとに contextmenu が来る順）での確認は実機でお願いします（最終報告に手順）。
+- 右クリックのメニューの項目は Obsidian 自身の項目（リンクを追加など）の後ろに出る。『先頭』は mywork の項目の先頭の意味。
+- E2E でプロパティパネルは Esc で閉じない場合があり（TASK-76 の範囲）、取消ボタンで閉じている。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+menu.ts に suggest を足し(どの行でも先頭)、commands.ts で openSuggestAtCursor を呼ぶ。単体 menu 14 件通過。context-click.e2e.ts 7 件・commands 15 件・calendar-menu 17 件通過。main.ts の追加処理は不要だった。AC6 の全件実行と check は最後に 1 回。
+<!-- SECTION:FINAL_SUMMARY:END -->
