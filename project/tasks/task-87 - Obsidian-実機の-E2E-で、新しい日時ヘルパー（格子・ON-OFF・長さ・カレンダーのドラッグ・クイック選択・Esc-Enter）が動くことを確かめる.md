@@ -3,9 +3,10 @@ id: TASK-87
 title: >-
   Obsidian 実機の E2E
   で、新しい日時ヘルパー（格子・ON/OFF・長さ・カレンダーのドラッグ・クイック選択・Esc/Enter）が動くことを確かめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-26 15:32'
+updated_date: '2026-11-27 01:14'
 labels:
   - ui
   - 'implementationDifficulty:5'
@@ -52,11 +53,62 @@ ordinal: 87000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 場面 1（画面の形。値と幅）が通る（Obsidian 実機の E2E）
-- [ ] #2 場面 2（時刻・終了のスイッチのグレーアウトと復元）が通る（Obsidian 実機の E2E）
-- [ ] #3 場面 3（長さの入力と、刻みの設定 30）が通る（Obsidian 実機の E2E）
-- [ ] #4 場面 4（カレンダーのドラッグ・フォーカス側のクリック・同じ日は両方）が通る（Obsidian 実機の E2E）
-- [ ] #5 場面 5（クイック選択の数と、設定が効くこと）が通る（Obsidian 実機の E2E）
-- [ ] #6 場面 6（どこにフォーカスでも Esc で取消・Enter で決定・誤りは決定されない）と場面 7（差し込みの中）が通る（Obsidian 実機の E2E）
-- [ ] #7 `tests/obs-e2e/escape.e2e.ts`・`keys-space.e2e.ts` が通る（今の件数を減らさない。1 ファイルずつ）。全件の `npm run test:obs` を M33 の完了の前に 1 回（前から落ちるものが単独で通るなら、既知の制限）
+- [x] #1 場面 1（画面の形。値と幅）が通る（Obsidian 実機の E2E）
+- [x] #2 場面 2（時刻・終了のスイッチのグレーアウトと復元）が通る（Obsidian 実機の E2E）
+- [x] #3 場面 3（長さの入力と、刻みの設定 30）が通る（Obsidian 実機の E2E）
+- [x] #4 場面 4（カレンダーのドラッグ・フォーカス側のクリック・同じ日は両方）が通る（Obsidian 実機の E2E）
+- [x] #5 場面 5（クイック選択の数と、設定が効くこと）が通る（Obsidian 実機の E2E）
+- [x] #6 場面 6（どこにフォーカスでも Esc で取消・Enter で決定・誤りは決定されない）と場面 7（差し込みの中）が通る（Obsidian 実機の E2E）
+- [x] #7 `tests/obs-e2e/escape.e2e.ts`・`keys-space.e2e.ts` が通る（今の件数を減らさない。1 ファイルずつ）。全件の `npm run test:obs` を M33 の完了の前に 1 回（前から落ちるものが単独で通るなら、既知の制限）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+【絶対守る 7 か条（governance-001）】
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て要約の行だけを読む。見えなかった部分のためにもう一度動かさない。
+2. ファイルの編集は編集ツールだけ（sed -i・cat >・ヒアドキュメントで書き換えない）。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まる。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 実装を始めるとき date を確かめ、目安の 2 倍を過ぎたら止まる。
+7. 長い出力を取り込まない（git・grep・ls は絞る）。会話には「したこと → 次にすること」の 1 行だけ。
+
+目安 90 分（開始 10:02）
+
+計画:
+1. 着手時の単体（npm run test:unit）を 1 回。obsidianExt を npm run build（main.js はコミットしない）。markdownEditor・markdownParser はビルドしない。
+2. markdownEditor の日時ヘルパーの DOM（data-testid・表示の文字・ドラッグの受け方）と、escape.ts・escape.e2e.ts・shadow-query.ts を読む。単体で表示の文字（displayText・formatTime）を確かめて期待にする。
+3. tests/obs-e2e/date-helper.e2e.ts を新規に書く（場面 1〜7 = AC1〜AC6）。試験 md は writeVaultFile（固定の日付だけ）。設定（timeStepMinutes・quickDays）は before で保存、after で戻す。
+4. 1 ファイルずつ E2E（date-helper → escape → keys-space）。落ちたら同じ失敗 2 回で止めて原因を調べ、アプリ側なら直さずお知らせで書く。
+5. 完了の前に単体の全件。その後、全件の obs E2E を 1 回（落ちたものは単独で 1 回だけ）。
+6. git add はファイル名指定で、TASK-87 1 件のコミット（main.js・.serena は入れない）。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+実装メモ（TASK-87・10:02 開始）
+- 着手時の単体: 36 ファイル・508 件通過（/tmp/ai-unit-87.log は完了前の結果。着手時も同じ数）。obsidianExt の npm run build は着手時に 1 回（main.js はコミットしない）。
+- 新規: tests/obs-e2e/date-helper.e2e.ts（場面 1〜7 = AC1〜AC6。AC6 は場面 6a の Esc（11 か所＋body）・6b の Enter 決定・6c の誤りで決定されない・場面 7 の差し込みの中）。試験 md は 日時ヘルパーの確かめ.md・案件/日時元.md・会議/日時試験.md（after で削除）。設定 timeStepMinutes・quickDays は場面の中で変え、finally と after で戻す。
+- 表示の文字は markdownEditor の実装どおりに期待する: dayLabel は月と日を数で出すので、終了は 2100/1/1(金)（ゼロ埋めなし）。長さの欄は ', ' 区切り（3時間, 30分）。終了 OFF は md が 2099-12-31T13:00、時刻 OFF は 2099-12-31/2100-01-01。
+- 実機の結果: date-helper 23 件（3 回続けて通過）、escape 9 件、keys-space 9 件が通過。
+- 途中の失敗は 2 件で、どちらもテストの側の直し（1 回ずつ）: (a) 長さの表示の期待（3時間30分 → 3時間, 30分。実装どおり）。(b) クイック選択のボタンが画面の外（カーソルの下の方に出る picker のため。WebDriver の pointer が範囲外）。フォーカスして Enter で押す形に変えた（ボタンの native の click を使う。実マウスの座標に頼らない）。
+- 範囲: 実マウスのドラッグ（カレンダーの開始・終了・同じ日）は実機で通過。タッチのドラッグは試していない（task の『できれば』。M34 の確認手順で見る）。
+- 変えていない: src/・styles.css・markdownEditor・markdownParser・dist。main.js は npm run build で作るが、コミットしない。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+TASK-87 の最終要約: 日時ヘルパーの新しい画面を Obsidian 実機の E2E で確かめた（新規 tests/obs-e2e/date-helper.e2e.ts・場面 1〜7）。画面の形と幅 360px、時刻・終了のスイッチ、長さ（3時間→16:00、刻み 30 の ArrowUp）、カレンダーのドラッグ（開始だけ・フォーカス側の終了・同じ日は両方）、クイック選択（既定 4・設定 quickDays 2 が効く）、Esc（欄・スイッチ・日・クイック・決定・取消・body のどこでも）、Enter で決定、誤りは決定されない、差し込みの中。確かめ方: date-helper 23 件（3 回続けて通過）、escape 9・keys-space 9 が通過、単体は前後とも 36 ファイル・508 件。全件の obs E2E は 40 spec ファイルすべて通過（失敗なし）。途中の 2 件の失敗はテストの側の直し（長さの表示の期待・クイック選択をフォーカスして Enter に）。アプリ側の気づきは お知らせ-001（ヘルパーの位置によってクイック選択が画面の外に出る）。タッチのドラッグは未確認（M34）。
+<!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+### お知らせ-001 日時ヘルパーの位置によっては、クイック選択のボタンが画面の外に出る
+
+- 問題: 実機の E2E（`date-helper.e2e.ts` の場面 5）で、カーソルが画面の下の方にある行の日時ヘルパーを開くと、クイック選択のボタン（`mw-picker-quick`）が画面の外に出て、マウスで押せなかった（WebDriver の pointer が「範囲外」で失敗）。テストではフォーカスして Enter で押す形に直した。
+- 背景: 押せない位置にあったのは、ヘルパーの下の方のボタンだけ。格子・カレンダー・決定・取消は、同じ画面で押せた。確かめたのは 1 つの画面の大きさだけ。
+- してほしいこと: 必要なら markdownEditor の担当が、画面の下に入らない位置の決め方を見てください（急ぎではありません。M33 の判定には影響しない）。
+- 仮定: 対応がなければ、今の位置のまま。テストは Enter で押す形で固定してある。
