@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, boardRow, projectStatus, statusCopyText, boardHint, type Clock } from 'mywork-md-parser'
-import { folderOf, nextMilestoneText, orderByFolder, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM } from '../../src/bridge/dashboard'
+import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
 
 const clock: Clock = { today: '2026-11-10', now: '2026-11-10T10:40' }
@@ -157,5 +157,60 @@ describe('orderByFolder', () => {
   })
   it('folder がない案件は \'\' として扱う', () => {
     expect(orderByFolder([{ id: 'x', folder: '経理' }, { id: 'y' }]).map((p) => p.id)).toEqual(['y', 'x'])
+  })
+})
+
+describe('TASK-72：mergeFolderOrder', () => {
+  const folder = (id: string): string => (id.startsWith('a') ? 'F1' : 'F2')
+  const base = ['a1', 'b1', 'a2', 'b2']
+
+  it('AC1: F1 の中で入れ替えると、F1 の席に入れ直す', () => {
+    expect(mergeFolderOrder(base, ['a2', 'a1', 'b1', 'b2'], folder)).toEqual(['a2', 'b1', 'a1', 'b2'])
+  })
+
+  it('AC1: F2 の中で入れ替えると、F2 の席に入れ直す', () => {
+    expect(mergeFolderOrder(base, ['a1', 'a2', 'b2', 'b1'], folder)).toEqual(['a1', 'b2', 'a2', 'b1'])
+  })
+
+  it('AC1: 来た並びがフォルダ順のままなら、baseIds と同じ中身', () => {
+    expect(mergeFolderOrder(base, ['a1', 'a2', 'b1', 'b2'], folder)).toEqual(base)
+  })
+
+  it('AC2: 同じ集合でない（長さが違う・知らない id）ときは、来た並びをそのまま返す。元の配列は変えない', () => {
+    const short = ['a2', 'a1']
+    expect(mergeFolderOrder(base, short, folder)).toEqual(['a2', 'a1'])
+    const unknown = ['a1', 'a2', 'b1', 'zz']
+    expect(mergeFolderOrder(base, unknown, folder)).toEqual(unknown)
+    expect(base).toEqual(['a1', 'b1', 'a2', 'b2'])
+    expect(short).toEqual(['a2', 'a1'])
+  })
+
+  it('フォルダが 1 つ・案件が 1 件のときは同じ並び', () => {
+    expect(mergeFolderOrder(['a1', 'a2'], ['a2', 'a1'], folder)).toEqual(['a2', 'a1'])
+    expect(mergeFolderOrder(['a1'], ['a1'], folder)).toEqual(['a1'])
+  })
+})
+
+describe('TASK-72：shownBoardOf', () => {
+  const board = (mode: 'priority' | 'standard' | 'nextMilestone') => toBoardVM(makeIndex(), clock, mergeSettings({ dashboard: { sortMode: mode, sortModeMigrated: true }, parser: { hiddenHeadings: ['タスク'] } }).settings)
+
+  it('AC3: まとめているとき、sortable を上書きしない（toBoardVM の元の値のまま。並びが優先度かどうかは部品が sortMode で見る）', () => {
+    for (const mode of ['priority', 'standard', 'nextMilestone'] as const) {
+      const b = board(mode)
+      expect(b.projects.length).toBeGreaterThan(0)
+      const shown = shownBoardOf(b, true)
+      expect(shown.projects.map((p) => p.sortable)).toEqual(orderByFolder(b.projects).map((p) => p.sortable))
+      expect(shown.projects.every((p) => p.sortable === true)).toBe(true) // 元の値（toBoardVM は常に true）
+    }
+  })
+
+  it('AC3: まとめているとき、案件はフォルダの名前の順になる', () => {
+    const b = board('priority')
+    expect(shownBoardOf(b, true).projects.map((p) => p.id)).toEqual(orderByFolder(b.projects).map((p) => p.id))
+  })
+
+  it('AC3: まとめないときは、渡した案件ボードをそのまま返す', () => {
+    const b = board('priority')
+    expect(shownBoardOf(b, false)).toBe(b)
   })
 })

@@ -1,7 +1,7 @@
 import { ItemView, Notice, TFile, type WorkspaceLeaf } from 'obsidian'
 import { applyCalendarSetting, calendarSettingItems } from '../../bridge/calendar-settings'
 import { addToCalendarFile, monthOf } from '../../bridge/calendar-file'
-import { createCalendar, cssText, type CalendarItem, type CalendarProps, type MenuItem, type MenuTarget, type MoveTarget } from 'svelte-calendar-lib'
+import { createCalendar, cssText, type CalendarItem, type CalendarProps, type ExternalDrop, type MenuItem, type MenuTarget, type MoveTarget } from 'svelte-calendar-lib'
 import { createInShadow, type ViewHandle } from '../shadow-mount'
 import { narrowCalendarItems } from '../../bridge/scope-apply'
 import { mountScopeBar, type ScopeBar } from '../scope-bar'
@@ -30,6 +30,7 @@ import { taskKey } from '../../bridge/dashboard'
 import { MSG_LOCKED, lockedAt } from '../../bridge/lock'
 import { applyToFile, readCurrentText } from '../apply'
 import { openAtLine } from '../navigate'
+import { handleExternalDrop } from '../external-drop'
 import { locateLine, locateTask } from '../task-locate'
 import type MyworkPlugin from '../../main'
 
@@ -166,6 +167,8 @@ export class MyworkCalendarView extends ItemView {
         setting?.open()
         setting?.openTabById(plugin.manifest.id)
       },
+      // エディタで選んだ文字が落とされた：その行へ実施日時を書き、日時ヘルパーを開く（TASK-78）
+      onExternalDrop: (drop: ExternalDrop) => void handleExternalDrop(plugin, drop),
       onMove: (id: string, to: MoveTarget) => void this.move(id, to),
       // まとめて動かす（Ctrl＋ドラッグで複数選択）。ファイルごとに 1 回で書く（TASK-34）
       onMoveMany: (moves: { id: string; to: MoveTarget }[]) => void this.moveMany(moves),
@@ -245,7 +248,8 @@ export class MyworkCalendarView extends ItemView {
     const found = await locateTask(this.app, this.plugin.index.index, taskKey(key.path, key.line))
     if (!found) return
     const next = found.item.state === 'done' ? 'todo' : 'done'
-    await applyToFile(this.app, found.path, setState(found.doc, found.item.id, next, this.plugin.host.getClock()))
+    // TASK-83：完了に入るときの @DONE は設定（既定 OFF）で決まる
+    await applyToFile(this.app, found.path, setState(found.doc, found.item.id, next, this.plugin.host.getClock(), { addDone: this.plugin.settings.parser.addDoneOnCheck }))
   }
 
   /**

@@ -1,7 +1,7 @@
 import { MarkdownView, Notice, TFile, editorInfoField, editorLivePreviewField } from 'obsidian'
 import type { EditorState } from '@codemirror/state'
 import type { Clock, VaultIndex } from 'mywork-md-parser'
-import { DEFAULT_EDITOR_SETTINGS } from 'mywork-md-editor'
+import { DEFAULT_EDITOR_SETTINGS, normalizeTimeStep } from 'mywork-md-editor'
 import type { EditorHost, EditorSettings } from 'mywork-md-editor'
 import type MyworkPlugin from '../main'
 
@@ -41,13 +41,17 @@ export class ObsidianEditorHost implements EditorHost {
    * そのエディタ（state）がソースモードか。取引のたびに、Obsidian の公開の値（editorLivePreviewField）を読む（TASK-65）。
    * ライブプレビューの値が false のときだけ、ソースモード。値がない state はライブプレビューとして扱う。
    * エディタの持ち主（editorInfoField）が MarkdownView でないとき（差し込みの中の小さなエディタ）は、false（今と同じ）。
+   * 差し込みの中のエディタは、markdownEditor の childHostOf が外のエディタのモードを読むので、この関数は外のエディタだけ（M26）。
    */
   readSourceMode(state: EditorState): boolean {
     if (!(state.field(editorInfoField, false) instanceof MarkdownView)) return false
     return !(state.field(editorLivePreviewField, false) ?? true)
   }
 
-  /** 部品が readSourceMode を使わないときの読み方。state がないときは false（ライブプレビュー） */
+  /**
+   * 部品が readSourceMode を使わないときの読み方。state がないときは false（ライブプレビュー）。
+   * 差し込みの中のエディタは markdownEditor の childHostOf が追うので、ここには来ない（外のエディタだけ。M26）。
+   */
   isSourceMode(state?: EditorState): boolean {
     return state ? this.readSourceMode(state) : false
   }
@@ -56,14 +60,17 @@ export class ObsidianEditorHost implements EditorHost {
     return clockFromDate(new Date())
   }
 
-  /** MyworkSettings から EditorSettings を作る。dateHintPatterns は設定画面に出さず、部品の既定を使う */
+  /** MyworkSettings から EditorSettings を作る。dateHintEnabled・dateHintPatterns は使われないので、部品の既定を使う */
   getSettings(): EditorSettings {
     const s = this.plugin.settings
     return {
       parser: s.parser,
       quickDays: s.quickDays,
-      dateHintEnabled: s.dateHintEnabled,
+      // 自動の日時の候補は M20（markdownEditor）でやめた。型に残る項目は部品の既定を渡す（使われない。TASK-75）
+      dateHintEnabled: DEFAULT_EDITOR_SETTINGS.dateHintEnabled,
       dateHintPatterns: DEFAULT_EDITOR_SETTINGS.dateHintPatterns,
+      // 日時ヘルパーの刻みは設定から渡す（TASK-84）。保存が壊れていても、部品の選べる値に正規化する（外れたら 15 分）
+      timeStepMinutes: normalizeTimeStep(s.timeStepMinutes),
       askGoalOnStart: s.askGoalOnStart,
       tagStyles: s.tagStyles,
     }

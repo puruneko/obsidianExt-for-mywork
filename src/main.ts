@@ -8,6 +8,9 @@ import { planIncludeRename } from './features/include-rename'
 import { syncOpenFiles } from './obsidian/shelf-ops'
 import { ObsidianEditorHost } from './obsidian/editor-host'
 import { registerCommands, registerEditorMenu } from './obsidian/commands'
+import { registerEscape } from './obsidian/escape'
+import { registerDragMemory } from './obsidian/external-drop'
+import { DragMemoryStore } from './features/external-drop'
 import { registerStatusBar } from './obsidian/statusbar'
 import { registerPaste } from './obsidian/paste'
 import { registerNotifier } from './obsidian/notifier'
@@ -41,6 +44,8 @@ export default class MyworkPlugin extends Plugin {
   templates!: Templates
   /** カレンダーの右クリックで最後に写した md の文字（貼ったときの字下げ合わせに使う） */
   lastClip: string | null = null
+  /** エディタで選んだ文字のドラッグの記録（dragstart で入れ、dragend で消す。カレンダー・ガントへの落としが読む） */
+  readonly dragMemory = new DragMemoryStore()
   /** 最後に Markdown のエディタでカーソルがあった場所（ガントが、カーソルのある案件を出すために使う。行は 0 始まり） */
   cursor: { path: string; line: number } | null = null
   private readonly cursorListeners = new Set<() => void>()
@@ -86,12 +91,14 @@ export default class MyworkPlugin extends Plugin {
 
     const data: unknown = await this.loadData()
     const saved = isRecord(data) ? data : {}
-    const { settings, errors } = mergeSettings(saved.settings)
+    const { settings, errors, migrated } = mergeSettings(saved.settings)
     this.settings = settings
     for (const e of errors) console.warn(`mywork: 設定を読めなかった項目（既定のまま）: ${e}`)
     this.remember = isRecord(saved.remember) ? saved.remember : {}
     this.notified = isRecord(saved.notified) ? (saved.notified as Record<string, string>) : {}
     this.memory = new Memory(this.remember, () => void this.saveAll())
+    // 並びの既定の移行（TASK-71）をしたら、1 回だけ保存する（次からは migrated が false になる）
+    if (migrated) void this.saveAll()
 
     this.index = new IndexService(this.app, () => this.settings)
     await this.index.loadAll()
@@ -124,6 +131,8 @@ export default class MyworkPlugin extends Plugin {
     registerCommands(this)
     this.templates.watch()
     registerEditorMenu(this)
+    registerEscape(this)
+    registerDragMemory(this)
     registerStatusBar(this)
     registerPaste(this)
     registerNotifier(this)

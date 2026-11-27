@@ -210,7 +210,7 @@ describe('md の会議の行から会議メモを作る', () => {
     await browser.waitUntil(async () => (await blockIds()).some((id) => id.startsWith(`会議/${t} 社外との打合せ`)), {
       timeout: 5000,
       interval: 100,
-      timeoutMsg: '会議メモの予定が出ない',
+      timeoutMsg: `会議メモの予定が出ない（今出ているブロック: ${JSON.stringify(await blockIds())}、テスト ID 一覧: ${JSON.stringify(await browser.execute(() => Array.from(new Set((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid]').map((e) => e.getAttribute('data-testid'))))))}）`,
     })
     // 元の会議の行（案件/会議試験.md）の予定は出ない（同じ時間のメモが 2 つあるので、重なって一方が「+n」に入ることがある）
     expect((await blockIds()).some((id) => id.startsWith(`${SHELF}#`))).toBe(false)

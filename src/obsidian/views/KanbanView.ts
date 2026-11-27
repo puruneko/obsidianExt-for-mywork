@@ -111,6 +111,7 @@ export class MyworkKanbanView extends ItemView {
   private async moveState(id: string, state: StateId): Promise<void> {
     const found = await locateTask(this.app, this.plugin.index.index, id)
     if (!found) return
-    await applyToFile(this.app, found.path, setState(found.doc, found.item.id, state, this.plugin.host.getClock()))
+    // TASK-83：完了に入るときの @DONE は設定（既定 OFF）で決まる
+    await applyToFile(this.app, found.path, setState(found.doc, found.item.id, state, this.plugin.host.getClock(), { addDone: this.plugin.settings.parser.addDoneOnCheck }))
   }
 }

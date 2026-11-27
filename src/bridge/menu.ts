@@ -5,6 +5,7 @@ import { itemAtLine, type MdDocument } from 'mywork-md-parser'
 
 /** 項目を選んだときにすること */
 export type MenuAction =
+  | { type: 'suggest' } // 候補を開く（TASK-74。openSuggestAtCursor）
   | { type: 'panel' }
   | { type: 'setKind'; kind: KindId }
   | { type: 'setState'; state: StateId }
@@ -24,7 +25,7 @@ export interface MenuEntry {
 }
 
 /**
- * line（0 始まり）の行で出す右クリックの項目。出す項目がなければ空の配列。
+ * line（0 始まり）の行で出す右クリックの項目。行がなければ空の配列。どの行でも先頭は「候補を開く」。
  * - タスク：プロパティ・種類 ▸（7 つ）・状態 ▸（7 つ）。終わっていなければ通知を追加・リマインドタスクを追加。##会議 なら会議メモを作る
  * - ふつうの項目：プロパティ
  * - わからない の行：解決にする
@@ -32,8 +33,14 @@ export interface MenuEntry {
  * - 空白の行：テンプレートを入れる
  */
 export function menuEntriesForLine(doc: MdDocument, line: number): MenuEntry[] {
+  if (!doc.lines[line]) return []
+  // どの行にも、先頭に「候補を開く」を 1 つ足す（TASK-74。Ctrl+右クリックと同じ動き）
+  return [{ label: '候補を開く', action: { type: 'suggest' } }, ...lineSpecificEntries(doc, line)]
+}
+
+/** 行の中身に合わせた項目（「候補を開く」は含まない） */
+function lineSpecificEntries(doc: MdDocument, line: number): MenuEntry[] {
   const info = doc.lines[line]
-  if (!info) return []
   const entries: MenuEntry[] = []
 
   const item = itemAtLine(doc, line)

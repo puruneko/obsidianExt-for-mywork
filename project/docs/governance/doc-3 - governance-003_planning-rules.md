@@ -3,7 +3,7 @@ id: doc-3
 title: governance-003_planning-rules
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-11-19 12:25'
+updated_date: '2026-11-27 00:41'
 tags:
   - governance
   - 'governance:active'

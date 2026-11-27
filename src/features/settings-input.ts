@@ -78,11 +78,11 @@ export function parseList(text: string): string[] {
 export const QUICK_DAY_CHOICES: ReadonlyArray<{ id: QuickDayPreset; label: string }> = [
   { id: 'today', label: '今日' },
   { id: 'tomorrow', label: '明日' },
-  { id: 'bd+5', label: '5 営業日後' },
-  { id: 'bd+10', label: '10 営業日後' },
+  { id: 'bd+5', label: '5営業日後' },
+  { id: 'bd+10', label: '10営業日後' },
   { id: 'thisFriday', label: '今週の金曜' },
   { id: 'nextMonday', label: '次の月曜' },
-  { id: 'd+7', label: '7 日後' },
+  { id: 'd+7', label: '7日後' },
   { id: 'endOfMonth', label: '今月末' },
 ]
 

@@ -1,7 +1,7 @@
 import {
+  cycleCheckCommand,
   cycleStateCommand,
   openHelperAtCursor,
-  openKeywordSuggest,
   openPropertyPanel,
   openSuggestAtCursor,
   setLens,
@@ -23,7 +23,7 @@ export const EDITOR_COMMANDS: Record<string, Command> = {
   'lens-focus': setLens('focus'),
   'state-next': cycleStateCommand(1),
   'state-prev': cycleStateCommand(-1),
-  'keyword-suggest': openKeywordSuggest,
+  'cycle-check': cycleCheckCommand(),
   'toggle-meta-lines': toggleMetaLines,
   // カーソルの場所の補助・候補（部品の関数。false を返したら、何もしない）
   'open-helper': openHelperAtCursor,

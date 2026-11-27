@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { COMMAND_DEFS } from '../../src/bridge/commands'
 import { cmKeyOf, nestedBindings, nestedKeymap } from '../../src/obsidian/nested-keys'
+import { EDITOR_COMMANDS } from '../../src/obsidian/editor-commands'
 
 describe('nested-keys：差し込みの中のエディタに入れるキー', () => {
   const bindings = nestedBindings()
@@ -9,7 +10,7 @@ describe('nested-keys：差し込みの中のエディタに入れるキー', ()
     // ソースモードの切り替えは、差し込みの中の小さなエディタのキーにしない（Obsidian の画面のモードを切り替えるため）
     const expected = COMMAND_DEFS.filter((d) => d.scope === 'editor' && d.hotkey && d.id !== 'toggle-source-mode').map((d) => d.id)
     expect(bindings.map((b) => b.id)).toEqual(expected)
-    // 表にある 12 個：Alt+P・Alt+T・Alt+1〜4・Alt+S・Alt+Shift+S・Alt+K・Ctrl+Alt+Space・Ctrl+Space・Ctrl+Shift+M
+    // 表にある 12 個：Alt+P・Alt+T・Alt+1〜4・Alt+S・Alt+Shift+S・Alt+Q・Ctrl+Shift+Space・Ctrl+Space・Ctrl+Shift+M
     expect(expected).toEqual([
       'open-property-panel',
       'toggle-list-task',
@@ -19,14 +20,21 @@ describe('nested-keys：差し込みの中のエディタに入れるキー', ()
       'lens-focus',
       'state-next',
       'state-prev',
-      'keyword-suggest',
+      'cycle-check',
       'open-helper',
       'open-suggest',
       'toggle-meta-lines',
     ])
   })
 
-  it('キーは CodeMirror の書き方（Alt-p・Alt-t・Alt-1〜4・Alt-s・Alt-Shift-s・Alt-k・Ctrl-Alt-Space・Ctrl-Space・Ctrl-Shift-m）', () => {
+  it('AC2: 中のキーの id は、COMMAND_DEFS のエディタのコマンドで既定のキーがあり EDITOR_COMMANDS にあるものと一致する（定義から導く。M26 のあとも）', () => {
+    // 期待の一覧（上の it）とは別に、定義から導く。Obsidian のコマンドの対応が、中のキーで 1 対 1 になっていることを固定する
+    const derived = COMMAND_DEFS.filter((d) => d.scope === 'editor' && d.hotkey && d.id in EDITOR_COMMANDS).map((d) => d.id)
+    expect(bindings.map((b) => b.id)).toEqual(derived)
+    expect(derived).not.toContain('toggle-source-mode')
+  })
+
+  it('キーは CodeMirror の書き方（Alt-p・Alt-t・Alt-1〜4・Alt-s・Alt-Shift-s・Alt-q・Ctrl-Shift-Space・Ctrl-Space・Ctrl-Shift-m）', () => {
     expect(Object.fromEntries(bindings.map((b) => [b.id, b.key]))).toEqual({
       'open-property-panel': 'Alt-p',
       'toggle-list-task': 'Alt-t',
@@ -36,8 +44,8 @@ describe('nested-keys：差し込みの中のエディタに入れるキー', ()
       'lens-focus': 'Alt-4',
       'state-next': 'Alt-s',
       'state-prev': 'Alt-Shift-s',
-      'keyword-suggest': 'Alt-k',
-      'open-helper': 'Ctrl-Alt-Space',
+      'cycle-check': 'Alt-q',
+      'open-helper': 'Ctrl-Shift-Space',
       'open-suggest': 'Ctrl-Space',
       'toggle-meta-lines': 'Ctrl-Shift-m',
     })

@@ -1,6 +1,6 @@
 import { ItemView, Notice, type WorkspaceLeaf } from 'obsidian'
 import { validGanttLook } from '../../settings/settings'
-import { createGantt, cssText, type GanttLook, type GanttField, type GanttMenuTarget, type GanttProps, type GanttRow, type GanttScale, type GanttSpan } from 'svelte-gantt-lib'
+import { createGantt, cssText, type GanttLook, type ExternalDrop, type GanttField, type GanttMenuTarget, type GanttProps, type GanttRow, type GanttScale, type GanttSpan } from 'svelte-gantt-lib'
 import { createInShadow, type ViewHandle } from '../shadow-mount'
 import { mountScopeBar, type ScopeBar } from '../scope-bar'
 import { ScopeController } from '../scope-controller'
@@ -15,6 +15,7 @@ import { applyToFile } from '../apply'
 import { setLockAt } from '../lock-ops'
 import { openMilestoneModal } from '../milestone-ops'
 import { openAtLine } from '../navigate'
+import { handleExternalDrop } from '../external-drop'
 import { locateLine } from '../task-locate'
 import type MyworkPlugin from '../../main'
 
@@ -237,6 +238,8 @@ export class MyworkGanttView extends ItemView {
         void plugin.saveAll()
         this.refresh()
       },
+      // エディタで選んだ文字が落とされた：その行へ実施日時を書き、日時ヘルパーを開く（TASK-78）
+      onExternalDrop: (drop: ExternalDrop) => void handleExternalDrop(plugin, drop),
       onOpen: (id: string) => {
         const key = parseTaskKey(id)
         if (key) void openAtLine(this.app, key.path, key.line)

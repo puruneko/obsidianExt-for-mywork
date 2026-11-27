@@ -76,6 +76,29 @@ describe('ダッシュボード（案件タブ）', () => {
     expect(closed).toContain('閉じた案件 1 件')
   })
 
+  it('TASK-71 AC7: 保存された設定なしで開くと、並びは「優先度」で、取っ手はつかめる（data-sortable が true）', async () => {
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-view-open"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(
+      async () => browser.execute(() => !!(window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-sort"]')),
+      { timeout: 5000, interval: 100, timeoutMsg: '並び方のメニューが出ない' },
+    )
+    const label = await browser.execute(() => (window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-sort"]')?.textContent ?? '')
+    expect(label).toContain('優先度')
+    const sortable = await browser.execute(() =>
+      (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-handle"]').map((h) => h.getAttribute('data-sortable')),
+    )
+    expect(sortable.length).toBeGreaterThan(0)
+    expect(sortable.every((s) => s === 'true')).toBe(true)
+    // メニューを閉じる（次の場面に残さない）
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('.workspace-leaf.mod-active [data-testid="db-view-open"]') as HTMLElement).click()
+      return null
+    })
+  })
+
   it('案件名を押すと、その案件の見出し 1 の行にカーソルが移る', async () => {
     await clickIn('勤怠システムの更新', '.db-project-name')
     await browser.waitUntil(async () => (await activeCursor()).path === SHELF, { timeout: 5000, interval: 100 })
@@ -242,8 +265,25 @@ describe('ダッシュボード（案件タブ）', () => {
       async () => browser.execute(() => ((window as unknown as MwWin).mwqa('.suggestion-item')).some((e) => (e.textContent ?? '').includes('古い案件'))),
       { timeout: 3000, interval: 100 },
     )
+    // 開いた一覧（モーダル）を閉じる。残ると、あとの場面のドラッグの座標が modal-bg に当たる
+    await closeModals()
   })
 })
+
+/** 開いているモーダルをすべて閉じる（Escape。閉じるまで待つ） */
+async function closeModals(): Promise<void> {
+  for (let i = 0; i < 3; i++) {
+    const open = await browser.execute(() => document.querySelectorAll('.modal-container').length)
+    if (open === 0) return
+    await browser.keys(['Escape'])
+    await browser.pause(300)
+  }
+  await browser.waitUntil(async () => (await browser.execute(() => document.querySelectorAll('.modal-container').length)) === 0, {
+    timeout: 3000,
+    interval: 100,
+    timeoutMsg: 'モーダルが閉じない',
+  })
+}
 
 describe('ダッシュボード：置き場所・次の区切りの言葉・フォルダごとにまとめる（TASK-60）', () => {
   const groupOn = () => browser.execute(() => (window as any).app.plugins.plugins['mywork'].settings.dashboard.groupByFolder as boolean)
@@ -318,5 +358,88 @@ describe('ダッシュボード：置き場所・次の区切りの言葉・フ�
     await openDashboard()
     await browser.waitUntil(async () => (await folders()).length > 0, { timeout: 3000, interval: 100, timeoutMsg: '開き直したら、まとめていない' })
     expect(await groupOn()).toBe(true)
+  })
+
+  it('4（TASK-72 AC5）: まとめているとき、同じフォルダの案件を上へドラッグすると、その 2 件の優先度が入れ替わり、ほかのフォルダの 2 件の順は変わらない', async () => {
+    const files = ['フォルダ甲/甲.md', 'フォルダ乙/乙.md']
+    await writeVaultFile(files[0], '# 甲1\n- @優先度: 10\n\n## タスク\n- [ ] 甲1のタスク\n\n# 甲2\n- @優先度: 11\n\n## タスク\n- [ ] 甲2のタスク\n')
+    await writeVaultFile(files[1], '# 乙1\n- @優先度: 12\n\n## タスク\n- [ ] 乙1のタスク\n\n# 乙2\n- @優先度: 13\n\n## タスク\n- [ ] 乙2のタスク\n')
+    try {
+      await browser.execute(async () => {
+        const p = (window as any).app.plugins.plugins['mywork']
+        p.settings.dashboard.groupByFolder = true
+        p.settings.dashboard.sortMode = 'priority'
+        await p.applySettings()
+        return null
+      })
+      await openDashboard()
+      await browser.waitUntil(async () => (await projectNames()).includes('乙2') && (await projectNames()).includes('甲2'), {
+        timeout: 5000,
+        interval: 100,
+        timeoutMsg: '甲・乙の案件が出ない',
+      })
+      const priority = async (file: string, name: string): Promise<number> => {
+        const text = (await readVaultFile(file)) as string
+        const part = text.slice(text.indexOf(`# ${name}\n`))
+        return Number(/@優先度: (\d+)/.exec(part)?.[1] ?? '0')
+      }
+      const before乙 = (await priority(files[1], '乙1')) < (await priority(files[1], '乙2'))
+      expect(before乙).toBe(true)
+
+      // 前の場面のモーダルが残っていても左右されないよう、先に閉じる
+      await closeModals()
+      // 設定を変えた直後の描き直しが落ち着くのを待つ（途中の位置で測ると、つかむ場所がずれる）
+      await browser.pause(800)
+      const idFrom = await projectId('甲2')
+      const idTo = await projectId('甲1')
+      const pos = await browser.execute(
+        (a: string, b: string) => {
+          const handle = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${a}"] [data-testid="db-handle"]`) as HTMLElement
+          const target = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${b}"]`) as HTMLElement
+          // 画面の外にあるとポインタを動かせないので、先に見える所へスクロールする
+          handle.scrollIntoView({ block: 'center' })
+          const h = handle.getBoundingClientRect()
+          const t = target.getBoundingClientRect()
+          return { fromX: h.left + h.width / 2, fromY: h.top + h.height / 2, toY: t.top + 2, win: window.innerHeight }
+        },
+        idFrom,
+        idTo,
+      )
+      // ドラッグの直前：つかむ点が取っ手の上、落とす点が案件の行の中であること（ほかのものが重なっていないこと）
+      const hit = await browser.execute(
+        (x: number, y1: number, y2: number) => {
+          const w = window as unknown as MwWin
+          const inside = (y: number): string => {
+            const roots = [document, ...w.mwqa('.mw-shadow-host').map((h) => (h as HTMLElement).shadowRoot).filter((r): r is ShadowRoot => !!r)]
+            for (const r of roots) {
+              const el = r.elementFromPoint(x, y)
+              if (el && !el.classList.contains('mw-shadow-host')) return el.closest('[data-testid="db-project"]') ? 'row' : el.className
+            }
+            return 'none'
+          }
+          return { from: inside(y1), to: inside(y2) }
+        },
+        Math.round(pos.fromX),
+        Math.round(pos.fromY),
+        Math.round(pos.toY),
+      )
+      expect(hit).toEqual({ from: 'row', to: 'row' })
+      await browser
+        .action('pointer', { parameters: { pointerType: 'mouse' } })
+        .move({ x: Math.round(pos.fromX), y: Math.round(pos.fromY) })
+        .down()
+        .move({ x: Math.round(pos.fromX), y: Math.round((pos.fromY + pos.toY) / 2) })
+        .move({ x: Math.round(pos.fromX), y: Math.round(pos.toY) })
+        .up()
+        .perform()
+      await browser.waitUntil(async () => (await priority(files[0], '甲2')) < (await priority(files[0], '甲1')), {
+        timeout: 5000,
+        interval: 200,
+        timeoutMsg: `甲2 の優先度が甲1 より小さくならない（位置: ${JSON.stringify(pos)}）`,
+      })
+      expect((await priority(files[1], '乙1')) < (await priority(files[1], '乙2'))).toBe(true)
+    } finally {
+      for (const f of files) await deleteVaultFile(f)
+    }
   })
 })

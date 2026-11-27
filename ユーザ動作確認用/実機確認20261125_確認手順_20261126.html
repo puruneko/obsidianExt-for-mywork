@@ -1,0 +1,397 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>実機確認 2026-11-25 の確認手順</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --surface: #ffffff; --ink: #1f2430; --ink-2: #4a5160; --ink-3: #7a8292;
+    --line: #d9dde5; --accent: #2b5fb4; --on-accent: #ffffff;
+    --ok: #1d7a46; --ok-bg: #e3f4ea; --ng: #b3261e; --ng-bg: #fbe7e5; --hold: #8a5a00; --hold-bg: #fff1d6;
+    --code-bg: #eef0f4;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #16181d; --surface: #1f2229; --ink: #e8eaf0; --ink-2: #b7bcc9; --ink-3: #8a91a1;
+      --line: #343944; --accent: #7fa8ee; --on-accent: #0f1b33;
+      --ok: #62c98f; --ok-bg: #153524; --ng: #ff8a80; --ng-bg: #3d1b19; --hold: #f0c36a; --hold-bg: #3a2e12;
+      --code-bg: #2a2e38;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #16181d; --surface: #1f2229; --ink: #e8eaf0; --ink-2: #b7bcc9; --ink-3: #8a91a1;
+    --line: #343944; --accent: #7fa8ee; --on-accent: #0f1b33;
+    --ok: #62c98f; --ok-bg: #153524; --ng: #ff8a80; --ng-bg: #3d1b19; --hold: #f0c36a; --hold-bg: #3a2e12;
+    --code-bg: #2a2e38;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.7 "Hiragino Sans", "Yu Gothic UI", "Noto Sans JP", system-ui, sans-serif; }
+  header.top { padding: 24px 16px 8px; max-width: 1040px; margin: 0 auto; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 19px; margin: 32px 0 8px; padding-bottom: 4px; border-bottom: 2px solid var(--line); }
+  h3 { font-size: 16px; margin: 20px 0 6px; }
+  main { max-width: 1040px; margin: 0 auto; padding: 0 16px 80px; }
+  .lead { color: var(--ink-2); margin: 0 0 8px; }
+  code { background: var(--code-bg); padding: 1px 6px; border-radius: 4px; font: 13px/1.5 ui-monospace, "Cascadia Mono", Consolas, monospace; word-break: break-word; }
+  .box { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 16px; margin: 10px 0; }
+  .warn { border-left: 4px solid var(--hold); }
+  .imp { border-left: 4px solid var(--ng); }
+  .tag { display: inline-block; font: 600 12px ui-monospace, Consolas, monospace; background: var(--ng-bg); color: var(--ng); border-radius: 10px; padding: 0 8px; margin-right: 6px; }
+  .toolbar { position: sticky; top: 0; z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); padding: 8px 16px; }
+  .toolbar-in { max-width: 1040px; margin: 0 auto; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; }
+  .progress { flex: 1 1 220px; min-width: 200px; }
+  .bar { height: 10px; background: var(--code-bg); border-radius: 6px; overflow: hidden; display: flex; }
+  .bar span { display: block; height: 100%; }
+  .bar .ok { background: var(--ok); } .bar .ng { background: var(--ng); } .bar .hold { background: var(--hold); }
+  .progress small { color: var(--ink-2); }
+  button { font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
+  .case { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; margin: 10px 0; }
+  .case[data-state="ok"] { border-left: 5px solid var(--ok); }
+  .case[data-state="ng"] { border-left: 5px solid var(--ng); }
+  .case[data-state="hold"] { border-left: 5px solid var(--hold); }
+  .case > summary { list-style: none; cursor: pointer; padding: 10px 14px; display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+  .case > summary::-webkit-details-marker { display: none; }
+  .cid { font: 600 13px ui-monospace, Consolas, monospace; color: var(--accent); min-width: 2.6em; }
+  .ctitle { font-weight: 600; flex: 1 1 280px; }
+  .badge { font-size: 12px; padding: 1px 8px; border-radius: 10px; background: var(--code-bg); color: var(--ink-2); }
+  .badge.ok { background: var(--ok-bg); color: var(--ok); } .badge.ng { background: var(--ng-bg); color: var(--ng); } .badge.hold { background: var(--hold-bg); color: var(--hold); }
+  .cbody { padding: 0 16px 14px; border-top: 1px solid var(--line); }
+  .cbody h4 { margin: 12px 0 2px; font-size: 13px; color: var(--ink-2); }
+  .cbody ol, .cbody ul { margin: 2px 0 0; padding-left: 1.5em; }
+  .cbody li { margin: 2px 0; }
+  .exp li::marker { content: "✔ "; color: var(--ok); }
+  .known li::marker { content: "※ "; color: var(--hold); }
+  .judge { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: center; margin-top: 12px; }
+  .judge label { cursor: pointer; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--line); }
+  .judge label:has(input:checked) { background: var(--code-bg); font-weight: 600; }
+  .judge textarea { flex: 1 1 100%; min-height: 38px; font: inherit; color: var(--ink); background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; }
+  table { border-collapse: collapse; width: 100%; background: var(--surface); }
+  th, td { border: 1px solid var(--line); padding: 6px 10px; text-align: left; font-size: 14px; vertical-align: top; }
+  @media (max-width: 640px) { th, td { font-size: 13px; padding: 5px 6px; } .case > summary { padding: 8px 10px; } }
+  @media print { .toolbar { display: none; } .case { break-inside: avoid; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>実機確認（2026-11-25 の改修）の確認手順</h1>
+  <p class="lead">Windows 11 の Obsidian で、今回の改修（サジェスト・日時ヘルパー・キー・Esc・ドロップ・過去の予定・案件タブの並べ替え）と、前回（2026-11-19）の未確認の分を確かめます。番号は作業依頼の項目の番号です。見出しの <code>R1</code>〜<code>R19</code> は、要望（<code>ユーザからの要望.markdown</code>）の項目の番号です。</p>
+</header>
+
+<div class="toolbar">
+  <div class="toolbar-in">
+    <div class="progress">
+      <div class="bar" aria-hidden="true"><span class="ok" id="bar-ok"></span><span class="ng" id="bar-ng"></span><span class="hold" id="bar-hold"></span></div>
+      <small id="progress-text"></small>
+    </div>
+    <button id="b-open">すべて開く</button>
+    <button id="b-close">すべて閉じる</button>
+    <button id="b-copy" class="primary">結果をコピー</button>
+    <button id="b-json">JSON で保存</button>
+  </div>
+</div>
+
+<main>
+
+<h2 id="important">0. 先に決めてほしいこと（<code>#important</code>・3 つだけ）</h2>
+<div class="box imp">
+  <h3><span class="tag">#important</span>1. キーがぶつからないか（項目 13・14）</h3>
+  <p>Ctrl+Space・Ctrl+Shift+Space・Ctrl+Q・Ctrl+右クリックが、Windows 11 の Obsidian で、ほかの動き（日本語入力の切り替え・Obsidian の既定のキー・右クリックのメニュー）とぶつからないかは、実機でないと分かりません。ぶつかったら、その項目の欄に書いてください。別のキーに替えます。</p>
+  <h3><span class="tag">#important</span>2. Esc で日時ヘルパーが閉じるか（項目 18）</h3>
+  <p>Obsidian では Esc が効かないという報告がありました。直し方は推測で入れたので、実機で効くかを見てください。効かない場所があれば、その場所を書いてください。</p>
+  <h3><span class="tag">#important</span>3. ガントの既定の行の高さ（前回の項目 10・質問-005）</h3>
+  <p>24.5px のまま（AI の仮定）にするか、28px にするかを、前回の項目 10 を見たうえで、記録の文書 doc-25 の質問-005 の対応欄に答えてください。</p>
+</div>
+<div class="box">
+  <ul>
+    <li><b>上の 3 つ以外は、AI の仮定のままでよければ、何もしなくてよい</b>です。気になった所だけを、項目の欄に書いてください。返事がない項目は「未確認」として扱い、止まりません。</li>
+    <li>前回の代理回答 6 件（doc-25 の質問-001〜004・006・007）は、確認手順の項目で問題がなければ、各項目に「この答えでよい」を付けてください。</li>
+    <li>前回の C-006（11/17 の記録の過去分を新しい形で書き直すか）は、答えがなければ書き直しません。</li>
+  </ul>
+</div>
+
+<h2 id="premise">1. 先に読むこと・準備</h2>
+<div class="box warn">
+  <ul>
+    <li><b>オーナーの Vault（<code>/mnt/c/Users/progp/workspace/obsidian/</code>）では、AI は何もしていません。</b>確認用の複製（<code>ユーザ動作確認用/vault2</code>）の中で確かめてください。自分の本物の Vault では確かめません。</li>
+    <li>今回の確かめ用の md は <code>実機確認20261125.md</code>（項目 11〜21）と、<code>実機確認20261125案件/甲/</code>・<code>乙/</code>（案件 1〜12。項目 22）です。前回の分は <code>実機確認20261119.md</code> を使います。</li>
+    <li><b>項目 16〜21 は、確かめ用の md の文字を書き換えます。</b>確かめたあと、Ctrl+Z で戻すか、md を捨ててかまいません（<code>vault2</code> は確認用です）。</li>
+    <li>キーを押す前に、日本語入力は <b>オフ（半角）</b>にしてください。</li>
+    <li>見えるはずのものと違ったら「気になった所あり」にして、見たままを書いてください。結果はこの画面を開いているブラウザに自動で保存されます。</li>
+  </ul>
+</div>
+<ol>
+  <li><code>main.js</code>・<code>manifest.json</code>・<code>styles.css</code> を、<code>obsidianExt-for-mywork/</code> の直下から <code>vault2/.obsidian/plugins/mywork/</code> に入れ替える。WSL からなら <code>ユーザ動作確認用/</code> で <code>./プラグインを入れる.sh ./vault2</code> と打つ。</li>
+  <li>Obsidian を<b>完全に閉じて</b>（タスクトレイからも閉じる）開き直し、<code>vault2</code> を「フォルダを Vault として開く」。</li>
+  <li>設定 → コミュニティプラグイン → 「制限モード」をオフ → <b>mywork</b> をオンにする。</li>
+</ol>
+
+<h2 id="prev">2. 前回の分（2026-11-19 の項目。R18）</h2>
+<p class="lead">前回の項目 1〜5・7・8・10 を、同じ手順で再掲します。前回の項目 6（Ctrl+Alt+Space・Ctrl+Space・Ctrl+Shift+Space）と 9（差し込みの枠の中のキー）は、キーが新しくなったので、今回の項目 13・14 に代わりました。</p>
+<div id="prev-root"></div>
+
+<h2 id="cases">3. 今回の確認項目（11〜22）</h2>
+<p class="lead">各項目を開き、手順を 1 つずつ行い、見えるはずのものと比べます。モックの番号は、改修プランレポート（<code>改修プランレポート_20261125.html</code>）のモックです。</p>
+<div id="cases-root"></div>
+
+<h2 id="out">4. 範囲の外・既知の制限</h2>
+<ul>
+  <li>オーナーの Vault へのコピーは、オーナーが行います。</li>
+  <li>全件の Obsidian E2E（自動の確かめ）では、時刻に依存する <code>meeting.e2e.ts</code>・全件の中だけ切れることがある <code>context-click.e2e.ts</code>・<code>source-mode.e2e.ts</code> が落ちることがあります（単独では通ります）。実機の動きの退行ではありません。</li>
+  <li>E2E のドラッグはすべて合成イベントです。ドラッグで「エディタの選んだ文字が消えない」ことは、実機（項目 19・20）でだけ確かめられます。</li>
+  <li>dashboard: 並べ替えられない案件だけが 1 つあるときにドラッグが始まらないことの E2E はありません（R19）。</li>
+  <li>前回の既知の制限（R19）: <code>##zz</code> のような当たらない打ちかけで Ctrl+Space を押したときは、全部を出す形に変わりました（項目 12）。題が 2 段に折り返す行の E2E はありません（項目 11 で見ます）。</li>
+  <li>前回の TASK-69 の受け入れ基準 #2（「Alt+Space だけでは補助が出ない」）は、Ctrl+Alt+Space 自体を外したので不要になりました（項目 14 の「Alt+K・Ctrl+Alt+Space では何も起きない」で足ります）。前回の追加の要望 C-009（ショートカット 3 つ）は、今回のキー（Ctrl+Space・Ctrl+Shift+Space・Ctrl+Q）に置き換わり、項目 13・14 で確かめます。</li>
+  <li>取消（Esc）のあとの Ctrl+Z の動き（項目 19）は、見て書いてもらうだけです。Obsidian の undo と合わせるかは、見た結果で決めます。</li>
+</ul>
+
+</main>
+
+<script>
+const KEY = 'real-check-20261125-v1';
+const OLD = [
+{ id:'1', r:'R18', t:'入れ替え：Obsidian を完全に閉じて開き直す', w:'入れ替えたあと、mywork が有効のまま、エラーが出ないことを確かめる。', f:'準備の 1〜3',
+  s:['main.js・manifest.json・styles.css を、Vault の <code>.obsidian/plugins/mywork/</code> に入れ替える。',
+     'Obsidian を完全に閉じる（タスクトレイのアイコンからも閉じる）。開き直して、vault2 を開く。'],
+  e:['開き直したあとも、mywork が有効で、エラーの小窓（「読み込みに失敗しました」）が出ない。'], k:[] },
+{ id:'2', r:'R18', t:'6 個ずつ出ない：箱・表示フィルタ・「あと N 日」が 1 個ずつ', w:'無効にして有効にし直しても、部品が 6 個ずつ出ないことを確かめる。', f:'<code>実機確認20261119.md</code> を開いたままにする',
+  s:['設定 → コミュニティプラグイン で mywork を無効にし、すぐ有効にする。これを 3 回くり返す。',
+     '「社員旅行の準備」の期限の行と、「幹事への依頼文を書く」の行、ノートの上の行を見る。'],
+  e:['「社員旅行の準備」の期限の行に「あと N 日」（期限が過ぎていれば「N 日超過」）が 1 個だけ出る。N の値ではなく、1 個だけかを見る。',
+     '「幹事への依頼文を書く」の箱（ <code>&gt;</code> ）が 1 個だけ、行の先頭に出る。',
+     'ノートの上の表示フィルタの行（「表示：全部 ・ メタ情報 ON」）が 1 本だけ。',
+     '3 回くり返しても、どれも増えない。'], k:[] },
+{ id:'3', r:'R18', t:'部品の数：app.workspace.editorExtensions.length が増えない', w:'無効・有効をくり返しても、エディタの部品の数が増えないことを確かめる。', f:'項目 2 と同じノートを開いたまま',
+  s:['Ctrl+Shift+I で開発者ツールを開き、Console で <code>app.workspace.editorExtensions.length</code> と入力して Enter。その数を「base」として覚える（有効にして、ノートを開いた直後）。',
+     '設定 → コミュニティプラグイン で mywork を無効にし、有効にする。これを 3 回くり返し、その都度、数を見る。'],
+  e:['有効にした直後の数は、いつも base と同じ（ほかのプラグインがない Vault では 2）。',
+     '3 回くり返しても、数が base より増えない。無効にしたときは、base より 1 少ない。'],
+  k:['base の値は、ほかのプラグインの分だけ多くなる。大事なのは増えないこと。'] },
+{ id:'4', r:'R18', t:'ソースモード：箱が出ず、行が本文と同じ大きさ', w:'ソースモードで、箱が出ず、メタ行の字が本文と同じ大きさになることを確かめる。', f:'項目 2 と同じノート',
+  s:['<b>Ctrl+Q</b> でソースモードにする（前回は Ctrl+Shift+Space。キーが新しくなった）。',
+     '新しいタブで同じノートを開く。さらに、分割（右クリック → 右に分割）で開く。'],
+  e:['ソースモードでも、箱（ <code>&gt;</code> や <code>!</code> の形）は出ない。',
+     '「- @期限: …」などの行の字が、本文と同じ大きさ。',
+     '新しいタブ・分割で開いても、同じに見える。'], k:[] },
+{ id:'5', r:'R18', t:'ボタン：短い題は同じ行の右端、長い題は行の下の右端', w:'「通知を追加」「リマインドタスクを追加」のボタンの位置と透け方を確かめる。', f:'ライブプレビュー。<code>実機確認20261119.md</code>',
+  s:['「幹事の A さんへ可否を確認」の行にカーソルを置く。',
+     '「題がとても長いタスクの例…」の行にカーソルを置く。'],
+  e:['短い題の行では、2 つのボタンが、同じ行の右端に並ぶ。',
+     '長い題の行では、ボタンが題の文字と重なるときだけ、行の下の右端に出る。確かめるには、ノートの表示の幅を狭める（サイドバーを開く・ウィンドウを小さくする）。',
+     'ボタンの面が透けて、後ろの文字がうっすら見える。文字と線は透けていない（モック 4）。'], k:[] },
+{ id:'7', r:'R18', t:'見た目の差：ラベル・タグ・メタ行・ガント・ダッシュボード', w:'表の縦の線・タグのラベル・メタ行の名前・ガントの目盛り・「コピーしました」の見た目を確かめる。', f:'<code>実機確認20261119.md</code>（ライブプレビュー）・ガント・ダッシュボード',
+  s:['md の「ラベルの行」の節（「場所：」「日時：」「持ち物：」の 3 行）の縦の線と、「MTGメモ」の節の帯のラベルを見る。「期限」のメタ行の名前の字の大きさも見る。',
+     'コマンドパレット（Ctrl+P）で「ガントを開く」。上の目盛りの切り替え（日・半日・3 時間・時間）の高さと、選んだものの色を見る。',
+     'コマンドパレットで「ダッシュボードを開く」。「マイビュー」のタブで、「クエリをコピー」を押す。出る「コピーしました。…」の知らせの場所を見る。'],
+  e:['表の縦の線が、前より薄い。',
+     'タグのラベル「MTGメモ」は 11px の太字。メタ行の名前は、本文より少し小さい。',
+     'ガントの目盛りの切り替えは 28px の高さ。選んだものが濃い色。',
+     'ダッシュボードの「コピーしました」は、一覧の下に出る。'], k:['ガントの案件の行を空にしないため、ガントは案件の中にカーソルを置いてから開く。'] },
+{ id:'8', r:'R18', t:'メタ行の名前の大きさ：名前の字 ÷ 本文の字 が 0.87〜0.91', w:'本文の字の大きさを変えても、メタ行の名前の比が保たれることを確かめる。', f:'メタ情報 ON。<code>実機確認20261119.md</code>',
+  s:['設定 → 外観 → 文字の大きさ（本文）を <b>16</b> にする。開発者ツールの Elements で、「期限」の名前（<code>.mw-meta-name</code>）の computed の font-size を 16 で割る。',
+     '本文の字を <b>20</b> にして、同じく名前の字 ÷ 20 を求める。'],
+  e:['16 のとき・20 のとき、どちらも 0.87〜0.91 に入る（例: 14px ÷ 16 = 0.875）。ライトとダークで同じ比。'], k:[] },
+{ id:'10', r:'R18', t:'ガントの行の高さ：案件のバーが行の上寄り（上から 5px）に出る', w:'ガントの案件のバーが行の上寄りに出ることを確かめる（質問-005 の答えは、上の 0 章の 3）。', f:'ガントを開き、案件のバーが出ている状態',
+  s:['ガントのビューを開く。案件のバーを見る。',
+     '開発者ツールの Elements で、行の要素の上端とバーの要素の上端の差を見る。'],
+  e:['バーは行の上寄りに出る（上端の差がおよそ 5px）。バーが行の下に寄らない。'],
+  k:['既定の行の高さ（24.5px）のままでよいかは、この項目では判定しない（0 章の 3）。判定は「バーの位置」だけ。'] }
+];
+
+const NEW = [
+{ id:'11', r:'R1・R4・R6', t:'サジェストを開く：Ctrl+Space で 3 列の一覧が出る', w:'タスクの行の終わりで Ctrl+Space を押すと、3 列の一覧が出て、分類の間に横の線があることを確かめる。', f:'<code>実機確認20261125.md</code> の「項目 11・12 サジェストを開く行」の節。ライブプレビュー',
+  s:['「- [ ] A 社の見積もりを出す」の行の終わりをクリックし、<b>Ctrl+Space</b> を押す。',
+     '↑↓ で選びを動かし、Esc で閉じる（md は変わらない）。',
+     'Ctrl+Q でソースモードにして、1・2 をくり返す。Obsidian の外観をライトとダークにして、見た目も比べる。',
+     '「題がとても長いタスクの例…」（2 段に折り返す行）の終わりでも開く。'],
+  e:['一覧が、行の下に重なって出る。行の高さは変わらない。',
+     '3 列：1 列目＝印（⏱・@・##・🔔・☰）、2 列目＝名前、3 列目＝説明。<b>2 列目の左端がそろう</b>。「リマインドタスクを追加」の名前が説明に重ならない。説明が長い行は「…」で切れる。',
+     '分類の間に横の線が 2 本。日時（時刻を挿入・実施日時・想定期間・期限）／種類（小タスク・会議・枠・依頼・他人の作業・リマインド・小タスク枠・raw）／操作と補助（通知を追加・リマインドタスクを追加・プロパティ）。（モック 1）',
+     '入力画面が開く候補（時刻を挿入・実施日時・想定期間・期限・プロパティ）の右端に「…」。下に「↑↓ 選ぶ　Enter 決める　Esc 閉じる　「…」は入力画面が開く」。',
+     'ソースモード・ライト・ダークでも同じ形。2 段の行でも、一覧が行に重ならない。'],
+  k:['一覧は、モックより項目が多い（モックは「…」で省いている）。名前の列が 12em なので、前より説明が「…」で切れる行が増えた。'] },
+{ id:'12', r:'R4・R5・R19', t:'場所で変わる：種類の置き換え・見出し・日時の値・そのほかの行', w:'カーソルの場所によって、出る候補と先頭が変わり、選ぶと置き換わることを確かめる。', f:'<code>実機確認20261125.md</code> の同じ節。ライブプレビュー',
+  s:['「- [ ] 定例の準備 ##小タスク」の <code>##小タスク</code> の中（「小」の上）をクリックして Ctrl+Space。↓ を 1 回押して「会議」を選び、Enter。確かめたら Ctrl+Z で戻す。',
+     '見出し 1「# 実機確認 20261125 の確かめ用」の終わりで Ctrl+Space。見出し 2（「## 項目 11・12 …」）の終わりでも。どちらも Esc で閉じる。',
+     '「見積もりを出す」の下の「- @実施日時: …」の、日付の値の中をクリックして Ctrl+Space。Enter で開いた日時ヘルパーは Esc で閉じる。',
+     '次の行で Ctrl+Space を押し、一覧を見て Esc：「わからない：…」の行・「連絡は 11-20 までに…」の文の「11-20」の上・引用の行・空の行・「…raw の配下です」の行・「打ち合わせの文言を決める ##zz」の行の終わり。'],
+  e:['1：種類の分類が先頭で、「小タスク（今）」が選ばれている。Enter で <code>##小タスク</code> が <code>##会議</code> に置き換わる。下に日時・操作と補助の候補が続く（モック 2）。',
+     '2：見出し 1 は、先頭に「完了」（説明「この案件を終える（##終了）」）と「raw」、その下に実施日時・期限（モック 3 の左）。見出し 2 は、完了と raw だけ。',
+     '3：先頭が「日時を変える」（説明「日時ヘルパーを今の値で開く」。右端に「…」）、その下に「想定期間」だけ（「実施日時」と「期限」はこの項目にすでにあるので出ない。つまり全部で 2 件）（モック 3 の右。モックは期限のない例）。',
+     '4：「わからない：」の行は「わかった：」。「11-20」の上は「この語を日時にする」が先頭。引用と空の行は、時刻を挿入が出る（空の行は「わからない：」も）。raw の配下は、何も出ず通知も出ない。<code>##zz</code> の行は、全部の候補が出て、「（今）」の付く候補がなく、先頭が選ばれている（R19）。'],
+  k:['モック 3 は、md の文字の見本が説明用。実際の md はパーサーの書き方（<code>2099-12-31T10:00/10:30</code> の形）。名前「完了」は今の <code>##終了</code> を指す（質問-111）。'] },
+{ id:'13', r:'R2・R7', t:'右クリック：Ctrl+右クリックでサジェスト、Ctrl+Shift+右クリックでヘルパーが直接開く', w:'Ctrl 付きの右クリックで、Obsidian の右クリックのメニューが出ずに、サジェスト・ヘルパーが開くことを確かめる（Windows でぶつからないか）。', f:'<code>実機確認20261125.md</code>。ライブプレビューとソースモードの両方',
+  s:['Ctrl を押しながら、「- [ ] A 社の見積もりを出す」の行を右クリックする。',
+     'Ctrl+Shift を押しながら、「見積もりを出す」の下の「- @実施日時: …」の日付の値を右クリックする。次に、「A 社の見積もりを出す」の行を Ctrl+Shift+右クリックする。それぞれ Esc で閉じる。',
+     'キーを押さずに、「A 社の見積もりを出す」の行を右クリックする。メニューの「候補を開く」を選ぶ。',
+     'Ctrl+Q でソースモードにして、1〜3 をくり返す。'],
+  e:['1：Obsidian のメニューが出ずに、サジェストの一覧が開く。一覧が開いたあと、すぐ閉じない（Windows でマウスを離したときにメニューの合図が来ても）。',
+     '2：日時の値の上は日時ヘルパー、タスクの行はプロパティパネルが直接開く。メニューは出ない。',
+     '3：Obsidian のメニューに、mywork の項目の先頭として「候補を開く」がある。選ぶと、<b>右クリックした位置にカーソルが動いたうえで</b>一覧が開く。',
+     'Ctrl+右クリックは、文字を選んでいても選びを解除して、押した位置で開く。候補が 0 件の場所（raw の配下）では、何も開かず通知も出ない。'],
+  k:['3 のカーソルの動きは、E2E が合成イベントのため、実機でだけ確かめられる。<b>Windows の Obsidian でぶつかったら、ここに書いてください（0 章の 1）。</b>'] },
+{ id:'14', r:'R3・R7', t:'キー：Ctrl+Shift+Space（補助）・Ctrl+Q（ソースモード）・外したキー', w:'新しいキーが動き、外したキーでは何も起きず、ほかの動きとぶつからないことを確かめる。', f:'<code>実機確認20261125.md</code>と、<code>記録/差し込みの見本.md</code>',
+  s:['「見積もりを出す」の下の日付の値の中で <b>Ctrl+Shift+Space</b>（日時ヘルパー）。「A 社の見積もりを出す」の行で同じ（プロパティパネル）。「連絡は 11-20 までに…」の「11-20」の上でも同じ（その語を置き換えるヘルパー）。Esc で閉じる。',
+     '<b>Ctrl+Q</b> を押す。ライブプレビューとソースモードが入れ替わる。もう一度で戻る。読む画面（閲覧）で押しても、何も変わらない。',
+     '<b>Alt+K</b> と <b>Ctrl+Alt+Space</b> を押す。設定 → ホットキー で「mywork」を探し、3 つのコマンドのキーを見る。',
+     '<code>記録/差し込みの見本.md</code> の最初の差し込みの枠の中のタスクの題で、Ctrl+Space と Ctrl+Shift+Space を押す。'],
+  e:['1：日付の値の上は日時ヘルパー、タスクの行はプロパティパネル、日時らしい語の上は置き換えのヘルパーが開く。',
+     '2：Ctrl+Q で入れ替わる。Obsidian やウィンドウのほかの動き（閉じる・終了など）が起きない。',
+     '3：Alt+K・Ctrl+Alt+Space では何も起きない。ホットキーの画面に、「mywork: カーソルの場所の候補を開く」＝Ctrl+Space、「mywork: カーソルの場所の補助を開く（日付・プロパティ）」＝Ctrl+Shift+Space、「mywork: ライブプレビューとソースモードを切り替える」＝Ctrl+Q が出る。「決まった書き方の候補」のコマンドがない。',
+     '4：枠の中でも、候補の一覧とプロパティパネルが開く（前回の項目 9 の分）。'],
+  k:['過去に自分で割り当てたホットキーが Obsidian に残っていれば、3 の画面に古いキーが出る。出たら書いてください。日本語入力が「オン」だと Ctrl+Space は日本語入力に取られることがある（オフにして押す）。'] },
+{ id:'15', r:'R8', t:'自動で出ない：##・日時らしい語・@実施日時: を打っても何も出ない', w:'打っただけでは、サジェストも日時ヘルパーも出ないことを確かめる。', f:'<code>実機確認20261125.md</code> の「項目 15 打って確かめる行」。ライブプレビュー',
+  s:['「- [ ] 打って確かめる…」の行の終わりで、半角で <code> ##</code>（空白と ## ）を打つ。',
+     '続けて <code> 11-20</code> を打つ。',
+     'Enter で次の行を作る（<code>- [ ] </code> が自動で付く）。その <code>- [ ] </code> を消し（Shift+Home のあと Delete）、半角の空白 2 つのあとに <code>- @</code> を打ち、「実施日時」を日本語入力で打ち、<code>: </code>（コロンと空白）を打つ。つまり <code>  - @実施日時: </code> の<b>メタ行</b>の形にする（前の版で、ここで日付ピッカーが自動で開いた）。',
+     '打った文字を Backspace か Ctrl+Z で消す。設定 → mywork を開き、「入力」の節を見る。'],
+  e:['どの場面でも、mywork の候補の一覧も日時ヘルパーも出ない（打っている間も、少し待っても）。特に、メタ行の <code>@実施日時: </code> のあとで、日時ヘルパーが勝手に開かない。',
+     '設定の「入力」の節に、「日時らしい入力の候補」の行がない（「すぐ選べる日」「作業中にしたらゴールを聞く」などはある）。'],
+  k:['Obsidian 本体の候補（リンク・タグ）が出ることがあるが、mywork のものではない。'] },
+{ id:'16', r:'R9・R10・R11', t:'日時ヘルパー（日をまたぐ）：形・開始と終了の 2 行・結果の 1 行', w:'日時ヘルパーの作りと、日をまたぐ範囲を入れて md に書けることを確かめる。', f:'<code>実機確認20261125.md</code> の「項目 16・17・18 日時ヘルパー」の節。ライブプレビュー',
+  s:['「日をまたぐ作業を足す」の行の終わりで Ctrl+Space を押し、「実施日時」を選んで Enter。ヘルパーが開く。上から順に見る。',
+     '「開始」の時刻の欄に <code>22:00</code> を打って Tab。「終了」の日付の欄をクリックし、カレンダーで開始の日の<b>次の日</b>を押す。「終了」の時刻の欄に <code>01:30</code> を打つ。',
+     '結果の行と、カレンダーの色を見る。',
+     'Enter（または「決定」）を押して、md を見る。続けて Ctrl+Z を 1 回押す。「夜間の切り替え作業」の日付の値の中で Ctrl+Shift+Space を押し、開き方を見る。',
+     '「連絡は 11-20 までに…」の「11-20」の上で Ctrl+Shift+Space を押し、ヘルパーで決定する。Ctrl+Z を 1 回押す。'],
+  e:['（モック 4）上から：題「実施日時を決める」→「形」の 3 つのボタン（時間の範囲・終日（日付だけ）・一瞬（終わりなし））→ 「開始」「終了」の 2 行（日付の欄＋時刻の欄）→ 「長さ」（15 分・30 分・1 時間・2 時間・3 時間 30 分）→ 「形の例：…」→ カレンダー → 「すぐ選ぶ」→ 「押した日は「▶ 終了」に入ります」→ 仮の日付 → 結果の 1 行 → 取消 Esc・決定 Enter。<b>文言を入れる欄はない。</b>',
+     '今入れている行（開始か終了）に枠と「▶」。開始〜終了の間の日がカレンダーで塗られる。ヘルパーの幅は 400px で、はみ出さない。時刻の欄は 6em で、フォーカスの輪が崩れない。',
+     '結果の行が「<月>/<日>(<曜>) 22:00 〜 <次の日>(<曜>) 01:30（3 時間 30 分）」の形。',
+     'md に <code>- @実施日時: 年-月-日T22:00/年-月-日T01:30</code> の形（2 つの日付が違う）が 1 行で入る。「夜間の切り替え作業」は、開始と終了の日付・時刻が入った状態で開く。',
+     '取り消し（Ctrl+Z）は、日時の値から開いた場合も、日時らしい語（11-20）から開いた場合も、1 回で決定の前に戻る。'],
+  k:['md の文字は、モック 4 の見本（日付と時刻を空白でつなぎ、<code>-</code> で区切った書き方）と違い、パーサーの書き方（<code>T</code> と <code>/</code>）になる。'] },
+{ id:'17', r:'R11', t:'日時ヘルパー（誤り・終日・一瞬）：誤りの出し方と形の切り替え', w:'誤りが欄の下に出て決定が押せないこと、終日・一瞬で欄が変わることを確かめる。', f:'<code>実機確認20261125.md</code> の「見積もりを出す」（実施日時あり）。ヘルパーは Esc で閉じる',
+  s:['「見積もりを出す」の下の日付の値の中で Ctrl+Shift+Space。「終了」の時刻の欄を、開始より前の時刻（<code>09:00</code>）にして Tab。',
+     '終了の日付を次の日にする（誤りが消えることを見る）。',
+     '「終日（日付だけ）」を押す。次に「時間の範囲」に戻す。「一瞬（終わりなし）」を押す。次に「時間の範囲」に戻す。',
+     '時刻の欄にフォーカスを置いて ↑ ↓ を押す。時刻の欄に <code>25:00</code> を打って Tab する。最後に Esc。'],
+  e:['1：「終了」の欄の枠が誤りの色になり、欄の下に「終了が開始より前です。終了を 10:00 より後にするか、終了の日付を次の日にしてください。」が出る。結果の行は「誤りを直すと、ここに結果が出ます」。「決定」が押せない（モック 5 の左）。',
+     '2：終了の日付を次の日にすると、誤りが消えて決定が押せる。',
+     '3：終日では時刻の欄が消え、結果が「… 終日」（モック 5 の右）。一瞬では「終了」の行が消え、結果が「（一瞬）」。「時間の範囲」に戻すと、前に入れた時刻が戻る。',
+     '4：↑ ↓ で 15 分ずつ動く。<code>25:00</code> では「時刻は 10:30 の形で入れてください」が出る。'],
+  k:['一瞬の 23:50 を終日にすると、1 日の終日になる。範囲→一瞬→終日と切り替えると、元の終了日は戻らない（仕様の範囲内）。'] },
+{ id:'18', r:'R12', t:'Esc：ヘルパー・プロパティパネルが、どこにフォーカスがあっても取り消せる', w:'Esc 1 回で閉じ、md が変わらず、フォーカスがエディタに戻ることを確かめる（0 章の 2）。', f:'<code>実機確認20261125.md</code>。「見積もりを出す」の日付の値の中。ライブプレビュー',
+  s:['Ctrl+Shift+Space でヘルパーを開き、Tab で欄を進めながら、止まった場所（開始の日付・開始の時刻・終了の日付・終了の時刻・形のボタン・長さのボタン・前の月のボタン・カレンダーの日・すぐ選ぶのボタン・仮の日付・取消・決定）ごとに <b>Esc</b> を 1 回押す。そのたびに、また開く。',
+     'ヘルパーの文字（「形」「長さ」の見出し）をクリックして、欄から外れた状態で Esc を押す。',
+     '「終了」の時刻の欄に <code>03:00</code> を打っている途中（Tab の前）で Esc を押し、md を見る。',
+     'タスクの行で Ctrl+Shift+Space を押してプロパティパネルを開き、欄にフォーカスがある状態で Esc。ヘルパーが開いていないときは、Ctrl+F（検索）・[[ のリンクの候補・コマンドパレット（Ctrl+P）が、Esc で今までどおり閉じることも見る。'],
+  e:['どの場所でも、Esc 1 回でヘルパーが閉じる。md が変わらず（入れかけの値が残らない）、エディタにフォーカスが戻って、そのまま文字が打てる。',
+     'プロパティパネルも Esc で閉じ、入れかけの値が残らない。',
+     'ヘルパーが開いていないときの Esc は、検索・リンクの候補・コマンドパレットなどを今までどおり閉じる。'],
+  k:['効かない場所があれば、その場所の名前を結果の欄に書いてください。'] },
+{ id:'19', r:'R13', t:'カレンダーへドロップ：エディタの選んだ文字を落とすと実施日時が書かれる', w:'エディタで選んだ文字をカレンダーへ落とすと、30 分の実施日時が書かれてヘルパーが開き、エディタの文字は消えず、取消で戻ることを確かめる。', f:'<code>実機確認20261125.md</code> の「項目 19・20」の節。カレンダーを開き（コマンドパレット「カレンダーを開く」）、タブをつかんでエディタの隣に並べる。週の表示',
+  s:['「ドロップ 1 週の表示へ落とす」の題の文字を選び、<b>選んだ文字をつかんで</b>、カレンダーの週の、ある日の 11:00 あたりへドラッグする。落とす前に、見た目を見る。落とす。',
+     '開いたヘルパーで Esc（取消）。もう一度同じことをして、今度は Enter（決定）。',
+     '「ドロップ 2」を日の表示へ、「ドロップ 3」を月の表示へ、「ドロップ 4」を週の表示の終日欄（時間の目盛りの上の細い欄）へ落とす。Ctrl+Q でソースモードにして「ドロップ 6」を週の表示へ落とす。',
+     'ふつうの文の行（「落としても書けない行（ふつうの文）です。」）と、「ロックされたタスク」の題を選んで、落とす。最後に、1 つ落として Esc で取り消したあと、<b>Ctrl+Z</b> を押して、どうなるかを見る。'],
+  e:['ドラッグ中、落とす位置に 30 分の枠の影と、ポインターの近くに 1 行「＋ <月>/<日>(<曜>) 11:00〜11:30 に入れる」（モック 6）。エディタの選んだ文字は消えない。',
+     '落とすと、エディタのファイルが前に出て、その題の下に <code>- @実施日時: 年-月-日T11:00/11:30</code> が足される。日時ヘルパーが開き、開始の日付の欄にフォーカス。Esc で足した行が消える。Enter では 1 行のまま書き換わる（行が増えない）。',
+     '日の表示も同じ。月の表示と終日欄は日付だけ（「＋ <月>/<日>(<曜>) に入れる（日付だけ）」。<code>- @実施日時: 年-月-日</code>）。ソースモードも同じ。',
+     'ふつうの文は「タスクの行を選んでください」、ロックは「ロックされているので書けません」と出て、md は変わらず、ヘルパーも開かない。'],
+  k:['<b>取消（Esc）のあとの Ctrl+Z</b>：取消も 1 回の変更として履歴に入るので、落とした日時を書き直す動きになりうる。どうなったかを書いてください（Obsidian の undo と合わせるかを決める材料）。',
+     'ヘルパーを開いたまま、エディタの文字を編集してから Esc を押すと、「落とした日時を戻せませんでした（文書が変わっています）」が出て、書いた行は残る。',
+     'ヘルパーが開いている間に別の文字を落とすと、先の分が戻ってから、新しい分が書かれる。分割した 2 つのエディタでは、ヘルパーを開いたほうだけが閉じる。',
+     'カレンダーの予定の列の間（子の間）で、落とす場所のガイドが一瞬ちらつかないかも見る。'] },
+{ id:'20', r:'R14', t:'ガントへドロップ：目盛りごとに、日付だけ・時刻つきで書かれる', w:'エディタの選んだ文字をガントへ落としても、カレンダーと同じ結果になり、目盛りごとに書く値が変わることを確かめる。', f:'<code>実機確認20261125.md</code>。見出し 1（「# 実機確認 20261125 の確かめ用」）の中にカーソルを置いて、コマンドパレットで「ガントを開く」。ガントとエディタを並べる',
+  s:['「ドロップ 5 ガントへ落とす」の題の文字を選び、ガントの行の上（時間軸）へドラッグする。目盛りは「日」にしておく。落とす。',
+     'ヘルパーで Esc。目盛りを「半日」「3 時間」「時間」に切り替えて、同じことをくり返す（落とす前の 1 行を見る）。',
+     '落とした結果と、取消・決定の動きを、項目 19 と比べる。'],
+  e:['影と 1 行が出る（モック 6 と同じ考え方）。「日」の目盛りでは「＋ <月>/<日>(<曜>) に入れる（日付だけ）」で、<code>@実施日時: 年-月-日</code>。',
+     '「半日」「3 時間」は、落としたマスの頭 1 時間の開始時刻から 30 分。「時間」は、落とした時刻を 15 分に丸めた時刻から 30 分（営業時間の最後の 30 分に収まる）。',
+     '落とすと実施日時が書かれて、ヘルパーが開き、エディタの文字は消えない。Esc で戻る。'],
+  k:['目盛りが「半日」「3 時間」のときの時刻は、そのマスの頭の 1 時間。時間の丸めは、設定の snapMinutes（既定 15 分）。'] },
+{ id:'21', r:'R15', t:'過去の予定：動かせる。動かせないのはロックと繰り返しの回だけ', w:'過去の予定（薄い持ち越しの元を含む）を別の日へ動かせて、ロックと繰り返しの回は動かせないことを確かめる。', f:'<code>実機確認20261125.md</code> の「項目 21 過去の予定・ロック・繰り返し」の節。カレンダー',
+  s:['<b>日付を書き換える</b>。次の 4 つの題の下の <code>@実施日時</code> の値の中で Ctrl+Shift+Space を押し、「開始」の日付の欄に日付を打って Enter（決定）：過去の確かめ 1（未完了）＝一昨日、過去の確かめ 2（完了）＝昨日、過去の確かめ 3（中止）＝昨日、ロックの確かめ＝今日。日付は <code>年-月-日</code> の形（今日が 3 月 8 日なら、昨日は 3 月 7 日）。時刻は 10:00・10:00・13:00・15:00 のまま。',
+     'カレンダーを月の表示にして、一昨日・昨日の枠を見る（月の端で見えないときは、週の表示にする）。',
+     '過去の確かめ 1・2・3 を、それぞれ別の日へドラッグする。薄い持ち越しの元（一昨日に出る薄い 1 つ）もつかんで動かす。週・日の表示でも同じにする。',
+     '「ロックの確かめ」と「繰り返しの確かめ（毎日）」の 1 回分を、別の日へドラッグする。'],
+  e:['どの過去の予定も別の日へ動き、md の <code>@実施日時</code> が、動かした日の日付（時刻は同じ）に変わる。完了・中止も動く。',
+     '持ち越しの元を動かすと、元の行の <code>@実施日時</code> が変わる。今日以降へ動かすと、持ち越しも消える。',
+     'ロックの確かめは、動かない。',
+     '繰り返しの回は動かず、押した位置の近くに「繰り返しの回は動かせません」が出て、すぐ消える。',
+     '今日の「今日やる」の欄にある、持ち越しのタスク（過去の確かめ 1）の行のチェックを押すと、元のタスクが完了になる（TASK-70 の AC5。E2E がない場面なので、結果を書いてください）。時間軸の薄い枠（持ち越しの元）にはチェックのボタンがなく、押せない。'],
+  k:['今日が表示の最初の週に近いと、一昨日・昨日が表示に入らないことがある。そのときは、前の週・月へ移るか、週の表示で確かめる。',
+     '取り込んだ予定（ICS）も動かせない。繰り返しの 1 回だけを動かす仕組みは、パーサーにない（質問-108。元の行を直す）。'] },
+{ id:'22', r:'R16・R17', t:'案件タブ：既定が優先度で、行のどこでもつかんで滑らかに並べ替えられる', w:'案件タブの並びの既定が「優先度」で、ドラッグの見た目と、離したときの書き込みを確かめる。', f:'コマンドパレットで「ダッシュボードを開く」→「案件」のタブ。対象の行で「フォルダ…」を選び、<code>実機確認20261125案件</code> を選ぶ（案件 1〜12 の 12 件になる。選べなければ全体のまま「案件 N」の行を探す）',
+  s:['「見え方 ▾」を開いて、「並び：…」を見る。案件が 1〜12 の順に並んでいる。',
+     '「案件 3」の行の、取っ手（⋮⋮）でない所（案件名の横の空き）を押して、少し動かし、「案件 1」の上へドラッグする。端に近づけて、自動で流れるかも見る。1 回は Esc で取り消し、もう 1 回は離す。<code>案件 1.md</code>〜<code>案件 3.md</code> の <code>@優先度</code> を見る。',
+     '「見え方 ▾」→「フォルダごとにまとめる」をオンにする。甲の案件を、甲の中でドラッグする。乙の案件の上へも動かそうとする。',
+     '並びで「標準」を選び、Obsidian を完全に閉じて開き直す。'],
+  e:['並びが「優先度」（モック 7）。つかんだ行の影が指に付いてくる。ほかの行が滑ってすき間を空け、点線の枠が置く位置にある。開いている案件は、ドラッグの間だけ 1 行にたたまれる。',
+     '押しただけ（4px 動かさない）は、案件へ移る。Esc で取り消すと何も書かれず、離したあとにも案件へ移る動きが起きない。',
+     '離すと、動かした案件が 1 番目になる値に <code>@優先度</code> が書き換わる（並びが変わった案件の数字も）。',
+     'フォルダでまとめると、甲・乙の見出しが出て、同じフォルダの中だけで動く。ほかのフォルダの順は変わらない。',
+     '開き直しても「標準」のまま。古い版で「標準」のまま保存されていた Vault は、今回の版で初めて開いたとき 1 回だけ「優先度」になり、選び直した「標準」は保たれる。「次の区切りが近い順」を選んでいた人は変わらない。'],
+  k:['取っ手にフォーカスして Alt+↑ ↓ でも動かせる（残した）。離した直後に、たたんでいた案件が開き直るとき、ほかの行が一瞬ずれて見えないかも見る。',
+     '案件 1〜12 の優先度は、ほかの案件（総務など）の優先度と同じ数字があるので、全体のままだと間にほかの案件が入る。'] }
+];
+
+let store = {};
+try { store = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch { store = {}; }
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(store)); } catch { /* 保存できなくても動く */ } };
+const esc = (s) => s.replace(/&(?!lt;|gt;|amp;)/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const LABEL = { todo: '未確認', ok: 'OK', ng: '気になった所あり', hold: '保留' };
+function build(list, rootId) {
+  const root = document.getElementById(rootId);
+  for (const c of list) {
+    const st = store[c.id]?.r || 'todo';
+    const d = document.createElement('details');
+    d.className = 'case';
+    d.dataset.id = c.id; d.dataset.state = st;
+    d.innerHTML = `
+      <summary><span class="cid">${c.id}</span><span class="ctitle">${esc(c.t)}（${c.r}）</span><span class="badge st"></span></summary>
+      <div class="cbody">
+        <h4>確かめること</h4><div>${c.w}</div>
+        <h4>前提・対象</h4><div>${c.f}</div>
+        <h4>手順</h4><ol>${c.s.map((x) => `<li>${x}</li>`).join('')}</ol>
+        <h4>見えるはずのもの</h4><ul class="exp">${c.e.map((x) => `<li>${x}</li>`).join('')}</ul>
+        ${c.k.length ? `<h4>既知の制限・注意</h4><ul class="known">${c.k.map((x) => `<li>${x}</li>`).join('')}</ul>` : ''}
+        <div class="judge">
+          ${[['todo','未確認'],['ok','OK'],['ng','気になった所あり'],['hold','保留']].map(([v, l]) => `<label><input type="radio" name="r-${c.id}" value="${v}" ${v === st ? 'checked' : ''}> ${l}</label>`).join('')}
+          <textarea placeholder="OK、または気になった所（画面の文字・場所・色など、見たまま）" aria-label="項目 ${c.id} のメモ">${esc(store[c.id]?.m || '')}</textarea>
+        </div>
+      </div>`;
+    d.addEventListener('change', (ev) => {
+      if (ev.target.type === 'radio') { store[c.id] = { ...(store[c.id] || {}), r: ev.target.value }; d.dataset.state = ev.target.value; refresh(); save(); }
+    });
+    d.querySelector('textarea').addEventListener('input', (ev) => { store[c.id] = { ...(store[c.id] || {}), m: ev.target.value }; save(); });
+    root.appendChild(d);
+  }
+}
+build(OLD, 'prev-root');
+build(NEW, 'cases-root');
+const ALL = [...OLD, ...NEW];
+function refresh() {
+  const all = [...document.querySelectorAll('.case')];
+  const n = { todo: 0, ok: 0, ng: 0, hold: 0 };
+  all.forEach((d) => { n[d.dataset.state]++; const b = d.querySelector('.st'); b.textContent = LABEL[d.dataset.state]; b.className = 'badge st ' + d.dataset.state; });
+  const t = all.length;
+  document.getElementById('bar-ok').style.width = (n.ok / t * 100) + '%';
+  document.getElementById('bar-ng').style.width = (n.ng / t * 100) + '%';
+  document.getElementById('bar-hold').style.width = (n.hold / t * 100) + '%';
+  document.getElementById('progress-text').textContent = `全 ${t} 項目：OK ${n.ok}・気になった所あり ${n.ng}・保留 ${n.hold}・未確認 ${n.todo}`;
+}
+document.getElementById('b-open').onclick = () => document.querySelectorAll('.case').forEach((d) => (d.open = true));
+document.getElementById('b-close').onclick = () => document.querySelectorAll('.case').forEach((d) => (d.open = false));
+function report() {
+  const lines = ['# 実機確認 2026-11-25 の結果', '', `（記録日：${new Date().toLocaleString('ja-JP')}）`, '', '| 番号 | 題 | 結果 | メモ |', '|---|---|---|---|'];
+  ALL.forEach((c) => {
+    const r = LABEL[store[c.id]?.r || 'todo'];
+    const m = (store[c.id]?.m || '').replace(/\|/g, '＼|').replace(/\n/g, ' ');
+    lines.push(`| ${c.id} | ${c.t.replace(/\|/g, '＼|')} | ${r} | ${m} |`);
+  });
+  return lines.join('\n');
+}
+document.getElementById('b-copy').onclick = async () => {
+  try { await navigator.clipboard.writeText(report()); alert('結果をコピーしました（Markdown の表）。'); }
+  catch { prompt('コピーできませんでした。下の文字を選んでコピーしてください。', report()); }
+};
+document.getElementById('b-json').onclick = () => {
+  const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'real-check-20261125.json'; a.click(); URL.revokeObjectURL(a.href);
+};
+refresh();
+</script>
+</body>
+</html>

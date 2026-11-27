@@ -1,6 +1,6 @@
 import { DEFAULT_SETTINGS as PARSER_DEFAULTS, withDefaults } from 'mywork-md-parser'
 import type { ParserSettings, QuickDayPreset, QueryConditions } from 'mywork-md-parser'
-import { DEFAULT_EDITOR_SETTINGS } from 'mywork-md-editor'
+import { DEFAULT_EDITOR_SETTINGS, TIME_STEP_CHOICES } from 'mywork-md-editor'
 import type { TagStyle } from 'mywork-md-editor'
 import type { LayoutRulesPatch } from 'mywork-design-tokens'
 
@@ -42,7 +42,8 @@ export function validGanttLook(v: unknown): GanttLookSetting {
 export interface MyworkSettings {
   parser: ParserSettings
   quickDays: QuickDayPreset[]
-  dateHintEnabled: boolean
+  /** 日時ヘルパーの時刻の刻み（分。5・10・15・30・60 のどれか。TASK-84。既定 15） */
+  timeStepMinutes: number
   askGoalOnStart: boolean
   shelfOpenLimit: number
   templateFolder: string
@@ -55,6 +56,8 @@ export interface MyworkSettings {
   calendar: { showWeekend: boolean; showLineTime: boolean }
   dashboard: {
     sortMode: 'priority' | 'nextMilestone' | 'standard'
+    /** 並びの既定を「優先度」に移し終えたか（今までの利用者の「標準」を 1 回だけ優先度へ移す。TASK-71） */
+    sortModeMigrated: boolean
     views: SavedViewData[]
     currentView: string
     /** 案件をフォルダごとにまとめる（案件タブの「見え方」） */
@@ -67,7 +70,7 @@ export interface MyworkSettings {
 export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSettings>({
   parser: PARSER_DEFAULTS,
   quickDays: DEFAULT_EDITOR_SETTINGS.quickDays,
-  dateHintEnabled: DEFAULT_EDITOR_SETTINGS.dateHintEnabled,
+  timeStepMinutes: DEFAULT_EDITOR_SETTINGS.timeStepMinutes,
   askGoalOnStart: DEFAULT_EDITOR_SETTINGS.askGoalOnStart,
   shelfOpenLimit: 10,
   templateFolder: '',
@@ -78,7 +81,7 @@ export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSe
   ics: { mode: 'manual', folder: '外部予定/', url: '' },
   gantt: { writeTarget: 'plan', scale: 'day', look: {} },
   calendar: { showWeekend: true, showLineTime: false },
-  dashboard: { sortMode: 'standard', views: [], currentView: '', groupByFolder: false },
+  dashboard: { sortMode: 'priority', sortModeMigrated: false, views: [], currentView: '', groupByFolder: false },
   recentShelves: [],
 })
 
@@ -90,6 +93,11 @@ const ENUMS: Record<string, readonly string[]> = {
   'gantt.writeTarget': ['plan', 'schedule'],
   'gantt.scale': ['day', 'halfDay', 'threeHours', 'hour'],
   'dashboard.sortMode': ['priority', 'nextMilestone', 'standard'],
+}
+
+/** 決まった数だけを受ける項目（TASK-84。時刻の刻みは部品の選べる値 5・10・15・30・60 分） */
+const NUMBER_ENUMS: Record<string, readonly number[]> = {
+  timeStepMinutes: TIME_STEP_CHOICES,
 }
 
 /** 配列の中身の種類（string の配列か、オブジェクトの配列か）。表にない配列は受けない */
@@ -147,6 +155,8 @@ function mergeInto(base: Record<string, unknown>, saved: Record<string, unknown>
       errors.push(`${path}: ${typeof bv} が必要です（${typeof sv} が入っていた）`)
     } else if (ENUMS[path] && !ENUMS[path].includes(sv as string)) {
       errors.push(`${path}: ${ENUMS[path].join('・')} のどれかが必要です`)
+    } else if (NUMBER_ENUMS[path] && !NUMBER_ENUMS[path].includes(sv as number)) {
+      errors.push(`${path}: ${NUMBER_ENUMS[path].join('・')} のどれかが必要です`)
     } else if (typeof sv === 'number' && !Number.isFinite(sv)) {
       errors.push(`${path}: 有限の数が必要です`)
     } else {
@@ -157,17 +167,30 @@ function mergeInto(base: Record<string, unknown>, saved: Record<string, unknown>
 
 /**
  * 保存された値を既定にかぶせる。型の違う項目は既定のまま（errors に入れる）。知らない項目は捨てる。
- * saved が undefined・null のときは既定そのまま（errors なし）。
+ * saved が undefined・null のときは既定そのまま（errors なし。新しい利用者なので、並びの移行は済みとする）。
+ * 並びの既定の移行（TASK-71）：sortModeMigrated が true でない保存値は、sortMode が 'standard' なら 'priority' にして
+ * sortModeMigrated を true にする（migrated: true。呼び出し側が保存し直す）。'nextMilestone' は保つ。true なら何もしない。
  */
-export function mergeSettings(saved: unknown): { settings: MyworkSettings; errors: string[] } {
+export function mergeSettings(saved: unknown): { settings: MyworkSettings; errors: string[]; migrated: boolean } {
   // 既定を複製して書き換える（既定そのものは凍ったまま触らない）
   const settings = structuredClone(DEFAULT_SETTINGS) as MyworkSettings
   settings.parser = withDefaults()
   const errors: string[] = []
-  if (saved === undefined || saved === null) return { settings, errors }
+  if (saved === undefined || saved === null) {
+    settings.dashboard.sortModeMigrated = true
+    return { settings, errors, migrated: false }
+  }
   if (!isPlainObject(saved)) {
-    return { settings, errors: ['設定: オブジェクトが必要です'] }
+    settings.dashboard.sortModeMigrated = true
+    return { settings, errors: ['設定: オブジェクトが必要です'], migrated: false }
   }
   mergeInto(settings as unknown as Record<string, unknown>, saved, '', errors)
-  return { settings, errors }
+  // boolean でない値は errors に入って false のまま。true でなければ移行を行う
+  let migrated = false
+  if (!settings.dashboard.sortModeMigrated) {
+    if (settings.dashboard.sortMode === 'standard') settings.dashboard.sortMode = 'priority'
+    settings.dashboard.sortModeMigrated = true
+    migrated = true
+  }
+  return { settings, errors, migrated }
 }
