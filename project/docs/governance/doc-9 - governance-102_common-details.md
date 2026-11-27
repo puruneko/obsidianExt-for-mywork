@@ -3,7 +3,7 @@ id: doc-9
 title: governance-102_common-details
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-11-27 00:41'
+updated_date: '2026-11-27 07:25'
 tags:
   - governance
   - 'governance:active'

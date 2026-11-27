@@ -6,6 +6,7 @@ for-mywork の Obsidian 拡張（プラグイン）。コマンド・キー・�
 
 1. governance-001（`project/docs/governance/*governance-001_start-here.md`）だけを読む。そこに、今の作業で読む governance が書いてある。governance を全部読まない。
 2. 001 の先頭の「絶対守る 7 か条」を、最初に着手する issue の `--plan` の先頭にそのまま写す。
+3. 直下に `README.md` があれば読み、「利用者と媒体」の節（配布物・利用者・媒体・実機 E2E）を確かめる。テストは、その媒体で行う（governance-105 の 8 章）。節がなければ、テストを書く前に作る。
 
 ## 絶対守る 7 か条（governance-001 と同じ。これだけは守る）
 

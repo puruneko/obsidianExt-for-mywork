@@ -3,7 +3,7 @@ id: doc-1
 title: governance-001_start-here
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-11-27 00:41'
+updated_date: '2026-11-27 07:25'
 tags:
   - governance
   - 'governance:active'
@@ -40,7 +40,7 @@ governance は、基本ルール（作業ごと）と詳細ルール（必要な
 | どの作業でも（最初に 1 回） | `002_common-rules` |
 | 方針・plan・issue を作る | `003_planning-rules` |
 | issue を実装する | `004_implementation-rules` |
-| テストを書く・動かす | `005_testing-rules` |
+| テストを計画する・書く・動かす・直す・レビューする | `005_testing-rules` の「使い方」の表で選んだカード（T0 と、今の作業のカード 1 つ）だけ |
 | レビューする・指摘に対応する | `006_review-rules` |
 | オーナーへの質問・依頼を書く | `007_communication-rules` |
 | Backlog.md の操作・doc を作る | `008_backlog-md-rules` |
