@@ -3,7 +3,7 @@ id: doc-1
 title: governance-001_start-here
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-11-26 09:38'
+updated_date: '2026-11-27 00:41'
 tags:
   - governance
   - 'governance:active'
@@ -45,7 +45,7 @@ governance は、基本ルール（作業ごと）と詳細ルール（必要な
 | オーナーへの質問・依頼を書く | `007_communication-rules` |
 | Backlog.md の操作・doc を作る | `008_backlog-md-rules` |
 | 指揮 AI として、別の AI に実装とレビューを任せて進める | `901_orchestration`（起動された実装 AI・レビュー AI は読まない） |
-| 使用量が 95% 超・上限の警告 | `102_common-details` の 3 章 |
+| 使用量上限超過（時間枠 93% / 週 95%） | `102_common-details` の 3 章 |
 | コミットする（AGENTS.md が許可しているとき） | `102_common-details` の 13 章 |
 | 作業を再開する | issue の実装メモの「引き継ぎ」か `handover/` |
 

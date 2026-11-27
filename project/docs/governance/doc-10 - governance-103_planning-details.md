@@ -3,7 +3,7 @@ id: doc-10
 title: governance-103_planning-details
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-11-26 09:38'
+updated_date: '2026-11-27 00:41'
 tags:
   - governance
   - 'governance:active'
