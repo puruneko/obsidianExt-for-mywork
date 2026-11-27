@@ -1,15 +1,15 @@
 ---
 id: TASK-85
 title: チェックの循環のコマンド（cycle-check）を足し、既定のキー Alt+Q を割り当て、差し込みの中でも効くようにする
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 15:32'
-updated_date: '2026-11-26 23:54'
+updated_date: '2026-11-27 00:09'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-25
 dependencies:
   - TASK-84
@@ -85,3 +85,17 @@ ordinal: 85000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 cycle-check コマンドを COMMAND_DEFS と EDITOR_COMMANDS に追加し、既定キー Alt+Q を割り当て。差し込みの中のエディタ（nestedBindings）にも自動で入る。単体テスト 504 件通過、型チェック 0 エラー。doc-20 の 1.3 コマンド表に追加。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-27 09:15・M32）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: コミット 3430faa（src・テスト）・3bf45d3（commands.test.ts）。`npm run check` 0。`npx vitest run` の commands・nested-keys ほか 5 ファイル 48 件通過。AC を 1 つずつ確認。
+- AC1: `COMMAND_DEFS` に `cycle-check`（scope `editor`・`alt('q')`）が 1 件。commands.test.ts の `byId['cycle-check']` は `Alt+q`、重なりの確認の既存の場面が通る。
+- AC2: commands.test.ts の「EDITOR_COMMANDS["cycle-check"] があり、関数」。実在する（editor-commands.ts）。
+- AC3: nested-keys.test.ts の一覧（`state-prev` の次）と `Alt-q`。`nestedKeymap()` は既存の場面で作れている。
+- AC4: commands.test.ts の `registerCommands` の場面が、`hotkeys` が Alt+q・checking では動かさない・押すと `commandTarget` の返す対象（外のエディタでない）に `cycleCheckCommand` を動かす、までを確かめる（自己申告だったが、3bf45d3 で本物のテストになっている）。
+- AC5: check・単体は通る。doc-20 の 1.3（72 行目）に「チェックを次の状態へ…｜Alt+Q」の行がある（表は名前で書く形で、id は書かない既存の形に合う）。
+- まとめ: 満たす。同じ `vi.mock('obsidian')` の書き方が commands.test.ts にもあるが、views-add-done.test.ts と同じ形でファイル内に閉じる。
+- 注（合否に数えない）: 1.2 の addDoneOnCheck の行は 3430faa に混ざった（記録済み）。Final Summary の「504 件」は、実装メモの 508 件と合わない（任意）。この task には `## コミュニケーション` の節が元からなく、`## レビュー` は末尾に置いた。Alt+Q が Obsidian の既定のキーとぶつかるかは実機でしか分からず、M34 で確認する。
