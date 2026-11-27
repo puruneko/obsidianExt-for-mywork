@@ -1,15 +1,15 @@
 ---
 id: TASK-86
 title: Obsidian 実機の E2E で、チェックの循環・Alt+Q・@DONE の設定が動くことを確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 15:32'
-updated_date: '2026-11-27 00:24'
+updated_date: '2026-11-27 01:03'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-26
 dependencies: []
 references:
@@ -96,6 +96,35 @@ ordinal: 86000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 TASK-86 の最終要約: Obsidian 実機の E2E（新規 tests/obs-e2e/check-cycle.e2e.ts・場面 1〜5）で、チェックの循環（[ ] → [>] → [x] → [ ]・待ち [!] → [>]）・Alt+Q（ライブプレビューとソースモード、差し込みの中）・@DONE の設定（既定 OFF は出ない、ON で 2 回目に入り 3 回目で消える）を確かめた。確かめ方: check-cycle 5 件（3 回続けて通過）、keys-space 9・editor 6・settings 16 がすべて通過、単体は前後とも 36 ファイル・508 件。途中の失敗（AC4 の枠が空）の原因はテストの順序で、直した。アプリ側の気づきはお知らせ-001（索引の後から入ったファイルを枠が再評価しない疑い。未確認）。Alt+Q が Obsidian の既定のキーとぶつかるかは見ていない（M34）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-27 10:03・M33）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: `git show c71a92c`（check-cycle.e2e.ts 269 行）。`npm run test:obs -- --spec tests/obs-e2e/check-cycle.e2e.ts` → 5 passing（終了コード 0）。keys-space 9・editor 6・settings 16 passing（1 ファイルずつ）。
+- まとめ: AC1〜6 を満たす。箱は WebDriver の pointer の実クリック、Alt+Q は `browser.keys` の実キー（コマンドの直接呼びなし。設定の切り替えだけ `settings.parser.addDoneOnCheck` を直接書くが、これは task が指示した方法）。addDoneOnCheck は before で保存して OFF、場面 2 は try/finally で OFF、after で元の値に戻す。after で試験の md 3 件も消す。
+
+#### 001 AC4 の順序の直しについて（任意）
+
+テストの順序の直しは妥当（include-mode.e2e.ts 175〜177 行と同じ形）。writeVaultFile の直後に開くと索引の反映前で枠が作られる競合で、通常の操作（ファイルを作って数秒後に開く）で出るかは未確認。アプリの不具合と断定できないので合否に数えない。もし再現するなら、直すのは markdownEditor の include（枠が索引の更新で解決し直さない）側。お知らせ-001 のとおり、担当が通常操作で確かめれば足りる。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
+#### 002 catch 節の診断コードについて（任意）
+
+失敗したときだけ動き、判定を変えない。残してよい（競合の再発時に原因が読める）。消したくなったら消してもよい。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
+#### 003 Alt+Q と Obsidian の既定のキーについて（任意）
+
+リポジトリ内で Alt+Q は `cycle-check`（src/bridge/commands.ts 35 行）だけ。Ctrl+Q（ソースモード切替）とも別。Obsidian の既定のホットキーに Alt+Q の割り当ては見当たらず、実機でも Alt+Q でコマンドが動いた（場面 3・4）。ただし Windows 側・他プラグインとの重なりは task のとおり M34 の確認手順で見る。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 
