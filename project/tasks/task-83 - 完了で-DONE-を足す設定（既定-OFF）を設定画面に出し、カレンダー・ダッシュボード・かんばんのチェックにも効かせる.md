@@ -1,15 +1,15 @@
 ---
 id: TASK-83
 title: 完了で @DONE を足す設定（既定 OFF）を設定画面に出し、カレンダー・ダッシュボード・かんばんのチェックにも効かせる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 15:32'
-updated_date: '2026-11-26 23:58'
+updated_date: '2026-11-27 00:09'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-25
 dependencies: []
 references:
@@ -102,6 +102,15 @@ ordinal: 83000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 AC1〜4 を満たす。設定画面の「状態」の節に「完了にしたとき @DONE を足す」（既定 OFF。説明に週報・今日の完了への影響）を足し、カレンダー・ダッシュボード・かんばんの setState に設定を渡す。単体: settings.test.ts（AC1）・views-add-done.test.ts（AC3。setState の第 5 引数を 3 ビュー・ON/OFF で確かめる）。npm run check 0、test:unit 36 ファイル 504 件すべて通過。E2E（1 本ずつ）: settings.e2e.ts 15 passing（AC2 の場面）、calendar-ops.e2e.ts 9 passing、now.e2e.ts 3 passing（後の 2 本は spec の before で ON にし、期待は変えず）。doc-20 1.2 に 1 行。仕様から外れた点: AC3 は views.e2e.ts でなく単体。残っていること: 全件の obs E2E は指揮 AI が頼む。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-27 09:15・M32）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: コミット 71efe13 の src・tests 全部。`grep -rn "setState(" src` で、エディタ以外の呼び出しは Kanban・Calendar・Dashboard の 3 か所だけ（すべて第 5 引数あり）。`npm run check` 0（0 ERRORS）。`npx vitest run` settings・editor-host・commands・nested-keys・views-add-done → 5 ファイル 48 件通過。`settings.e2e.ts` 16 passing。`calendar-ops.e2e.ts` 1 回目は先頭のドラッグの 1 件が落ち（`@実施日時` が変わらない。チェック・@DONE と無関係の実マウスのドラッグ）、同じ spec の 2 回目は 9 passing。`now.e2e.ts` 3 passing。`npm run build` 0。
+- まとめ: AC1（settings.test.ts）・AC2（settings.e2e.ts の場面。既定 OFF・切り替え・保存）・AC3（views-add-done.test.ts。3 ビュー × ON/OFF で第 5 引数を確認。「どちらか」の単体）・AC4（check・単体・settings.e2e・doc-20 1.2 の行 41〜43 付近）を満たす。M31 の条件（TASK-82 レビュー-001）: calendar-ops・now の before で `p.settings.parser.addDoneOnCheck` をメモリ上だけ ON にし、期待は変えていない。after で元の値に戻す（mocha の after は失敗時も動くので戻る。設定を保存する経路は通らず data.json は変わらない）。settings.e2e は別の実行で既定 OFF を確かめて通る。`vi.mock('obsidian')` は `importOriginal` に不足の基底 class だけを足す形で、ファイル内だけに効き、共有の stub は変えていない。
+- 注（合否に数えない）: 実装メモにある doc-20 1.2 の行が 3430faa に混ざった件は記録どおり（合否に数えない）。calendar-ops の先頭のドラッグは 1 回だけ落ちた（単独の再実行で通る）ので、既知のぶれとして報告にだけ残す。
 
 ## コミュニケーション
 
