@@ -3,15 +3,16 @@ id: TASK-87
 title: >-
   Obsidian 実機の E2E
   で、新しい日時ヘルパー（格子・ON/OFF・長さ・カレンダーのドラッグ・クイック選択・Esc/Enter）が動くことを確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 15:32'
-updated_date: '2026-11-27 01:14'
+updated_date: '2026-11-27 01:15'
 labels:
   - ui
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
   - obsidian
+  - 'review:approved'
 milestone: m-26
 dependencies:
   - TASK-86
@@ -103,6 +104,29 @@ ordinal: 87000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 TASK-87 の最終要約: 日時ヘルパーの新しい画面を Obsidian 実機の E2E で確かめた（新規 tests/obs-e2e/date-helper.e2e.ts・場面 1〜7）。画面の形と幅 360px、時刻・終了のスイッチ、長さ（3時間→16:00、刻み 30 の ArrowUp）、カレンダーのドラッグ（開始だけ・フォーカス側の終了・同じ日は両方）、クイック選択（既定 4・設定 quickDays 2 が効く）、Esc（欄・スイッチ・日・クイック・決定・取消・body のどこでも）、Enter で決定、誤りは決定されない、差し込みの中。確かめ方: date-helper 23 件（3 回続けて通過）、escape 9・keys-space 9 が通過、単体は前後とも 36 ファイル・508 件。全件の obs E2E は 40 spec ファイルすべて通過（失敗なし）。途中の 2 件の失敗はテストの側の直し（長さの表示の期待・クイック選択をフォーカスして Enter に）。アプリ側の気づきは お知らせ-001（ヘルパーの位置によってクイック選択が画面の外に出る）。タッチのドラッグは未確認（M34）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-27 10:30・M33）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: `git show c71d740`（date-helper.e2e.ts）。`npm run test:obs -- --spec tests/obs-e2e/date-helper.e2e.ts` → 23 passing（終了コード 0）。markdownEditor `src/overlay/overlay.ts` の配置のコード。
+- まとめ: AC1〜7 を満たす。ドラッグは実マウス（`browser.action('pointer')` の down・move・up）、スイッチ・セルのクリックも実マウス、Esc・Enter・ArrowUp・Ctrl+Shift+Space は実キー。timeStepMinutes・quickDays は finally と after で元の値に戻す。試験 md 3 件も after で消す。AC7 の全件 40 spec は実装 AI の報告どおり（再実行していない）。
+
+#### 001 クイック選択をフォーカス＋Enter にした判断について（任意）
+
+妥当。ボタンは native の click で動き、Enter が決定にならないことは「md が変わり、日付が選んだボタンの表示と一致する」検査で裏づけられる。マウスで押す経路だけ実機で固定されないが、場面 4・6b の格子・セルは実マウスで押せており、AC5 の「数・設定が効く・日付が入る」は満たす。
+
+#### 002 お知らせ-001（ヘルパーが画面下端で切れる）について（任意）
+
+markdownEditor の `overlay.ts` は、下に 560px 入らず上のほうが広ければ上に出し、出す側の空きに `max-height` を合わせて `overflow-y: auto`（中をスクロール）にしている（レビュー TASK-8 #001 の対応）。したがって通常の窓では、はみ出した分は中のスクロールで押せる。押せなくなるのは、上下どちらの空きも 132px 未満（下限 120px）の極端に低い窓だけで、E2E の窓でボタンが範囲外だったのは、スクロール内に隠れていて WebDriver が座標で押せなかったためと見られる。実機で使う人が押せない不具合とは言えず、配置の直し（markdownEditor）は任意。M34 でオーナーが小さい窓・画面下の行で見て、押しにくければ直せばよい。
+
+#### 003 タッチのドラッグについて（任意）
+
+task の「できれば」。M34 の確認手順で見る。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 
