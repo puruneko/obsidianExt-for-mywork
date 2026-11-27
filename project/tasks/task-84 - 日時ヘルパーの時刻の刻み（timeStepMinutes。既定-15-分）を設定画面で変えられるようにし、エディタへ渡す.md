@@ -1,15 +1,15 @@
 ---
 id: TASK-84
 title: 日時ヘルパーの時刻の刻み（timeStepMinutes。既定 15 分）を設定画面で変えられるようにし、エディタへ渡す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-26 15:32'
-updated_date: '2026-11-26 23:56'
+updated_date: '2026-11-27 00:09'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-25
 dependencies:
   - TASK-83
@@ -96,3 +96,12 @@ ordinal: 84000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 AC1〜4 を満たす。設定 timeStepMinutes（既定 15。5・10・15・30・60 だけ受け、ほかは既定のまま errors）を MyworkSettings に足し、設定画面の「入力」の節に選択（5〜60 分）を出す。getSettings() は設定の値を normalizeTimeStep で渡す（M31 の仮置きの DEFAULT をやめた）。単体: settings.test.ts（AC1）・editor-host.test.ts（AC2）。npm run check 0（0 ERRORS）、test:unit 36 ファイル 506 件すべて通過。E2E（1 本）: settings.e2e.ts 16 passing（AC3 の場面を含む）。doc-20 1.2 に 1 行。残っていること: 全件の obs E2E は指揮 AI が頼む。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-27 09:15・M32）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: コミット 630d1a1 の src（settings.ts・editor-host.ts・setting-tab.ts）・tests 全部。`npm run check` 0。`npx vitest run` の 5 ファイル 48 件通過。`settings.e2e.ts` 16 passing（刻みの場面を含む）。`npm run build` 0。
+- まとめ: AC1（`NUMBER_ENUMS` で 7・'30' は 15 のまま errors 1 件）・AC2（editor-host.test.ts。15・30・7→15）・AC3（`mw-set-timeStepMinutes` の選択肢が 5〜60 分の 5 つ・既定 15・30 で保存。実機）・AC4（doc-20 1.2 の 41 行目）を満たす。刻みの変更は `commit({ editor: true })` で、開いているエディタへも知らせる。日時ヘルパー側は `picker.ts` 131 行目で、開くたびに `host.getSettings().timeStepMinutes` を読むため、設定を変えたあと次に開く補助に効く。実機の反映はまだ確かめていない（TASK-87・M34 で確認）。
+- 注（合否に数えない）: この task には `## コミュニケーション` の節が元からなく、`## レビュー` は末尾に置いた。
