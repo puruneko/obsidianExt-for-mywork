@@ -36,6 +36,20 @@ const index = makeIndex()
 const ICS = { id: 'ics:x', source: 'ics', title: '取り込んだ予定' } as unknown as CalendarItem
 const titles = (items: { title: string }[]) => items.map((i) => i.title)
 
+// TASK-90：持ち越しの真と写し（#carry）は、同じタスクの鍵で絞られるので、一緒に残り一緒に落ちる
+describe('narrowCalendarItems：真と写し（#carry）（TASK-90）', () => {
+  const carryIndex = new VaultIndex(settings.parser)
+  carryIndex.setFile('総務/持ち越し.md', '# 総務の案件\n- [ ] 総務の持ち越し\n  - @実施日時: 2026-11-09T10:00/11:00\n')
+  carryIndex.setFile('経理/持ち越し.md', '# 経理の案件\n- [ ] 経理の持ち越し\n  - @実施日時: 2026-11-09T10:00/11:00\n')
+  const items = toCalendarItems(carryIndex, range, clock, [], settings)
+
+  it('AC3: 範囲に入るタスクの真と写しが両方残り、範囲外のタスクの両方が落ちる', () => {
+    expect(items.map((i) => i.id).sort()).toEqual(['経理/持ち越し.md#1', '経理/持ち越し.md#1#carry', '総務/持ち越し.md#1', '総務/持ち越し.md#1#carry'])
+    const out = narrowCalendarItems(items, carryIndex, { type: 'folder', path: '総務/' }, clock, ALWAYS)
+    expect(out.map((i) => i.id).sort()).toEqual(['総務/持ち越し.md#1', '総務/持ち越し.md#1#carry'])
+  })
+})
+
 describe('narrowCalendarItems：カレンダー（TASK-53）', () => {
   const all = [...toCalendarItems(index, range, clock, [], settings), ICS]
 

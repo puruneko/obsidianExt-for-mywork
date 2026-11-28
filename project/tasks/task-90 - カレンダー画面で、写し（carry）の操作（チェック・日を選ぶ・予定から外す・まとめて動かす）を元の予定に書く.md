@@ -1,13 +1,15 @@
 ---
 id: TASK-90
 title: カレンダー画面で、写し（#carry）の操作（チェック・日を選ぶ・予定から外す・まとめて動かす）を元の予定に書く
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-28 00:14'
+updated_date: '2026-11-28 00:48'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
   - obsidian
+  - 'review:unreviewed'
 milestone: m-28
 dependencies:
   - TASK-89
@@ -56,9 +58,52 @@ ordinal: 90000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: `lineIdOf("案件/a.md#3#carry")`・`lineIdOf("案件/a.md#3#due")`・`lineIdOf("案件/a.md#3#plan")`・`lineIdOf("案件/a.md#3")` がすべて `案件/a.md#3`。`lineIdOf("ics:abc#2026-11-10T10:00")` が null。パスに `#` を含む `x#y.md#3#carry` が `x#y.md#3`
-- [ ] #2 単体: `dropShadowedMoves([真, 写し])`（同じ行）→ 真だけ。`[写し]` だけ → そのまま。別の行の真と写しは両方残る。順序は元のまま。3 件（真・写し・別の行）→ 2 件
-- [ ] #3 単体: `narrowCalendarItems` で、範囲に入るタスクの真と写し（`#carry`）が両方残り、範囲外のタスクの両方が落ちる
-- [ ] #4 `CalendarView.ts` の `menuItems` に `item.dummyOf` があり、`carriedDays ?? 0) >= 1` の判定がない（`grep -n "carriedDays" src/obsidian/views/CalendarView.ts` が `carriedEntries` の 1 箇所だけ）。`pickDay`・`clearSchedules` に渡す id が `lineIdOf` の結果（レビューが差分で見る）
-- [ ] #5 `npm run check`・`npm run test:unit` が終了コード 0（件数は前より減らない）。実機 E2E は TASK-91 で動かす
+- [x] #1 単体: `lineIdOf("案件/a.md#3#carry")`・`lineIdOf("案件/a.md#3#due")`・`lineIdOf("案件/a.md#3#plan")`・`lineIdOf("案件/a.md#3")` がすべて `案件/a.md#3`。`lineIdOf("ics:abc#2026-11-10T10:00")` が null。パスに `#` を含む `x#y.md#3#carry` が `x#y.md#3`
+- [x] #2 単体: `dropShadowedMoves([真, 写し])`（同じ行）→ 真だけ。`[写し]` だけ → そのまま。別の行の真と写しは両方残る。順序は元のまま。3 件（真・写し・別の行）→ 2 件
+- [x] #3 単体: `narrowCalendarItems` で、範囲に入るタスクの真と写し（`#carry`）が両方残り、範囲外のタスクの両方が落ちる
+- [x] #4 `CalendarView.ts` の `menuItems` に `item.dummyOf` があり、`carriedDays ?? 0) >= 1` の判定がない（`grep -n "carriedDays" src/obsidian/views/CalendarView.ts` が `carriedEntries` の 1 箇所だけ）。`pickDay`・`clearSchedules` に渡す id が `lineIdOf` の結果（レビューが差分で見る）
+- [x] #5 `npm run check`・`npm run test:unit` が終了コード 0（件数は前より減らない）。実機 E2E は TASK-91 で動かす
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）:
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見る。
+2. ファイルの編集は編集ツール（Edit・Write）だけ。sed -i・>>・cat >・ヒアドキュメントで書き換えない。
+3. 1 回に 1 つだけ変えて、関係するテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 40 分（開始 09:46）。目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力を取り込まない。
+
+計画（TASK-90）:
+- 前提: TASK-89 は Implemented（コミット d9f4bd4）。写しの id は <パス>#<行>#carry。
+- 変えるファイル: src/bridge/calendar.ts（lineIdOf・dropShadowedMoves を export）、src/obsidian/views/CalendarView.ts（menuItems の条件を dummyOf・lineIdOf・moveMany の先頭で dropShadowedMoves）、tests/unit/bridge-calendar.test.ts（lineIdOf・dropShadowedMoves の単体）、tests/unit/scope-apply.test.ts（真と写しを一緒に絞る単体）。
+- 順番: (1) lineIdOf と dropShadowedMoves を足す（純粋な関数）。(2) 単体を書いて通す。(3) narrow の単体を書いて通す（scope-apply.test.ts は narrowCalendarItems の既存の形に合わせる）。(4) CalendarView の menuItems を直す（import を足す）。(5) moveMany の先頭を直す。
+- 確かめ方: 単体の関係するファイルだけ（bridge-calendar・scope-apply）→ npm run check → 全件の単体（npm run test:unit）。CalendarView の見た目と右クリックは TASK-91 の実機 E2E で確かめる。
+- 観察: 旧 menuItems は carriedDays で「日を選ぶ・予定から外す」を出していた。真には carriedDays がなくなったので、写し（dummyOf）だけに出す。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+実装メモ（TASK-90・AI 実装）:
+- 前提の確かめ: TASK-89 は Implemented（コミット d9f4bd4）。isMovableSuffix("carry") が true（calendar.ts）。
+- 変えたもの: src/bridge/calendar.ts（lineIdOf・dropShadowedMoves を export。parseCalendarId の直後）。src/obsidian/views/CalendarView.ts（import に 2 つ足す／moveMany の先頭（1 件の判定の前）で moves = dropShadowedMoves(moves)／menuItems の「日を選ぶ…」「予定から外す」を、carriedDays の判定から dummyOf の判定に変え、lineIdOf(item.id) の結果を渡す。null なら出さない）。
+- 置き換えの対応: 旧 menuItems の carriedDays >= 1 の判定（真にも出ていた）→ 写し（dummyOf）だけ。真の右クリックは「md の行を開く」「ロックする」になる（実機は TASK-91 で確かめる）。
+- 単体の追加: bridge-calendar.test.ts（lineIdOf 2 件・dropShadowedMoves 3 件）／scope-apply.test.ts（真と写しを一緒に絞る 1 件）。
+- toggleDone・onOpen・toggleLock は変えない（parseCalendarId が行を取る。#carry でも元の行に書く）。
+- AC4 の読み方: grep carriedDays は 3 行（347 の注釈・351 の carriedEntries・385 の pickToday の持ち越しの日数）。common の指示（ghost を作る所が消え、残る carriedDays は carriedEntries・pickToday の持ち越しの日数の計算だけ）の読みで確かめた。
+- 全件（完了時）: npm run test:unit 36 ファイル・519 件通過（終了コード 0）。npm run check 終了コード 0。
+- 実機 E2E は動かさない（TASK-91）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+したこと: lineIdOf（写し・期限・想定期間の印を落として <パス>#<行>）と dropShadowedMoves（真と写しが同じ行なら写しを落とす）を bridge/calendar.ts に足した。CalendarView の右クリックの「日を選ぶ…」「予定から外す」を、写し（dummyOf）だけに出し、元の行の鍵（lineIdOf）を渡すようにした。moveMany の先頭で dropShadowedMoves を通した。
+確かめ方: bridge-calendar 46 件・scope-apply 14 件が通過。npm run test:unit 36 ファイル・519 件通過（終了コード 0）。npm run check 終了コード 0。
+受け入れ基準との対応: AC1（lineIdOf の 5 形と、パスに # を含む形）・AC2（dropShadowedMoves の真だけ・写しだけ・別の行・3→2 件）・AC3（narrowCalendarItems で真と写しが一緒に残り一緒に落ちる）・AC4（menuItems は dummyOf の判定。carriedDays の残りは carriedEntries・pickToday の持ち越しの日数だけ）・AC5（check・test:unit が 0・件数は増えた）。
+残っていること: 実機 E2E（TASK-91。真の右クリックのメニュー・写しの操作・まとめて動かす）。
+<!-- SECTION:FINAL_SUMMARY:END -->

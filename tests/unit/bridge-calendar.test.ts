@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, type Clock } from 'mywork-md-parser'
 import type { CalendarItem } from 'svelte-calendar-lib'
-import { calendarRange, originText, toCalendarItems } from '../../src/bridge/calendar'
+import { calendarRange, dropShadowedMoves, lineIdOf, originText, toCalendarItems } from '../../src/bridge/calendar'
 import { toCalTime } from '../../src/bridge/time'
 import { mergeSettings } from '../../src/settings/settings'
 
@@ -380,5 +380,48 @@ describe('toCalendarItems：headingDepth（TASK-59）', () => {
     const items = toCalendarItems(new VaultIndex(settings.parser), range, clock, ics as never, settings)
     expect(items).toHaveLength(1)
     expect(items[0].headingDepth).toBeUndefined()
+  })
+})
+
+// TASK-90：写し（#carry）の操作は、元の行に書く（lineIdOf）。真と写しを同時に動かしたら、写しを落とす（dropShadowedMoves）
+describe('TASK-90：写しの操作の鍵（lineIdOf・dropShadowedMoves）', () => {
+  it('AC1 lineIdOf: #carry・#due・#plan の印を落として、<パス>#<行> を返す。ICS は null', () => {
+    expect(lineIdOf('案件/a.md#3#carry')).toBe('案件/a.md#3')
+    expect(lineIdOf('案件/a.md#3#due')).toBe('案件/a.md#3')
+    expect(lineIdOf('案件/a.md#3#plan')).toBe('案件/a.md#3')
+    expect(lineIdOf('案件/a.md#3')).toBe('案件/a.md#3')
+    expect(lineIdOf('ics:abc#2026-11-10T10:00')).toBeNull()
+  })
+
+  it('AC1 lineIdOf: パスに # を含むとき、最後の 2 つの # を読む', () => {
+    expect(lineIdOf('x#y.md#3#carry')).toBe('x#y.md#3')
+  })
+
+  const to = { type: 'date' as const, date: '2026-11-12' }
+  it('AC2 dropShadowedMoves: 同じ行の真と写しは、真だけが残る', () => {
+    const moves = [
+      { id: 'a.md#3#carry', to },
+      { id: 'a.md#3', to },
+    ]
+    expect(dropShadowedMoves(moves)).toEqual([{ id: 'a.md#3', to }])
+  })
+
+  it('AC2 dropShadowedMoves: 写しだけなら残す', () => {
+    const moves = [{ id: 'a.md#3#carry', to }]
+    expect(dropShadowedMoves(moves)).toEqual(moves)
+  })
+
+  it('AC2 dropShadowedMoves: 別の行の真と写しは両方残り、順序は元のまま。3 件（真・写し・別の行）→ 2 件', () => {
+    const moves = [
+      { id: 'a.md#3#carry', to },
+      { id: 'a.md#5', to },
+      { id: 'a.md#3', to },
+    ]
+    expect(dropShadowedMoves(moves).map((m) => m.id)).toEqual(['a.md#5', 'a.md#3'])
+    const two = [
+      { id: 'a.md#3#carry', to },
+      { id: 'b.md#3', to },
+    ]
+    expect(dropShadowedMoves(two).map((m) => m.id)).toEqual(['a.md#3#carry', 'b.md#3'])
   })
 })

@@ -20,7 +20,9 @@ import {
   MSG_NOT_FOUND,
   MSG_RECURRING,
   calendarRange,
+  dropShadowedMoves,
   isMovableSuffix,
+  lineIdOf,
   moveManyMessage,
   parseCalendarId,
   planMove,
@@ -217,6 +219,8 @@ export class MyworkCalendarView extends ItemView {
   private async moveMany(moves: { id: string; to: MoveTarget }[]): Promise<void> {
     // calendar は onMoveMany があれば 1 件のドラッグもこれで渡す（calendar の emitMoves）。
     // 1 件のときは、今までの move（動かせない理由ごとの知らせ）のままにする（task の「守ること」）
+    // 真と写し（#carry）が同じ行を指すときは、写しを落とす（TASK-90）。同じ行に 2 回書かない
+    moves = dropShadowedMoves(moves)
     if (moves.length === 1) return this.move(moves[0].id, moves[0].to)
     const byPath = new Map<string, TextChange[]>()
     let moved = 0
@@ -304,9 +308,11 @@ export class MyworkCalendarView extends ItemView {
             out.push({ label: '会議メモを作る', run: () => void createMeetingNote(this.plugin, key.path, key.line) })
           }
         }
-        if (item.role === 'todo' && (item.carriedDays ?? 0) >= 1) {
-          out.push({ label: '日を選ぶ…', run: () => this.pickDay(item.id) })
-          out.push({ label: '予定から外す', run: () => void this.clearSchedules([item.id]) })
+        // 持ち越しの写し（ダミー）だけ、「日を選ぶ」「予定から外す」を出す。書き込みは元の行（TASK-90。真には出さない）
+        const line = item.dummyOf !== undefined ? lineIdOf(item.id) : null
+        if (line !== null) {
+          out.push({ label: '日を選ぶ…', run: () => this.pickDay(line) })
+          out.push({ label: '予定から外す', run: () => void this.clearSchedules([line]) })
         }
         // ロック（TASK-30）：取り込んだ予定は外せない（灰色）。md の予定は、ロック中なら「ロックを外す」、なければ「ロックする」
         if (item.source === 'ics') {

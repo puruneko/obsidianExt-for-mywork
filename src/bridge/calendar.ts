@@ -298,6 +298,30 @@ export function parseCalendarId(id: string): { path: string; line: number; suffi
   return m ? { path: m[1], line: Number(m[2]), suffix: m[3] ?? null } : null
 }
 
+/**
+ * カレンダーの id から、元の行の鍵（`<パス>#<行>`）を返す（TASK-90）。写し（#carry）・期限（#due）・想定期間（#plan）の印は落とす。
+ * 写しの操作は、この鍵で元の行に書く（写しはデータを持たない）。ICS など読めない id は null
+ */
+export function lineIdOf(id: string): string | null {
+  const key = parseCalendarId(id)
+  return key ? taskKey(key.path, key.line) : null
+}
+
+/**
+ * 同じ行を指す動きが、真（印のないもの）と写し（#carry）の両方にあるとき、写しを落とす（TASK-90）。
+ * 真がなく写しだけなら残す。順序は元のまま。真と写しを同時に動かすと、同じ行に 2 回書くことになるため。
+ */
+export function dropShadowedMoves(moves: { id: string; to: MoveTarget }[]): { id: string; to: MoveTarget }[] {
+  const realLines = new Set(
+    moves.filter((m) => parseCalendarId(m.id)?.suffix !== 'carry').map((m) => lineIdOf(m.id)),
+  )
+  return moves.filter((m) => {
+    if (parseCalendarId(m.id)?.suffix !== 'carry') return true
+    const line = lineIdOf(m.id)
+    return line === null || !realLines.has(line)
+  })
+}
+
 /** 動かせる id の後ろの印。なし（@実施日時）・'due'（@期限）・'plan'（@想定期間の帯）・'carry'（持ち越しの写し。元の行の @実施日時を書く） */
 export type MoveSuffix = 'due' | 'plan' | 'carry' | null
 
