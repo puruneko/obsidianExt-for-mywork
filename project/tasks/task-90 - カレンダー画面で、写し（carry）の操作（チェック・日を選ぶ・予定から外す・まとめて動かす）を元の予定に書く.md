@@ -4,7 +4,7 @@ title: カレンダー画面で、写し（#carry）の操作（チェック・�
 status: Implemented
 assignee: []
 created_date: '2026-11-28 00:14'
-updated_date: '2026-11-28 00:48'
+updated_date: '2026-11-28 01:01'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
@@ -91,12 +91,12 @@ ordinal: 90000
 実装メモ（TASK-90・AI 実装）:
 - 前提の確かめ: TASK-89 は Implemented（コミット d9f4bd4）。isMovableSuffix("carry") が true（calendar.ts）。
 - 変えたもの: src/bridge/calendar.ts（lineIdOf・dropShadowedMoves を export。parseCalendarId の直後）。src/obsidian/views/CalendarView.ts（import に 2 つ足す／moveMany の先頭（1 件の判定の前）で moves = dropShadowedMoves(moves)／menuItems の「日を選ぶ…」「予定から外す」を、carriedDays の判定から dummyOf の判定に変え、lineIdOf(item.id) の結果を渡す。null なら出さない）。
-- 置き換えの対応: 旧 menuItems の carriedDays >= 1 の判定（真にも出ていた）→ 写し（dummyOf）だけ。真の右クリックは「md の行を開く」「ロックする」になる（実機は TASK-91 で確かめる）。
+- 置き換えの対応: 旧 menuItems の carriedDays >= 1 の判定（真にも出ていた）→ 写し（dummyOf）だけ。真の右クリックは「md の行を開く」「ロックする」になる（実機は TASK-91 で確かめた）。
 - 単体の追加: bridge-calendar.test.ts（lineIdOf 2 件・dropShadowedMoves 3 件）／scope-apply.test.ts（真と写しを一緒に絞る 1 件）。
 - toggleDone・onOpen・toggleLock は変えない（parseCalendarId が行を取る。#carry でも元の行に書く）。
 - AC4 の読み方: grep carriedDays は 3 行（347 の注釈・351 の carriedEntries・385 の pickToday の持ち越しの日数）。common の指示（ghost を作る所が消え、残る carriedDays は carriedEntries・pickToday の持ち越しの日数の計算だけ）の読みで確かめた。
 - 全件（完了時）: npm run test:unit 36 ファイル・519 件通過（終了コード 0）。npm run check 終了コード 0。
-- 実機 E2E は動かさない（TASK-91）。
+- 実機 E2E は TASK-91 で動かした。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
