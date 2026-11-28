@@ -1,7 +1,7 @@
 ---
 id: TASK-91
 title: カレンダーの実機 E2E を、真と写しの動きに置き換え、新しい場面を足す
-status: In Progress
+status: Implemented
 assignee: []
 created_date: '2026-11-28 00:14'
 updated_date: '2026-11-28 01:01'
@@ -10,6 +10,7 @@ labels:
   - 'reviewDifficulty:6'
   - obsidian
   - e2e
+  - 'review:unreviewed'
 milestone: m-28
 dependencies:
   - TASK-90
