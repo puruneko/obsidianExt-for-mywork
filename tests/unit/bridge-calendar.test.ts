@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, type Clock } from 'mywork-md-parser'
 import type { CalendarItem } from 'svelte-calendar-lib'
-import { calendarRange, toCalendarItems } from '../../src/bridge/calendar'
+import { calendarRange, originText, toCalendarItems } from '../../src/bridge/calendar'
 import { toCalTime } from '../../src/bridge/time'
 import { mergeSettings } from '../../src/settings/settings'
 
@@ -146,24 +146,88 @@ describe('toCalendarItems：繰り返し', () => {
 })
 
 describe('toCalendarItems：持ち越し・想定期間・ICS（形の確かめ）', () => {
-  it('持ち越し：前の日の日付だけの作業は、今日に todo（carriedDays）として出る', () => {
+  it('AC1 持ち越し：範囲に元の日（11/08）を含むとき、真は元の日に todo、写しは今日に todo（carriedDays・dummyOf）の 2 件', () => {
+    const idx = new VaultIndex()
+    idx.setFile('a.md', '- [ ] 持ち越す\n  - @実施日時: 2026-11-08\n')
+    const items = toCalendarItems(idx, { from: '2026-11-08', to: '2026-11-15' }, clock, [], settings)
+    expect(items).toHaveLength(2)
+    const real = items.find((i) => i.id === 'a.md#0')
+    expect(real?.role).toBe('todo')
+    expect(real?.time).toEqual({ type: 'date', date: '2026-11-08' })
+    expect(real?.carriedDays).toBeUndefined()
+    expect(real?.dummyOf).toBeUndefined()
+    const carry = items.find((i) => i.id === 'a.md#0#carry')
+    expect(carry?.role).toBe('todo')
+    expect(carry?.time).toEqual({ type: 'date', date: '2026-11-10' })
+    expect(carry?.carriedDays).toBe(2)
+    expect(carry?.dummyOf).toBe('a.md#0')
+  })
+
+  it('AC1 持ち越し：範囲に元の日（11/08）を含まないとき、真は出ず、写しだけが今日に出る', () => {
     const idx = new VaultIndex()
     idx.setFile('a.md', '- [ ] 持ち越す\n  - @実施日時: 2026-11-08\n')
     const items = toCalendarItems(idx, range, clock, [], settings)
     expect(items).toHaveLength(1)
+    expect(items[0].id).toBe('a.md#0#carry')
     expect(items[0].role).toBe('todo')
     expect(items[0].time).toEqual({ type: 'date', date: '2026-11-10' })
     expect(items[0].carriedDays).toBe(2)
   })
 
-  it('持ち越し：時刻のある予定は、元の時刻に ghost も出る', () => {
+  it('AC1 持ち越し：時刻のある予定は、真（元の id・元の時刻・ふつうの見た目）と写し（#carry・origin）の 2 件', () => {
     const idx = new VaultIndex()
     idx.setFile('a.md', '- [ ] 時刻つき\n  - @実施日時: 2026-11-09T10:00/11:00\n')
     const items = toCalendarItems(idx, range, clock, [], settings)
-    const ghost = items.find((i) => i.ghost)
-    expect(ghost?.role).toBe('block')
-    expect(ghost?.time).toEqual({ type: 'range', date: '2026-11-09', start: '10:00', end: '11:00' })
-    expect(items.find((i) => i.carriedDays === 1)?.role).toBe('todo')
+    expect(items).toHaveLength(2)
+    const real = items.find((i) => i.id === 'a.md#0')
+    expect(real?.role).toBe('block')
+    expect(real?.time).toEqual({ type: 'range', date: '2026-11-09', start: '10:00', end: '11:00' })
+    expect(real?.origin).toBeUndefined()
+    expect(real?.carriedDays).toBeUndefined()
+    expect(real?.dummyOf).toBeUndefined()
+    const carry = items.find((i) => i.id === 'a.md#0#carry')
+    expect(carry?.role).toBe('todo')
+    expect(carry?.time).toEqual({ type: 'date', date: '2026-11-10' })
+    expect(carry?.carriedDays).toBe(1)
+    expect(carry?.dummyOf).toBe('a.md#0')
+    expect(carry?.origin).toBe('11/9 10:00〜11:00')
+  })
+
+  it('AC4 持ち越し：ロックの予定は、真と写しの両方に lock: user が付く', () => {
+    const idx = new VaultIndex()
+    idx.setFile('a.md', '- [ ] ロックの持ち越し\n  - @実施日時: 2026-11-09T10:00/11:00\n  - @EVENT_LOCK:\n')
+    const items = toCalendarItems(idx, range, clock, [], settings)
+    expect(items.map((i) => i.id).sort()).toEqual(['a.md#0', 'a.md#0#carry'])
+    expect(items.every((i) => i.lock === 'user')).toBe(true)
+  })
+
+  it('AC4 持ち越し：完了・中止の予定は、写しが出ない', () => {
+    const idx = new VaultIndex()
+    idx.setFile('a.md', '- [x] 終わった作業\n  - @実施日時: 2026-11-09T10:00/11:00\n- [-] 中止した作業\n  - @実施日時: 2026-11-09T13:00/14:00\n')
+    const items = toCalendarItems(idx, range, clock, [], settings)
+    expect(items.some((i) => i.dummyOf !== undefined)).toBe(false)
+  })
+
+  it('AC3 持ち越し：日の範囲の予定は、真が元の範囲の band（時刻なしでも出る）、写しは今日の todo', () => {
+    const idx = new VaultIndex()
+    idx.setFile('a.md', '- [ ] 日の範囲\n  - @実施日時: 2026-11-07/2026-11-09\n')
+    const items = toCalendarItems(idx, range, clock, [], settings)
+    expect(items.find((i) => i.id === 'a.md#0')?.role).toBe('band')
+    const carry = items.find((i) => i.id === 'a.md#0#carry')
+    expect(carry?.role).toBe('todo')
+    // 持ち越しの日数は「今日 − 範囲の終わりの日」（既存の todayEntries の数え方。範囲の終わりは 11/09・今日は 11/10 なので 1）
+    expect(carry?.carriedDays).toBe(1)
+    expect(carry?.origin).toBe('11/7〜11/9')
+  })
+
+  it('AC6 originText：date・instant・timeRange・dateRange・dateTimeRange の 5 形（先頭の 0 なし）', () => {
+    expect(originText({ type: 'date', date: '2026-11-08', tentative: false })).toBe('11/8')
+    expect(originText({ type: 'instant', date: '2026-11-09', time: '10:00', tentative: false })).toBe('11/9 10:00')
+    expect(originText({ type: 'timeRange', date: '2026-11-09', start: '10:00', end: '11:00', tentative: false })).toBe('11/9 10:00〜11:00')
+    expect(originText({ type: 'dateRange', start: '2026-11-07', end: '2026-11-09', tentative: false })).toBe('11/7〜11/9')
+    expect(
+      originText({ type: 'dateTimeRange', start: { date: '2026-11-09', time: '22:00' }, end: { date: '2026-11-10', time: '01:00' }, tentative: false }),
+    ).toBe('11/9 22:00〜11/10 01:00')
   })
 
   it('想定期間（実施日時がないとき）：日の範囲は band。時刻の範囲は出さない', () => {

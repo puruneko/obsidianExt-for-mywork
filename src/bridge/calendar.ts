@@ -61,6 +61,29 @@ function placeOf(path: string, line: number, node: Parameters<typeof isEventLock
 /** 値が表示の範囲（両端を含む）にかかるか */
 const overlaps = (v: TimeValue, r: Range): boolean => firstDate(v) <= r.to && lastDate(v) >= r.from
 
+/**
+ * 写し（持ち越しのダミー）の吹き出しに出す、元の予定の時間（TASK-89・質問-306）。
+ * 日は M/D（先頭の 0 なし）、時刻は値の文字のまま。例: 11/9 10:00〜11:00
+ */
+export function originText(v: TimeValue): string {
+  const md = (d: string): string => {
+    const [, m, day] = d.split('-')
+    return `${Number(m)}/${Number(day)}`
+  }
+  switch (v.type) {
+    case 'date':
+      return md(v.date)
+    case 'instant':
+      return `${md(v.date)} ${v.time}`
+    case 'timeRange':
+      return `${md(v.date)} ${v.start}〜${v.end}`
+    case 'dateRange':
+      return `${md(v.start)}〜${md(v.end)}`
+    case 'dateTimeRange':
+      return `${md(v.start.date)} ${v.start.time}〜${md(v.end.date)} ${v.end.time}`
+  }
+}
+
 /** 実施日時の値から、カレンダーの役割（A1・5.2）。日付だけは、会議・枠なら band、ほかは todo */
 function scheduleRole(v: TimeValue, kind: string, quickSlot: boolean): CalRole {
   switch (v.type) {
@@ -83,7 +106,7 @@ function scheduleRole(v: TimeValue, kind: string, quickSlot: boolean): CalRole {
  * - 想定期間（実施日時がないとき）：日の範囲だけ band。時刻の範囲は出さない（ガントの仕事）
  * - 期限：日付だけ→deadlineChip、時刻つき→deadline（id は `<行の id>#due`）
  * - 他人の作業は出さない。完了・中止は出す（state で薄くなる）
- * - 持ち越し：今日の todayEntries の carriedDays を todo に付け、元の時刻の block／line を ghost で足す
+ * - 持ち越し：元の予定は真として元の id・元の時刻のまま出す（ふつうの見た目）。今日の todo を写し（id は `<元の id>#carry`・dummyOf・origin・carriedDays）として足す（2026-11-28 の要望。ゴーストの廃止）
  * - 繰り返し：範囲で expandOccurrences し、各回を `<id>#<日付>` で出す（持ち越さない）
  * - ICS の予定：読み取り専用の会議として出す（TASK-22 で細かくする）
  * - 同じ会議を 1 つにまとめる：会議メモと同じ @EVENT の元の会議（md の行・ICS の予定）は出さない
@@ -158,12 +181,16 @@ export function toCalendarItems(
           items.push(make(`${id}#${firstDate(occ)}`, scheduleRole(occ, kind, item.quickSlot), occ, { immovable: 'repeat' }))
         }
       } else if (carried.has(id)) {
-        // 持ち越し：今日に todo として出し、時刻のあった予定は元の時刻に ghost で残す
-        items.push(make(id, 'todo', { type: 'date', date: clock.today, tentative: false }, { carriedDays: carried.get(id) }))
-        const role = scheduleRole(schedule, kind, item.quickSlot)
-        if ((role === 'block' || role === 'line' || role === 'quickSlot') && overlaps(schedule, range)) {
-          items.push(make(`${id}#ghost`, role, schedule, { ghost: true }))
-        }
+        // 持ち越し：元の予定は真として、元の id・元の時刻のまま出す（役割を問わず。ふつうの見た目）。
+        // 今日の todo は写し（ダミー）。id は `<元の id>#carry`。写しの吹き出しに元の予定の時間（origin）を出す
+        if (overlaps(schedule, range)) items.push(make(id, scheduleRole(schedule, kind, item.quickSlot), schedule))
+        items.push(
+          make(`${id}#carry`, 'todo', { type: 'date', date: clock.today, tentative: false }, {
+            carriedDays: carried.get(id),
+            dummyOf: id,
+            origin: originText(schedule),
+          }),
+        )
       } else if (overlaps(schedule, range)) {
         items.push(make(id, scheduleRole(schedule, kind, item.quickSlot), schedule))
       }
@@ -271,12 +298,12 @@ export function parseCalendarId(id: string): { path: string; line: number; suffi
   return m ? { path: m[1], line: Number(m[2]), suffix: m[3] ?? null } : null
 }
 
-/** 動かせる id の後ろの印。なし（@実施日時）・'due'（@期限）・'plan'（@想定期間の帯）・'ghost'（持ち越しの元。@実施日時を書く） */
-export type MoveSuffix = 'due' | 'plan' | 'ghost' | null
+/** 動かせる id の後ろの印。なし（@実施日時）・'due'（@期限）・'plan'（@想定期間の帯）・'carry'（持ち越しの写し。元の行の @実施日時を書く） */
+export type MoveSuffix = 'due' | 'plan' | 'carry' | null
 
-/** 動かせる印か（繰り返しの回の日付は動かさない。持ち越しの元 #ghost は元の行の @実施日時を動かす） */
+/** 動かせる印か（繰り返しの回の日付は動かさない。持ち越しの写し #carry は元の行の @実施日時を動かす） */
 export function isMovableSuffix(suffix: string | null): suffix is MoveSuffix {
-  return suffix === null || suffix === 'due' || suffix === 'plan' || suffix === 'ghost'
+  return suffix === null || suffix === 'due' || suffix === 'plan' || suffix === 'carry'
 }
 
 /**

@@ -166,45 +166,46 @@ describe('moveManyMessage：まとめて動かしたあとの知らせ', () => {
   })
 })
 
-// ---- TASK-70：持ち越しの元（#ghost）を動かす ----
+// ---- TASK-70 → TASK-89：持ち越しの写し（#carry）を動かす（元の行の @実施日時を書く） ----
 
-describe('TASK-70：持ち越しの元（#ghost）の移動', () => {
+describe('TASK-70・TASK-89：持ち越しの写し（#carry）の移動', () => {
   const GHOST_MD = '# 案件G\n## タスク\n- [ ] 持ち越しの作業\n  - @実施日時: 2026-11-09T10:00/11:00\n- [ ] 仮の作業\n  - @実施日時: 2026-11-09T10:00/11:00?\n- [x] 完了した作業\n  - @実施日時: 2026-11-09T10:00/11:00\n- [-] 中止した作業\n  - @実施日時: 2026-11-09T10:00/11:00\n'
   const gIndex = new VaultIndex(settings.parser)
   gIndex.setFile('案件/G.md', GHOST_MD)
   const gLine = (title: string): number => gIndex.entries().find((e) => e.item.title === title)!.item.line
 
-  it('AC1: isMovableSuffix は null・due・plan・ghost で true、繰り返しの日付・x で false', () => {
+  it('AC1: isMovableSuffix は null・due・plan・carry で true、ghost（廃止）・繰り返しの日付・x で false', () => {
     expect(isMovableSuffix(null)).toBe(true)
     expect(isMovableSuffix('due')).toBe(true)
     expect(isMovableSuffix('plan')).toBe(true)
-    expect(isMovableSuffix('ghost')).toBe(true)
+    expect(isMovableSuffix('carry')).toBe(true)
+    expect(isMovableSuffix('ghost')).toBe(false)
     expect(isMovableSuffix('2026-11-10')).toBe(false)
     expect(isMovableSuffix('x')).toBe(false)
   })
 
-  it('AC2: #ghost を range へ動かすと、行の @実施日時 が書き換わる（#ghost なしと同じ結果）', () => {
+  it('AC2: #carry を range へ動かすと、行の @実施日時 が書き換わる（#carry なしと同じ結果）', () => {
     const to: MoveTarget = { type: 'range', date: '2026-11-12', start: '14:00', end: '15:00' }
     const id = `案件/G.md#${gLine('持ち越しの作業')}`
-    const g = resolveMove(gIndex, `${id}#ghost`, to)
+    const g = resolveMove(gIndex, `${id}#carry`, to)
     const plain = resolveMove(gIndex, id, to)
     expect(g.ok).toBe(true)
     expect(g).toEqual(plain)
     if (g.ok) expect(applyChanges(GHOST_MD, g.changes)).toContain('  - @実施日時: 2026-11-12T14:00/15:00')
   })
 
-  it('AC2: #ghost を date へ動かすと @実施日時: 2026-11-12。仮（?）は仮のまま', () => {
+  it('AC2: #carry を date へ動かすと @実施日時: 2026-11-12。仮（?）は仮のまま', () => {
     const to: MoveTarget = { type: 'date', date: '2026-11-12' }
-    const g = resolveMove(gIndex, `案件/G.md#${gLine('持ち越しの作業')}#ghost`, to)
+    const g = resolveMove(gIndex, `案件/G.md#${gLine('持ち越しの作業')}#carry`, to)
     expect(g.ok).toBe(true)
     if (g.ok) expect(applyChanges(GHOST_MD, g.changes)).toContain('  - @実施日時: 2026-11-12\n')
-    const t = resolveMove(gIndex, `案件/G.md#${gLine('仮の作業')}#ghost`, to)
+    const t = resolveMove(gIndex, `案件/G.md#${gLine('仮の作業')}#carry`, to)
     expect(t.ok).toBe(true)
     if (t.ok) expect(applyChanges(GHOST_MD, t.changes)).toContain('  - @実施日時: 2026-11-12?')
   })
 
-  it('AC2: 元の行が消えた #ghost は MSG_NOT_FOUND', () => {
-    expect(resolveMove(gIndex, '案件/G.md#999#ghost', { type: 'date', date: '2026-11-12' })).toEqual({ ok: false, message: MSG_NOT_FOUND })
+  it('AC2: 元の行が消えた #carry は MSG_NOT_FOUND', () => {
+    expect(resolveMove(gIndex, '案件/G.md#999#carry', { type: 'date', date: '2026-11-12' })).toEqual({ ok: false, message: MSG_NOT_FOUND })
   })
 
   it('AC3: 繰り返しの回は MSG_RECURRING・ICS は MSG_ICS・形の違う id は MSG_NOT_FOUND', () => {
@@ -214,12 +215,12 @@ describe('TASK-70：持ち越しの元（#ghost）の移動', () => {
     expect(resolveMove(index, 'でたらめ', to)).toEqual({ ok: false, message: MSG_NOT_FOUND })
   })
 
-  it('AC4: 過去の完了・中止のタスクは、ghost・immovable・lock・readOnly のない block で、動かせる', () => {
+  it('AC4: 過去の完了・中止のタスクは、dummyOf・immovable・lock・readOnly のない block で、動かせる', () => {
     const items = toCalendarItems(gIndex, { from: '2026-11-09', to: '2026-11-15' }, { today: '2026-11-12', now: '2026-11-12T09:00' }, [], settings)
     for (const title of ['完了した作業', '中止した作業']) {
       const it0 = items.find((i) => i.title === title)!
       expect(it0.role).toBe('block')
-      for (const k of ['ghost', 'immovable', 'lock', 'readOnly'] as const) expect((it0 as unknown as Record<string, unknown>)[k]).toBeUndefined()
+      for (const k of ['dummyOf', 'immovable', 'lock', 'readOnly'] as const) expect((it0 as unknown as Record<string, unknown>)[k]).toBeUndefined()
       const r = resolveMove(gIndex, it0.id, { type: 'range', date: '2026-11-10', start: '09:00', end: '10:00' })
       expect(r.ok).toBe(true)
       if (r.ok) expect(applyChanges(GHOST_MD, r.changes)).toContain('2026-11-10T09:00/10:00')

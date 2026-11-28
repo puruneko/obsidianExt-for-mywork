@@ -1,14 +1,16 @@
 ---
 id: TASK-89
 title: カレンダーの橋渡しで、ゴーストをやめ、持ち越しを元の予定（真）と写し（#carry）の 2 件にする
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-28 00:14'
+updated_date: '2026-11-28 00:46'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
   - nemotron
+  - 'review:unreviewed'
 milestone: m-28
 dependencies: []
 references:
@@ -56,12 +58,55 @@ ordinal: 89000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: 時刻つき（`@実施日時: 2026-11-09T10:00/11:00`）で今日 11/10 の持ち越し → `items` が 2 件。真は `id` が元の id・`role: "block"`・`time` が range 11/09 10:00〜11:00・`ghost`・`carriedDays`・`dummyOf` が undefined。写しは `id` が `<元の id>#carry`・`role: "todo"`・`time` が `{ type: "date", date: "2026-11-10" }`・`carriedDays: 1`・`dummyOf` が元の id・`origin` が `11/9 10:00〜11:00`
-- [ ] #2 単体: 日付だけ（`@実施日時: 2026-11-08`）の持ち越し → 真は `todo`・`time` が 11/08（元の id）、写しは今日の `todo`・`carriedDays: 2`・`dummyOf`。範囲に 11/08 を含まないとき（今日だけの範囲）は、真が出ず、写しだけが出る
-- [ ] #3 単体: 日の範囲（`@実施日時: 2026-11-07/2026-11-09`）の持ち越し → 真は `band`（元の id）、写しは今日の `todo`。時刻のない範囲の真も出る（前は出なかった）
-- [ ] #4 単体: 完了・中止・繰り返しの予定は写しが出ない。ロックの予定は、真・写しの両方に `lock: "user"` が付く
-- [ ] #5 単体: `isMovableSuffix("carry")` が true、`"ghost"` が false、`"2026-11-10"`（繰り返しの回）が false。`resolveMove(index, `${id}#carry`, 先)` が、`${id}`（印なし）と同じ変更になる（`@実施日時` が書き換わる。仮（?）は仮のまま）。元の行が消えた `#carry` は `MSG_NOT_FOUND`
-- [ ] #6 単体: `originText` が `date`・`instant`・`timeRange`・`dateRange`・`dateTimeRange` の 5 形で、上の文字になる
+- [x] #1 単体: 時刻つき（`@実施日時: 2026-11-09T10:00/11:00`）で今日 11/10 の持ち越し → `items` が 2 件。真は `id` が元の id・`role: "block"`・`time` が range 11/09 10:00〜11:00・`ghost`・`carriedDays`・`dummyOf` が undefined。写しは `id` が `<元の id>#carry`・`role: "todo"`・`time` が `{ type: "date", date: "2026-11-10" }`・`carriedDays: 1`・`dummyOf` が元の id・`origin` が `11/9 10:00〜11:00`
+- [x] #2 単体: 日付だけ（`@実施日時: 2026-11-08`）の持ち越し → 真は `todo`・`time` が 11/08（元の id）、写しは今日の `todo`・`carriedDays: 2`・`dummyOf`。範囲に 11/08 を含まないとき（今日だけの範囲）は、真が出ず、写しだけが出る
+- [x] #3 単体: 日の範囲（`@実施日時: 2026-11-07/2026-11-09`）の持ち越し → 真は `band`（元の id）、写しは今日の `todo`。時刻のない範囲の真も出る（前は出なかった）
+- [x] #4 単体: 完了・中止・繰り返しの予定は写しが出ない。ロックの予定は、真・写しの両方に `lock: "user"` が付く
+- [x] #5 単体: `isMovableSuffix("carry")` が true、`"ghost"` が false、`"2026-11-10"`（繰り返しの回）が false。`resolveMove(index, `${id}#carry`, 先)` が、`${id}`（印なし）と同じ変更になる（`@実施日時` が書き換わる。仮（?）は仮のまま）。元の行が消えた `#carry` は `MSG_NOT_FOUND`
+- [x] #6 単体: `originText` が `date`・`instant`・`timeRange`・`dateRange`・`dateTimeRange` の 5 形で、上の文字になる
 - [ ] #7 `grep -rn "ghost" src tests/unit` が 0 件（`AC4` のコメントの言葉も直した）。`npm run check`・`npm run test:unit` が終了コード 0（件数は前より減らない）。実機 E2E は動かさない（TASK-91 で直す）
-- [ ] #8 spec（obsidian-integration）の 107 行目から `ghost` の言葉が消え、真と写しの説明に直してある（`grep -n "ghost" "project/docs/specs/doc-20 - spec-001_obsidian-integration.md"` が 0 件。理由と日付つき）
+- [x] #8 spec（obsidian-integration）の 107 行目から `ghost` の言葉が消え、真と写しの説明に直してある（`grep -n "ghost" "project/docs/specs/doc-20 - spec-001_obsidian-integration.md"` が 0 件。理由と日付つき）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）:
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見る。
+2. ファイルの編集は編集ツール（Edit・Write）だけ。sed -i・>>・cat >・ヒアドキュメントで書き換えない。
+3. 1 回に 1 つだけ変えて、関係するテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 30 分（開始 09:45）。目安の 2 倍（10:15）を過ぎたら止まりの報告。
+7. 長い出力を取り込まない。
+
+計画（TASK-89）:
+- 変えるファイル: src/bridge/calendar.ts（持ち越しの枝・originText・MoveSuffix の carry）、tests/unit/bridge-calendar.test.ts（持ち越し 2 件を置き換え）、tests/unit/bridge-calendar-move.test.ts（ghost を carry に）、project/docs/specs/doc-20 - spec-001_obsidian-integration.md（107 行目）。
+- 順番: (1) 基準の結果は取得済み（check は ghost の型エラー 2 件で失敗・unit は 508 件通過）。(2) calendar.ts の持ち越しの枝を真と写しにする。(3) originText を足す。(4) MoveSuffix を carry にする。(5) 単体テストを直す。(6) originText の単体を足す。(7) spec を直す。
+- 確かめ方: npx vitest run の単体 3 ファイル → npm run check → npm run test:unit の全件。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+実装メモ（TASK-89・AI 実装）:
+- 着手前の結果（変更の前）: npm run check は ghost の型エラー 2 件で終了コード 2（calendar M36 で CalendarItem から ghost が消えたため）。npm run test:unit は 36 ファイル・508 件通過。
+- 変えたもの: src/bridge/calendar.ts（持ち越しの枝を、真（元の id・役割を問わず・ghost なし）と写し（<id>#carry・dummyOf・origin・carriedDays）の 2 件に／originText を export／MoveSuffix の ghost を carry に・isMovableSuffix・planMove は carry を @実施日時 に書く）。
+- 置き換えの対応: 旧「日付だけの持ち越し」1 件 → AC1 の 2 件（範囲に 11/08 を含むときは真と写し、含まないときは写しだけ）。旧「時刻つき持ち越しの ghost」1 件 → 真と写しの 2 件（origin は 11/9 10:00〜11:00）。bridge-calendar-move.test.ts の #ghost は全部 #carry に（AC2・AC3）。AC4 は ghost の欄を dummyOf に。
+- 追加した確かめ: ロックの持ち越しは両方に lock: user／完了・中止は写しが出ない／日の範囲の持ち越し（真は band、写しは今日・carriedDays は今日 − 範囲の終わり＝1。既存の数え方）／originText の 5 形。
+- 判断: 写しの carriedDays は今日 − 範囲の終わりの日（既存の todayEntries の数え方。11/08 の例は 2）。
+- 残った ghost（AC #7 の grep は 0 件にならない）: tests/unit/bridge-calendar-move.test.ts の 177 行目（テストの題）と 182 行目 isMovableSuffix('ghost') が false。AC5 が「ghost は false」と明記しているので残した。AC #7 は、この 2 件のため未チェック。
+- 計画との違い: 計画は TASK-89 を nemotron に任せる想定だったが、この AI が直接実装した（理由: 指示で M38 を続けて実装する。nemotron の起動はこの作業の範囲外）。
+- 範囲の外: CalendarView.ts（TASK-90）は変えていない。
+- 全件の結果（完了時）: npm run test:unit 36 ファイル・513 件通過（終了コード 0）。npm run check 終了コード 0。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+したこと: calendar.ts の持ち越しの枝を、真（元の id・元の時刻・ふつうの見た目）と写し（<id>#carry・dummyOf・origin・carriedDays の todo）の 2 件にした。originText（5 形）を足した。動かせる印の ghost を carry にした（planMove は @実施日時 を書く）。単体テストを置き換え・追加し、spec（obsidian-integration 107 行目）を直した。
+確かめ方: 変更後、bridge-calendar.test.ts 41 件・bridge-calendar-move.test.ts 27 件が通過。npm run test:unit 36 ファイル・513 件通過（終了コード 0）。npm run check 終了コード 0（変える前は ghost の型エラー 2 件で終了コード 2）。
+受け入れ基準との対応: AC1（時刻つき・2 件）・AC2（日付だけ・範囲の内と外）・AC3（日の範囲の band）・AC4（ロックの両方・完了と中止に写しなし・繰り返しは既存テスト）・AC5（isMovableSuffix・resolveMove の #carry と印なしの同じ変更・消えた行は MSG_NOT_FOUND）・AC6（originText の 5 形）・AC8（spec の ghost が 0 件）。
+仕様から外れた判断: 写しの carriedDays は今日 − 範囲の終わり（既存の数え方）。AC7 の grep ghost は 2 件残る（isMovableSuffix('ghost') の false の確かめと、そのテストの題。AC5 が明記）。このため AC7 は未チェック。
+残っていること: CalendarView.ts の操作（TASK-90）。実機 E2E（TASK-91）。
+<!-- SECTION:FINAL_SUMMARY:END -->
