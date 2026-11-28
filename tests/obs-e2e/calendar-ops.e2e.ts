@@ -113,7 +113,8 @@ describe('カレンダーの操作', () => {
     const before = await shelfLine()
     expect(before).toContain('- [ ] Aさんにお礼を言う')
 
-    const from = await centerOf(`[data-testid="cal-todo"][data-id="${SHELF}#${LINE}"]`)
+    // 今日やる（持ち越し）の行は、今日の列の写し（#carry）。書き込みは元の行（TASK-90）
+    const from = await centerOf(`[data-testid="cal-todo"][data-id="${SHELF}#${LINE}#carry"]`)
     const to = await slotPoint(t, 15)
     await drag(from, to)
     await browser.waitUntil(async () => (await shelfLine()).includes(`@実施日時: ${t}T15:00/15:15`), {
@@ -137,7 +138,7 @@ describe('カレンダーの操作', () => {
 
   it('もう一度ドラッグ（時間の欄の予定を終日欄へ）で、日付だけに戻せる', async () => {
     const t = await today()
-    const from = await centerOf(`[data-testid="cal-todo"][data-id="${SHELF}#${LINE}"]`)
+    const from = await centerOf(`[data-testid="cal-todo"][data-id="${SHELF}#${LINE}#carry"]`)
     await drag(from, await slotPoint(t, 15))
     await waitFor(`[data-testid="cal-block"][data-id="${SHELF}#${LINE}"]`)
 
@@ -155,6 +156,7 @@ describe('カレンダーの操作', () => {
 
   it('今日やるのチェックで [x] と @DONE: <今日> になり、もう一度押すと [ ] に戻って @DONE が消える', async () => {
     const t = await today()
+    // 前の場面で日付だけに戻したので、今日の予定は真（#carry なし）になっている
     await waitFor(`[data-testid="cal-todo"][data-id="${SHELF}#${LINE}"]`)
     const check = `[data-testid="cal-todo"][data-id="${SHELF}#${LINE}"] [data-testid="cal-check"]`
     await browser.execute((s: string) => {
@@ -318,7 +320,7 @@ describe('カレンダーの表示の切り替え', () => {
 
 describe('過去の予定を動かす（TASK-70）', () => {
   const PAST = '過去の完了.md'
-  const GHOST = '持ち越しの元.md'
+  const CARRY_SRC = '持ち越しの元.md'
 
   /** 開いているカレンダーの表示と日を、ビューの中の値を差し替えて変える（遠い過去へ、前へを何十回も押さない） */
   async function showCalendar(view: 'week' | 'month', anchor: string): Promise<void> {
@@ -346,7 +348,7 @@ describe('過去の予定を動かす（TASK-70）', () => {
 
   after(async () => {
     await deleteVaultFile(PAST)
-    await deleteVaultFile(GHOST)
+    await deleteVaultFile(CARRY_SRC)
     await showCalendar('week', await today())
   })
 
@@ -373,7 +375,7 @@ describe('過去の予定を動かす（TASK-70）', () => {
     })
   })
 
-  it('AC6b: 持ち越しの元（ghost）を月の表示で別の日へドラッグすると、@実施日時 がその日付に変わる（時刻は同じ）', async function () {
+  it('AC6b: 持ち越しの元の予定（真）を月の表示で別の日へドラッグすると、@実施日時 がその日付に変わる（時刻は同じ）', async function () {
     const t = await today()
     const day = (base: string, n: number): string => {
       const d = new Date(`${base}T00:00:00Z`)
@@ -387,17 +389,18 @@ describe('過去の予定を動かす（TASK-70）', () => {
     await waitFor('[data-testid="cal-month-cell"]', 28)
     const cells = await browser.execute((a: string) => (window as unknown as MwWin).mwqa(`${a} [data-testid="cal-month-cell"]`).map((e) => e.getAttribute('data-date') ?? ''), ACTIVE)
     if (!cells.includes(source) || !cells.includes(target)) return this.skip() // 今日が表示の最初の日に近いときは確かめない
-    await writeVaultFile(GHOST, `- [ ] 持ち越しの元\n  - @実施日時: ${source}T10:00/11:00\n`)
-    const ghost = `[data-testid="cal-month-item"][data-id="${GHOST}#0#ghost"]`
-    await waitFor(ghost)
+    await writeVaultFile(CARRY_SRC, `- [ ] 持ち越しの元\n  - @実施日時: ${source}T10:00/11:00\n`)
+    // 持ち越しの元の予定は、真として元の id（#0）で出る（TASK-89。写し #carry は今日の列に出る）
+    const srcItem = `[data-testid="cal-month-item"][data-id="${CARRY_SRC}#0"]`
+    await waitFor(srcItem)
     // 先に落とす日をスクロールして測り、そのあとスクロールしないでつかむ予定を測る（あとから測るスクロールで、先の座標がずれない）
     const to = await centerOf(`[data-testid="cal-month-cell"][data-date="${target}"]`)
-    const from = await centerOf(ghost, false)
+    const from = await centerOf(srcItem, false)
     await drag(from, to)
-    await browser.waitUntil(async () => ((await readVaultFile(GHOST)) as string).includes(`@実施日時: ${target}T10:00/11:00`), {
+    await browser.waitUntil(async () => ((await readVaultFile(CARRY_SRC)) as string).includes(`@実施日時: ${target}T10:00/11:00`), {
       timeout: 5000,
       interval: 200,
-      timeoutMsg: `@実施日時 が ${target}T10:00/11:00 にならない（ファイル: ${JSON.stringify(await readVaultFile(GHOST))} 通知: ${(await browser.execute(() => Array.from(document.querySelectorAll('.notice')).map((n) => n.textContent).join(' / ')))}）`,
+      timeoutMsg: `@実施日時 が ${target}T10:00/11:00 にならない（ファイル: ${JSON.stringify(await readVaultFile(CARRY_SRC))} 通知: ${(await browser.execute(() => Array.from(document.querySelectorAll('.notice')).map((n) => n.textContent).join(' / ')))}）`,
     })
   })
 })

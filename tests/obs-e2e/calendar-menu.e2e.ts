@@ -310,8 +310,9 @@ describe('持ち越しの操作', () => {
     const y = addDays(t, -1)
     await writeVaultFile(FILE, mk('昨日の作業A', y) + mk('昨日の作業D', y) + mk('昨日の作業B', y) + mk('昨日の作業C', y))
     await runCommand('mywork:open-calendar')
-    await waitFor(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
-    await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
+    // 持ち越しの写し（今日の列。id は #0#carry。TASK-89）。元の予定（真）は昨日の列に出て、この右クリックには出ない
+    await waitFor(`[data-testid="cal-todo"][data-id="${FILE}#0#carry"]`)
+    await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#0#carry"]`)
     expect(await menuLabels()).toEqual(['md の行を開く', '日を選ぶ…', '予定から外す', 'ロックする']) // TASK-30：md の行を開く・ロックを足した並び
     await clickMenuItem('予定から外す')
     await browser.waitUntil(async () => !(((await readVaultFile(FILE)) as string).split('\n').slice(0, 2).join('\n').includes('@実施日時')), {
@@ -328,8 +329,8 @@ describe('持ち越しの操作', () => {
     const t = await today()
     const y = addDays(t, -1)
     // 行の番号：A はもう 1 行、D は 2 行目から
-    await waitFor(`[data-testid="cal-todo"][data-id="${FILE}#1"]`)
-    await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#1"]`)
+    await waitFor(`[data-testid="cal-todo"][data-id="${FILE}#1#carry"]`)
+    await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#1#carry"]`)
     await clickMenuItem('日を選ぶ…')
     await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-pick-day-input"]')), { timeout: 3000, interval: 100 })
     await browser.execute((d: string) => {
@@ -455,9 +456,9 @@ describe('ロックの予定は、機能から書き換えない（TASK-31）', 
     const y = addDays(t, -1)
     await writeVaultFile(FILE, (LOCKED + FREE).replaceAll('__Y__', y))
     await runCommand('mywork:open-calendar')
-    await waitFor(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
+    await waitFor(`[data-testid="cal-todo"][data-id="${FILE}#0#carry"]`)
     const before = (await readVaultFile(FILE)) as string
-    await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#0"]`)
+    await rightClick(`[data-testid="cal-todo"][data-id="${FILE}#0#carry"]`)
     await clickMenuItem('日を選ぶ…')
     await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-pick-day-input"]')), { timeout: 3000, interval: 100 })
     await browser.execute((d: string) => {
