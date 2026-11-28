@@ -1,16 +1,16 @@
 ---
 id: TASK-89
 title: カレンダーの橋渡しで、ゴーストをやめ、持ち越しを元の予定（真）と写し（#carry）の 2 件にする
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-28 00:14'
-updated_date: '2026-11-28 00:46'
+updated_date: '2026-11-28 01:05'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
   - nemotron
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-28
 dependencies: []
 references:
@@ -64,7 +64,7 @@ ordinal: 89000
 - [x] #4 単体: 完了・中止・繰り返しの予定は写しが出ない。ロックの予定は、真・写しの両方に `lock: "user"` が付く
 - [x] #5 単体: `isMovableSuffix("carry")` が true、`"ghost"` が false、`"2026-11-10"`（繰り返しの回）が false。`resolveMove(index, `${id}#carry`, 先)` が、`${id}`（印なし）と同じ変更になる（`@実施日時` が書き換わる。仮（?）は仮のまま）。元の行が消えた `#carry` は `MSG_NOT_FOUND`
 - [x] #6 単体: `originText` が `date`・`instant`・`timeRange`・`dateRange`・`dateTimeRange` の 5 形で、上の文字になる
-- [ ] #7 `grep -rn "ghost" src tests/unit` が 0 件（`AC4` のコメントの言葉も直した）。`npm run check`・`npm run test:unit` が終了コード 0（件数は前より減らない）。実機 E2E は動かさない（TASK-91 で直す）
+- [x] #7 `grep -rn "ghost" src tests/unit` が 0 件（`AC4` のコメントの言葉も直した）。`npm run check`・`npm run test:unit` が終了コード 0（件数は前より減らない）。実機 E2E は動かさない（TASK-91 で直す）
 - [x] #8 spec（obsidian-integration）の 107 行目から `ghost` の言葉が消え、真と写しの説明に直してある（`grep -n "ghost" "project/docs/specs/doc-20 - spec-001_obsidian-integration.md"` が 0 件。理由と日付つき）
 <!-- AC:END -->
 
@@ -110,3 +110,19 @@ ordinal: 89000
 仕様から外れた判断: 写しの carriedDays は今日 − 範囲の終わり（既存の数え方）。AC7 の grep ghost は 2 件残る（isMovableSuffix('ghost') の false の確かめと、そのテストの題。AC5 が明記）。このため AC7 は未チェック。
 残っていること: CalendarView.ts の操作（TASK-90）。実機 E2E（TASK-91）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-28 10:20・M38）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: d9f4bd4 の差分（src/bridge/calendar.ts・単体 2 ファイル・spec 107 行目）。`npx vitest run`（bridge-calendar・bridge-calendar-move・scope-apply）87 件通過（終了コード 0）。`npm run check` 終了コード 0。`grep -rn ghost src tests` は bridge-calendar-move.test.ts の 177・182 行目の 2 件だけ。spec は ghost 0 件。
+- まとめ: AC1〜6・8 は満たす。AC7 の `grep ghost` 0 件は、AC5 の「`isMovableSuffix("ghost")` が false」の確かめと両立しない（task の決まりの誤り）。残る 2 件は廃止した印が動かせないことを確かめるテストで、ゴーストの廃止という意図に反しない。AC7 の check・test:unit の部分は満たすため、チェックした。
+
+#### 001 ghost の語が残る 2 件について（任意）
+
+- 場所: tests/unit/bridge-calendar-move.test.ts 177・182 行目。
+- 事実: 廃止した印を渡して false になることの確かめ。AC5 が要求している。
+- どうなれば OK: 直さなくてよい（task の AC7 の書き方の誤り）。
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
