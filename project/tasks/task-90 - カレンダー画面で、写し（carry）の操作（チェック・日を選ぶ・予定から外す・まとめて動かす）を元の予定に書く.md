@@ -1,15 +1,15 @@
 ---
 id: TASK-90
 title: カレンダー画面で、写し（#carry）の操作（チェック・日を選ぶ・予定から外す・まとめて動かす）を元の予定に書く
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-28 00:14'
-updated_date: '2026-11-28 01:01'
+updated_date: '2026-11-28 01:05'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
   - obsidian
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-28
 dependencies:
   - TASK-89
@@ -107,3 +107,19 @@ ordinal: 90000
 受け入れ基準との対応: AC1（lineIdOf の 5 形と、パスに # を含む形）・AC2（dropShadowedMoves の真だけ・写しだけ・別の行・3→2 件）・AC3（narrowCalendarItems で真と写しが一緒に残り一緒に落ちる）・AC4（menuItems は dummyOf の判定。carriedDays の残りは carriedEntries・pickToday の持ち越しの日数だけ）・AC5（check・test:unit が 0・件数は増えた）。
 残っていること: 実機 E2E（TASK-91。真の右クリックのメニュー・写しの操作・まとめて動かす）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-28 10:20・M38）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: 193d2db の差分（calendar.ts の lineIdOf・dropShadowedMoves、CalendarView.ts の moveMany・menuItems）。単体 87 件通過・`npm run check` 終了コード 0。`grep carriedDays src/obsidian/views/CalendarView.ts` は 347（注釈）・351（carriedEntries）・385（pickToday の持ち越しの日数）の 3 行で、ghost を作る所はない。指揮 AI の読み（残る carriedDays は carriedEntries・pickToday の日数の計算だけ）で AC4 を満たす。右クリックは `dummyOf` の判定で写しだけに「日を選ぶ…」「予定から外す」を出し、`lineIdOf(item.id)` を渡す。moveMany の先頭で dropShadowedMoves。実機は carry-dummy（4 件）・calendar-menu（17 件）・calendar-ops（9 件）を 1 本ずつ動かし、すべて通過。
+- まとめ: AC1〜5 を満たす。#carry は parseTaskKey で読めないため lineIdOf で落としてから locateTask に渡る経路で、元の予定に書かれる（calendar-menu の持ち越しの操作が通る）。
+- 注意（合否に数えない）: 実装メモを一度空にした（4bada8e で戻した）。
+
+#### 001 まとめて動かす（真と写しの混在）の実機の確かめについて（任意）
+
+- 場所: tests/obs-e2e。dropShadowedMoves は単体だけで、実機で真と写しを両方選んで動かす場面がない。
+- どうなれば OK: 任意。余裕があれば足す。
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
