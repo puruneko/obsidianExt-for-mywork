@@ -35,8 +35,6 @@ async function open(path: string): Promise<void> {
 async function frameText(): Promise<string> {
   return browser.execute(() => {
     const root = document.querySelector('.workspace-leaf.mod-active') as HTMLElement
-    const load = root.querySelector('[data-testid="mw-include-load"]') as HTMLElement | null
-    if (load) load.click()
     return (root.querySelector('[data-testid="mw-include-body"]')?.textContent ?? '').trim()
   })
 }

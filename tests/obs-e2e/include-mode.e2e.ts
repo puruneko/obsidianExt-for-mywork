@@ -42,8 +42,6 @@ async function outerFocus(): Promise<void> {
 async function frameText(): Promise<string> {
   return browser.execute(() => {
     const root = document.querySelector('.workspace-leaf.mod-active') as HTMLElement
-    const load = root.querySelector('[data-testid="mw-include-load"]') as HTMLElement | null
-    if (load) load.click()
     return (root.querySelector('[data-testid="mw-include-body"]')?.textContent ?? '').trim()
   })
 }
@@ -56,12 +54,30 @@ async function waitFrame(includes: string): Promise<void> {
   })
 }
 
-/** 中のエディタ（枠の中の .cm-editor）に、mw-source の印が付いているか（ソースモードのとき true） */
-async function innerIsSource(): Promise<boolean> {
+/** 差し込みの枠の数（ライブプレビューの枠。ソースモードでは 0） */
+async function frameCount(): Promise<number> {
+  return browser.execute(() => document.querySelectorAll('.workspace-leaf.mod-active .mw-include-host').length)
+}
+
+/**
+ * ライブプレビューの差し込みの見た目。外枠の罫線の太さ・背景・帯の数と、
+ * 中の最初の行の左端・外の最初の行の左端（枠の中と外が同じ行の続きに見えるか）
+ */
+async function frameLook(): Promise<{ borderTop: string; background: string; bands: number; innerLeft: number; outerLeft: number }> {
   return browser.execute(() => {
-    const body = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-body"]') as HTMLElement | null
-    const cm = body?.querySelector('.cm-editor') as HTMLElement | null
-    return !!cm && cm.classList.contains('mw-source')
+    const leaf = document.querySelector('.workspace-leaf.mod-active') as HTMLElement
+    const frame = leaf.querySelector('[data-testid="mw-include"]') as HTMLElement
+    const cs = getComputedStyle(frame)
+    const inner = leaf.querySelector('[data-testid="mw-include-body"] .cm-line') as HTMLElement
+    const outer = Array.from(leaf.querySelectorAll('.cm-content')).find((c) => !c.closest('[data-testid="mw-include-body"]'))
+    const outerLine = outer?.querySelector('.cm-line') as HTMLElement
+    return {
+      borderTop: cs.borderTopWidth,
+      background: cs.backgroundColor,
+      bands: leaf.querySelectorAll('.mw-include-band').length,
+      innerLeft: inner.getBoundingClientRect().left,
+      outerLeft: outerLine.getBoundingClientRect().left,
+    }
   })
 }
 
@@ -189,23 +205,31 @@ describe('差し込みの中を、外のモード・キー・候補に合わせ�
     await closeHelpers()
   })
 
-  it('場面 1：ライブプレビューの中のエディタに mw-source がない。Ctrl+Q でソースモードにすると、囲みの文字の下に枠が出て、中のエディタに mw-source が付く', async () => {
-    expect(await innerIsSource()).toBe(false)
+  it('場面 1：ライブプレビューの差し込みは、外枠の罫線が 0・背景が透明・帯が 0 個で、中の最初の行の左端が外の行の左端と 1px 以内に揃う', async () => {
+    expect((await viewState()).source).toBe(false)
+    const look = await frameLook()
+    expect(look.borderTop).toBe('0px')
+    expect(look.background).toBe('rgba(0, 0, 0, 0)')
+    expect(look.bands).toBe(0)
+    expect(Math.abs(look.innerLeft - look.outerLeft)).toBeLessThanOrEqual(1)
+  })
+
+  it('場面 1（ソースモード）：Ctrl+Q でソースモードにすると、差し込みの枠（mw-include-host）が 0 個になり、囲みの文字が見え、md の文字は変わらない', async () => {
     await outerFocus()
     await browser.keys(CTRL_Q)
     await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でソースモードにならない' })
-    await waitFrame('元のタスク')
-    await browser.waitUntil(async () => innerIsSource(), { timeout: 3000, interval: 100, timeoutMsg: 'ソースモードの枠の中のエディタに mw-source が付かない' })
-    // 囲みの文字（```include）が見えている（ソースモードは囲みを残す。質問-203 の A）
+    await browser.waitUntil(async () => (await frameCount()) === 0, { timeout: 3000, interval: 100, timeoutMsg: 'ソースモードで差し込みの枠が残る' })
+    // 囲みの文字（```include）が、外のエディタの行として見えている（ソースモードは囲みを文字のまま残す）
     expect(await outerVisibleText()).toContain('```include')
+    expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
   })
 
-  it('場面 1（戻る）：もう一度 Ctrl+Q でライブプレビューに戻ると、枠は囲みの置き換えに戻り、中のエディタに mw-source がない', async () => {
+  it('場面 1（戻る）：もう一度 Ctrl+Q でライブプレビューに戻ると、枠と中身が戻る', async () => {
     await outerFocus()
     await browser.keys(CTRL_Q)
     await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でライブプレビューに戻らない' })
+    await browser.waitUntil(async () => (await frameCount()) > 0, { timeout: 3000, interval: 100, timeoutMsg: 'ライブプレビューに戻っても枠が出ない' })
     await waitFrame('元のタスク')
-    await browser.waitUntil(async () => !(await innerIsSource()), { timeout: 3000, interval: 100, timeoutMsg: 'ライブプレビューに戻っても中のエディタに mw-source が残る' })
   })
 
   it('場面 2：中のタスクの行の終わりで Ctrl+Space → 候補の一覧が中のエディタの位置で開き、外の文書は変わらない', async () => {
@@ -284,18 +308,27 @@ describe('差し込みの中を、外のモード・キー・候補に合わせ�
     expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
   })
 
-  it('場面 4：ソースモードの中のタスクの行で Ctrl+Space → 候補の一覧が開く。ライブプレビューに戻す', async () => {
-    await outerFocus()
-    await browser.keys(CTRL_Q)
-    await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でソースモードにならない' })
-    await waitFrame('元のタスク')
-    await browser.waitUntil(async () => innerIsSource(), { timeout: 3000, interval: 100, timeoutMsg: 'ソースモードの枠の中のエディタに mw-source が付かない' })
-    await cursorAtInnerTask()
-    await browser.keys(CTRL_SPACE)
-    await browser.waitUntil(async () => (await helpersNow()).suggest > 0, { timeout: 3000, interval: 100, timeoutMsg: 'ソースモードの中で Ctrl+Space の候補が出ない' })
-    await closeHelpers()
-    await outerFocus()
-    await browser.keys(CTRL_Q)
-    await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でライブプレビューに戻らない' })
+  it('場面 4（元を開く）：差し込みにマウスを乗せると「元を開く」（mw-include-open）が見え、押すとアクティブなファイルが元のパスになる', async () => {
+    // 枠の中央にマウスを乗せる（枠の中の文字の上でも、チップの :hover が効く）
+    const frame = await browser.execute(() => {
+      const r = (document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include"]') as HTMLElement).getBoundingClientRect()
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
+    })
+    await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: frame.x, y: frame.y }).perform()
+    const chipOpacity = () =>
+      browser.execute(() => getComputedStyle(document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-open"]') as HTMLElement).opacity)
+    await browser.waitUntil(async () => (await chipOpacity()) === '1', { timeout: 3000, interval: 100, timeoutMsg: 'マウスを乗せても「元を開く」が見えない' })
+    // チップの CSS が Obsidian 側の既定に負けず、22px の高さで出ている（editor の CSS の詳細度の確かめ）
+    const chipHeight = await browser.execute(() => getComputedStyle(document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-open"]') as HTMLElement).height)
+    expect(chipHeight).toBe('22px')
+    const chip = await browser.execute(() => {
+      const r = (document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-open"]') as HTMLElement).getBoundingClientRect()
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
+    })
+    await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: chip.x, y: chip.y }).down().up().perform()
+    await browser.waitUntil(
+      async () => browser.execute((p: string) => (window as any).app.workspace.activeLeaf?.view?.file?.path === p, SOURCE),
+      { timeout: 5000, interval: 100, timeoutMsg: '「元を開く」を押しても元のファイルが開かない' },
+    )
   })
 })

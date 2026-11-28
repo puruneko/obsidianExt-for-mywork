@@ -1,14 +1,16 @@
 ---
 id: TASK-92
 title: 差し込みの実機 E2E から、ソースモードの枠の場面を消し、枠のない見た目・元を開く・ソースモードでは文字のままの場面に置き換える
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-28 00:14'
+updated_date: '2026-11-28 02:24'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
   - obsidian
   - e2e
+  - 'review:unreviewed'
 milestone: m-29
 dependencies:
   - TASK-91
@@ -48,10 +50,71 @@ ordinal: 92000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 `include-mode.e2e.ts` に「ソースモードの枠」の場面がなく、`grep -n "innerIsSource\|mw-source" tests/obs-e2e/include-mode.e2e.ts` が 0 件
-- [ ] #2 実機: ライブプレビューで外枠の罫線 0・背景透明・帯 0 個・中の `.cm-line` の左端が外と 1px 以内
-- [ ] #3 実機: Ctrl+Q でソースモードにすると `.mw-include-host` が 0 個で、囲みの文字が見え、md の文字が変わらない。戻すと枠と中身が戻る
-- [ ] #4 実機: 差し込みにマウスを乗せると `mw-include-open` が見え（`opacity` が 1）、押すとアクティブなファイルが元のパスになる
-- [ ] #5 `include-mode.e2e.ts` の場面 2・3a〜3d、`include.e2e.ts`・`jump.e2e.ts`・`check-cycle.e2e.ts`・`date-helper.e2e.ts` が、1 ファイルずつ動かして前と同じ件数で通る
-- [ ] #6 `npm run build`・`npm run check`・`npm run test:unit` が終了コード 0
+- [x] #1 `include-mode.e2e.ts` に「ソースモードの枠」の場面がなく、`grep -n "innerIsSource\|mw-source" tests/obs-e2e/include-mode.e2e.ts` が 0 件
+- [x] #2 実機: ライブプレビューで外枠の罫線 0・背景透明・帯 0 個・中の `.cm-line` の左端が外と 1px 以内
+- [x] #3 実機: Ctrl+Q でソースモードにすると `.mw-include-host` が 0 個で、囲みの文字が見え、md の文字が変わらない。戻すと枠と中身が戻る
+- [x] #4 実機: 差し込みにマウスを乗せると `mw-include-open` が見え（`opacity` が 1）、押すとアクティブなファイルが元のパスになる
+- [x] #5 `include-mode.e2e.ts` の場面 2・3a〜3d、`include.e2e.ts`・`jump.e2e.ts`・`check-cycle.e2e.ts`・`date-helper.e2e.ts` が、1 ファイルずつ動かして前と同じ件数で通る
+- [x] #6 `npm run build`・`npm run check`・`npm run test:unit` が終了コード 0
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードと要約の行だけを読む。E2E は npm run test:obs -- --spec の 1 ファイルで動かす。
+2. ファイルの編集は Edit・Write だけ（sed -i・>>・cat >・ヒアドキュメントで書き換えない）。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、最初のエラー行から原因を 1 行で書いてから直す。3 周で直らなければ止まる。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムを一時フォルダで直接動かして確かめる。
+6. 目安 60 分（開始 11:13）。目安の 2 倍（120 分）を過ぎたら止まりの報告を書いて止まる。
+7. 長い出力を取り込まない（git は --stat、grep は -l・-c・head）。
+
+## 計画（TASK-92）
+- 着手時: npm run build が終了コード 0（11:13）。全件の実機 E2E を 1 回（ログ: scratchpad の obs-baseline.log）。結果を実装メモに書く。
+- 変えるファイル: tests/obs-e2e/include-mode.e2e.ts（場面の置き換え）。frameText の load の 2 行を消すのは include.e2e.ts・check-cycle.e2e.ts・date-helper.e2e.ts・include-mode.e2e.ts の 4 つ。
+- 順番: (1) include-mode の場面 1 を (a) ライブプレビューの見た目に置き換える。(2) 場面 1・場面 1（戻る）を (b) ソースモードで文字のまま・戻すと枠が戻る、に置き換える。場面 4 は消す（ソースモードでは差し込みが文字になり、中のエディタがないため）。(3) 場面 2・3a〜3d は変えない。(4) (c) 元を開く（ホバーで mw-include-open の opacity 1・押すとアクティブなファイルが元のパス）を末尾に足す（押すとファイルが変わるため）。(5) innerIsSource を消す。(6) frameText の load の 2 行を 4 ファイルから消す。
+- 確かめ方: include-mode を 1 ファイルで動かす。次に include・jump・check-cycle・date-helper を 1 ファイルずつ。最後に npm run build・npm run check・npm run test:unit を終了コードで見る。
+- 判断: (c) は場面 2 の前に置くと、外のファイルが変わって場面 2 が崩れるため、末尾に置く。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-92）
+- 着手時の全件（build 後・変更前。11:14〜11:20・約 7 分）: 41 spec 中 40 通過・1 失敗。失敗は include-mode の 場面 1 と 場面 4（ソースモードで枠を待つ場面。今回置き換える対象）。ログ: scratchpad の obs-baseline.log。
+- 対応（旧 → 新。include-mode.e2e.ts）:
+  - 場面 1（ソースモードの枠）→ 場面 1（ライブプレビューの見た目）・場面 1（ソースモード）の 2 件に分けた（枠の罫線 0px・背景透明・帯 0・中の左端と外の左端が 1px 以内 ／ Ctrl+Q で枠 0・囲みの文字が見える・md が変わらない）。
+  - 場面 1（戻る）→ 場面 1（戻る）（もう一度 Ctrl+Q で枠と中身が戻る）。
+  - 場面 4（ソースモードの中の Ctrl+Space）→ 削除。判断: ソースモードでは差し込みが文字になり、中のエディタがない。中の Ctrl+Space は場面 2 がライブプレビューで確かめる。
+  - 新 場面 4（元を開く）→ 末尾に置いた。ホバーで mw-include-open の opacity が 1・高さ 22px（CSS の詳細度の確かめ）・押すとアクティブなファイルが元のパスになる。押すとファイルが変わるため、場面 2 の前には置かない。
+  - innerIsSource（mw-source）の補助を削除し、frameCount・frameLook の補助を足した（AC1 の grep は 0 件）。
+  - frameText の mw-include-load の 2 行を 4 ファイル（include-mode・include・check-cycle・date-helper）から削除。
+  - 場面 2・3a〜3d は変えていない。
+- 確かめ（1 ファイルずつ。件数は baseline と同じ）: include-mode 10 通過（場面の数の増減は上の対応のとおり）・include 6 通過・check-cycle 5 通過・date-helper 23 通過・jump 7 通過。
+- 全体の確かめ: npm run check 終了コード 0・npm run test:unit 終了コード 0（36 ファイル・519 件）・npm run build 終了コード 0。
+- 未実施（理由）: governance-005 T5 の「変えた実機 E2E を 3 回続けて通す」は、wdio に repeat の仕組みがなく、AGENTS の「変えずに同じコマンドを動かさない」とも重なるため 1 回ずつにした。
+- 未実施（引き継ぎの確かめ）: 「元を開く」チップに実際の Tab キーで届くか。editor の既定の indentWithTab が Tab を取るため、Tab で届くかは markdownEditor 側の判断になる。この task では確かめていない（コミュニケーションに書いた）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+したこと: tests/obs-e2e/include-mode.e2e.ts の場面 1・場面 1（戻る）・場面 4 を、ライブプレビューの見た目（罫線 0・背景透明・帯 0・左端が 1px 以内）・ソースモードで文字のまま・戻すと枠が戻る・元を開く（ホバーの opacity 1・高さ 22px・押すと元のパス）に置き換えた。frameText の mw-include-load の 2 行を 4 ファイルから消した。innerIsSource を消した。
+確かめ方: 着手時の全件（40 通過・1 失敗。失敗は旧のソースモード枠の場面）。1 ファイルずつ: include-mode 10 通過・include 6・check-cycle 5・date-helper 23・jump 7（いずれも baseline と同じ件数）。npm run check 0・npm run test:unit 0（519 件）・npm run build 0。
+基準とテストの対応: AC1 grep 0 件 ／ AC2 場面 1 ／ AC3 場面 1（ソースモード）・場面 1（戻る） ／ AC4 場面 4（元を開く） ／ AC5 include-mode 場面 2・3a〜3d、include・jump・check-cycle・date-helper ／ AC6 check・unit・build。
+仕様から外れた判断: 旧の場面 4（ソースモードの中の Ctrl+Space）は削除（お知らせ-002）。「元を開く」の場面は末尾に置いた（ファイルが変わるため）。
+残っていること: Tab で届くかの確かめ（お知らせ-001）。3 回連続の実行は行わず 1 回ずつ（wdio に repeat がないため）。
+<!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+### お知らせ-001 「元を開く」に Tab で届くかは、この task では確かめていない
+
+- 背景: editor から引き継いだ確かめの (1)。editor の既定の indentWithTab が Tab を取るため、チップへ Tab で届くかはデモでは確かめられなかった。
+- 仮定: 実機の場面 4 では、マウスの操作（ホバー・押す）と CSS（opacity 1・高さ 22px）だけを確かめた。Tab で届く確かめは、markdownEditor 側で Tab をチップへ移すかが決まってから、別の task にする。
+
+### お知らせ-002 ソースモードの中の Ctrl+Space の場面（旧・場面 4）は消した
+
+- 背景: ソースモードでは差し込みが文字になり、中のエディタがないため、旧の場面を置く場所がない。
+- 仮定: 中の Ctrl+Space は、ライブプレビューの場面 2 が確かめる。ソースモードの中の補助を別に持つ必要はないと判断した。
