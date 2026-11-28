@@ -3,13 +3,13 @@ id: TASK-95
 title: >-
   calendar-look.e2e.ts の「カレンダーの見た目（Shadow DOM） AC4: 予定に 0.6
   秒マウスを置いた吹き出しの左端が、予定の左端と 1px 以内」が失敗する原因を調べて直す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-28 01:01'
-updated_date: '2026-11-28 01:29'
+updated_date: '2026-11-28 01:32'
 labels:
   - test
-  - 'review:unreviewed'
+  - 'review:approved'
 dependencies: []
 ordinal: 95000
 ---
@@ -94,6 +94,28 @@ ordinal: 95000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 AC4 の検査を、曜日に依存しない形に直した（予定を今日の週の月曜＝一番左の列に置く）。AC5 を足した（日曜＝一番右の列の予定で、吹き出しが範囲の外に出ず、予定の左にそろうか範囲の右端の 8px 内に寄る）。テストのファイル（tests/obs-e2e/calendar-look.e2e.ts）のみ変更。確かめ: 直す前に単独で再現（AC4 のずれ 31.140625px）。直したあと単独で 4 回続けて通過（今日は土曜）。npm run check は終了コード 0（0 errors）。仕様から外れた判断: 寄せ先はカレンダーの範囲（.cal-root）のまま（お知らせ-001）。残り: ほかの曜日での実行は未確認。AC5 は寄せが実際に起きたかを記録しない。全件の obs E2E は未実行（指揮 AI の指示どおり M40 で行う）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-28 10:32）
+
+- 判定: 合格（必須 0 件）
+- 見たもの: コミット ee5d96d（`git show --stat` で、変わったのは tests/obs-e2e/calendar-look.e2e.ts と本 task だけ）。`calendar-for-mywork` の src/components/Tooltip.svelte 3・29 行目、CalendarView.svelte 105–108 行目（placeTip）、spec doc-20 の版 2 の 3。日付の式は node で 2026-11-22〜2026-12-31 と 2027-01-03 の各曜日を確かめた（月曜・日曜の列は、どの曜日でも今日を含む Mon–Sun の週になる）。`npx wdio run wdio.conf.mts --spec tests/obs-e2e/calendar-look.e2e.ts`（ビルドなし。ログ: scratchpad の calendar-look-run1.log）→ 5 passing
+- まとめ: AC1〜AC4 を満たす。AC4 の 1px の検査は残っている（calendar-look.e2e.ts 158 行目）。予定は今日の週の月曜（137–140 行目）で、AC5 は日曜（162 行目〜）。AC5 は受け入れ基準の文言どおり（そろうか、範囲の右端の 8px 内に寄る）で、範囲の外に出ないことも確かめている（192–194 行目）。任意の指摘 2 件。
+
+#### 001 AC5 の寄せの枝を確かめていないことについて（任意）
+
+場所: calendar-look.e2e.ts 196–198 行目。事実: 寄せが実際に起きたかは記録していない。そろう枝（tipLeft = 予定の左）で通れば、寄せは確かめられない。寄せが要らない幅なら、Tooltip.svelte 29 行目の min() を外しても通る（範囲外に出るときだけ 192–194 行目で落ちる）。推測（確かめていない）: 今の幅なら寄る見込みが高いが、この実行では記録していない。根拠: AC5 の文言は「そろうか寄せられ」の 2 つを認めるので、必須にはしない。どうなれば OK か: 寄せの枝（tipRight = 範囲の右端 − 8）が実際に通ることを、テストで確かめる（寄る配置を作る、または寄ったかを記録して見る）。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
+#### 002 実装メモの「spec として確かめた」について（任意）
+
+場所: 本 task の Implementation Notes「直し」の節（Tooltip.svelte 冒頭の「左は予定の左にそろえ、範囲の内に寄せる」を spec として確かめた、と書いた所）。事実: spec doc-20 の版 2 の 3（吹き出し）には寄せ方の決まりがない。決まりは calendar の Tooltip.svelte 3 行目のコメントと 29 行目の式、CalendarView.svelte の placeTip（105–108 行目）のコメントにだけある。寄せ先 .cal-root は、この実装の意図（b = カレンダーの範囲）と一致する。根拠: 実装メモの記述と実際の出典がずれている（事実から書く。governance-102 の 4.1）。どうなれば OK か: メモの文を「Tooltip.svelte のコメントと実装で確かめた（spec には書かれていない）」に直す。spec への追記は calendar 側の判断で、このテストの合否には関係しない。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
 
 ## コミュニケーション
 
