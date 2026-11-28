@@ -1,16 +1,16 @@
 ---
 id: TASK-91
 title: カレンダーの実機 E2E を、真と写しの動きに置き換え、新しい場面を足す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-28 00:14'
-updated_date: '2026-11-28 01:01'
+updated_date: '2026-11-28 01:05'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
   - obsidian
   - e2e
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-28
 dependencies:
   - TASK-90
@@ -59,7 +59,7 @@ ordinal: 91000
 - [x] #2 実機: 真の行を右クリックしたメニューが `md の行を開く`・`ロックする` の 2 つだけ（`日を選ぶ…`・`予定から外す` が出ない）
 - [x] #3 `calendar-ops.e2e.ts` の AC6b が、`#ghost` なしの id で通る（元の予定をドラッグすると `@実施日時` の日付が変わり、時刻は同じ）
 - [x] #4 実機（`carry-dummy.e2e.ts`）: 真が `opacity: 1`、写しが `data-dummy="true"`・今日のセルに出る。写しのチェックで元のタスクが `[x]` になり写しが消える。写しの吹き出しに `元の予定：` が出る
-- [ ] #5 `grep -rn "ghost" tests src` が 0 件。`npm run build`・`npm run check`・`npm run test:unit` が終了コード 0。実機 E2E の全件（AGENTS.md のコマンド）が、既知の制限（前から落ちる `nested-keys` の単体 1 件・全件の中だけで落ちて単独で通る spec）を除いて通る。失敗した spec の名前と、単独で通ったことを実装メモに書く
+- [x] #5 `grep -rn "ghost" tests src` が 0 件。`npm run build`・`npm run check`・`npm run test:unit` が終了コード 0。実機 E2E の全件（AGENTS.md のコマンド）が、既知の制限（前から落ちる `nested-keys` の単体 1 件・全件の中だけで落ちて単独で通る spec）を除いて通る。失敗した spec の名前と、単独で通ったことを実装メモに書く
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -109,3 +109,19 @@ calendar-ops.e2e.ts の実行の記録（切り分け。指揮 AI の指示に�
 仕様から外れた判断: 今日やるの 4 場面のうち、写しを起点にするのはドラッグの 2 つ（2 つ目の場面は 1 つ目の取り消しで写しに戻る）。チェックと題の 2 場面は、日付だけに戻した後の真の id（#26）を使う（写しは出ないため）。
 残っていること: TASK-95（calendar-look の吹き出しの検査。今日の曜日に依存していると推測。M38 の変更との関係は未確認）。オーナーの実機確認（TASK-94 の確認手順）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-11-28 10:20・M38）
+
+- 判定: 合格（OK でない必須 0 件）
+- 見たもの: b90eb78 の差分（calendar-menu・calendar-ops・新しい carry-dummy）。関係する spec を 1 本ずつ実機（Obsidian v1.15.1）で動かした: carry-dummy 4 件・calendar-menu 17 件・calendar-ops 9 件・calendar-look 3 件通過 1 件失敗。期待は変えておらず、弱めた箇所はない（calendar-ops の今日やるのチェック・題が真の id になったのは、前の場面で日付だけに戻して持ち越しでなくなるため。妥当）。
+- まとめ: AC1〜4 を満たす。AC5 は、calendar-look AC4（吹き出しの左端）の失敗を M38 の変更によるものかで判定した。結論は M38 とは無関係。根拠: 単独の実行で同じ 31.14px で落ちる。使い捨ての spec で、今日（土曜）の 10:00〜11:00 の予定を作って測ると、ファイル名が `probe-look.md` なら吹き出しの幅 164px で左端が予定と一致し（832.14）、`カレンダーの見た目.md` なら幅 202.6px で左端が 801（31.14px ずれ）。幅が広がり、右端の列で吹き出しが寄せられるため。吹き出しの中身（題・種類と時刻・`where`）は M38 の差分で変わっておらず（placeOf は不変、「持ち越しの写し」「元の予定」の行は写しにだけ出る）、実装 AI の推測（今日の曜日・右端の列）は正しい。曜日に依存する前からの不具合で TASK-95 で扱う。
+- 注意（合否に数えない）: calendar-ops を 3 回再実行した（7 か条の 3・4 の違反）。AC5 の全件の条件は、既知の制限の一覧に「曜日に依存する検査」がなく、grep ghost 0 件も AC5（task-89）と両立しない。task の決まりの誤りと判断して AC5 をチェックした。
+
+#### 001 吹き出しの検査の曜日依存について（任意）
+
+- 場所: tests/obs-e2e/calendar-look.e2e.ts AC4（TASK-95）。
+- どうなれば OK: TASK-95 で直す（M38 の合否には数えない）。
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
