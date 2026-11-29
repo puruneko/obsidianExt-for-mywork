@@ -60,6 +60,7 @@ src/
 │   ├── modals/                新しい案件（入れる案件ファイルを選ぶ）・案件ジャンプ・書き留める・書き方をそろえる・日を選ぶ・確かめ
 │   ├── setting-tab.ts         設定画面
 │   ├── statusbar.ts  notifier.ts  ics-import.ts  task-query.ts  meeting.ts  shelf-ops.ts  paste.ts
+│   ├── now-tick.ts            現在時刻の線を 1 分ごとに動かす（NOW_TICK_MS = 60 秒。分の境目＋0.5 秒にそろえる。TASK-98）
 └── types.ts
 tests/
 ├── unit/                      bridge・features・ics・settings の単体テスト

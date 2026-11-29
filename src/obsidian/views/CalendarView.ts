@@ -9,6 +9,7 @@ import { ScopeController } from '../scope-controller'
 import { DEFAULT_LAYOUT_RULES, mergeLayoutRules } from 'mywork-design-tokens'
 import { formatTime, itemAtLine, japaneseHolidays, setProperty, setState, todayEntries, type TextChange } from 'mywork-md-parser'
 import { setLockAt } from '../lock-ops'
+import { startNowTick, tickKind } from '../now-tick'
 import { createMeetingNote } from '../meeting'
 import { clearSchedules, pickDayFor } from '../carry-ops'
 import { clipText, quickSlotLines, type ClipKind } from '../../bridge/clip'
@@ -59,6 +60,8 @@ export class MyworkCalendarView extends ItemView {
   private scopeCtl: ScopeController | null = null
   private view: CalendarProps['view']
   private anchorDate: string
+  /** ビューが最後に描いた今日（1 分ごとの処理で、日付が変わったかを見る。TASK-98） */
+  private shownToday: string | null = null
   /** いま出している予定（右クリックで、id から予定を引く） */
   private items: CalendarItem[] = []
 
@@ -92,7 +95,21 @@ export class MyworkCalendarView extends ItemView {
     this.scopeCtl = new ScopeController(this.plugin, 'calendar', this.bar, () => this.refresh())
     this.stopWatching = this.plugin.index.onChange(() => this.refresh())
     this.stopFile = this.scopeCtl.watchFile(() => this.refresh())
+    // 現在時刻の線を、分の境目にそろえて 1 分ごとに動かす（TASK-98）。ビューを閉じると止まる
+    startNowTick(this, () => this.onMinute())
     this.refresh()
+  }
+
+  /** 1 分ごと（TASK-98）。同じ日なら時刻の線だけ動かし（索引を読み直さない）、日付が変わったら描き直す */
+  private onMinute(): void {
+    const clock = this.plugin.host.getClock()
+    if (tickKind(this.shownToday, clock.today) === 'refresh') {
+      // 表示の日が古い今日だったときだけ、新しい今日へ動かす（ほかの日を見ているときは動かさない）
+      if (this.anchorDate === this.shownToday) this.anchorDate = clock.today
+      this.refresh()
+      return
+    }
+    this.handle?.update({ now: clock.now.slice(11, 16) })
   }
 
   async onClose(): Promise<void> {
@@ -131,6 +148,7 @@ export class MyworkCalendarView extends ItemView {
   private buildProps(): { props: CalendarProps } | { empty: string } {
     const plugin = this.plugin
     const clock = plugin.host.getClock()
+    this.shownToday = clock.today
     const range = calendarRange(this.view, this.anchorDate)
     const settings = plugin.settings
     // 「対象」で絞る（見せるものだけ。書き込みは、いつも全体の索引から）。`_calendar.md`・`_その他.md` の予定と、取り込んだ予定は、いつも出す

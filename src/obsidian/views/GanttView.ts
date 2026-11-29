@@ -17,6 +17,7 @@ import { openMilestoneModal } from '../milestone-ops'
 import { openAtLine } from '../navigate'
 import { handleExternalDrop } from '../external-drop'
 import { locateLine } from '../task-locate'
+import { startNowTick, tickKind } from '../now-tick'
 import type MyworkPlugin from '../../main'
 
 export const VIEW_TYPE_GANTT = 'mywork-gantt'
@@ -43,6 +44,8 @@ interface LastProject {
  */
 export class MyworkGanttView extends ItemView {
   private handle: ViewHandle<GanttProps> | null = null
+  /** ビューが最後に描いた今日（1 分ごとの処理で、日付が変わったかを見る。TASK-98） */
+  private shownToday: string | null = null
   private stopIndex: (() => void) | null = null
   private stopCursor: (() => void) | null = null
   private bar: ScopeBar | null = null
@@ -89,7 +92,19 @@ export class MyworkGanttView extends ItemView {
         if (this.scopeCtl?.activeFile() !== this.shownFile) this.refresh()
       }
     })
+    // 現在時刻の線を、分の境目にそろえて 1 分ごとに動かす（TASK-98）。ビューを閉じると止まる
+    startNowTick(this, () => this.onMinute())
     this.refresh()
+  }
+
+  /** 1 分ごと（TASK-98）。同じ日なら時刻の線だけ動かし（索引を読み直さない）、日付が変わったら描き直す */
+  private onMinute(): void {
+    const clock = this.plugin.host.getClock()
+    if (tickKind(this.shownToday, clock.today) === 'refresh') {
+      this.refresh()
+      return
+    }
+    this.handle?.update({ now: clock.now.slice(11, 16) })
   }
 
   async onClose(): Promise<void> {
@@ -139,6 +154,8 @@ export class MyworkGanttView extends ItemView {
   refresh(): void {
     const bar = this.bar
     if (!bar || !this.scopeCtl) return
+    // 描いた今日を覚える（空の文のときも。1 分ごとの処理が日付の変わりを見る。TASK-98）
+    this.shownToday = this.plugin.host.getClock().today
     this.shownFile = this.scopeCtl.activeFile()
     this.scopeCtl.render()
     const built = this.buildProps()
