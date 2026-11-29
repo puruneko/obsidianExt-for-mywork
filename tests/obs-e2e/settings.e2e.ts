@@ -148,7 +148,7 @@ describe('設定画面（TASK-19）', () => {
       'mw-set-state-todo', 'mw-set-state-planning', 'mw-set-addDoneOnCheck',
       'mw-set-shelfOpenLimit', 'mw-set-hiddenHeadings',
       'mw-set-templateFolder', 'mw-set-projectTemplateFile',
-      'mw-tag-table', 'mw-tag-add', 'mw-css-link', 'mw-advanced',
+      'mw-tag-table', 'mw-tag-add', 'mw-set-refreshDelay', 'mw-css-link', 'mw-advanced',
       'mw-set-notifications', 'mw-os-permission-button',
       'mw-set-icsMode', 'mw-set-icsFolder', 'mw-set-icsUrl',
       'mw-saved-views',
@@ -232,6 +232,20 @@ describe('設定画面（TASK-19）', () => {
     await browser.waitUntil(async () => (await savedSettings()).timeStepMinutes === 30, { timeout: 3000, interval: 100, timeoutMsg: '保存されない' })
     await setField('mw-set-timeStepMinutes', '15')
     await browser.waitUntil(async () => (await settingsNow()).timeStepMinutes === 15, { timeout: 3000, interval: 100 })
+  })
+
+  it('TASK-96: md の変更をビューに出すまでの待ちは 7 つの選択で、既定は 150。1000 を選ぶと設定が 1000 になり保存される（戻す）', async () => {
+    const values = await browser.execute(() =>
+      Array.from((window as any).app.setting.activeTab.containerEl.querySelector('[data-testid="mw-set-refreshDelay"]').options as HTMLOptionElement[]).map((o) => o.value),
+    )
+    expect(values).toEqual(['50', '100', '150', '200', '300', '500', '1000'])
+    expect(await fieldValue('mw-set-refreshDelay')).toBe('150')
+    expect((await settingsNow()).refreshDelayMs).toBe(150)
+    await setField('mw-set-refreshDelay', '1000')
+    await browser.waitUntil(async () => (await settingsNow()).refreshDelayMs === 1000, { timeout: 3000, interval: 100, timeoutMsg: '設定が変わらない' })
+    await browser.waitUntil(async () => (await savedSettings()).refreshDelayMs === 1000, { timeout: 3000, interval: 100, timeoutMsg: '保存されない' })
+    await setField('mw-set-refreshDelay', '150')
+    await browser.waitUntil(async () => (await settingsNow()).refreshDelayMs === 150, { timeout: 3000, interval: 100 })
   })
 
   it('状態を回す順：前へで並びが変わり、OFF で回す順から外れる', async () => {

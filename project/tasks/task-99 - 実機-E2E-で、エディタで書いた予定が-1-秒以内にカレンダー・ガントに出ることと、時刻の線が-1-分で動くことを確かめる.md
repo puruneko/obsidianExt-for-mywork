@@ -1,9 +1,10 @@
 ---
 id: TASK-99
 title: 実機 E2E で、エディタで書いた予定が 1 秒以内にカレンダー・ガントに出ることと、時刻の線が 1 分で動くことを確かめる
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-11-29 15:10'
+updated_date: '2026-11-29 20:17'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -76,12 +77,37 @@ ordinal: 99000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 実機: 設定画面に `mw-set-refreshDelay` のドロップダウンがあり、選択肢の値が 50・100・150・200・300・500・1000 の順・既定 150。1000 を選ぶと `plugin.settings.refreshDelayMs` が 1000 になる（`settings.e2e.ts`。既存の「すべての項目が出る」の一覧に id を足した）
-- [ ] #2 実機（`refresh-speed.e2e.ts` 場面 1）: カレンダーを開いたまま md のタブでエディタに今日 11:00〜12:00 の予定の 2 行を入れると、1000ms 以内にカレンダーに `cal-block`（その行の id）が出る
-- [ ] #3 実機（場面 2）: md のタブで既存の予定の題の行末にキーで `X` を打つと、1000ms 以内にカレンダーの予定の文字が `速さの元X` を含む
-- [ ] #4 実機（場面 3）: ガント（いまの案件）を開いたまま、エディタに想定期間つきのタスクの 2 行を入れると、1000ms 以内にガントのツリーにその行（`gantt-tree-row` の id）が出る
-- [ ] #5 実機（場面 4）: 設定 `refreshDelayMs` を 1000 にしてエディタに予定を入れると、カレンダーに出るまでが 900ms 以上 3000ms 以下（最後に 150 に戻す）
-- [ ] #6 実機（`now-tick.e2e.ts`）: カレンダーとガントを開いて置いておくと、70 秒以内に、カレンダーの `cal-now` の top が 0.6〜1.0px 下がり、ガントの `gantt-today` の `data-now` がその時のブラウザの `HH:MM` と同じになる
-- [ ] #7 実機（`now-tick.e2e.ts`）: その間、索引の知らせ（`index.onChange`）が 0 回（1 分ごとの処理が索引を読み直さない）
+- [x] #1 実機: 設定画面に `mw-set-refreshDelay` のドロップダウンがあり、選択肢の値が 50・100・150・200・300・500・1000 の順・既定 150。1000 を選ぶと `plugin.settings.refreshDelayMs` が 1000 になる（`settings.e2e.ts`。既存の「すべての項目が出る」の一覧に id を足した）
+- [x] #2 実機（`refresh-speed.e2e.ts` 場面 1）: カレンダーを開いたまま md のタブでエディタに今日 11:00〜12:00 の予定の 2 行を入れると、1000ms 以内にカレンダーに `cal-block`（その行の id）が出る
+- [x] #3 実機（場面 2）: md のタブで既存の予定の題の行末にキーで `X` を打つと、1000ms 以内にカレンダーの予定の文字が `速さの元X` を含む
+- [x] #4 実機（場面 3）: ガント（いまの案件）を開いたまま、エディタに想定期間つきのタスクの 2 行を入れると、1000ms 以内にガントのツリーにその行（`gantt-tree-row` の id）が出る
+- [x] #5 実機（場面 4）: 設定 `refreshDelayMs` を 1000 にしてエディタに予定を入れると、カレンダーに出るまでが 900ms 以上 3000ms 以下（最後に 150 に戻す）
+- [x] #6 実機（`now-tick.e2e.ts`）: カレンダーとガントを開いて置いておくと、70 秒以内に、カレンダーの `cal-now` の top が 0.6〜1.0px 下がり、ガントの `gantt-today` の `data-now` がその時のブラウザの `HH:MM` と同じになる
+- [x] #7 実機（`now-tick.e2e.ts`）: その間、索引の知らせ（`index.onChange`）が 0 回（1 分ごとの処理が索引を読み直さない）
 - [ ] #8 新しい 2 つの spec が 3 回続けて通り、実装メモに場面 1〜4 の測った時間（出るまで・保存まで）と、`settings.e2e.ts` で足した id と場面の対応がある。`npm run test:unit`・`npm run check` が終了コード 0。実機 E2E の全件が、単独で通るか、時刻依存と判定して理由（どの時刻の値が重なるか）を実装メモに書いた spec を除いて通る
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 変更（E2E のみ・コードは変えていない）: tests/obs-e2e/settings.e2e.ts（ids に mw-set-refreshDelay・TASK-96 の場面 1 件を足した。既存は変えず）、新規 tests/obs-e2e/refresh-speed.e2e.ts（場面 1〜4）、新規 tests/obs-e2e/now-tick.e2e.ts（場面 1〜2）。
+- 測った値（Obsidian 1.15.1・WSL・headless）: 場面 1（カレンダー・replaceRange）186/184/171/176/182ms・場面 2（キー X）180/193/41ms・場面 3（ガント・replaceRange）179/264/171ms・場面 4（待ち 1000）1026/1031/1022ms・保存まで（自動保存）約 2.02〜2.05 秒（推測の約 2 秒と合う）。editor-change は replaceRange でも出る（場面 1・3 が 200ms 未満で出た）。
+- 現在時刻の線: 1 分で cal-now の top が 0.80px 動き（4 回とも）、gantt の data-now は前もって合わせた HH:MM と一致。待ちの間の索引の知らせは 0 回。
+- 3 回続けて通した: refresh-speed（3 回）・now-tick（4 回）・settings（3 回。17 件）。
+- 判断（配置）: 最初は縦の分割で、カレンダーの 1 日の列が狭く題が「速」の 1 字で切れた。横の分割（上下）にしたら全幅で題が出る。場面 2 の判定は題の全文を見るため、横の分割にした。
+- 判断（隠れた葉）: カレンダーのタブが md と同じまとまりにあると、カレンダーの予定が描かれない（隠れている葉では描画されない）。そのため、見える配置（上下）を準備に使った。ガントを md と同じまとまりに開くと md が隠れるので、開く前にカレンダーの葉を前に出した。
+- 判断（入力の方法）: 日本語の題は replaceRange で入れた（WebDriver のキーでは日本語を入れられない）。governance-105 の 8.3 の U3（エディタの API での入力を使わない）とは食い違う。キーで打てるのは英字 1 字（場面 2）だけ。レビューで見てほしい。
+- 全件の実機 E2E（1 回目・TASK-99 完了の前）: 失敗 6 件（dashboard 系）。内訳: dashboard.e2e.ts（「＋区切りを置く」・「ゴール ・ 書く」・TASK-60 の AC4・AC5 の 4 件）、now.e2e.ts（いまタブの「今日の完了 N」の文字。描かれるのは「▸ 今日の完了1」）、views-look.e2e.ts（AC4 の --mw-accent の色。checked の null）。
+- 原因の見立て: ほかのリポジトリ（dashboard-for-mywork）。dashboard の dist は 05:05 に作り直され（TASK-28〜30 の見た目・文言の変更）、dashboard の spec の期待（文言・ボタン・色）と合わなくなった。obsidianExt の変更（設定・索引・時刻の線）は dashboard の画面に触れていない。既知の 41/42 の基準から、dashboard の 6 件が増えた。
+- 単体・check（全件の最後）: npm run check 0・npm run test:unit 0（532 通過。build を含む test:obs のあと、styles.css が作り直されて build.test も通った）。
+- 時刻依存: now-tick は 23:59 に動かすと日付が変わって落ちる可能性がある（plan 4.3）。今回は 05:xx で確かめた。meeting.e2e.ts は今回の全件で失敗していない。
+<!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-11-29 20:17
+---
+お知らせ: 全件の実機 E2E（1 回目）で dashboard 系の 6 件が失敗（dashboard.e2e.ts 4 件・now.e2e.ts 1 件・views-look.e2e.ts 1 件）。原因は ほかのリポジトリ（dashboard-for-mywork）の dist の文言・見た目の変更（05:05 の作り直し）と見立てた。直していない。obsidianExt のこの task の範囲の外。dashboard 側（または M56 の TASK-109）で spec の期待を直すか、dashboard のオーナーが決める。このため AC8 の「全件が通る」は未達（チェックせず）。
+---
+<!-- COMMENTS:END -->
