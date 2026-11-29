@@ -170,6 +170,27 @@ describe('mergeSettings', () => {
     expect(text.errors).toHaveLength(1)
   })
 
+  it('TASK-96 AC1: refreshDelayMs の既定は 150。50・1000 の数はその値のまま errors が空', () => {
+    expect(mergeSettings(undefined).settings.refreshDelayMs).toBe(150)
+    const fast = mergeSettings({ refreshDelayMs: 50 })
+    expect(fast.settings.refreshDelayMs).toBe(50)
+    expect(fast.errors).toHaveLength(0)
+    const slow = mergeSettings({ refreshDelayMs: 1000 })
+    expect(slow.settings.refreshDelayMs).toBe(1000)
+    expect(slow.errors).toHaveLength(0)
+  })
+
+  it('TASK-96 AC2: refreshDelayMs が選べない数（120）や文字（150）なら、既定の 150 のまま errors 1 件（文に refreshDelayMs を含む）', () => {
+    const odd = mergeSettings({ refreshDelayMs: 120 })
+    expect(odd.settings.refreshDelayMs).toBe(150)
+    expect(odd.errors).toHaveLength(1)
+    expect(odd.errors[0]).toContain('refreshDelayMs')
+    const text = mergeSettings({ refreshDelayMs: '150' })
+    expect(text.settings.refreshDelayMs).toBe(150)
+    expect(text.errors).toHaveLength(1)
+    expect(text.errors[0]).toContain('refreshDelayMs')
+  })
+
   it('返した設定を書き換えても既定は変わらない', () => {
     const { settings } = mergeSettings(undefined)
     settings.parser.hiddenHeadings.push('X')

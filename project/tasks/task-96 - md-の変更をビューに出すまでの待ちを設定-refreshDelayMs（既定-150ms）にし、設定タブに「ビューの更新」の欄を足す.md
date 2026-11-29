@@ -1,15 +1,16 @@
 ---
 id: TASK-96
 title: md の変更をビューに出すまでの待ちを設定 refreshDelayMs（既定 150ms）にし、設定タブに「ビューの更新」の欄を足す
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 15:12'
+updated_date: '2026-11-29 19:48'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:3'
   - obsidian
   - unit
+  - 'review:unreviewed'
 milestone: m-31
 dependencies: []
 references:
@@ -91,9 +92,38 @@ ordinal: 96000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: `mergeSettings(undefined).settings.refreshDelayMs` が 150 で、`mergeSettings({ refreshDelayMs: 50 })`・`1000` はその値のまま `errors` が空（`tests/unit/settings.test.ts`）
-- [ ] #2 単体: `mergeSettings({ refreshDelayMs: 120 })` と `mergeSettings({ refreshDelayMs: '150' })` は、どちらも `refreshDelayMs` が 150 で、`errors` が 1 件・文に `refreshDelayMs` を含む
-- [ ] #3 静的: `src/obsidian/setting-tab.ts` の `lookSection` で `this.refreshSection(el)` が `this.cssHelp(el)` と `this.advanced(el)` の間にあり、ドロップダウンの testid が `mw-set-refreshDelay`・選べる値が `REFRESH_DELAY_CHOICES`（50・100・150・200・300・500・1000）の 7 つ（`grep -n "refreshSection\|mw-set-refreshDelay" src/obsidian/setting-tab.ts` の結果を実装メモに書く）
-- [ ] #4 文書: spec doc-20 の 1.2 の表に `refreshDelayMs` の行（既定 150 ミリ秒・選べる値 7 つ）がある
+- [x] #1 単体: `mergeSettings(undefined).settings.refreshDelayMs` が 150 で、`mergeSettings({ refreshDelayMs: 50 })`・`1000` はその値のまま `errors` が空（`tests/unit/settings.test.ts`）
+- [x] #2 単体: `mergeSettings({ refreshDelayMs: 120 })` と `mergeSettings({ refreshDelayMs: '150' })` は、どちらも `refreshDelayMs` が 150 で、`errors` が 1 件・文に `refreshDelayMs` を含む
+- [x] #3 静的: `src/obsidian/setting-tab.ts` の `lookSection` で `this.refreshSection(el)` が `this.cssHelp(el)` と `this.advanced(el)` の間にあり、ドロップダウンの testid が `mw-set-refreshDelay`・選べる値が `REFRESH_DELAY_CHOICES`（50・100・150・200・300・500・1000）の 7 つ（`grep -n "refreshSection\|mw-set-refreshDelay" src/obsidian/setting-tab.ts` の結果を実装メモに書く）
+- [x] #4 文書: spec doc-20 の 1.2 の表に `refreshDelayMs` の行（既定 150 ミリ秒・選べる値 7 つ）がある
 - [ ] #5 `npm run check` と `npm run test:unit` が終了コード 0（既存のテストの期待を 1 つも緩めていない）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+1. 7 か条（governance-001）: (1) テスト・ビルド・E2E に | を付けない。ログのファイルに出し終了コードを見る (2) ファイル編集は Edit/Write だけ (3) 1 回に 1 つ変え、関係する 1 件だけ動かす (4) 同じ失敗が 2 回続いたら再実行しない (5) 別プログラムが絡む失敗は一時フォルダで直接確かめる (6) 目安の 2 倍で止まりの報告 (7) 長い出力をそのまま取り込まない
+目安 20 分（開始 04:45）
+変更: src/settings/settings.ts（refreshDelayMs・REFRESH_DELAY_CHOICES・DEFAULT・NUMBER_ENUMS）、src/obsidian/setting-tab.ts（refreshSection を lookSection で cssHelp と advanced の間に）、spec doc-20 の 1.2 表、tests/unit/settings.test.ts に 1 件（新規キーの場面）。
+確かめ: 単体（settings.test.ts）→ npm run check → 全件の単体は最後に 1 回
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 変更: src/settings/settings.ts（refreshDelayMs・REFRESH_DELAY_CHOICES・DEFAULT 150・NUMBER_ENUMS）、src/obsidian/setting-tab.ts（refreshSection を lookSection の cssHelp と advanced の間に・testid mw-set-refreshDelay）、tests/unit/settings.test.ts（TASK-96 の 2 件を足した。既存は変えず）、project/docs/specs/doc-20 の 1.2 の表（refreshDelayMs の行）
+- 静的（AC3）: grep の結果 refreshSection は 449（呼び出し）・455（定義）、mw-set-refreshDelay は 463 行目
+- 判断: doc-21 の 3.2 に timeStepMinutes の記載がないので、refreshDelayMs も足さない（task の指示どおり）
+- 判断: 選べる値に 0 は入れない（task の仮定①）。モック 20 の「ビューの更新」の小見出しと文言を確かめた（一致）
+- テスト: vitest settings.test.ts 20/20 通過。npm run check 終了コード 0。全件の単体: 前 518 通過・1 失敗 → 後 520 通過・1 失敗（新規 2 件が通過）
+- 既知（TASK-96 と無関係）: tests/unit/build.test.ts の「styles.css の先頭付近に designTokens の tokens.css」が着手時から落ちる。作業ツリーの styles.css が古いビルド出力のため（npm run build で作り直す。コミットしない）。AC#5 の test:unit が 0 にならないのはこのため
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+したこと: 設定 refreshDelayMs（既定 150・選べる値 50〜1000 の 7 つ）を settings に足し、設定タブ「見た目」の小見出し「ビューの更新」にドロップダウン（mw-set-refreshDelay）を置いた。spec doc-20 の 1.2 に行を足した。
+確かめ方: vitest settings.test.ts 20/20 通過。npm run check 終了コード 0。全件の単体は 520 通過・1 失敗（前は 518・1。増えた 2 件は通過）。
+基準とテストの対応: AC1・AC2 は settings.test.ts の TASK-96 の 2 件。AC3 は grep（実装メモ）。AC4 は doc-20 の 1.2 の表。
+残っていること: AC5 の npm run test:unit は、着手時から落ちている build.test.ts 1 件（styles.css が古い出力）のため 0 にならない。作業ツリーの styles.css はビルド出力でコミットしない。TASK-99 の npm run test:obs（build を含む）のあとに再確認する。
+<!-- SECTION:FINAL_SUMMARY:END -->

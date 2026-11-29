@@ -50,6 +50,8 @@ export interface MyworkSettings {
   projectTemplateFile: string
   tagStyles: TagStyle[]
   layoutRules: LayoutRulesPatch
+  /** md の変更をビューに出すまでの待ち（ミリ秒。50・100・150・200・300・500・1000 のどれか。既定 150。TASK-96） */
+  refreshDelayMs: number
   notifications: boolean
   ics: { mode: 'manual' | 'url'; folder: string; url: string }
   gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour'; look: GanttLookSetting }
@@ -77,6 +79,7 @@ export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSe
   projectTemplateFile: '',
   tagStyles: DEFAULT_EDITOR_SETTINGS.tagStyles,
   layoutRules: {},
+  refreshDelayMs: 150,
   notifications: true,
   ics: { mode: 'manual', folder: '外部予定/', url: '' },
   gantt: { writeTarget: 'plan', scale: 'day', look: {} },
@@ -95,9 +98,13 @@ const ENUMS: Record<string, readonly string[]> = {
   'dashboard.sortMode': ['priority', 'nextMilestone', 'standard'],
 }
 
+/** md の変更をビューに出すまでの待ち（ミリ秒）の選べる値（TASK-96。横断調査の質問-402。0 は入れない） */
+export const REFRESH_DELAY_CHOICES: readonly number[] = [50, 100, 150, 200, 300, 500, 1000]
+
 /** 決まった数だけを受ける項目（TASK-84。時刻の刻みは部品の選べる値 5・10・15・30・60 分） */
 const NUMBER_ENUMS: Record<string, readonly number[]> = {
   timeStepMinutes: TIME_STEP_CHOICES,
+  refreshDelayMs: REFRESH_DELAY_CHOICES,
 }
 
 /** 配列の中身の種類（string の配列か、オブジェクトの配列か）。表にない配列は受けない */

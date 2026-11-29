@@ -27,7 +27,7 @@ import {
   toggleQuickDay,
   updateTagStyle,
 } from '../features/settings-input'
-import { GANTT_LOOK_SPEC } from '../settings/settings'
+import { GANTT_LOOK_SPEC, REFRESH_DELAY_CHOICES } from '../settings/settings'
 import type MyworkPlugin from '../main'
 
 /** 種類の色の CSS 変数（線の色の見本に使う） */
@@ -446,8 +446,26 @@ export class MyworkSettingTab extends PluginSettingTab {
 
     this.ganttLook(el)
     this.calendarLook(el)
+    this.refreshSection(el)
     this.cssHelp(el)
     this.advanced(el)
+  }
+
+  /** ビューの更新（TASK-96）。md の変更をビューに出すまでの待ち。値は plugin.settings の refreshDelayMs の 1 か所だけ */
+  private refreshSection(el: HTMLElement): void {
+    el.createEl('div', { text: 'ビューの更新', cls: 'mw-subheading' })
+    const row = new Setting(el)
+      .setName('md の変更をビューに出すまでの待ち（ミリ秒）')
+      .setDesc('エディタで書き換えてから、カレンダー・ガント・かんばん・ダッシュボードに出るまでの待ちです。小さいほど早く出ます（既定 150）')
+    row.addDropdown((d) => {
+      for (const n of REFRESH_DELAY_CHOICES) d.addOption(String(n), `${n} ミリ秒`)
+      d.setValue(String(this.s.refreshDelayMs))
+      d.selectEl.setAttr('data-testid', 'mw-set-refreshDelay')
+      d.onChange((v) => {
+        this.s.refreshDelayMs = Number(v)
+        void this.commit()
+      })
+    })
   }
 
   /**
