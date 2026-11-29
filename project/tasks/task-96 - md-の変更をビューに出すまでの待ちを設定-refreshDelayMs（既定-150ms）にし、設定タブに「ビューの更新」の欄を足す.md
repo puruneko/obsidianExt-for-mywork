@@ -4,7 +4,7 @@ title: md の変更をビューに出すまでの待ちを設定 refreshDelayMs�
 status: Implemented
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 19:48'
+updated_date: '2026-11-29 20:18'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:3'
@@ -96,7 +96,7 @@ ordinal: 96000
 - [x] #2 単体: `mergeSettings({ refreshDelayMs: 120 })` と `mergeSettings({ refreshDelayMs: '150' })` は、どちらも `refreshDelayMs` が 150 で、`errors` が 1 件・文に `refreshDelayMs` を含む
 - [x] #3 静的: `src/obsidian/setting-tab.ts` の `lookSection` で `this.refreshSection(el)` が `this.cssHelp(el)` と `this.advanced(el)` の間にあり、ドロップダウンの testid が `mw-set-refreshDelay`・選べる値が `REFRESH_DELAY_CHOICES`（50・100・150・200・300・500・1000）の 7 つ（`grep -n "refreshSection\|mw-set-refreshDelay" src/obsidian/setting-tab.ts` の結果を実装メモに書く）
 - [x] #4 文書: spec doc-20 の 1.2 の表に `refreshDelayMs` の行（既定 150 ミリ秒・選べる値 7 つ）がある
-- [ ] #5 `npm run check` と `npm run test:unit` が終了コード 0（既存のテストの期待を 1 つも緩めていない）
+- [x] #5 `npm run check` と `npm run test:unit` が終了コード 0（既存のテストの期待を 1 つも緩めていない）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -115,8 +115,9 @@ ordinal: 96000
 - 静的（AC3）: grep の結果 refreshSection は 449（呼び出し）・455（定義）、mw-set-refreshDelay は 463 行目
 - 判断: doc-21 の 3.2 に timeStepMinutes の記載がないので、refreshDelayMs も足さない（task の指示どおり）
 - 判断: 選べる値に 0 は入れない（task の仮定①）。モック 20 の「ビューの更新」の小見出しと文言を確かめた（一致）
-- テスト: vitest settings.test.ts 20/20 通過。npm run check 終了コード 0。全件の単体: 前 518 通過・1 失敗 → 後 520 通過・1 失敗（新規 2 件が通過）
-- 既知（TASK-96 と無関係）: tests/unit/build.test.ts の「styles.css の先頭付近に designTokens の tokens.css」が着手時から落ちる。作業ツリーの styles.css が古いビルド出力のため（npm run build で作り直す。コミットしない）。AC#5 の test:unit が 0 にならないのはこのため
+- テスト: vitest settings.test.ts 20/20 通過。npm run check 終了コード 0。全件の単体: 前 518 通過・1 失敗 → 後 520 通過・1 失敗（build.test.ts は着手時から）
+- 既知（TASK-96 と無関係）: build.test.ts の styles.css の件は、作業ツリーの styles.css が古いビルド出力のため。
+- （追記 2026-11-30）AC5: 全件の単体 532/532 通過（npm run test:unit 終了コード 0）・npm run check 0。build で styles.css が作り直されて build.test も通った。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

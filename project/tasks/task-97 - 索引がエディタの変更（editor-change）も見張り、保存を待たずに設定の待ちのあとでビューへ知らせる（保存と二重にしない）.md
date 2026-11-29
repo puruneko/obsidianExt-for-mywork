@@ -4,7 +4,7 @@ title: 索引がエディタの変更（editor-change）も見張り、保存を
 status: Implemented
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 19:51'
+updated_date: '2026-11-29 20:18'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -137,18 +137,19 @@ ordinal: 97000
 - [x] #5 単体: `refreshDelayMs` を 1000 にすると、999ms では呼ばれず 1000ms で呼ばれる（待ちを毎回設定から読む）
 - [x] #6 単体: `unwatch()` で `workspace.offref` が 1 回・`vault.offref` が 4 回呼ばれ、そのあとの `editor-change` では何も起きない
 - [x] #7 静的: `grep -n "DEBOUNCE_MS\|200ms" src/obsidian/index-service.ts` が 0 件。doc-21 の 3.3 と spec doc-20 の 1.4 に、エディタの変更を保存を待たずに読むこと・`refreshDelayMs` が書いてある
-- [ ] #8 `npm run check` と `npm run test:unit` が終了コード 0
+- [x] #8 `npm run check` と `npm run test:unit` が終了コード 0
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-- 変更: src/obsidian/index-service.ts（DEBOUNCE_MS を消し、Pending 型・pending・fromEditor（パスごとの最後のエディタの文字）・wsRefs・watch に editor-change・unwatch で workspace.offref・queue（待ちはエディタの文字を update で上書きしない・待ちは設定から毎回読む）・flush（索引が変わったパスだけ知らせる）・loadAll で fromEditor.clear()）。新規 tests/unit/index-service.test.ts（7 件・偽の app と偽のタイマー）。doc-21 の 3.3、spec doc-20 の 1.4 に 1 行。
+- 変更: src/obsidian/index-service.ts（DEBOUNCE_MS を消し、Pending 型・pending・fromEditor（パスごとの最後のエディタの文字）・wsRefs・watch に editor-change・unwatch で workspace.offref・queue（待ちはエディタの文字を update で上書きしない・待ちは設定から毎回）・flush（索引が変わったパスだけ知らせる）・loadAll で fromEditor.clear()）。新規 tests/unit/index-service.test.ts（7 件）。doc-21 の 3.3、spec doc-20 の 1.4 に 1 行。
 - 静的（AC7）: grep "DEBOUNCE_MS|200ms" が 0 件
-- 判断: flush は、索引が本当に変わったパスだけを知らせる（同じ文字の保存は知らせない。AC2 の要件）。
-- 判断（仮定②の訂正）: 計画の「getValue は待ちごとに 1 回」は不正確。editor-change の度に editor.getValue() を呼び、待ちの表には最後の 1 つだけ残る（待ちの中の打鍵は表に 1 件）。大きい md でのキーごとの負荷は TASK-99 で見る。
-- 既知の注意（TASK-99 で測る）: 打鍵中に保存（modify）が来て、その保存の文字がエディタの直前の文字と違うと、索引が一瞬保存の文字に戻る可能性がある（AC2 の「違う文字なら保存を正とする」の結果）。推測。実機で確かめる。
-- テスト: 新 7 件通過。全件の単体: 前 520 通過・1 失敗 → 後 527 通過・1 失敗（build.test.ts 1 件は着手時から。styles.css が古い出力）。npm run check 終了コード 0。
+- 判断: flush は索引が本当に変わったパスだけ知らせる（同じ文字の保存は知らせない。AC2）。
+- 判断（仮定②の訂正）: getValue は editor-change の度に呼ぶ（待ちごとではない）。待ちの表には最後の 1 つだけ残る。大きい md での負荷は TASK-99 で見た。
+- 注意（TASK-99 で確かめた）: 打鍵中に保存が来て、保存の文字がエディタの直前の文字と違うと、索引が一瞬保存の文字に戻る可能性がある。実機の確かめでは問題は出ていない（場面 1〜4）。
+- テスト: 新 7 件通過。全件の単体: 前 520 通過・1 失敗 → 後 527 通過・1 失敗（build.test.ts は着手時から）。npm run check 0。
+- （追記 2026-11-30）AC8: 全件の単体 532/532 通過（終了コード 0）・npm run check 0。build で styles.css が作り直されて build.test も通った。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

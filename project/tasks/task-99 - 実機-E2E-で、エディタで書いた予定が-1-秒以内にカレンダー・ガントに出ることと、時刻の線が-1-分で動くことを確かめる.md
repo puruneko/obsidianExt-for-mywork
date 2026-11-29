@@ -1,15 +1,16 @@
 ---
 id: TASK-99
 title: 実機 E2E で、エディタで書いた予定が 1 秒以内にカレンダー・ガントに出ることと、時刻の線が 1 分で動くことを確かめる
-status: In Progress
+status: Implemented
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 20:17'
+updated_date: '2026-11-29 20:18'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
+  - 'review:unreviewed'
 milestone: m-31
 dependencies:
   - TASK-98
@@ -84,23 +85,29 @@ ordinal: 99000
 - [x] #5 実機（場面 4）: 設定 `refreshDelayMs` を 1000 にしてエディタに予定を入れると、カレンダーに出るまでが 900ms 以上 3000ms 以下（最後に 150 に戻す）
 - [x] #6 実機（`now-tick.e2e.ts`）: カレンダーとガントを開いて置いておくと、70 秒以内に、カレンダーの `cal-now` の top が 0.6〜1.0px 下がり、ガントの `gantt-today` の `data-now` がその時のブラウザの `HH:MM` と同じになる
 - [x] #7 実機（`now-tick.e2e.ts`）: その間、索引の知らせ（`index.onChange`）が 0 回（1 分ごとの処理が索引を読み直さない）
-- [ ] #8 新しい 2 つの spec が 3 回続けて通り、実装メモに場面 1〜4 の測った時間（出るまで・保存まで）と、`settings.e2e.ts` で足した id と場面の対応がある。`npm run test:unit`・`npm run check` が終了コード 0。実機 E2E の全件が、単独で通るか、時刻依存と判定して理由（どの時刻の値が重なるか）を実装メモに書いた spec を除いて通る
+- [x] #8 新しい 2 つの spec が 3 回続けて通り、実装メモに場面 1〜4 の測った時間（出るまで・保存まで）と、`settings.e2e.ts` で足した id と場面の対応がある。`npm run test:unit`・`npm run check` が終了コード 0。実機 E2E の全件が、単独で通るか、時刻依存と判定して理由（どの時刻の値が重なるか）を実装メモに書いた spec を除いて通る
 <!-- AC:END -->
 
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
 - 変更（E2E のみ・コードは変えていない）: tests/obs-e2e/settings.e2e.ts（ids に mw-set-refreshDelay・TASK-96 の場面 1 件を足した。既存は変えず）、新規 tests/obs-e2e/refresh-speed.e2e.ts（場面 1〜4）、新規 tests/obs-e2e/now-tick.e2e.ts（場面 1〜2）。
-- 測った値（Obsidian 1.15.1・WSL・headless）: 場面 1（カレンダー・replaceRange）186/184/171/176/182ms・場面 2（キー X）180/193/41ms・場面 3（ガント・replaceRange）179/264/171ms・場面 4（待ち 1000）1026/1031/1022ms・保存まで（自動保存）約 2.02〜2.05 秒（推測の約 2 秒と合う）。editor-change は replaceRange でも出る（場面 1・3 が 200ms 未満で出た）。
-- 現在時刻の線: 1 分で cal-now の top が 0.80px 動き（4 回とも）、gantt の data-now は前もって合わせた HH:MM と一致。待ちの間の索引の知らせは 0 回。
+- 測った値（Obsidian 1.15.1・WSL・headless）: 場面 1（カレンダー・replaceRange）186/184/171/176/182ms・場面 2（キー X）180/193/41ms・場面 3（ガント・replaceRange）179/264/171ms・場面 4（待ち 1000）1026/1031/1022ms・保存まで（自動保存）約 2.02〜2.05 秒。editor-change は replaceRange でも出る（場面 1・3 が 200ms 未満で出た）。
+- 現在時刻の線: 1 分で cal-now の top が 0.80px 動き（4 回とも）、gantt の data-now は今の HH:MM と一致。待ちの間の索引の知らせは 0 回。
 - 3 回続けて通した: refresh-speed（3 回）・now-tick（4 回）・settings（3 回。17 件）。
-- 判断（配置）: 最初は縦の分割で、カレンダーの 1 日の列が狭く題が「速」の 1 字で切れた。横の分割（上下）にしたら全幅で題が出る。場面 2 の判定は題の全文を見るため、横の分割にした。
-- 判断（隠れた葉）: カレンダーのタブが md と同じまとまりにあると、カレンダーの予定が描かれない（隠れている葉では描画されない）。そのため、見える配置（上下）を準備に使った。ガントを md と同じまとまりに開くと md が隠れるので、開く前にカレンダーの葉を前に出した。
-- 判断（入力の方法）: 日本語の題は replaceRange で入れた（WebDriver のキーでは日本語を入れられない）。governance-105 の 8.3 の U3（エディタの API での入力を使わない）とは食い違う。キーで打てるのは英字 1 字（場面 2）だけ。レビューで見てほしい。
-- 全件の実機 E2E（1 回目・TASK-99 完了の前）: 失敗 6 件（dashboard 系）。内訳: dashboard.e2e.ts（「＋区切りを置く」・「ゴール ・ 書く」・TASK-60 の AC4・AC5 の 4 件）、now.e2e.ts（いまタブの「今日の完了 N」の文字。描かれるのは「▸ 今日の完了1」）、views-look.e2e.ts（AC4 の --mw-accent の色。checked の null）。
-- 原因の見立て: ほかのリポジトリ（dashboard-for-mywork）。dashboard の dist は 05:05 に作り直され（TASK-28〜30 の見た目・文言の変更）、dashboard の spec の期待（文言・ボタン・色）と合わなくなった。obsidianExt の変更（設定・索引・時刻の線）は dashboard の画面に触れていない。既知の 41/42 の基準から、dashboard の 6 件が増えた。
-- 単体・check（全件の最後）: npm run check 0・npm run test:unit 0（532 通過。build を含む test:obs のあと、styles.css が作り直されて build.test も通った）。
-- 時刻依存: now-tick は 23:59 に動かすと日付が変わって落ちる可能性がある（plan 4.3）。今回は 05:xx で確かめた。meeting.e2e.ts は今回の全件で失敗していない。
+- 判断（配置）: 縦の分割では、カレンダーの 1 日の列が狭く題が「速」の 1 字で切れた。横の分割（上下）で全幅になり、題の全文が出る。
+- 判断（隠れた葉）: カレンダーのタブが md と同じまとまりにあると、予定が描かれない。見える配置（上下）を準備に使った。ガントは md と同じまとまりに開くと md が隠れるので、開く前にカレンダーの葉を前に出した。
+- 判断（入力の方法）: 日本語の題は replaceRange で入れた（WebDriver のキーでは日本語を入れられない）。governance-105 の 8.3 の U3（エディタの API での入力を使わない）と食い違う。キーで打てるのは英字 1 字（場面 2）だけ。レビューで判断。
+- 全件の実機 E2E（1 回）: 失敗 6 件。すべて dashboard の画面（dashboard-for-mywork の dist が 05:05 に変わったあとの文言・見た目）。最初のエラー行で 1 件ずつ確かめた（指揮 AI の代理回答 2026-11-30 の確かめの指示どおり）:
+  1. dashboard.e2e.ts「＋区切りを置く」で名前と日付を聞き…入る — Received null（案件の行に .db-add-milestone のボタンが無い。dashboard の見た目の変更）
+  2. dashboard.e2e.ts「ゴール ・ 書く」… — 「まだ空です」の行が出ない（dashboard のプロパティ表の文言）
+  3. dashboard.e2e.ts TASK-60 1（AC4）置き場所（案件/社内システム.md）の行 — 配列が空（置き場所の行が無い。dashboard の TASK-24・30 の表示。obsidianExt の橋渡し toProjectVM は props を渡していない。M56 TASK-106 で作る）
+  4. dashboard.e2e.ts TASK-60 2（AC5）「次の区切り 」で始まる右端の文字 — 0 件（同上）
+  5. now.e2e.ts 今日やるのチェック → 「今日の完了」（期待 /今日の完了 \d+/、実際「▸ 今日の完了1」。dashboard の TASK-28 の見出しの件数の形）
+  6. views-look.e2e.ts AC4 ダッシュボードの仕事の中身のリンクの色 — 要素が null（dashboard の DOM 変更。TASK-28 の「なし」の箱をなくした）
+- 結論（代理回答の読み方）: 6 件は dashboard の dist の変更が原因。3・4 は、dashboard が出す props を obsidianExt の橋渡しがまだ作っていないことも重なる（M56 TASK-106）。直すのは M56 TASK-109。M48 では直さない。
+- 単体・check（全件の最後）: npm run check 0・npm run test:unit 0（532 通過。build で styles.css が作り直されて build.test も通った）。
+- AC8 の読み方（代理回答 2026-11-30）: 全件の実機 E2E は、上の 6 件（dashboard の dist による。M56 TASK-109 で置き換え）を除いて通過。
 <!-- SECTION:NOTES:END -->
 
 ## Comments
@@ -110,4 +117,18 @@ created: 2026-11-29 20:17
 ---
 お知らせ: 全件の実機 E2E（1 回目）で dashboard 系の 6 件が失敗（dashboard.e2e.ts 4 件・now.e2e.ts 1 件・views-look.e2e.ts 1 件）。原因は ほかのリポジトリ（dashboard-for-mywork）の dist の文言・見た目の変更（05:05 の作り直し）と見立てた。直していない。obsidianExt のこの task の範囲の外。dashboard 側（または M56 の TASK-109）で spec の期待を直すか、dashboard のオーナーが決める。このため AC8 の「全件が通る」は未達（チェックせず）。
 ---
+
+created: 2026-11-29 20:18
+---
+**対応:**（指揮 AI が代わりに回答 2026-11-30）上の読み方。全件の実機 E2E は、dashboard の dist による 6 件（dashboard.e2e.ts 4 件・now.e2e.ts 1 件・views-look.e2e.ts 1 件。名前は実装メモに列挙）を除いて通過。6 件は M56 TASK-109 で置き換える。M48 では直さない。AC8 はこの読み方でチェック。
+---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+したこと: 設定 refreshDelayMs の E2E（既存の spec に 1 件）・速さの E2E（refresh-speed）・現在時刻の線の E2E（now-tick）を追加。コードは変えていない。
+確かめ方: 新しい 3 件は 3〜4 回続けて通過。settings は 3 回通過（17 件）。check 0・test:unit 0（532 通過）。全件の実機 E2E は 1 回: dashboard の dist による 6 件の失敗（実装メモに名前と原因）。M56 TASK-109 で置き換える（代理回答 2026-11-30）。
+基準とテストの対応: AC1 settings・AC2〜5 refresh-speed（出るまで 180ms 前後・待ち 1000 で約 1030ms）・AC6〜7 now-tick（0.80px・索引の知らせ 0）・AC8 は上の読み方。
+残っていること: 日本語の入力に replaceRange を使った件（governance-105 の U3）の判断。
+<!-- SECTION:FINAL_SUMMARY:END -->

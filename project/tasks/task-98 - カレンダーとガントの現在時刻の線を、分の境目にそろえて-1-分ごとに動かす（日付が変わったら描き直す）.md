@@ -4,7 +4,7 @@ title: カレンダーとガントの現在時刻の線を、分の境目にそ�
 status: Implemented
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 19:53'
+updated_date: '2026-11-29 20:18'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
@@ -119,7 +119,7 @@ ordinal: 98000
 - [x] #4 静的: `CalendarView.ts`・`GanttView.ts` の `onOpen` に `startNowTick(this, () => this.onMinute())` が 1 つずつあり、`onMinute` は同じ日なら `this.handle?.update({ now: … })` だけを呼び、`buildProps`・`plugin.index` を呼ばない（レビューがコードで確かめる）
 - [x] #5 静的: カレンダーの `onMinute` は日付が変わったとき、`anchorDate` が古い今日のときだけ新しい今日にしてから `refresh()` を呼ぶ。ガントの `onMinute` は日付が変わったとき `refresh()` を呼ぶ
 - [x] #6 文書: doc-21 のファイルの一覧に `now-tick.ts`、spec doc-20 の 1.4 のカレンダーとガントに 1 分ごとの時刻の線の行がある
-- [ ] #7 `npm run check` と `npm run test:unit` が終了コード 0
+- [x] #7 `npm run check` と `npm run test:unit` が終了コード 0
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -135,12 +135,13 @@ ordinal: 98000
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
-- 変更: 新規 src/obsidian/now-tick.ts（NOW_TICK_MS・msToNextTick・tickKind・startNowTick。Obsidian を import しない）、CalendarView.ts（shownToday・onOpen の startNowTick・onMinute。同じ日は handle?.update({ now })、日付が変わったら anchorDate が古い今日のときだけ動かして refresh）、GanttView.ts（同じ。anchorDate はなし）。新規 tests/unit/now-tick.test.ts（4 件）。doc-21 のファイル一覧に now-tick.ts、spec doc-20 の 1.4 に、カレンダーとガントの 1 分ごとの線の行。
-- 判断（task からの小さな変更）: ガントの shownToday は buildProps ではなく refresh() の先頭で記録する。buildProps は、案件がないときなど空の文の経路で、時刻の clock を読む前に返るため。refresh の先頭なら、空の文のときも日付の変わりを正しく見られる。
-- 静的（AC4）: 2 つのビューの onOpen に startNowTick(this, () => this.onMinute()) が 1 つずつ。onMinute は同じ日なら this.handle?.update({ now }) だけ（buildProps と plugin.index を呼ばない）。
+- 変更: 新規 src/obsidian/now-tick.ts（NOW_TICK_MS・msToNextTick・tickKind・startNowTick。Obsidian を import しない）、CalendarView.ts（shownToday・onOpen の startNowTick・onMinute。同じ日は handle?.update({ now })、日付が変わったら anchorDate が古い今日のときだけ動かして refresh）、GanttView.ts（同じ。anchorDate はなし）。新規 tests/unit/now-tick.test.ts（4 件）。doc-21 のファイル一覧に now-tick.ts、spec doc-20 の 1.4 に 1 分ごとの線の行。
+- 判断（task からの小さな変更）: ガントの shownToday は buildProps でなく refresh() の先頭で記録する。buildProps は空の文の経路で、時刻を読む前に返るため。
+- 静的（AC4）: 2 つのビューの onOpen に startNowTick(this, () => this.onMinute()) が 1 つずつ。onMinute は同じ日なら this.handle?.update({ now }) だけ。
 - 前提: TASK-97 は Implemented でコミット済み（dfd52f6）。Done は実装 AI では付けられないので、Implemented を前提に進めた（仮定）。
-- テスト: now-tick.test.ts 4/4。npm run check 終了コード 0。全件の単体: 前 527 通過・1 失敗 → 後 531 通過・1 失敗（build.test.ts は着手時から）。
-- 0.6px（1 分 0.8px）と線の位置の確かめは実機（TASK-99）。
+- テスト: now-tick.test.ts 4/4。npm run check 0。全件の単体: 前 527 通過・1 失敗 → 後 531 通過・1 失敗（build.test.ts は着手時から）。
+- 0.6px（1 分 0.8px）の確かめは実機（TASK-99）で 0.80px を確認。
+- （追記 2026-11-30）AC7: 全件の単体 532/532 通過（終了コード 0）・npm run check 0。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
