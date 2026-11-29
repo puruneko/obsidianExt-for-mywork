@@ -117,8 +117,9 @@ export class IndexService {
   constructor(app: App, getSettings: () => MyworkSettings)
   readonly index: VaultIndex
   async loadAll(): Promise<void>                      // 全部の md を cachedRead して setFile
-  onChange(cb: (paths: string[]) => void): () => void // 変化したパスの一覧（200ms にまとめて知らせる）
+  onChange(cb: (paths: string[]) => void): () => void // 変化したパスの一覧（設定 refreshDelayMs・既定 150ms の待ちのあとにまとめて知らせる。索引が本当に変わったパスだけ）
   // Vault の create・modify・delete・rename を見張り、index を直す（設定の置き場所が変わったら作り直す）
+  // エディタの変更（editor-change）も見張り、保存（modify）を待たずに索引へ入れる。保存の文字がエディタの直前の文字と同じなら、二重にしない（TASK-97）
 }
 ```
 

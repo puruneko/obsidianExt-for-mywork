@@ -97,6 +97,8 @@ Ctrl+右クリック（エディタの中）は、Obsidian のメニューを出
 
 橋渡しは純粋な関数（`src/bridge/`）にして、単体テストで確かめる（Obsidian に触れない）。
 
+- 索引は、エディタの変更を保存（modify）を待たずに読み、設定の待ち（`refreshDelayMs`・既定 150 ミリ秒）のあとでビューへ知らせる（2026-11-29 の要望。TASK-97）。
+
 - **ビューは作り直さず、中身だけを差し替える**（M13 の TASK-47。オーナーの指摘 T6「再描画でスクロールが飛ぶ」）：4 つのビュー（`src/obsidian/views/`）は、開いたときに 1 回だけ部品を作る（各ライブラリの `createGantt`・`createCalendar`・`createDashboard`・`createKanban`。`src/obsidian/shadow-mount.ts` の `createInShadow`）。md が変わった（`index.onChange`）・目盛りや日・タブを変えた・カーソルが別の案件へ移ったときは、`buildProps()` で props を作り直し、`handle.update(props)` で差し替える（`refresh()`）。`contentEl.empty()` と `unmount` は、ビューを閉じるときと、ガントの出す案件がなくなったとき（空の文に切り替える）だけ。スクロール・ズーム・開いた案件・小窓が、md の変更で動かない。例外は、ダッシュボードの「案件タブのタスク／状況」の切り替え（Alt+B のもう一度）だけで、部品の中の状態を memory から 1 回だけ読むので、押したときに部品を作り直す。
 
 - **カレンダー**（`CalendarItem` の役割の決め方。元の spec の A1・5.2）：

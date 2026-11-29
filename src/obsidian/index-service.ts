@@ -2,8 +2,8 @@ import { TFile, type App, type EventRef } from 'obsidian'
 import { VaultIndex } from 'mywork-md-parser'
 import type { MyworkSettings } from '../settings/settings'
 
-/** 変化をまとめて知らせるまでの時間（ミリ秒） */
-const DEBOUNCE_MS = 200
+/** 待ちの表の中身: 保存（update）・消す（remove）・エディタの文字（保存を待たずに入れる。TASK-97） */
+type Pending = 'update' | 'remove' | { text: string }
 
 const isMarkdown = (f: unknown): f is TFile => f instanceof TFile && f.extension === 'md'
 
@@ -15,10 +15,13 @@ export class IndexService {
   private current: VaultIndex
   private parserKey: string
   private readonly listeners = new Set<(paths: string[]) => void>()
-  /** まとめて処理する待ちのパス（update＝読み直す、remove＝消す） */
-  private readonly pending = new Map<string, 'update' | 'remove'>()
+  /** まとめて処理する待ちのパス（update＝読み直す、remove＝消す、{text}＝エディタの文字） */
+  private readonly pending = new Map<string, Pending>()
+  /** パスごとに、エディタから入れた最後の文字。保存（modify）の文字が同じなら、索引にも知らせにも入れない（二重にしない） */
+  private readonly fromEditor = new Map<string, string>()
   private timer: ReturnType<typeof setTimeout> | null = null
   private refs: EventRef[] = []
+  private wsRefs: EventRef[] = []
 
   constructor(
     private readonly app: App,
@@ -36,6 +39,8 @@ export class IndexService {
   /** 全部の md を cachedRead して索引に入れる。設定の parser が変わっていたら作り直す */
   async loadAll(): Promise<void> {
     this.parserKey = JSON.stringify(this.getSettings().parser)
+    // 作り直した索引は Vault の文字で入るので、エディタから入れた文字の控えも空にする
+    this.fromEditor.clear()
     const next = new VaultIndex(this.getSettings().parser)
     const files = this.app.vault.getMarkdownFiles()
     const texts = await Promise.all(files.map((f) => this.app.vault.cachedRead(f)))
@@ -49,7 +54,7 @@ export class IndexService {
     if (JSON.stringify(this.getSettings().parser) !== this.parserKey) await this.loadAll()
   }
 
-  /** 変化したパスの一覧を、200ms にまとめて知らせる。戻り値で見張りをやめる */
+  /** 変化したパスの一覧を、設定 refreshDelayMs（既定 150ms）の待ちのあとにまとめて知らせる。戻り値で見張りをやめる */
   onChange(cb: (paths: string[]) => void): () => void {
     this.listeners.add(cb)
     return () => this.listeners.delete(cb)
@@ -68,36 +73,66 @@ export class IndexService {
         this.queue(f.path, 'update')
       }),
     )
+    // エディタの変更（打った文字・カレンダーやガントからの cm.dispatch）は、保存（modify）を待たずに索引へ入れる（TASK-97）
+    this.wsRefs.push(
+      this.app.workspace.on('editor-change', (editor, info) => {
+        const file = info.file
+        if (!isMarkdown(file)) return
+        this.queue(file.path, { text: editor.getValue() })
+      }),
+    )
   }
 
   unwatch(): void {
     for (const ref of this.refs) this.app.vault.offref(ref)
     this.refs = []
+    for (const ref of this.wsRefs) this.app.workspace.offref(ref)
+    this.wsRefs = []
     if (this.timer) clearTimeout(this.timer)
     this.timer = null
   }
 
-  private queue(path: string, kind: 'update' | 'remove'): void {
+  private queue(path: string, kind: Pending): void {
+    const waiting = this.pending.get(path)
+    // 待ちの表にエディタの文字があり、新しいのが保存（update）なら、エディタの文字の方が新しいので残す
+    if (typeof waiting === 'object' && kind === 'update') return
     this.pending.set(path, kind)
     if (this.timer) return
-    this.timer = setTimeout(() => void this.flush(), DEBOUNCE_MS)
+    // 待ちは設定から毎回読む（設定を変えたら次の待ちから効く）
+    this.timer = setTimeout(() => void this.flush(), this.getSettings().refreshDelayMs)
   }
 
-  /** 待ちのパスを索引に反映して、変化を知らせる */
+  /** 待ちのパスを索引に反映して、索引が本当に変わったパスだけを知らせる */
   private async flush(): Promise<void> {
     this.timer = null
     const batch = [...this.pending]
     this.pending.clear()
+    const changed: string[] = []
     for (const [path, kind] of batch) {
+      if (typeof kind === 'object') {
+        // エディタの文字。前に入れた文字と同じなら何もしない
+        if (this.fromEditor.get(path) === kind.text) continue
+        this.current.setFile(path, kind.text)
+        this.fromEditor.set(path, kind.text)
+        changed.push(path)
+        continue
+      }
       const file = this.app.vault.getAbstractFileByPath(path)
       if (kind === 'update' && isMarkdown(file)) {
-        this.current.setFile(path, await this.app.vault.cachedRead(file))
+        const text = await this.app.vault.cachedRead(file)
+        // 保存（modify）の文字が、エディタから入れた文字と同じなら、もう索引にある（二重に描き直さない）
+        if (this.fromEditor.get(path) === text) continue
+        this.current.setFile(path, text)
+        this.fromEditor.delete(path)
+        changed.push(path)
       } else {
         // 消された・名前が変わった（旧い名前）。ファイルがもう無いときの update も消す
         this.current.removeFile(path)
+        this.fromEditor.delete(path)
+        changed.push(path)
       }
     }
-    this.notify(batch.map(([p]) => p))
+    if (changed.length > 0) this.notify(changed)
   }
 
   private notify(paths: string[]): void {

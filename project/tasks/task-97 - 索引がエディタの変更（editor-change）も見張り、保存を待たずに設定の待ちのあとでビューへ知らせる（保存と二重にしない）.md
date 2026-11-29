@@ -1,15 +1,16 @@
 ---
 id: TASK-97
 title: 索引がエディタの変更（editor-change）も見張り、保存を待たずに設定の待ちのあとでビューへ知らせる（保存と二重にしない）
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 15:12'
+updated_date: '2026-11-29 19:51'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - unit
+  - 'review:unreviewed'
 milestone: m-31
 dependencies:
   - TASK-96
@@ -129,12 +130,32 @@ ordinal: 97000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: `editor-change`（md のファイル・文字 `# A\n- [ ] t\n`）のあと、`refreshDelayMs` が 150 のとき 149ms では `onChange` が呼ばれず、150ms で 1 回だけ `['a.md']` で呼ばれ、`index.doc('a.md').text` がその文字（`tests/unit/index-service.test.ts`）
-- [ ] #2 単体: エディタの文字を入れたあとに同じ文字の `modify` が来ても、`onChange` は増えない（二重の描き直しをしない）。違う文字の `modify` なら 2 回目が呼ばれ、文書がその文字になる
-- [ ] #3 単体: 同じ待ちの中で「エディタの文字 → modify」の順に来たとき、`cachedRead` は呼ばれず文書はエディタの文字。「エディタの文字 → delete」の順なら文書が null
-- [ ] #4 単体: `info.file` が null・md でないファイルの `editor-change` では、`onChange` も `setFile` も起きない
-- [ ] #5 単体: `refreshDelayMs` を 1000 にすると、999ms では呼ばれず 1000ms で呼ばれる（待ちを毎回設定から読む）
-- [ ] #6 単体: `unwatch()` で `workspace.offref` が 1 回・`vault.offref` が 4 回呼ばれ、そのあとの `editor-change` では何も起きない
-- [ ] #7 静的: `grep -n "DEBOUNCE_MS\|200ms" src/obsidian/index-service.ts` が 0 件。doc-21 の 3.3 と spec doc-20 の 1.4 に、エディタの変更を保存を待たずに読むこと・`refreshDelayMs` が書いてある
+- [x] #1 単体: `editor-change`（md のファイル・文字 `# A\n- [ ] t\n`）のあと、`refreshDelayMs` が 150 のとき 149ms では `onChange` が呼ばれず、150ms で 1 回だけ `['a.md']` で呼ばれ、`index.doc('a.md').text` がその文字（`tests/unit/index-service.test.ts`）
+- [x] #2 単体: エディタの文字を入れたあとに同じ文字の `modify` が来ても、`onChange` は増えない（二重の描き直しをしない）。違う文字の `modify` なら 2 回目が呼ばれ、文書がその文字になる
+- [x] #3 単体: 同じ待ちの中で「エディタの文字 → modify」の順に来たとき、`cachedRead` は呼ばれず文書はエディタの文字。「エディタの文字 → delete」の順なら文書が null
+- [x] #4 単体: `info.file` が null・md でないファイルの `editor-change` では、`onChange` も `setFile` も起きない
+- [x] #5 単体: `refreshDelayMs` を 1000 にすると、999ms では呼ばれず 1000ms で呼ばれる（待ちを毎回設定から読む）
+- [x] #6 単体: `unwatch()` で `workspace.offref` が 1 回・`vault.offref` が 4 回呼ばれ、そのあとの `editor-change` では何も起きない
+- [x] #7 静的: `grep -n "DEBOUNCE_MS\|200ms" src/obsidian/index-service.ts` が 0 件。doc-21 の 3.3 と spec doc-20 の 1.4 に、エディタの変更を保存を待たずに読むこと・`refreshDelayMs` が書いてある
 - [ ] #8 `npm run check` と `npm run test:unit` が終了コード 0
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 変更: src/obsidian/index-service.ts（DEBOUNCE_MS を消し、Pending 型・pending・fromEditor（パスごとの最後のエディタの文字）・wsRefs・watch に editor-change・unwatch で workspace.offref・queue（待ちはエディタの文字を update で上書きしない・待ちは設定から毎回読む）・flush（索引が変わったパスだけ知らせる）・loadAll で fromEditor.clear()）。新規 tests/unit/index-service.test.ts（7 件・偽の app と偽のタイマー）。doc-21 の 3.3、spec doc-20 の 1.4 に 1 行。
+- 静的（AC7）: grep "DEBOUNCE_MS|200ms" が 0 件
+- 判断: flush は、索引が本当に変わったパスだけを知らせる（同じ文字の保存は知らせない。AC2 の要件）。
+- 判断（仮定②の訂正）: 計画の「getValue は待ちごとに 1 回」は不正確。editor-change の度に editor.getValue() を呼び、待ちの表には最後の 1 つだけ残る（待ちの中の打鍵は表に 1 件）。大きい md でのキーごとの負荷は TASK-99 で見る。
+- 既知の注意（TASK-99 で測る）: 打鍵中に保存（modify）が来て、その保存の文字がエディタの直前の文字と違うと、索引が一瞬保存の文字に戻る可能性がある（AC2 の「違う文字なら保存を正とする」の結果）。推測。実機で確かめる。
+- テスト: 新 7 件通過。全件の単体: 前 520 通過・1 失敗 → 後 527 通過・1 失敗（build.test.ts 1 件は着手時から。styles.css が古い出力）。npm run check 終了コード 0。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+したこと: 索引（IndexService）が、エディタの変更（editor-change）を保存を待たずに読み、設定 refreshDelayMs の待ちのあとでビューへ知らせる。パスごとにエディタの最後の文字を控え、同じ文字の保存（modify）では知らせない（二重にしない）。知らせるのは索引が本当に変わったパスだけ。
+確かめ方: 新規の単体 7 件通過（tests/unit/index-service.test.ts）。npm run check 終了コード 0。全件の単体は 527 通過・1 失敗（前 520・1。増えた 7 件は通過。1 失敗は着手時からの build.test.ts）。
+基準とテストの対応: AC1〜6 は単体 7 件（場面ごと）、AC7 は grep と doc の文言。
+残っていること: AC8 の test:unit の 0 は、build.test.ts（styles.css の古い出力）の既存の失敗のため未達。実機の速さは TASK-99。
+<!-- SECTION:FINAL_SUMMARY:END -->
