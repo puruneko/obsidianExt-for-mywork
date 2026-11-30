@@ -529,6 +529,14 @@ export class MyworkSettingTab extends PluginSettingTab {
         })
       })
     }
+    // ツリーのいちばん上に、案件の md ファイルの行を出す（既定 ON。TASK-103）
+    this.switchRow(el, {
+      id: 'ganttShowFileRows',
+      name: 'ファイルの行を出す',
+      desc: 'ガントのツリーのいちばん上に、案件の md ファイルの行を出します',
+      value: this.s.gantt.showFileRows,
+      apply: (on) => (this.s.gantt.showFileRows = on),
+    })
   }
 
   private drawTags(wrap: HTMLElement): void {

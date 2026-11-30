@@ -1,15 +1,16 @@
 ---
 id: TASK-103
 title: ガントのツリーのいちばん上に md ファイルの行（<パス>#file）を出し、設定 gantt.showFileRows（既定 ON）を足す
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 15:12'
+updated_date: '2026-11-30 02:22'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - unit
+  - 'review:unreviewed'
 milestone: m-33
 dependencies:
   - TASK-102
@@ -124,11 +125,61 @@ ordinal: 103000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: いまの案件（新基幹システム導入）を `{ showFileRows: true }` で作ると、1 行目が `id '案件/社内システム.md#file'`・`isFile: true`・`kind 'group'`・題 `案件/社内システム`・depth 0・parentId null・期間がすべて null、2 行目が案件の行（depth 1・parentId がファイルの行）、3 行目が設計フェーズ（depth 2）で、行の数が引数なしより 1 多い（`tests/unit/bridge-gantt.test.ts`）
-- [ ] #2 単体: `案件/社内システム.md` の shelf モードでファイルの行は 1 つで、その下に 2 つの案件の行（depth 1）がある。特別なファイルの見出し 1 より前のタスクは、ファイルの行の直下（depth 1・parentId がファイルの行）
-- [ ] #3 単体: `withFileRows([])` が `[]`、`a.md#1`・`b.md#2`・`a.md#3` の 3 行は id が `a.md#file`・`a.md#1`・`a.md#3`・`b.md#file`・`b.md#2` の順。`fileOfRowId` が `<パス>#file` でパス、`<パス>#3` で null。ファイルの行に `locked` が付かない
-- [ ] #4 単体: 引数を省いた `toGanttRows` の結果がこの task の前と同じ（既存のテストを変えずに通る）。`mergeSettings(undefined).settings.gantt.showFileRows` が true、`'no'` は true のまま errors 1 件
-- [ ] #5 静的: `GanttView.ts` が `toGanttRows(…, { showFileRows: settings.gantt.showFileRows })` で呼び、`contextMenu` はファイルの行で `[]`、`onOpen` はファイルの行で `openAtLine(app, <パス>, 0)` を呼ぶ。`setting-tab.ts` の `ganttLook` の最後に `ganttShowFileRows` の `switchRow` がある
-- [ ] #6 文書: spec doc-20 の 1.2 の表と 1.4 のガントに、ファイルの行と `gantt.showFileRows`（既定 ON）が書いてある
-- [ ] #7 `npm run check` と `npm run test:unit` が終了コード 0
+- [x] #1 単体: いまの案件（新基幹システム導入）を `{ showFileRows: true }` で作ると、1 行目が `id '案件/社内システム.md#file'`・`isFile: true`・`kind 'group'`・題 `案件/社内システム`・depth 0・parentId null・期間がすべて null、2 行目が案件の行（depth 1・parentId がファイルの行）、3 行目が設計フェーズ（depth 2）で、行の数が引数なしより 1 多い（`tests/unit/bridge-gantt.test.ts`）
+- [x] #2 単体: `案件/社内システム.md` の shelf モードでファイルの行は 1 つで、その下に 2 つの案件の行（depth 1）がある。特別なファイルの見出し 1 より前のタスクは、ファイルの行の直下（depth 1・parentId がファイルの行）
+- [x] #3 単体: `withFileRows([])` が `[]`、`a.md#1`・`b.md#2`・`a.md#3` の 3 行は id が `a.md#file`・`a.md#1`・`a.md#3`・`b.md#file`・`b.md#2` の順。`fileOfRowId` が `<パス>#file` でパス、`<パス>#3` で null。ファイルの行に `locked` が付かない
+- [x] #4 単体: 引数を省いた `toGanttRows` の結果がこの task の前と同じ（既存のテストを変えずに通る）。`mergeSettings(undefined).settings.gantt.showFileRows` が true、`'no'` は true のまま errors 1 件
+- [x] #5 静的: `GanttView.ts` が `toGanttRows(…, { showFileRows: settings.gantt.showFileRows })` で呼び、`contextMenu` はファイルの行で `[]`、`onOpen` はファイルの行で `openAtLine(app, <パス>, 0)` を呼ぶ。`setting-tab.ts` の `ganttLook` の最後に `ganttShowFileRows` の `switchRow` がある
+- [x] #6 文書: spec doc-20 の 1.2 の表と 1.4 のガントに、ファイルの行と `gantt.showFileRows`（既定 ON）が書いてある
+- [x] #7 `npm run check` と `npm run test:unit` が終了コード 0
 <!-- AC:END -->
+
+## コミュニケーション
+
+- 仮定: ファイルの行は設定 ON なら、どのモード（案件・ファイル・Vault 全体・フォルダ・条件）でも出す（plan doc-30 の 1 章の 4 どおり。推奨の案で実装済み）。
+- 仮定: ファイルの行のダブルクリックは、そのファイルの 0 行目を開く（ほかの行の「開く」と同じ動き）。
+- 仮定: 題は Vault からのパス（フォルダを含む）から .md を除いたもの（survey 1.3）。
+- 判断: 既存の単体テスト（settings.test.ts の gantt の全体の一致）に showFileRows: true を足した。期待を弱めず、新しい既定を含める形。
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001 のまま）
+1. テスト・ビルド・E2E のコマンドに `|` をつながない。ログのファイルに出し、終了コードを見て要約の行だけを読む。
+2. ファイルの編集は編集ツール（Edit・Write）だけ。sed -i・ヒアドキュメントで書き換えない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 35 分（開始 11:21）。目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力を取り込まない。会話には「したこと → 次にすること」の 1 行だけ。
+
+## 計画
+- 着手の確認: TASK-102 の関数 shelfRows あり（1 件）。ganttchart dist の isFile あり。toGanttRows のシグネチャ（gantt.ts 195 行目）・GanttView の呼び出し（233 行目）・settings の gantt（2 件）を確認。TASK-102 は Implemented（レビュー待ち）。着手の条件は grep で成り立つため、続けて進める。
+- 変えるファイル: src/bridge/gantt.ts（GanttRowOptions・toGanttRows の opts・fileRowId・fileOfRowId・withFileRows）、src/settings/settings.ts（gantt.showFileRows・既定 true）、src/obsidian/views/GanttView.ts（toGanttRows の呼び出し・contextMenu・onOpen）、src/obsidian/setting-tab.ts（ganttLook の最後に switchRow）、単体（bridge-gantt.test.ts・settings.test.ts）、spec doc-20（1.2 の表・1.4 のガント）。
+- 順番: (1) gantt.ts の純粋関数と toGanttRows の opts → 単体（bridge-gantt.test.ts）→ (2) settings.ts・settings.test.ts → (3) GanttView.ts・setting-tab.ts → check → (4) spec → 単体の全件・check → コミット（名前で add）。
+- 注意: 引数を省いたときの結果は変えない。ファイルの行の id は parseTaskKey で読めない形（`#file`）のまま。main.js・styles.css・governance は触らない。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-103）
+- 着手時の基準値（TASK-102 のコミット後）: 単体 540 件（38 ファイル）合格。check 終了コード 0。
+- 変えたもの: src/bridge/gantt.ts（GanttRowOptions・toGanttRows の第 4 引数 opts（省いたら今と同じ）・fileRowId・fileOfRowId・withFileRows）。src/settings/settings.ts（gantt.showFileRows・既定 true）。src/obsidian/views/GanttView.ts（toGanttRows に showFileRows・contextMenu はファイルの行で []・onOpen はファイルの行で openAtLine(app, パス, 0)。import に fileOfRowId）。src/obsidian/setting-tab.ts（ganttLook の最後に switchRow。id ganttShowFileRows → テストの id は mw-set-ganttShowFileRows）。spec doc-20 の 1.2 の表・1.4 のガント。
+- 書き換えたテスト: tests/unit/settings.test.ts の「settings.gantt の全体の一致」に showFileRows: true を足した（期待を弱めず、新しい既定を含める）。
+- 追加: bridge-gantt.test.ts に describe「ファイルの行（TASK-103）」6 件、settings.test.ts に AC4 の 1 件。
+- 判断: ファイルの行は設定 ON ならどのモードでも出す（仮定 ①）。題は Vault のパスから .md を除いたもの（仮定 ③）。ファイルの行は parseTaskKey が読めない id（<パス>#file）のままで、ロック・期限・書き込みの対象にならない。
+- 行番号の差: task の GanttView 196 行目は 233 行目、settings.ts 55 行目は 57 行目、82 行目は 85 行目（TASK-102 の追加などによるずれ）。内容は一致。
+- 確かめ: 単体 全件 547 件（38 ファイル）合格（540 + 7）。npm run check 終了コード 0。静的: GanttView.ts・setting-tab.ts の確認は grep で 1 件ずつ。ダブルクリック・右クリック・設定スイッチは E2E（TASK-105）で確かめる。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## 最終要約（TASK-103）
+- したこと: ガントのツリーのいちばん上に、案件の md ファイルの行（id `<パス>#file`・isFile・題は .md を除いたパス）を出し、設定 gantt.showFileRows（既定 ON）と設定タブの欄を足す。ファイルの行は右クリックのメニューなし、ダブルクリックでそのファイルの先頭を開く。
+- 確かめ方: bridge-gantt.test.ts（describe「ファイルの行（TASK-103）」6 件）・settings.test.ts（AC4 の 1 件）が合格。全件単体 547 件（38 ファイル）合格。npm run check 終了コード 0。
+- 基準とテストの対応: AC1 単体（いまの案件の 1〜3 行目）。AC2 単体（案件ファイルの 2 案件・特別なファイルの直下）。AC3 単体（withFileRows・fileOfRowId・locked なし）。AC4 単体（省いた引数・mergeSettings）。AC5 静的（GanttView の toGanttRows 呼び出し・contextMenu・onOpen、setting-tab の switchRow）。AC6 spec doc-20 の 1.2・1.4。AC7 全件。
+- 仕様から外れた判断: 既存 settings テストの gantt の全体の一致に showFileRows を足した（期待を強める形）。
+- 残っていること: 設定 showSpecialProjects（TASK-104）、実機の確かめ（TASK-105）。
+<!-- SECTION:FINAL_SUMMARY:END -->

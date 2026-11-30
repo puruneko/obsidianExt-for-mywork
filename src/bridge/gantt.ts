@@ -192,8 +192,51 @@ function shelfRows(index: VaultIndex, path: string, clock: Clock): GanttRow[] {
  * ガントの行（TASK-33）。行の元の md（項目・会議メモの見出し 1）が @EVENT_LOCK なら locked: true を付ける。
  * 行の作り方は buildGanttRows、ロックの判定は lockedAt（TASK-31 と同じ 1 つの関数）
  */
-export function toGanttRows(index: VaultIndex, mode: GanttMode, clock: Clock): GanttRow[] {
-  return buildGanttRows(index, mode, clock).map((row) => (rowLocked(index, row.id) ? { ...row, locked: true } : row))
+export function toGanttRows(index: VaultIndex, mode: GanttMode, clock: Clock, opts: GanttRowOptions = {}): GanttRow[] {
+  const rows = buildGanttRows(index, mode, clock)
+  const withFiles = opts.showFileRows === true ? withFileRows(rows) : rows
+  return withFiles.map((row) => (rowLocked(index, row.id) ? { ...row, locked: true } : row))
+}
+
+/** ガントの行の任意の設定（TASK-103）。省いたときは、ファイルの行を出さない（今と同じ） */
+export interface GanttRowOptions {
+  /** ツリーのいちばん上に、案件の md ファイルの行を出す（設定 gantt.showFileRows） */
+  showFileRows?: boolean
+}
+
+/** ファイルの行の id（`<パス>#file`）。parseTaskKey は読めない（ロック・期限のメニューを出さない） */
+export const fileRowId = (path: string): string => `${path}#file`
+
+/** ファイルの行の id なら、そのパス。ほかは null */
+export function fileOfRowId(id: string): string | null {
+  return id.endsWith('#file') ? id.slice(0, -'#file'.length) : null
+}
+
+/**
+ * 行をファイルごとにまとめ、まとまりの先頭にファイルの行（isFile）を入れる。中の行は depth を 1 増やし、
+ * いちばん上の行（parentId が null）の親をファイルの行にする。ファイルの順は、行に最初に出た順（TASK-103）
+ */
+export function withFileRows(rows: GanttRow[]): GanttRow[] {
+  const byPath = new Map<string, GanttRow[]>()
+  // id が <パス>#<行> の形でない行（今は作られない）は、ファイルの行の外に、最後にそのまま足す
+  const other: GanttRow[] = []
+  for (const r of rows) {
+    const path = parseTaskKey(r.id)?.path
+    if (path === undefined) {
+      other.push(r)
+      continue
+    }
+    const list = byPath.get(path) ?? []
+    list.push(r)
+    byPath.set(path, list)
+  }
+  const out: GanttRow[] = []
+  for (const [path, list] of byPath) {
+    const id = fileRowId(path)
+    out.push({ id, parentId: null, depth: 0, kind: 'group', title: path.replace(/\.md$/, ''), shape: null, state: null, plan: null, schedule: null, due: null, isFile: true })
+    for (const r of list) out.push({ ...r, depth: r.depth + 1, parentId: r.parentId ?? id })
+  }
+  return [...out, ...other]
 }
 
 /** 行の元の md がロックか。案件の見出しのように md の行でない行は、ロックにしない */

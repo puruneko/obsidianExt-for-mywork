@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { KINDS } from 'mywork-design-tokens'
 import { VaultIndex, applyChanges, type Clock, type ProjectNode } from 'mywork-md-parser'
 import type { GanttRow } from 'svelte-gantt-lib'
-import { ganttDueToChanges, ganttSpanToChanges, isSpecialFile, toGanttRows } from '../../src/bridge/gantt'
+import { fileOfRowId, ganttDueToChanges, ganttSpanToChanges, isSpecialFile, toGanttRows, withFileRows } from '../../src/bridge/gantt'
 import { fromGanttSpan, toGanttSpan } from '../../src/bridge/time'
 import { taskKey } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
@@ -316,5 +316,61 @@ describe('toGanttRows：特別なファイル（_その他.md・_calendar.md）�
     expect(isSpecialFile(index, '_calendar.md')).toBe(true)
     expect(isSpecialFile(index, SHELF)).toBe(false)
     expect(isSpecialFile(index, 'sub/_その他.md')).toBe(false)
+  })
+})
+
+describe('toGanttRows：ファイルの行（TASK-103。設定 gantt.showFileRows）', () => {
+  const FILE_ID = '案件/社内システム.md#file'
+  const fileRows = (rows: GanttRow[]) => rows.filter((r) => r.isFile === true)
+  const stub = (id: string): GanttRow => ({ id, parentId: null, depth: 0, kind: 'task', title: id, shape: null, state: null, plan: null, schedule: null, due: null })
+
+  it('AC1: いまの案件（新基幹システム導入）を showFileRows: true で作ると、1 行目がファイルの行、2 行目が案件（深さ 1）、3 行目が設計フェーズ（深さ 2）', () => {
+    const off = toGanttRows(index, { type: 'project', project: project('新基幹システム導入') }, clock)
+    const on = toGanttRows(index, { type: 'project', project: project('新基幹システム導入') }, clock, { showFileRows: true })
+    expect(on[0]).toMatchObject({ id: FILE_ID, isFile: true, kind: 'group', title: '案件/社内システム', depth: 0, parentId: null, plan: null, due: null })
+    expect(on[1]).toMatchObject({ title: '新基幹システム導入', depth: 1, parentId: FILE_ID, isProject: true })
+    expect(on[2]).toMatchObject({ title: '設計フェーズ', depth: 2 })
+    expect(on.length).toBe(off.length + 1)
+  })
+
+  it('AC2: 案件ファイル（案件/社内システム.md）の shelf は、ファイルの行 1 つの下に 2 つの案件（深さ 1）', () => {
+    const rows = toGanttRows(index, { type: 'shelf', path: SHELF }, clock, { showFileRows: true })
+    expect(fileRows(rows).map((r) => r.id)).toEqual([FILE_ID])
+    const projects = rows.filter((r) => r.isProject)
+    expect(projects.map((r) => [r.title, r.depth, r.parentId])).toEqual([
+      ['新基幹システム導入', 1, FILE_ID],
+      ['勤怠システムの更新', 1, FILE_ID],
+    ])
+  })
+
+  it('AC2: 特別なファイル（_その他.md）の見出し 1 より前のタスクは、ファイルの行の直下（深さ 1・親がファイルの行）', () => {
+    const idx = new VaultIndex(settings.parser)
+    idx.setFile('_その他.md', '- [ ] 先頭のタスク\n# 用事\n- [ ] 中のタスク\n')
+    const rows = toGanttRows(idx, { type: 'shelf', path: '_その他.md' }, clock, { showFileRows: true })
+    expect(summary(rows)).toEqual([
+      ['_その他', 0, 'group'],
+      ['先頭のタスク', 1, 'task'],
+      ['用事', 1, 'group'],
+      ['中のタスク', 2, 'task'],
+    ])
+    expect(rows[1]).toMatchObject({ id: '_その他.md#0', parentId: '_その他.md#file' })
+  })
+
+  it('AC3: withFileRows([]) は []。a.md#1・b.md#2・a.md#3 は、ファイルの行ごとにまとめられる（id の順）', () => {
+    expect(withFileRows([])).toEqual([])
+    const out = withFileRows([stub('a.md#1'), stub('b.md#2'), stub('a.md#3')])
+    expect(out.map((r) => r.id)).toEqual(['a.md#file', 'a.md#1', 'a.md#3', 'b.md#file', 'b.md#2'])
+    expect(out[1]).toMatchObject({ depth: 1, parentId: 'a.md#file' })
+  })
+
+  it('AC3: fileOfRowId は <パス>#file でパス、<パス>#3 で null。ファイルの行に locked は付かない', () => {
+    expect(fileOfRowId('総務/行事.md#file')).toBe('総務/行事.md')
+    expect(fileOfRowId('総務/行事.md#3')).toBeNull()
+    expect(fileRows(toGanttRows(index, { type: 'shelf', path: SHELF }, clock, { showFileRows: true }))[0].locked).toBeUndefined()
+  })
+
+  it('AC4: 引数を省いた toGanttRows はファイルの行を出さない（今と同じ）', () => {
+    expect(fileRows(toGanttRows(index, { type: 'shelf', path: SHELF }, clock))).toEqual([])
+    expect(fileRows(toGanttRows(index, { type: 'shelf', path: SHELF }, clock, { showFileRows: false }))).toEqual([])
   })
 })

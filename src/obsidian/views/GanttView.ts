@@ -9,7 +9,7 @@ import { japaneseHolidays, parseDateInput, scopeEntries, scopeProjects, scopeTas
 import { MSG_NOT_FOUND } from '../../bridge/calendar'
 import { parseTaskKey, taskKey } from '../../bridge/dashboard'
 import { MSG_LOCKED, lockedAt } from '../../bridge/lock'
-import { isSpecialFile, planSpan, toGanttRows, type GanttMode } from '../../bridge/gantt'
+import { fileOfRowId, isSpecialFile, planSpan, toGanttRows, type GanttMode } from '../../bridge/gantt'
 import { fromGanttSpan, toGanttSpan } from '../../bridge/time'
 import { applyToFile } from '../apply'
 import { setLockAt } from '../lock-ops'
@@ -230,7 +230,7 @@ export class MyworkGanttView extends ItemView {
 
     const clock = plugin.host.getClock()
     const settings = plugin.settings
-    const rows: GanttRow[] = toGanttRows(plugin.index.index, mode, clock)
+    const rows: GanttRow[] = toGanttRows(plugin.index.index, mode, clock, { showFileRows: settings.gantt.showFileRows })
     if (rows.length === 0) return { empty: this.scopeCtl!.emptyText(scope), resettable: true }
     const props = {
       rows,
@@ -247,7 +247,8 @@ export class MyworkGanttView extends ItemView {
         return v ? toGanttSpan(v) : null
       },
       contextMenu: (t: GanttMenuTarget) => {
-        if (t.type !== 'row') return []
+        // ファイルの行は、期限・ロックのメニューを出さない（TASK-103）
+        if (t.type !== 'row' || fileOfRowId(t.id) !== null) return []
         const items: { label: string; run: () => void }[] = [{ label: 'ここを期限にする', run: () => void this.setDue(t.id, t.date) }]
         // md の行だけ、ロックを付け外せる（案件の見出しは対象外）（TASK-33）
         const key = parseTaskKey(t.id)
@@ -278,6 +279,12 @@ export class MyworkGanttView extends ItemView {
       // エディタで選んだ文字が落とされた：その行へ実施日時を書き、日時ヘルパーを開く（TASK-78）
       onExternalDrop: (drop: ExternalDrop) => void handleExternalDrop(plugin, drop),
       onOpen: (id: string) => {
+        // ファイルの行は、そのファイルの先頭を開く（TASK-103）
+        const file = fileOfRowId(id)
+        if (file !== null) {
+          void openAtLine(this.app, file, 0)
+          return
+        }
         const key = parseTaskKey(id)
         if (key) void openAtLine(this.app, key.path, key.line)
       },

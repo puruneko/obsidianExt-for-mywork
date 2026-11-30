@@ -89,7 +89,7 @@ describe('mergeSettings', () => {
     expect(settings.parser.workdayEnd).toBe('19:00') // 書かなかった項目は既定
     expect(settings.parser.lunch).toBeNull()
     expect(settings.parser.extraHolidays).toEqual(['2026-12-29'])
-    expect(settings.gantt).toEqual({ writeTarget: 'plan', scale: 'hour', look: {} })
+    expect(settings.gantt).toEqual({ writeTarget: 'plan', scale: 'hour', look: {}, showFileRows: true })
     expect(settings.ics).toEqual({ mode: 'manual', folder: '予定/', url: '' })
   })
 
@@ -100,6 +100,14 @@ describe('mergeSettings', () => {
     expect(mergeSettings({ gantt: { look: { rowPx: 28, fontPx: 99 } } }).settings.gantt.look).toEqual({ rowPx: 28 })
     expect(mergeSettings({ gantt: { look: 'x' } }).settings.gantt.look).toEqual({})
     expect(mergeSettings({ gantt: { look: [1] } }).settings.gantt.look).toEqual({})
+  })
+
+  it('AC4（TASK-103）: gantt.showFileRows は既定で true。false は読み、型違い（文字）は true のまま errors に 1 件入る', () => {
+    expect(mergeSettings(undefined).settings.gantt.showFileRows).toBe(true)
+    expect(mergeSettings({ gantt: { showFileRows: false } }).settings.gantt.showFileRows).toBe(false)
+    const bad = mergeSettings({ gantt: { showFileRows: 'no' } })
+    expect(bad.settings.gantt.showFileRows).toBe(true)
+    expect(bad.errors).toHaveLength(1)
   })
 
   it('決まった値以外（gantt.scale）・配列の中身の型違いは既定のまま errors に入る', () => {
