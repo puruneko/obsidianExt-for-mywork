@@ -4,7 +4,7 @@ title: 実機 E2E で、カレンダーの重なりが既定で全部並び設�
 status: To Do
 assignee: []
 created_date: '2026-11-30 09:53'
-updated_date: '2026-11-30 10:32'
+updated_date: '2026-11-30 10:42'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -28,7 +28,7 @@ ordinal: 112000
 **着手の前に確かめること**（成り立たなければ止まり、実装メモに書く）:
 - TASK-111 が Done（`backlog task view TASK-111 --plain` の Status）。
 - calendar の dist: `grep -c "overlapMore" ../calendar-for-mywork/dist/types.d.ts` が 1 以上。ganttchart の dist: `grep -c "isSectionRow" ../ganttchart-for-mywork/dist/index.d.ts` が 1 以上・`grep -c "gantt-section" ../ganttchart-for-mywork/dist/index.js` が 1 以上。
-- testid（calendar の src で確かめた事実）: 時間の欄の「＋n」は `MorePopover.svelte` 36 行の `data-testid="cal-overflow"`（外側の `.cal-more` は **class で testid ではない**）。終日欄の帯の「＋n」も `AllDay.svelte` 431 行で **同じ testid `cal-overflow`**。日の欄は `TimeGrid.svelte` 144 行 `data-testid="cal-day"`（`data-date` つき）。予定は `EventBlock.svelte` 115 行 `data-testid="cal-block"`（`data-id`・`data-column` つき）。`grep -n 'data-testid="cal-overflow"' ../calendar-for-mywork/src/components/*.svelte` が 2 行。
+- testid（calendar の src で確かめた事実）: 時間の欄の「＋n」は `MorePopover.svelte` 36 行の `data-testid="cal-overflow"`（外側の `.cal-more` は **class で testid ではない**）。終日欄の帯の「＋n」も `AllDay.svelte` 431 行で **同じ testid `cal-overflow`**。日の欄は `TimeGrid.svelte` 146 行 `data-testid="cal-day"`（`data-date` つき）。予定は `EventBlock.svelte` 115 行 `data-testid="cal-block"`（`data-id`・`data-column` つき）。`grep -n 'data-testid="cal-overflow"' ../calendar-for-mywork/src/components/*.svelte` が 2 行。
 - 写す元: `tests/obs-e2e/calendar-sections.e2e.ts` の `today`（29 行）・`count`／`waitCount`（41〜45 行）・`calNow`（52 行）・`showCalendar`（66 行）・`clickSettingsSwitch`（107 行。設定の窓は別の窓に出る）・`openSettings`（135 行）・`onoffText`（156 行）と `GEAR`（`cal-settings-open`）・`GEAR_WINDOW`（`cal-settings`）。`tests/obs-e2e/gantt-special.e2e.ts` の `open`（48 行）・`openGantt`（87 行）・`closeGantt`（105 行）・`pickScope`（122 行）・`resetScope`（140 行）・`idOf`（80 行）。
 - ほかの AI が実機 E2E を動かしていない: `ps -eo pid,args | grep "[w]dio run" | wc -l` が 0（`[w]` で自分の grep を除く。`pgrep -fa "wdio run"` は動かしたシェル自身に一致して 0 にならないので使わない。markdownEditor の TASK-93 がこのリポジトリで下書きの spec を動かすことがある。動いていたら終わるまで待つ。30 分待っても終わらなければ止まって報告）。
 
@@ -84,8 +84,10 @@ ordinal: 112000
 - [ ] #7 [実機 E2E] 利用者が設定タブの「重なった予定を「＋n」にまとめる」のトグル（mw-set-calOverlapMore）を押すと、mw-onoff-calOverlapMore の字が ON になる
 - [ ] #8 [実機 E2E] そのトグルで ON にした後、今日の日の欄（[data-testid="cal-day"][data-date=今日]）に cal-overflow が 1 個出て、字が＋で始まる
 - [ ] #9 [実機 E2E] ON にした後、今日の日の欄のその md の cal-block が 5 個より少ない
-- [ ] #10 [実機 E2E] 利用者がカレンダーの歯車の小窓の 9 行目（data-key="overlapMore"）のスイッチを押すと aria-checked が false になり、時間の欄の cal-overflow が 0 個・その md の cal-block が 5 個に戻る
-- [ ] #11 [実機 E2E] 歯車の小窓で OFF にした後、設定の窓を開き直すと mw-onoff-calOverlapMore の字が OFF
-- [ ] #12 [実機 E2E] セクションの行の題の fontWeight が 700、タスクの行の題が 400
-- [ ] #13 [実機 E2E] セクションの行の背景が、Shadow DOM の中で var(--mw-surface-2) を解いた色と同じで、rgba(0, 0, 0, 0) でない
+- [ ] #10 [実機 E2E] 歯車の小窓で OFF にした後、設定の窓を開き直すと mw-onoff-calOverlapMore の字が OFF
+- [ ] #11 [実機 E2E] セクションの行の題の fontWeight が 700、タスクの行の題が 400
+- [ ] #12 [実機 E2E] セクションの行の背景が、Shadow DOM の中で var(--mw-surface-2) を解いた色と同じで、rgba(0, 0, 0, 0) でない
+- [ ] #13 [実機 E2E] 利用者がカレンダーの歯車の小窓の 9 行目（data-key="overlapMore"）のスイッチを押すと、そのスイッチの aria-checked が false になる
+- [ ] #14 [実機 E2E] その小窓のスイッチで OFF にした後、時間の欄の「＋n」（[data-testid="cal-day"] [data-testid="cal-overflow"]）が 0 個に戻る
+- [ ] #15 [実機 E2E] その小窓のスイッチで OFF にした後、今日の日の欄のその md の cal-block が 5 個に戻る
 <!-- AC:END -->

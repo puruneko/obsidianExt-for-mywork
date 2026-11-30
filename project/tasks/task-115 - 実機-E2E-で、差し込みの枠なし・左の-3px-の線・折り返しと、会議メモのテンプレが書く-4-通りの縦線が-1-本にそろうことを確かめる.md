@@ -4,6 +4,7 @@ title: 実機 E2E で、差し込みの枠なし・左の 3px の線・折り返
 status: To Do
 assignee: []
 created_date: '2026-11-30 10:33'
+updated_date: '2026-11-30 10:42'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
@@ -23,10 +24,10 @@ ordinal: 115000
 ## Description
 
 <!-- SECTION:DESCRIPTION:BEGIN -->
-**なぜ必要か**: 要望（2026-11-30 の「## editor」2・3 つ目）①「include が横スクロールになってしまって呼び元の md と一体化感が無い。囲わずに header だけ残して左に MTG メモと同じように縦の線（薄灰色）」②「会議メモのテンプレで、@実施日時、@関係者、案件がリストで連続しているところがプレビューモードで縦線がズレる（特に @関係者の部分）」。markdownEditor M60・M61 が直し、TASK-93 が実機で 1 回だけ下書きで確かめる。**このリポジトリの正式な実機 E2E として残す**（前回 TASK-88 は「デモで通って実機で 21px ずれた」。20261129 の教訓 4）。会議メモは、**テンプレ（`src/features/meeting.ts` の `meetingNoteText`）が書く 4 通り（関係者なし・あり、@EVENT なし・あり、見出し 1 の下。カーソルが揃えの行の外・見出し 1 の上）を実機で測る**。今の `include-mode.e2e.ts` の場面 1 は「薄い枠 1px」を確かめているので、消して弱めずに置き換える。見た目の正は **モック 4（差し込み）・モック 5（会議メモ）**。
+**なぜ必要か**: 要望（2026-11-30 の「## editor」2・3 つ目）①「include が横スクロールになってしまって呼び元の md と一体化感が無い。囲わずに header だけ残して左に MTG メモと同じように縦の線（薄灰色）」②「会議メモのテンプレで、@実施日時、@関係者、案件がリストで連続しているところがプレビューモードで縦線がズレる（特に @関係者の部分）」。markdownEditor M60・M61 が直し、TASK-93 が実機で 1 回だけ下書きで確かめる。**このリポジトリの正式な実機 E2E として残す**（前回 markdownEditor の TASK-88（38eee6a・eb7ef6e）では「デモで通って実機でずれた」（この値は markdownEditor の TASK-88 の実装メモの話で、obsidianExt に TASK-88 は無い）。20261129 の教訓 4）。会議メモは、**テンプレ（`src/features/meeting.ts` の `meetingNoteText`）が書く 4 通り（関係者なし・あり、@EVENT なし・あり、見出し 1 の下。カーソルが揃えの行の外・見出し 1 の上）を実機で測る**。今の `include-mode.e2e.ts` の場面 1 は「薄い枠 1px」を確かめているので、消して弱めずに置き換える。見た目の正は **モック 4（差し込み）・モック 5（会議メモ）**。
 
 **着手の前に確かめること**（成り立たなければ止まり、実装メモに書く）:
-- TASK-114 が Done。markdownEditor M61 の dist: `grep -c "lineWrapping" ../markdownEditor-for-mywork/dist/index.js` が 1 以上。markdownEditor の TASK-92 の直しが dist にある: `grep -c "meta.valueTo <= meta.valueFrom) continue" ../markdownEditor-for-mywork/src/decorate/align.ts` が 0（src で確かめる）で、`ls -l --time-style=+'%m-%d %H:%M' ../markdownEditor-for-mywork/dist/index.js` が TASK-93 のコミットの時刻より後。
+- TASK-114 が Done。markdownEditor M61 の dist: `grep -c "lineWrapping" ../markdownEditor-for-mywork/dist/index.js` が 1 以上。markdownEditor の TASK-92 の直しが dist にある: `grep -o "valueTo <= [a-z]*\.valueFrom) continue" ../markdownEditor-for-mywork/dist/index.js` の行の数が 2 より少ない（dist はまとめて 1 つのファイルで、変数の名前が `l` などに変わる。直す前の 2026-11-30 は `l.valueTo <= l.valueFrom) continue` が 2 か所＝`align.ts` 100 行と `meta-show.ts` 117 行の分。TASK-92 がこの 2 か所を外す）で、`ls -l --time-style=+'%m-%d %H:%M' ../markdownEditor-for-mywork/dist/index.js` が TASK-93 のコミットの時刻より後。
 - 下書き: `ls /tmp/ai-t93/editor-20261130-draft.e2e.ts`（markdownEditor の TASK-93 が残す）。**無くても進める**（下の場面から作る。`/tmp` は消えることがある）。あれば読み、TASK-93 の実装メモの left の配列（`backlog task view TASK-93 --plain`。markdownEditor の直下）を実装メモに写す。
 - `grep -n "export function meetingNoteText" src/features/meeting.ts` が 23 行（入力 `MeetingNoteInput`＝`title`・`schedule`・`people`・`event`・`projectLink`。8〜17 行）。関係者が空なら `- @関係者:`（27 行）、`event` が null なら @EVENT の行を書かない（29 行）、`projectLink` が null なら `- 案件：`（31 行）。
 - 写す元: `tests/obs-e2e/editor-20261129.e2e.ts` の `lineBox`（40 行）・`clickLineEnd`（51 行）・`waitActiveLine`（62 行）・`valueLeft`（77 行）・`lineInnerText`（111 行）と、`before`・`after` の形。差し込みの md の作り方は `tests/obs-e2e/include-mode.e2e.ts`・`include-head.e2e.ts`。
@@ -64,11 +65,11 @@ ordinal: 115000
 
 **範囲の外**: 縦線の位置の計算・差し込みの CSS の直し（markdownEditor）。会議メモを Alt+M で作る流れ（`meeting.e2e.ts`。変えない）。確認手順（TASK-116）。
 
-**テストの例**（期待）: 場面 ① の left が例えば `[472.28, 472.28, 472.28]`（差 ≤ 1px）・見えている `.list-bullet` 0 個・`innerText` に `@`・`:`・`：` がない・関係者の行に「だれと？」。場面 ② の 4 つの差 ≤ 1px。場面 ④ の 2 秒後の left の変化 ≤ 0.5px。場面 ⑤ `'3px'`／`'0px'`。場面 ⑥ `scrollWidth - clientWidth <= 1`。
+**テストの例**（期待）: 場面 ① の 3 つの left の差 ≤ 1px（left の値そのものはこの task が実機で測って実装メモに書く。決め打ちしない）・見えている `.list-bullet` 0 個・`innerText` に `@`・`:`・`：` がない・関係者の行に「だれと？」。場面 ② の 4 つの差 ≤ 1px。場面 ④ の 2 秒後の left の変化 ≤ 0.5px。場面 ⑤ `'3px'`／`'0px'`。場面 ⑥ `scrollWidth - clientWidth <= 1`。
 
 **読むカード**: governance-005 の T0・T4・T5・T6（媒体は governance-105 の 8 章）。
 
-**参照**: モック 4・5。doc-31 の 2 章（質問-509・510・仮定 4・5）・M64。markdownEditor doc-31 の M60・M61・TASK-90・92・93（下書きと left の配列）。TASK-88（前回の実測 `[472.28, 466.50, 450.94, 454.17]` → `[472.28 ×4]`）。TASK-107・108（今の spec）。survey-1130 の 5.2「R3」「R4」。
+**参照**: モック 4・5。doc-31 の 2 章（質問-509・510・仮定 4・5）・M64。markdownEditor doc-31 の M60・M61・TASK-90・92・93（下書きと left の配列）。markdownEditor の TASK-88（38eee6a・eb7ef6e）の実測（読むだけ。値は markdownEditor の TASK-88 の実装メモ。この task の AC の値は、M64 でこの task が実機で測る値で決める）。TASK-107・108（今の spec）。survey-1130 の 5.2「R3」「R4」。
 
 **計画 AI の仮定**: ①4 通りは「関係者なし・EVENT なし」「関係者あり・EVENT あり・リンクあり」「関係者なし・EVENT あり」「① でカーソルを見出し 1 に置く」（テンプレが書く形の組み合わせと、揃えの行の外・中のカーソル）。②縦線の許し幅は実機では 1px（デモは 0.5px）。③字下げの許し幅は 13〜15px（線 3px ＋ 11px。前の 8〜10px と同じ ±1px の幅）。
 
