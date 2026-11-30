@@ -4,7 +4,7 @@ title: 実機 E2E で、カレンダーの重なりが既定で全部並び設�
 status: Implemented
 assignee: []
 created_date: '2026-11-30 09:53'
-updated_date: '2026-11-30 11:03'
+updated_date: '2026-11-30 11:12'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -105,6 +105,8 @@ ordinal: 112000
 実装(aa45974): calendar-overlap.e2e.ts(4場面 AC1-3,7-10,13-15)・gantt-section.e2e.ts(5場面 AC4,5,11,12)。各単独 4/5 passing。ログ: 場面1 column=[0,1,2,3,4] 幅82px、場面2 column=[0] ＋4 幅82px(5列で1列が狭い)。帯=rgb(240,241,243)=--mw-surface-2、題 left 410/410。スクショ task-112-gantt-section.png はモック6と見比べ未実施(未コミット)。全件: 52 spec 中 51 passed / 1 failed。失敗=calendar-settings.e2e.ts『カレンダーの設定(TASK-59) 3: 歯車→小窓に8行』(期待8行が TASK-111 の9行目で9行になった)。既存 spec のため直さず指揮AIへ: 期待を9行(最後が overlapMore)へ更新する task が必要。check-cycle/include-mode は落ちなかった。壊して確かめる: CalendarView の overlapMore 行を消すと場面2が落ちた(3 passing 1 failing)、戻して git diff --stat src は空。仮定: なし。
 
 calendar-settings 更新(追加コミット): 前『小窓に 8 行』(8 ラベルの toEqual)→新『小窓に 9 行』(同じ 8 ラベル+末尾『重なりを＋nにまとめる』の toEqual、行数 9、最後の data-key=overlapMore)。単独 8 passing。スクショ判断: セクション行は太字+薄い灰の帯でタスク行(薄いベージュ)と区別でき、インデントも同じ(モック6の方向と一致)。ただし帯と通常行の色差は小さく見える(モック6との画素比較は未実施、見えにくさはオーナー判断)。
+
+M63 最後の全件(実機 test:obs): 52 spec 中 52 passed、終了コード 0(8分31秒)。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
