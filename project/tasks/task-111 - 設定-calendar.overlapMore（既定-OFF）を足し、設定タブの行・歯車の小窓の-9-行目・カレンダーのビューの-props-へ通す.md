@@ -6,6 +6,10 @@ assignee: []
 created_date: '2026-11-30 09:52'
 updated_date: '2026-11-30 10:51'
 labels:
+  - 'implementationDifficulty:3'
+  - 'reviewDifficulty:4'
+  - obsidian
+  - settings
   - 'review:approved'
 milestone: m-36
 dependencies: []
