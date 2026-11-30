@@ -110,7 +110,7 @@ describe('カレンダーの設定（TASK-59）', () => {
     expect((await settingsNow()).calendar.showWeekend).toBe(true)
   })
 
-  it('3: 歯車 → 小窓に 8 行が、営業時間・昼休み・線の予定に時刻を出す・今日やるに出す行の数・月の表示の 1 日に出す行の数・今日やるを出す・持ち越しを出す・全日を出す の順で出る', async () => {
+  it('3: 歯車 → 小窓に 9 行が、営業時間・昼休み・線の予定に時刻を出す・今日やるに出す行の数・月の表示の 1 日に出す行の数・今日やるを出す・持ち越しを出す・全日を出す・重なりを＋nにまとめる の順で出る', async () => {
     await press('[data-testid="cal-settings-open"]')
     await waitFor(async () => (await count('[data-testid="cal-settings"]')) === 1, '設定の小窓が出ない')
     expect(await textsOf('[data-testid="cal-set-row"] .cal-set-label')).toEqual([
@@ -122,7 +122,15 @@ describe('カレンダーの設定（TASK-59）', () => {
       '今日やるを出す',
       '持ち越しを出す',
       '全日を出す',
+      '重なりを＋nにまとめる',
     ])
+    expect(await count('[data-testid="cal-set-row"]')).toBe(9)
+    expect(
+      await browser.execute(() => {
+        const host = document.querySelector('.workspace-leaf.mod-active .mw-shadow-host') as HTMLElement
+        return Array.from(host.shadowRoot!.querySelectorAll('[data-testid="cal-set-row"]')).pop()?.getAttribute('data-key')
+      }),
+    ).toBe('overlapMore')
   })
 
   it('4（AC5）: 「今日やるに出す行の数」の ＋ → 5 から 6 になり、設定ページの同じ項目も 6', async () => {
