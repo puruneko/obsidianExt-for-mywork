@@ -2,10 +2,10 @@ import { browser, expect } from '@wdio/globals'
 import { deleteVaultFile, openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
-// チェックの循環（WIP → DONE → TODO → WIP）・Alt+Q・@DONE の設定を、Obsidian の実機で確かめる（M33・TASK-86）。
-// 箱のクリックは、markdownEditor の状態の箱（data-testid="mw-state"）の mousedown を WebDriver の pointer で押す。
-// Alt+Q は既定のキーを WebDriver の keys で押す。試験用の md は、このファイルだけの名前で writeVaultFile する（ほかの spec の md と重ならない）。
-// 設定 addDoneOnCheck は、before で保存して OFF にし、場面 2 だけ ON にして戻す。after で保存していた値に戻す。
+// 箱のクリック＝完了 ↔ まだの切り替え、Ctrl＋クリック＝設定 parser.stateCycle の順に 1 つ進む、Alt+Q＝完了の切り替え、@DONE の設定を、Obsidian の実機で確かめる（TASK-114）。
+// 箱のクリックは、markdownEditor の状態の箱（data-testid="mw-state"）の mousedown を WebDriver の pointer で押す。Ctrl は key の down と同時に送る。
+// 試験用の md は、このファイルだけの名前で writeVaultFile する。before で addDoneOnCheck・askGoalOnStart・stateCycle を控えて固定し、after で戻す。
+// 前の AC1〜5（WIP → DONE → TODO の循環）は、新 AC1〜5（完了の切り替え）に置き換え、新 AC6〜8（Ctrl＋クリック・設定の順・Shift）を足した。
 
 const LIVE = '循環の確かめ.md'
 const SOURCE = '案件/循環元.md'
@@ -80,13 +80,69 @@ async function clickBox(text: string): Promise<void> {
   await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p.x, y: p.y }).down().up().perform()
 }
 
+/** WebDriver の Control・Shift キー */
+const CTRL = ''
+const SHIFT = ''
+const DEFAULT_CYCLE = ['todo', 'doing', 'waiting', 'done', 'later', 'cancelled', 'planning']
+
+/** 設定（askGoalOnStart・parser.stateCycle）の今の値 */
+async function getExtra(): Promise<{ ask: boolean; cycle: string[] }> {
+  return browser.execute(() => {
+    const s = (window as any).app.plugins.plugins['mywork'].settings
+    return { ask: s.askGoalOnStart as boolean, cycle: [...s.parser.stateCycle] as string[] }
+  })
+}
+
+/** 設定を変えて applySettings する（この spec の before・after・場面 7 だけ） */
+async function setExtra(ask: boolean, cycle: string[]): Promise<void> {
+  await browser.execute(async (a: boolean, c: string[]) => {
+    const p = (window as any).app.plugins.plugins['mywork']
+    p.settings.askGoalOnStart = a
+    p.settings.parser.stateCycle = c
+    await p.applySettings()
+    return null
+  }, ask, cycle)
+}
+
+/** 修飾キーを押したまま、text を含む行の箱を左クリックする */
+async function modClick(text: string, key: string): Promise<void> {
+  await browser.waitUntil(async () => (await boxPoint(text)) !== null, { timeout: 5000, interval: 100, timeoutMsg: `状態の箱が見つからない: ${text}` })
+  const p = await boxPoint(text)
+  if (p === null) throw new Error(`状態の箱が見つからない: ${text}`)
+  await browser.actions([
+    browser.action('key').down(key).pause(100).pause(100).pause(100).up(key),
+    browser
+      .action('pointer', { parameters: { pointerType: 'mouse' } })
+      .pause(100)
+      .move({ x: p.x, y: p.y, origin: 'viewport' })
+      .down()
+      .up(),
+  ])
+}
+
+/** アクティブな葉の mw-state-flash の字 */
+async function flashText(): Promise<string> {
+  return browser.execute(() => document.querySelector('.workspace-leaf.mod-active [data-testid="mw-state-flash"]')?.textContent ?? '')
+}
+
+async function flashCount(): Promise<number> {
+  return browser.execute(() => document.querySelectorAll('.workspace-leaf.mod-active [data-testid="mw-state-flash"]').length)
+}
+
 /** ファイルの内容に line が入るまで待つ */
 async function waitFileHas(path: string, line: string, msg: string): Promise<void> {
   await browser.waitUntil(async () => ((await readVaultFile(path)) ?? '').includes(line), {
     timeout: 5000,
     interval: 100,
     timeoutMsg: `${msg}（期待: ${line}）`,
+  }).catch(async (e: Error) => {
+    throw new Error(`${e.message} 実際: ${JSON.stringify(await readVaultFile(path))}`)
   })
+}
+
+/** 名前の flash（1 秒で消える）が text を含むまで、50ms ごとに見る。操作の直後（ファイルを待つ前）に呼ぶ */
+async function waitFlash(text: string): Promise<void> {
+  await browser.waitUntil(async () => (await flashText()).includes(text), { timeout: 3000, interval: 50, timeoutMsg: `flash に「${text}」が出ない` })
 }
 
 /** 差し込みの枠の中の文字（見えているもの）。読み込みが要る枠は、読み込む */
@@ -123,19 +179,23 @@ async function cursorAtInnerTask(): Promise<void> {
   await browser.keys(['End'])
 }
 
-describe('チェックの循環・Alt+Q・@DONE の設定（Obsidian の実機）', () => {
+describe('完了の切り替え・Ctrl＋クリック・Alt+Q・@DONE の設定（Obsidian の実機）', () => {
   let addDoneWas = false
+  let extraWas: { ask: boolean; cycle: string[] } = { ask: true, cycle: DEFAULT_CYCLE }
 
   before(async () => {
     await installShadowQuery()
     addDoneWas = await getAddDone()
+    extraWas = await getExtra()
     await setAddDone(false)
+    await setExtra(false, DEFAULT_CYCLE)
     await writeVaultFile(LIVE, LIVE_TEXT)
     await openFile(LIVE)
   })
 
   after(async () => {
     await setAddDone(addDoneWas)
+    await setExtra(extraWas.ask, extraWas.cycle)
     if ((await viewState()).source) {
       await browser.keys(CTRL_Q)
       await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100 })
@@ -145,49 +205,45 @@ describe('チェックの循環・Alt+Q・@DONE の設定（Obsidian の実機�
     await deleteVaultFile(MEMO)
   })
 
-  it('AC1: 既定 OFF で、箱を 3 回クリックすると [>] → [x] → [ ]。@DONE の行は出ない', async () => {
+  it('AC1: 既定 OFF で、箱を 2 回クリックすると [ ] → [x] → [ ]。@DONE の行は出ず、mw-state-flash は 0 個', async () => {
     expect(await getAddDone()).toBe(false)
     await clickBox('循環の試験')
-    await waitFileHas(LIVE, '- [>] 循環の試験', '1 回目のクリックで作業中にならない')
+    await waitFileHas(LIVE, '- [x] 循環の試験', '1 回目のクリックで完了にならない')
+    expect(await flashCount()).toBe(0)
     await clickBox('循環の試験')
-    await waitFileHas(LIVE, '- [x] 循環の試験', '2 回目のクリックで完了にならない')
-    await clickBox('循環の試験')
-    await waitFileHas(LIVE, '- [ ] 循環の試験', '3 回目のクリックでまだに戻らない')
+    await waitFileHas(LIVE, '- [ ] 循環の試験', '2 回目のクリックでまだに戻らない')
     expect(await readVaultFile(LIVE)).not.toContain('@DONE')
+    expect(await flashCount()).toBe(0)
   })
 
-  it('AC2: 設定を ON にして箱を 3 回クリックすると、2 回目に @DONE が入り、3 回目で消える', async () => {
+  it('AC2: 設定を ON にして箱をクリックすると [x] と @DONE が入り、もう一度で [ ] になり @DONE が消える', async () => {
     await setAddDone(true)
     try {
       expect(await getAddDone()).toBe(true)
       await clickBox('循環の試験')
-      await waitFileHas(LIVE, '- [>] 循環の試験', 'ON の 1 回目で作業中にならない')
-      expect(await readVaultFile(LIVE)).not.toContain('@DONE')
+      await waitFileHas(LIVE, '- [x] 循環の試験', 'ON の 1 回目で完了にならない')
+      await waitFileHas(LIVE, `  - @DONE: ${TODAY}`, 'ON の 1 回目で @DONE が入らない')
       await clickBox('循環の試験')
-      await waitFileHas(LIVE, '- [x] 循環の試験', 'ON の 2 回目で完了にならない')
-      await waitFileHas(LIVE, `@DONE: ${TODAY}`, 'ON の 2 回目で @DONE が入らない')
-      await clickBox('循環の試験')
-      await waitFileHas(LIVE, '- [ ] 循環の試験', 'ON の 3 回目でまだに戻らない')
+      await waitFileHas(LIVE, '- [ ] 循環の試験', 'ON の 2 回目でまだに戻らない')
       await browser.waitUntil(async () => !((await readVaultFile(LIVE)) ?? '').includes('@DONE'), {
         timeout: 5000,
         interval: 100,
-        timeoutMsg: 'ON の 3 回目で @DONE が消えない',
+        timeoutMsg: 'ON の 2 回目で @DONE が消えない',
       })
     } finally {
       await setAddDone(false)
     }
   })
 
-  it('AC3: カーソルをタスクの行に置いて Alt+Q を 3 回で [>] → [x] → [ ]。ソースモードでも同じ', async () => {
+  it('AC3: カーソルをタスクの行に置いて Alt+Q を 2 回で [ ] → [x] → [ ]。ソースモードでも同じ（ライブの 1 回目は flash に「完了」）', async () => {
     expect(await getAddDone()).toBe(false)
     // ライブプレビュー
     await cursorInLine('循環の試験')
     await browser.keys(ALT_Q)
-    await waitFileHas(LIVE, '- [>] 循環の試験', 'Alt+Q の 1 回目で作業中にならない（ライブプレビュー）')
+    await waitFlash('完了')
+    await waitFileHas(LIVE, '- [x] 循環の試験', 'Alt+Q の 1 回目で完了にならない（ライブプレビュー）')
     await browser.keys(ALT_Q)
-    await waitFileHas(LIVE, '- [x] 循環の試験', 'Alt+Q の 2 回目で完了にならない（ライブプレビュー）')
-    await browser.keys(ALT_Q)
-    await waitFileHas(LIVE, '- [ ] 循環の試験', 'Alt+Q の 3 回目でまだに戻らない（ライブプレビュー）')
+    await waitFileHas(LIVE, '- [ ] 循環の試験', 'Alt+Q の 2 回目でまだに戻らない（ライブプレビュー）')
     expect(await readVaultFile(LIVE)).not.toContain('@DONE')
 
     // ソースモード
@@ -195,17 +251,15 @@ describe('チェックの循環・Alt+Q・@DONE の設定（Obsidian の実機�
     await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でソースモードにならない' })
     await cursorInLine('循環の試験')
     await browser.keys(ALT_Q)
-    await waitFileHas(LIVE, '- [>] 循環の試験', 'Alt+Q の 1 回目で作業中にならない（ソースモード）')
+    await waitFileHas(LIVE, '- [x] 循環の試験', 'Alt+Q の 1 回目で完了にならない（ソースモード）')
     await browser.keys(ALT_Q)
-    await waitFileHas(LIVE, '- [x] 循環の試験', 'Alt+Q の 2 回目で完了にならない（ソースモード）')
-    await browser.keys(ALT_Q)
-    await waitFileHas(LIVE, '- [ ] 循環の試験', 'Alt+Q の 3 回目でまだに戻らない（ソースモード）')
+    await waitFileHas(LIVE, '- [ ] 循環の試験', 'Alt+Q の 2 回目でまだに戻らない（ソースモード）')
 
     await browser.keys(CTRL_Q)
     await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でライブプレビューに戻らない' })
   })
 
-  it('AC4: 差し込みの中のタスクで Alt+Q を押すと、中のタスクが切り替わり、元のファイルに入る', async () => {
+  it('AC4: 差し込みの中のタスクで Alt+Q を 2 回押すと、元のファイルが [x] → [ ] になる', async () => {
     await writeVaultFile(SOURCE, SOURCE_TEXT)
     await writeVaultFile(MEMO, MEMO_TEXT)
     // 差し込み元が索引に入ってから、差し込み先を開く（include-mode.e2e.ts と同じ順。先に開くと、枠が「ファイルが見つかりません」で作られることがある）
@@ -244,24 +298,70 @@ describe('チェックの循環・Alt+Q・@DONE の設定（Obsidian の実機�
 
     await cursorAtInnerTask()
     await browser.keys(ALT_Q)
-    await waitFileHas(SOURCE, '- [>] 循環の差し込み', '中の Alt+Q の 1 回目で元のファイルが作業中にならない')
+    await waitFileHas(SOURCE, '- [x] 循環の差し込み', '中の Alt+Q の 1 回目で元のファイルが完了にならない')
     await cursorAtInnerTask()
     await browser.keys(ALT_Q)
-    await waitFileHas(SOURCE, '- [x] 循環の差し込み', '中の Alt+Q の 2 回目で元のファイルが完了にならない')
-    await cursorAtInnerTask()
-    await browser.keys(ALT_Q)
-    await waitFileHas(SOURCE, '- [ ] 循環の差し込み', '中の Alt+Q の 3 回目で元のファイルがまだに戻らない')
+    await waitFileHas(SOURCE, '- [ ] 循環の差し込み', '中の Alt+Q の 2 回目で元のファイルがまだに戻らない')
     expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
   })
 
-  it('AC5: 待ち（[!]）の箱をクリックすると [>]。タスクでない行で Alt+Q を押しても文字は変わらない', async () => {
+  it('AC5: 待ち（[!]）の箱をクリックすると [x]。タスクでない行で Alt+Q を押しても文字は変わらない', async () => {
     await openFile(LIVE)
     await clickBox('待ちの試験')
-    await waitFileHas(LIVE, '- [>] 待ちの試験', '待ち（[!]）の箱のクリックで作業中にならない')
+    await waitFileHas(LIVE, '- [x] 待ちの試験', '待ち（[!]）の箱のクリックで完了にならない')
 
     await cursorInLine('ふつうの行')
     const before = (await readVaultFile(LIVE)) ?? ''
     await browser.keys(ALT_Q)
     expect(await readVaultFile(LIVE)).toBe(before)
+  })
+
+  it('AC6: 箱を Ctrl＋クリックすると既定の順に [ ] → [>] → [!]。名前が出て、カーソル 1 つ・タブは増えない', async () => {
+    await openFile(LIVE)
+    const leaves = async (): Promise<number> => browser.execute(() => (window as any).app.workspace.getLeavesOfType('markdown').length)
+    const leavesBefore = await leaves()
+    const textBefore = (await readVaultFile(LIVE)) ?? ''
+    await modClick('循環の試験', CTRL)
+    await waitFlash('作業中')
+    await waitFileHas(LIVE, '- [>] 循環の試験', 'Ctrl＋クリックで作業中にならない')
+    expect(await readVaultFile(LIVE)).toBe(textBefore.replace('- [ ] 循環の試験', '- [>] 循環の試験'))
+    await modClick('循環の試験', CTRL)
+    await waitFlash('待ち')
+    await waitFileHas(LIVE, '- [!] 循環の試験', '2 回目の Ctrl＋クリックで待ちにならない')
+    expect(await browser.execute(() => (window as any).app.workspace.activeEditor.editor.listSelections().length)).toBe(1)
+    expect(await leaves()).toBe(leavesBefore)
+    // 戻す（Alt+Q で [x] → [ ]）
+    await cursorInLine('循環の試験')
+    await browser.keys(ALT_Q)
+    await waitFileHas(LIVE, '- [x] 循環の試験', '戻しの Alt+Q 1 回目')
+    await browser.keys(ALT_Q)
+    await waitFileHas(LIVE, '- [ ] 循環の試験', '戻しの Alt+Q 2 回目')
+  })
+
+  it('AC7: 設定 parser.stateCycle を [todo, done] にすると、Ctrl＋クリックで [ ] → [x]', async () => {
+    await setExtra(false, ['todo', 'done'])
+    try {
+      await modClick('循環の試験', CTRL)
+      await waitFileHas(LIVE, '- [x] 循環の試験', '設定の順で [x] にならない')
+      await clickBox('循環の試験')
+      await waitFileHas(LIVE, '- [ ] 循環の試験', '戻しのクリック')
+    } finally {
+      await setExtra(false, DEFAULT_CYCLE)
+    }
+  })
+
+  it('AC8: Shift＋クリックでは 1 秒の間、md が変わらない', async () => {
+    const before = (await readVaultFile(LIVE)) ?? ''
+    await modClick('循環の試験', SHIFT)
+    const start = Date.now()
+    let changed = false
+    await browser.waitUntil(
+      async () => {
+        if (((await readVaultFile(LIVE)) ?? '') !== before) changed = true
+        return changed || Date.now() - start >= 1000
+      },
+      { timeout: 3000, interval: 100 },
+    )
+    expect(changed).toBe(false)
   })
 })

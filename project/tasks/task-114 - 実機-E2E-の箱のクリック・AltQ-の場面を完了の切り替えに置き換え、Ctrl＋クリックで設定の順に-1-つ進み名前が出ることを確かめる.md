@@ -1,16 +1,17 @@
 ---
 id: TASK-114
 title: 実機 E2E の箱のクリック・Alt+Q の場面を完了の切り替えに置き換え、Ctrl＋クリックで設定の順に 1 つ進み名前が出ることを確かめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-30 10:32'
-updated_date: '2026-11-30 10:34'
+updated_date: '2026-11-30 11:46'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
   - editor
+  - 'review:unreviewed'
 milestone: m-37
 dependencies:
   - TASK-113
@@ -73,19 +74,37 @@ ordinal: 114000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [実機 E2E] 利用者が箱をクリックすると md が - [ ] → - [x]、もう一度で - [ ] になり、@DONE の行は入らない（addDoneOnCheck OFF。新 AC1）
-- [ ] #2 [実機 E2E] 箱のふつうのクリックでは mw-state-flash が 0 個
-- [ ] #3 [実機 E2E] addDoneOnCheck ON で箱をクリックすると - [x] と @DONE: <今日> の行が入り、もう一度のクリックで - [ ] になり @DONE の行が消える（新 AC2）
-- [ ] #4 [実機 E2E] カーソルをタスクの行に置いて Alt+Q を押すと - [ ] → - [x] → - [ ]（ライブプレビュー。新 AC3）
-- [ ] #5 [実機 E2E] ソースモード（Ctrl+Q）でも Alt+Q で - [ ] → - [x] → - [ ]（新 AC3）
-- [ ] #6 [実機 E2E] 差し込みの中のタスクで Alt+Q を押すと、元のファイル（案件/循環元.md）が - [x]、もう一度で - [ ] になる（新 AC4）
-- [ ] #7 [実機 E2E] 待ち（- [!]）の箱をクリックすると - [x] になる（新 AC5）
-- [ ] #8 [実機 E2E] タスクでない行（ふつうの行）で Alt+Q を押しても md が変わらない（新 AC5）
-- [ ] #9 [実機 E2E] 利用者が箱を Ctrl＋クリックすると、既定の順で - [ ] → - [>]、もう一度で - [!] になる（新 AC6）
-- [ ] #10 [実機 E2E] Ctrl＋クリックのたびに mw-state-flash の字が「作業中」「待ち」を含む（新 AC6）
-- [ ] #11 [実機 E2E] Ctrl＋クリックの後、editor.listSelections() が 1 つで、markdown の leaf の数が押す前と同じ（新 AC6）
-- [ ] #12 [実機 E2E] 設定 parser.stateCycle を ['todo','done'] にすると、Ctrl＋クリックで - [ ] → - [x]（新 AC7）
-- [ ] #13 [実機 E2E] Shift＋クリックでは 1 秒の間 md が変わらない（新 AC8）
-- [ ] #14 [記録] 前の AC1〜5 → 新しい AC1〜8 の置き換えの表が実装メモにあり、before・after で askGoalOnStart・stateCycle・addDoneOnCheck を控えの値に戻している
-- [ ] #15 [全件] 実機 E2E の全件を 1 回動かし、落ちた spec は doc-31 の 5.3 のとおり扱った（include-mode 場面 1 は TASK-115 の置き換えの対象として書く）
+- [x] #1 [実機 E2E] 利用者が箱をクリックすると md が - [ ] → - [x]、もう一度で - [ ] になり、@DONE の行は入らない（addDoneOnCheck OFF。新 AC1）
+- [x] #2 [実機 E2E] 箱のふつうのクリックでは mw-state-flash が 0 個
+- [x] #3 [実機 E2E] addDoneOnCheck ON で箱をクリックすると - [x] と @DONE: <今日> の行が入り、もう一度のクリックで - [ ] になり @DONE の行が消える（新 AC2）
+- [x] #4 [実機 E2E] カーソルをタスクの行に置いて Alt+Q を押すと - [ ] → - [x] → - [ ]（ライブプレビュー。新 AC3）
+- [x] #5 [実機 E2E] ソースモード（Ctrl+Q）でも Alt+Q で - [ ] → - [x] → - [ ]（新 AC3）
+- [x] #6 [実機 E2E] 差し込みの中のタスクで Alt+Q を押すと、元のファイル（案件/循環元.md）が - [x]、もう一度で - [ ] になる（新 AC4）
+- [x] #7 [実機 E2E] 待ち（- [!]）の箱をクリックすると - [x] になる（新 AC5）
+- [x] #8 [実機 E2E] タスクでない行（ふつうの行）で Alt+Q を押しても md が変わらない（新 AC5）
+- [x] #9 [実機 E2E] 利用者が箱を Ctrl＋クリックすると、既定の順で - [ ] → - [>]、もう一度で - [!] になる（新 AC6）
+- [x] #10 [実機 E2E] Ctrl＋クリックのたびに mw-state-flash の字が「作業中」「待ち」を含む（新 AC6）
+- [x] #11 [実機 E2E] Ctrl＋クリックの後、editor.listSelections() が 1 つで、markdown の leaf の数が押す前と同じ（新 AC6）
+- [x] #12 [実機 E2E] 設定 parser.stateCycle を ['todo','done'] にすると、Ctrl＋クリックで - [ ] → - [x]（新 AC7）
+- [x] #13 [実機 E2E] Shift＋クリックでは 1 秒の間 md が変わらない（新 AC8）
+- [x] #14 [記録] 前の AC1〜5 → 新しい AC1〜8 の置き換えの表が実装メモにあり、before・after で askGoalOnStart・stateCycle・addDoneOnCheck を控えの値に戻している
+- [x] #15 [全件] 実機 E2E の全件を 1 回動かし、落ちた spec は doc-31 の 5.3 のとおり扱った（include-mode 場面 1 は TASK-115 の置き換えの対象として書く）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+7か条: 1 パイプなし・ログ出力 2 編集は編集ツールだけ 3 1回に1つ・関係1件だけ 4 同じ失敗2回で止めて原因1行 5 別プログラム絡みは直接確認 6 目安時間 7 長い出力を取り込まない。目安 40 分（開始 20:37）
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+置き換え表（前→新）: AC1 箱3回[>]→[x]→[ ] → 新AC1 箱2回[ ]→[x]→[ ]・flash0個 / AC2 ON2回目で@DONE → 新AC2 ON1回目で[x]と@DONE・2回目で消える / AC3 Alt+Q3回 → 新AC3 Alt+Q2回（ライブ・ソース、ライブ1回目flash「完了」） / AC4 差し込みAlt+Q3回 → 新AC4 2回 / AC5 待ち→[>] → 新AC5 待ち→[x]・非タスク行不変 / 新AC6 Ctrl+クリック（[>]『作業中』→[!]『待ち』・選択1・leaf数不変）/ 新AC7 stateCycle=[todo,done] / 新AC8 Shift+クリック1秒不変。before で askGoalOnStart=false・stateCycle既定7つ・addDone=OFF、after で控えに戻す。仮定: flash は1秒で消えるので waitFlash(50ms間隔)を操作直後に置く。Ctrl は \uE009、Shift は \uE008。1回目の実行で AC3 が flash 待ち遅れで失敗し、ソースモードのまま AC6・7 も連鎖失敗（原因: flash 待ちをファイル待ちの後に置いた）。直して 8/8。全件: 51 spec 通過・1 失敗（include-mode 場面1: 枠の見た目。TASK-115 の置き換え対象）。前回 52/52。Ctrl+クリックで Obsidian が別動作を拾うことはなかった。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+check-cycle.e2e.ts を新AC1〜8に置き換え。単独 8/8、全件 51/52（include-mode 場面1 のみ失敗＝TASK-115 対象）。
+<!-- SECTION:FINAL_SUMMARY:END -->
