@@ -1,16 +1,16 @@
 ---
 id: TASK-101
 title: 実機 E2E で、持ち越しの欄・右上の日数・欄を出さない設定を確かめ、今日やるを見ていた場面を持ち越しの欄の確かめに置き換える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-30 02:15'
+updated_date: '2026-11-30 02:16'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
   - obsidian
   - e2e
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-32
 dependencies:
   - TASK-100
@@ -130,6 +130,8 @@ ordinal: 101000
   - AC2: cal-carry-days が 1 個・「<数>日」・数 >= 1・cal-carried 0・「持ち越し <n> 日」の形なし → 場面 2 合格。
   - AC9: 新しい spec を 3 回続けて通した（試行 6・7・8 回目。それ以前の失敗は設定の窓の座標の問題で、上の判断のとおり直した）。
 - 全件の確認（最後に 1 回）: 単体 535 件合格（38 files）・check 終了コード 0（0 ERRORS 1 WARNINGS）。実機 E2E 全件（test:obs）: spec 42 合格・3 失敗（45 件）。失敗のシナリオは 6 件で、dashboard.e2e 4（「＋区切りを置く」「ゴール ・ 書く」・TASK-60 の 1（AC4）・2（AC5））、now.e2e 1（今日やるのチェック）、views-look.e2e 1（AC4 リンクの色）。すべて代理回答-401 の 6 件（M56 で直す）。新しい・変えた 4 spec（calendar-sections・views・calendar-settings・settings）はすべて通過。
+
+レビュー-001 合格: clickSettingsSwitch は popout の窓へ切り替えて elementFromPoint で覆われていないことを確かめ、ポインタで押し、finally で本体の窓へ戻す（U3 に合い、他の spec に影響しない）。場面 2 の否定は「持ち越し <n> 日」の形（改行をまたがない）と旧い印 cal-carried の 0 個で、題「欄の持ち越し」を誤検出せず AC を確かめる。views.e2e の置き換えは 2 つの確かめ（持ち越しの欄にある・今日やるの欄にない）に増え、弱まっていない。全件ログ（ai-e2e-full.log）の失敗は 3 spec・6 件で、dashboard.e2e 4・now.e2e 1・views-look 1（AC4。Shadow DOM の checked が null）のみ＝代理回答-401 の 6 件と一致。合否に数えない。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

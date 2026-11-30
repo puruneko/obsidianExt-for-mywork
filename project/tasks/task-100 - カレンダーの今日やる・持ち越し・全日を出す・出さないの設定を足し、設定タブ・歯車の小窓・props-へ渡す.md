@@ -1,16 +1,16 @@
 ---
 id: TASK-100
 title: カレンダーの今日やる・持ち越し・全日を出す・出さないの設定を足し、設定タブ・歯車の小窓・props へ渡す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-30 01:59'
+updated_date: '2026-11-30 02:16'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
   - unit
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-32
 dependencies:
   - TASK-99
@@ -140,6 +140,8 @@ ordinal: 100000
 - 広げた（単体）: calendar-settings.test.ts の「mergeSettings：calendar > 既定は」の完全一致は、5 項目から 8 項目の形に更新（同じ検査を保つ。弱めていない）。
 - 判断: 小窓の 3 行の既定の value は s.calendar の値をそのまま読む（写しを作らない）。applyCalendarSetting は showLineTime と同じ形（boolean のときだけ入れる）。
 - 仮定: desc の文は task（モック 20 と同じ）のとおり。
+
+レビュー-001 合格: 設定 3 つ（既定 true・真偽でない値は既定）・設定タブの 3 スイッチ（id・名前・説明がモック20と一致、既存 2 つの後ろ）・小窓 8 行（順と label）・buildProps の showTodo/showCarry/showAllday は calendar の dist の types.d.ts の props 名と一致。旧 5 行の期待は残したまま広げてある。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
