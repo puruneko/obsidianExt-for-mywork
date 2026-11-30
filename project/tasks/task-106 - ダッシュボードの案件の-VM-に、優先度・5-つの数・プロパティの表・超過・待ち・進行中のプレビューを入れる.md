@@ -1,14 +1,16 @@
 ---
 id: TASK-106
 title: ダッシュボードの案件の VM に、優先度・5 つの数・プロパティの表・超過・待ち・進行中のプレビューを入れる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-29 15:10'
+updated_date: '2026-11-30 02:46'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - unit
+  - 'review:unreviewed'
 milestone: m-34
 dependencies:
   - TASK-105
@@ -88,12 +90,40 @@ ordinal: 106000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: テスト用の Vault（今日 11/10 15:10）の新基幹システム導入の VM の `priority` が 1・`counts` が `{ overdue: 1, waiting: 1, doing: 1, todo: 3, done: 1 }`、勤怠システムの更新の `priority` が null（`tests/unit/bridge-dashboard.test.ts`）
-- [ ] #2 単体: 新基幹システム導入の `props` の `[name, value]` が `ゴール`・`期限`（`2027/3/31 ・ あと 141 日`）・`次の区切り`（`設計フェーズ ・ 11/20 ・ あと 10 日`）・`ファイル`（`案件/社内システム.md`）の 4 行で、`優先度` の行がない
-- [ ] #3 単体: 新基幹システム導入の `preview` の `[depth, type, title]` が説明の 13 行のとおりで、1 行目が `state: 'todo'`・`overdue: true`・`chips: ['4 日超過']`・`target.line` 11
-- [ ] #4 単体: 親（作業中）の子（待ち）は `preview` に 1 回だけ（子孫として）出て、`counts` は `waiting` 1・`doing` 1。過ぎた `@期限` のメタ行は `tone: 'overdue'` で値が `11/8 ・ 2 日超過`、中止のタスクはどの数にも入らない
-- [ ] #5 単体: タスクもメタ行もない案件は `counts` が全部 0・`preview` が `[]`・`props` が `ファイル` の 1 行
-- [ ] #6 静的: `toProjectVM` の今の項目（`chips`・`location`・`goal`・`nextMilestone`・`tasks`・`moreCount`・`status`・`copyText`・`sortable`）が残り、既存の `bridge-dashboard.test.ts` の期待を変えずに通る
-- [ ] #7 文書: spec doc-20 の 1.4 のダッシュボードに 4 つの項目の決まりが書いてある
-- [ ] #8 `npm run check` と `npm run test:unit` が終了コード 0
+- [x] #1 単体: テスト用の Vault（今日 11/10 15:10）の新基幹システム導入の VM の `priority` が 1・`counts` が `{ overdue: 1, waiting: 1, doing: 1, todo: 3, done: 1 }`、勤怠システムの更新の `priority` が null（`tests/unit/bridge-dashboard.test.ts`）
+- [x] #2 単体: 新基幹システム導入の `props` の `[name, value]` が `ゴール`・`期限`（`2027/3/31 ・ あと 141 日`）・`次の区切り`（`設計フェーズ ・ 11/20 ・ あと 10 日`）・`ファイル`（`案件/社内システム.md`）の 4 行で、`優先度` の行がない
+- [x] #3 単体: 新基幹システム導入の `preview` の `[depth, type, title]` が説明の 13 行のとおりで、1 行目が `state: 'todo'`・`overdue: true`・`chips: ['4 日超過']`・`target.line` 11
+- [x] #4 単体: 親（作業中）の子（待ち）は `preview` に 1 回だけ（子孫として）出て、`counts` は `waiting` 1・`doing` 1。過ぎた `@期限` のメタ行は `tone: 'overdue'` で値が `11/8 ・ 2 日超過`、中止のタスクはどの数にも入らない
+- [x] #5 単体: タスクもメタ行もない案件は `counts` が全部 0・`preview` が `[]`・`props` が `ファイル` の 1 行
+- [x] #6 静的: `toProjectVM` の今の項目（`chips`・`location`・`goal`・`nextMilestone`・`tasks`・`moreCount`・`status`・`copyText`・`sortable`）が残り、既存の `bridge-dashboard.test.ts` の期待を変えずに通る
+- [x] #7 文書: spec doc-20 の 1.4 のダッシュボードに 4 つの項目の決まりが書いてある
+- [x] #8 `npm run check` と `npm run test:unit` が終了コード 0
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+【絶対守る 7 か条】1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し終了コードを見て要約の行だけ読む。2. ファイル編集は編集ツールだけ（sed -i・ヒアドキュメント不可）。3. 1 回に 1 つ変えて関係するテストだけ動かす。全件は完了前に 1 回。4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まる。5. 別のプログラムが絡む失敗は一時フォルダで直接確かめる。6. date で時刻を確かめ、目安を書く。目安の 2 倍で止まる。7. 長い出力を取り込まない（head・grep -c・git diff --stat を使う）。
+目安 60 分（開始 11:43）
+計画: 変えるファイル = src/bridge/dashboard.ts（toProjectVM に priority・counts・props・preview を足す。新規 export 関数 projectTaskRefs・projectCounts・projectProps・projectPreview）、tests/unit/bridge-dashboard.test.ts（単体を足す）、project/docs/specs/doc-20 spec の 1.4 に 4 項目の決まりを書く。順番: (1) 着手前 grep と今の VM・テストを読む (2) 純粋関数を書く (3) toProjectVM に項目を足す (4) 単体を足し、関係するファイルだけ動かす (5) spec の文 (6) npm run check と全件の単体。確かめ方: 単体のテスト（受け入れ基準 #1〜#6）と文書の確認（#7）と check・単体の全件（#8）。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（実装 AI・開始 11:43）
+- 変えたファイル: src/bridge/dashboard.ts（projectTaskRefs・projectCounts・projectProps・projectPreview を export。isOverdueItem・isTimeValue・previewLineOf・bodyTextOf を足し、toProjectVM に priority・counts・props・preview を足した。今の項目は残す）・tests/unit/bridge-dashboard.test.ts（TASK-106 の describe に 8 件を足した。既存の期待は変えていない）・project/docs/specs/doc-20 spec-001 の 1.4 のダッシュボードの箇条に 4 項目の決まりを書いた。
+- 判断: props の期限は dueChip の「期限 」を除いた値。想定期間・実施日時は scheduleChip。ほかは md の値（raw）。preview の meta の題は、親の item の metas から「名前: raw」。見つからなければ行の文字（前後の空白と頭の - を除く）。preview の task の overdue は true のときだけキーを付ける。
+- 型: VM の props・preview・counts は任意項目なので、単体テストでは非 null 断言（!）で読む。
+- 着手時の件数: 単体 551 通過・npm run check 0 エラー 1 警告（既存の tsconfig の警告）。
+- 終わった時の件数: 単体 559 通過（+8）・npm run check 0 エラー 1 警告（変化なし）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+- 案件の VM に priority・counts（超過・待ち・進行中・未着手・完了。中止は数えない）・props（メタ行の md の順 → 次の区切り → ファイル。優先度なし）・preview（超過・待ち・進行中の根と配下。2 度出さない）を入れた。
+- 確かめ方: 単体 tests/unit/bridge-dashboard.test.ts の TASK-106 の 8 件（AC1〜AC6 と projectTaskRefs）。npm run check（0 エラー）。npm run test:unit（559 通過）。
+- AC との対応: #1 counts・priority / #2 props / #3 preview 13 行と 1 行目 / #4 親子の 1 回・dueChip の tone・中止 / #5 空の案件 / #6 既存の項目が残る（toHaveProperty）/ #7 spec doc-20 の 1.4 / #8 check・単体ともに終了コード 0。
+- 残っていること: 実機の見た目は TASK-109 で確かめる。
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -6,9 +6,11 @@ import {
   boardRow,
   contextRows,
   diffDays,
+  dueChip,
   firstDate,
   isOverdue,
   parseQueryBlock,
+  scheduleChip,
   projectStatus,
   runQuery,
   sortBoardRows,
@@ -19,6 +21,8 @@ import {
   type BoardRow,
   type Clock,
   type DueCond,
+  type ItemNode,
+  type MdDocument,
   type ProjectNode,
   type QueryConditions,
   type TaskRef,
@@ -35,6 +39,9 @@ import type {
   JumpTarget,
   MyViewVM,
   NowVM,
+  PreviewLineVM,
+  ProjectCounts,
+  ProjectPropVM,
   ProjectVM,
   TaskVM,
   UnownedFileVM,
@@ -182,14 +189,130 @@ export function toTaskVM(ref: TaskRef, clock: Clock, settings: MyworkSettings): 
   }
 }
 
-/** 案件 1 つの VM（boardRow・projectStatus の値をそのまま入れる） */
+/** 期限が過ぎた未完了のタスク（done・cancelled は除く。hintToneOf の期限の判定と同じ）。TASK-106 */
+function isOverdueItem(item: ItemNode, clock: Clock): boolean {
+  if (item.state === 'done' || item.state === 'cancelled') return false
+  const due = item.props.due?.value as TimeValue | null | undefined
+  return !!due && typeof due === 'object' && 'type' in due && isOverdue(due, clock)
+}
+
+/** 値が日時の値か（TimeValue の型で絞る） */
+function isTimeValue(v: unknown): v is TimeValue {
+  return !!v && typeof v === 'object' && 'type' in v
+}
+
+/** 案件の中のタスク（閉じた範囲のタスクも含む。空のタスクは除く）。TASK-106 */
+export function projectTaskRefs(index: VaultIndex, p: ProjectNode): TaskRef[] {
+  return index.tasks({ includeClosed: true }).filter(
+    (t) => t.project !== null && t.project.path === p.path && t.project.heading === p.heading && !t.item.empty,
+  )
+}
+
+/** 案件の 5 つの数（超過・待ち・進行中・未着手・完了）。超過は別の数とも重なる。中止は数えない（質問-414） */
+export function projectCounts(refs: TaskRef[], clock: Clock): ProjectCounts {
+  const countOf = (pred: (s: StateId | null) => boolean): number => refs.filter((t) => pred(t.item.state)).length
+  return {
+    overdue: refs.filter((t) => isOverdueItem(t.item, clock)).length,
+    waiting: countOf((s) => s === 'waiting'),
+    doing: countOf((s) => s === 'doing'),
+    todo: countOf((s) => s === 'todo' || s === 'planning' || s === 'later'),
+    done: countOf((s) => s === 'done'),
+  }
+}
+
+/**
+ * 案件のプロパティの表。見出し 1 のメタ行を md の順に出し（優先度は除く）、次の区切り・ファイルを後ろに足す。
+ * 期限は dueChip（過ぎたら tone: 'overdue'）、想定期間・実施日時は scheduleChip、ほかは md の値そのまま（raw）。
+ */
+export function projectProps(index: VaultIndex, p: ProjectNode, row: BoardRow, clock: Clock): ProjectPropVM[] {
+  const metas = index.doc(p.path)?.headings[p.heading]?.metas ?? []
+  const out: ProjectPropVM[] = []
+  for (const m of metas) {
+    if (m.prop === 'priority') continue
+    const v = m.value
+    if (m.prop === 'due' && isTimeValue(v)) {
+      const chip = dueChip(v, clock)
+      out.push({ name: m.name, value: chip.text.replace(/^期限 /, ''), ...(chip.overdue ? { tone: 'overdue' as const } : {}) })
+    } else if ((m.prop === 'plan' || m.prop === 'schedule') && isTimeValue(v)) {
+      out.push({ name: m.name, value: scheduleChip(v, clock) })
+    } else {
+      out.push({ name: m.name, value: m.raw })
+    }
+  }
+  const nm = row.nextMilestone
+  if (nm) {
+    const when = nextMilestoneText(firstDate(nm.due), clock.today).replace(/^次の区切り /, '')
+    out.push({ name: '次の区切り', value: `${nm.title} ・ ${when}`, ...(nm.overdue ? { tone: 'overdue' as const } : {}) })
+  }
+  out.push({ name: 'ファイル', value: p.path })
+  return out
+}
+
+/** 行の文字（前後の空白と頭の `- ` を除く。表示の整形だけ） */
+function bodyTextOf(doc: MdDocument, line: number): string {
+  return doc.lines[line].text.trim().replace(/^- /, '')
+}
+
+/** プレビューの 1 行（タスク・メタ行・項目・わからない）。TASK-106 */
+function previewLineOf(p: ProjectNode, doc: MdDocument, item: ItemNode, depth: number, parent: ItemNode | null, clock: Clock): PreviewLineVM {
+  const target: JumpTarget = { path: p.path, line: item.line }
+  if (item.role === 'task') {
+    const hint = boardHint(item, clock)
+    const over = isOverdueItem(item, clock)
+    return {
+      depth,
+      type: 'task',
+      state: item.state ?? 'todo',
+      shape: KINDS[item.kind],
+      title: item.title,
+      chips: hint ? [hint] : [],
+      ...(over ? { overdue: true } : {}),
+      target,
+    }
+  }
+  if (item.role === 'meta') {
+    const m = parent?.metas.find((x) => x.line === item.line)
+    return { depth, type: 'meta', title: m ? `${m.name}: ${m.raw}` : bodyTextOf(doc, item.line), target }
+  }
+  if (item.role === 'item') return { depth, type: 'item', title: item.title, target }
+  return { depth, type: 'text', title: bodyTextOf(doc, item.line), target }
+}
+
+/**
+ * 案件のプレビュー。根は、閉じていないタスクのうち、超過・待ち・進行中のもの（md の順）。
+ * 根ごとに、根と配下（item.children をたどる。状態を問わず）を md の順に出す。1 度出した項目は 2 度出さない。
+ */
+export function projectPreview(index: VaultIndex, p: ProjectNode, refs: TaskRef[], clock: Clock): PreviewLineVM[] {
+  const roots = refs.filter((t) => {
+    const s = t.item.state
+    if (s === 'done' || s === 'cancelled') return false
+    return isOverdueItem(t.item, clock) || s === 'waiting' || s === 'doing'
+  })
+  const out: PreviewLineVM[] = []
+  const seen = new Set<number>()
+  const walk = (doc: MdDocument, item: ItemNode, depth: number, parent: ItemNode | null): void => {
+    if (seen.has(item.id)) return
+    seen.add(item.id)
+    out.push(previewLineOf(p, doc, item, depth, parent, clock))
+    for (const c of item.children) walk(doc, doc.items[c], depth + 1, item)
+  }
+  for (const root of roots) walk(root.doc, root.item, 0, null)
+  return out
+}
+
+/** 案件 1 つの VM（boardRow・projectStatus の値をそのまま入れる。TASK-106 で priority・counts・props・preview を足す） */
 function toProjectVM(index: VaultIndex, row: BoardRow, clock: Clock, settings: MyworkSettings): ProjectVM {
   const p = row.project
   const status = projectStatus(index, p, clock)
   const m = row.nextMilestone
+  const refs = projectTaskRefs(index, p)
   return {
     id: projectKey(p),
     name: p.name,
+    priority: p.priority,
+    counts: projectCounts(refs, clock),
+    props: projectProps(index, p, row, clock),
+    preview: projectPreview(index, p, refs, clock),
     target: target(p.path, p.line),
     // 置き場所（Vault からのパス。押すとそのファイルを開く）とフォルダ（Vault の直下は ''）
     location: { text: p.path, target: target(p.path, 0) },

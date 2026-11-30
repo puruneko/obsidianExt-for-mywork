@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, boardRow, projectStatus, statusCopyText, boardHint, type Clock } from 'mywork-md-parser'
-import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM } from '../../src/bridge/dashboard'
+import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, projectTaskRefs, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
 
 const clock: Clock = { today: '2026-11-10', now: '2026-11-10T10:40' }
@@ -212,5 +212,99 @@ describe('TASK-72：shownBoardOf', () => {
   it('AC3: まとめないときは、渡した案件ボードをそのまま返す', () => {
     const b = board('priority')
     expect(shownBoardOf(b, false)).toBe(b)
+  })
+})
+
+describe('TASK-106：案件の priority・counts・props・preview', () => {
+  const index = makeIndex()
+  const vm = toBoardVM(index, clock, settings)
+  const main = vm.projects.find((p) => p.name === '新基幹システム導入')!
+  const other = vm.projects.find((p) => p.name === '勤怠システムの更新')!
+
+  it('AC1: 新基幹システム導入の priority は 1・counts は超過 1・待ち 1・進行中 1・未着手 3（まだ＋計画中＋後回し）・完了 1。勤怠システムの更新は priority が null', () => {
+    expect(main.priority).toBe(1)
+    expect(main.counts).toEqual({ overdue: 1, waiting: 1, doing: 1, todo: 3, done: 1 })
+    expect(other.priority).toBeNull()
+  })
+
+  it('AC2: props は ゴール・期限（dueChip の値）・次の区切り（区切りの名前 ・ M/D ・ あと n 日）・ファイル の 4 行。優先度の行がない', () => {
+    expect(main.props!).toEqual([
+      { name: 'ゴール', value: '3 月に新システムで受注が回っている' },
+      { name: '期限', value: '2027/3/31 ・ あと 141 日' },
+      { name: '次の区切り', value: '設計フェーズ ・ 11/20 ・ あと 10 日' },
+      { name: 'ファイル', value: '案件/社内システム.md' },
+    ])
+    expect(main.props!.some((r) => r.name === '優先度')).toBe(false)
+  })
+
+  it('AC3: preview は説明の 13 行（深さ・種類・題）の順。1 行目は超過・todo・4 日超過・行 11', () => {
+    expect(main.preview!.map((l) => [l.depth, l.type, l.title])).toEqual([
+      [0, 'task', '帳票レイアウト確認'],
+      [1, 'meta', '期限: 2026-11-06'],
+      [0, 'task', '画面一覧の作成'],
+      [1, 'meta', '想定期間: 2026-11-05/2026-11-12'],
+      [1, 'meta', '実施日時: 2026-11-10T10:30/12:00'],
+      [1, 'item', '画面は全部で 10 枚。6 枚まで済み'],
+      [1, 'text', 'わからない：送料の扱い'],
+      [0, 'task', 'Bさんに見積を依頼'],
+      [1, 'meta', '関係者: Bさん'],
+      [1, 'meta', '実施日時: 2026-11-12T10:00'],
+      [1, 'item', '2026-11-05 15:00 依頼した：11/10 までにお願い'],
+      [1, 'item', '2026-11-10 09:30 催促した：'],
+      [1, 'item', '2026-11-10 09:40 返事：11/12 までに出す'],
+    ])
+    const first = main.preview![0]
+    expect(first.state).toBe('todo')
+    expect(first.overdue).toBe(true)
+    expect(first.chips).toEqual(['4 日超過'])
+    expect(first.target).toEqual({ path: '案件/社内システム.md', line: 11 })
+    expect(main.preview![2].state).toBe('doing')
+    expect(main.preview![7].state).toBe('waiting')
+  })
+
+  it('AC4: 親（作業中）の子（待ち）は preview に 1 回だけ子孫として出る。counts は待ち 1・進行中 1', () => {
+    const idx = new VaultIndex(settings.parser)
+    idx.setFile('案件/p.md', '# P\n- [>] 親\n  - [!] 子\n# Q\n')
+    const p = toBoardVM(idx, clock, settings).projects.find((x) => x.name === 'P')!
+    expect(p.preview!.map((l) => [l.depth, l.type, l.title])).toEqual([
+      [0, 'task', '親'],
+      [1, 'task', '子'],
+    ])
+    expect(p.counts).toEqual({ overdue: 0, waiting: 1, doing: 1, todo: 0, done: 0 })
+  })
+
+  it('AC4: 過ぎた @期限 のメタ行は tone overdue・値は 11/8 ・ 2 日超過。中止のタスクはどの数にも入らない', () => {
+    const idx = new VaultIndex(settings.parser)
+    idx.setFile('案件/q.md', '# P\n- @期限: 2026-11-08\n- [-] 中止\n- [ ] 期限切れ\n  - @期限: 2026-11-01\n')
+    const p = toBoardVM(idx, clock, settings).projects.find((x) => x.name === 'P')!
+    expect(p.props![0]).toEqual({ name: '期限', value: '11/8 ・ 2 日超過', tone: 'overdue' })
+    expect(p.counts).toEqual({ overdue: 1, waiting: 0, doing: 0, todo: 1, done: 0 })
+  })
+
+  it('AC5: タスクもメタ行もない案件は counts が全部 0・preview が []・props が ファイル の 1 行', () => {
+    const idx = new VaultIndex(settings.parser)
+    idx.setFile('案件/empty.md', '# P\n')
+    const p = toBoardVM(idx, clock, settings).projects.find((x) => x.name === 'P')!
+    expect(p.counts).toEqual({ overdue: 0, waiting: 0, doing: 0, todo: 0, done: 0 })
+    expect(p.preview).toEqual([])
+    expect(p.props!).toEqual([{ name: 'ファイル', value: '案件/empty.md' }])
+  })
+
+  it('AC6: 今の項目（chips・location・goal・nextMilestone・tasks・moreCount・status・copyText・sortable）は残る', () => {
+    expect(main).toHaveProperty('chips')
+    expect(main).toHaveProperty('location')
+    expect(main).toHaveProperty('goal')
+    expect(main).toHaveProperty('nextMilestone')
+    expect(main).toHaveProperty('tasks')
+    expect(main).toHaveProperty('moreCount')
+    expect(main).toHaveProperty('status')
+    expect(main).toHaveProperty('copyText')
+    expect(main.sortable).toBe(true)
+  })
+
+  it('projectTaskRefs は同じ案件の見出しのタスクだけ（閉じた範囲も含む）', () => {
+    const p = index.projectsByName('新基幹システム導入')[0]
+    expect(projectTaskRefs(index, p).length).toBe(6)
+    expect(projectTaskRefs(index, p).every((t) => t.project?.heading === p.heading)).toBe(true)
   })
 })

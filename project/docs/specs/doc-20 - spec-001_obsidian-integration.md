@@ -122,6 +122,7 @@ Ctrl+右クリック（エディタの中）は、Obsidian のメニューを出
   - 相手の名前（`person`）：種類が依頼・他人の作業のとき、`@関係者` の最初の名前。
   - 所属の行（`context`）：`contextRows` の題を ` › ` でつないだもの（タスク自身は入れない）。
 - **ダッシュボード**：パーサーの `boardRow`・`sortBoardRows`・`projectStatus`・`statusCopyText`・`unownedTasks`・`todayEntries`・`runQuery`・`weeklyMaterials`・`contextRows` の結果を、ダッシュボードの VM にする。
+  - 案件の 4 つの項目（2026-11-29 の要望。TASK-106。`projectCounts`・`projectProps`・`projectPreview`）：`priority`（見出し 1 の `@優先度` の数。ない・数でないなら null）。`counts`（案件の中の全部のタスク。超過＝期限が過ぎた未完了（別の数と重なる）・待ち・進行中・未着手＝まだ＋計画中＋後回し・完了。中止は数えない）。`props`（見出し 1 のメタ行を md の順に。優先度は入れない。期限は `dueChip`（過ぎたら `tone: 'overdue'`）、想定期間・実施日時は `scheduleChip`、ほかは md の値そのまま。最後に `次の区切り`（あれば）と `ファイル`）。`preview`（閉じていないタスクのうち超過・待ち・進行中を根にし、md の順に根と配下を出す。配下は状態を問わず、1 度出した項目は 2 度出さない）。
   - 置き場所とフォルダ（M16 の TASK-60）：案件の VM に `location`（`text` は Vault からのパス。`target` はそのファイルの 0 行目）と `folder`（パスの最後の `/` より前。Vault の直下は `''`）を入れる。
   - 次の区切りの文字：`次の区切り M/D ・ あと n 日`（2 日以上あと）・`・ あした`・`・ 今日`・`・ n 日超過`（`nextMilestoneText`）。
   - フォルダごとにまとめる：設定 `dashboard.groupByFolder`（既定 OFF）が ON のとき、案件をフォルダの名前の順（文字コードの順。`''` が最初）→ その中は今の並びの順にして渡す（`shownBoardOf`）。フォルダでまとめているときも、まとめの中で並べ替えられる（TASK-72）：部品は、全部の案件の並びの中で、そのフォルダの案件の席に新しい順で入れ直した並びを `onReorder` に渡す。受けた側（`DashboardView.reorder`）は `mergeFolderOrder` で、優先度の並びの各フォルダの席に入れ直してから優先度を振り直す。ほかのフォルダの相対的な順は変わらない。
