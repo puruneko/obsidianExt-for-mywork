@@ -3,14 +3,16 @@ id: TASK-113
 title: >-
   コマンド cycle-check（Alt+Q）の名前を「完了を切り替える（完了 ↔ まだ）」にし、中身を markdownEditor の
   toggleDoneCommand に替える
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-30 09:54'
+updated_date: '2026-11-30 11:35'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:3'
   - obsidian
   - editor
+  - 'review:unreviewed'
 milestone: m-37
 dependencies:
   - TASK-112
@@ -67,9 +69,36 @@ ordinal: 113000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [単体] COMMAND_DEFS の cycle-check の name が「完了を切り替える（完了 ↔ まだ）」で、キーは Alt+q のまま（commands.test.ts。51 行の期待も残る）
-- [ ] #2 [単体] registerCommands の cycle-check を押すと、mock した toggleDoneCommand の関数が commandTarget の対象で 1 回呼ばれ、checking では呼ばれない（前の TASK-85 AC4 の期待を残したまま mock の名前だけ替えた）
-- [ ] #3 [単体] nested-keys.test.ts の cycle-check が Alt-q の期待がそのまま通る（差し込みの中も同じ表）
-- [ ] #4 [静的] grep -rn "cycleCheckCommand" src が 0 件（廃止した経路をこのリポジトリが使わない）で、grep -c "toggleDoneCommand" src/obsidian/editor-commands.ts が 2、npm run check が終了コード 0
-- [ ] #5 [文書] spec doc-20 の 73 行が「完了を切り替える（完了 ↔ まだ）| Alt+Q | toggleDoneCommand …（id は cycle-check のまま）」になり、npm run test:unit の全件が終了コード 0
+- [x] #1 [単体] COMMAND_DEFS の cycle-check の name が「完了を切り替える（完了 ↔ まだ）」で、キーは Alt+q のまま（commands.test.ts。51 行の期待も残る）
+- [x] #2 [単体] registerCommands の cycle-check を押すと、mock した toggleDoneCommand の関数が commandTarget の対象で 1 回呼ばれ、checking では呼ばれない（前の TASK-85 AC4 の期待を残したまま mock の名前だけ替えた）
+- [x] #3 [単体] nested-keys.test.ts の cycle-check が Alt-q の期待がそのまま通る（差し込みの中も同じ表）
+- [x] #4 [静的] grep -rn "cycleCheckCommand" src が 0 件（廃止した経路をこのリポジトリが使わない）で、grep -c "toggleDoneCommand" src/obsidian/editor-commands.ts が 2、npm run check が終了コード 0
+- [x] #5 [文書] spec doc-20 の 73 行が「完了を切り替える（完了 ↔ まだ）| Alt+Q | toggleDoneCommand …（id は cycle-check のまま）」になり、npm run test:unit の全件が終了コード 0
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+目安 30 分（開始 20:33）
+7 か条: 1 テスト・ビルド・E2E に | をつながない（ログのファイルに出し、終了コードと要約だけ読む）。2 編集は Edit/Write ツールだけ。3 一度に 1 つだけ変え、関係する 1 件だけ動かす（全件は最後に 1 回）。4 同じ失敗が 2 回続いたら再実行をやめて原因を 1 行で書く。5 別のプログラムが絡む失敗は一時フォルダで確かめる。6 目安の 2 倍（60 分）を過ぎたら止まりの報告。7 長い出力を取り込まない。
+変えるファイル: src/obsidian/editor-commands.ts（import と表の 26 行）、src/bridge/commands.ts（35 行の name だけ）、tests/unit/commands.test.ts（mock の名前・コメント・name の件を追加）、project/docs/specs/doc-20 の 73 行（spec）。
+確かめ方: 単体 commands.test.ts・nested-keys.test.ts、npm run check、grep で cycleCheckCommand が src に 0 件、最後に全件の単体。ビルドはしない。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+実装メモ（20:34）:
+- 変えたファイル: src/obsidian/editor-commands.ts（import を toggleDoneCommand に・表の cycle-check を toggleDoneCommand() に。id は cycle-check のまま）、src/bridge/commands.ts（35 行の name だけ）、tests/unit/commands.test.ts（mock の名前を toggleSpy／toggleDoneCommand に・コメント更新・name と hotkey の件を 1 件追加）、project/docs/specs/doc-20 の 73 行。
+- 置き換えの対応（前 → 後）: commands.test.ts の cycleSpy → toggleSpy、mock の cycleCheckCommand → toggleDoneCommand。TASK-85 AC4 の期待（checking では動かさない・押したとき対象に 1 回）は消さずに残した。新規: 「TASK-113 AC1」（name・Alt+q）。
+- 判断: task の 26 行の書き方は toggleDoneCommand()（markdownEditor の d.ts でも関数を返す factory）。そのまま呼ぶ形にした。
+- 仮定: Alt+Q を完了の切り替えにする（doc-31 の質問-503 B。要望に無い変更。M65 の確認手順 0 章で確かめてもらう）。
+- 確かめ（前 → 後）: 単体 全件 561 件通過 → 562 件通過（38 ファイル、終了コード 0。新規 1 件）。npm run check: 0 errors 1 warning → 0 errors 1 warning（終了コード 0。warning は着手前から同じ tsconfig の svelte の注意）。commands.test.ts 10 件、nested-keys.test.ts 6 件、ともに通過。grep -rn cycleCheckCommand src は 0 件。grep -c toggleDoneCommand src/obsidian/editor-commands.ts は 2。
+- ビルドはしていない（M64 の決まり）。main.js・styles.css は作業ツリーの既存の変更のまま、コミットに入れない。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+したこと: cycle-check（Alt+Q）の名前を「完了を切り替える（完了 ↔ まだ）」にし、中身を markdownEditor の toggleDoneCommand() に替えた。id・キー・scope は変えない。spec doc-20 の 73 行も直した。確かめ: 単体 561→562 件通過（終了コード 0）、check 0 errors（終了コード 0）、cycleCheckCommand は src に 0 件。AC1〜5 はテストまたは grep で確認。仮定: Alt+Q を完了の切り替えにする（質問-503 B。要望外。M65 の確認手順 0 章で確かめる）。残り: 実機の確認は TASK-114。
+<!-- SECTION:FINAL_SUMMARY:END -->

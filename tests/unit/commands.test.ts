@@ -3,13 +3,13 @@ import { COMMAND_DEFS, hotkeyId } from '../../src/bridge/commands'
 import { EDITOR_COMMANDS } from '../../src/obsidian/editor-commands'
 import { registerCommands } from '../../src/obsidian/commands'
 
-// TASK-85 AC4：cycle-check を押したとき、差し込みの中を考えた対象（commandTarget）に cycleCheckCommand を動かす。
-// 部品の cycleCheckCommand と commandTarget は差し替えて、「どの対象に動かしたか」だけを確かめる。
-const { cycleSpy, targetView } = vi.hoisted(() => ({ cycleSpy: vi.fn((_view: unknown) => true), targetView: { tag: 'target' } }))
+// TASK-85 AC4：cycle-check を押したとき、差し込みの中を考えた対象（commandTarget）に toggleDoneCommand を動かす（2026-11-30 に cycleCheckCommand から替えた）。
+// 部品の toggleDoneCommand と commandTarget は差し替えて、「どの対象に動かしたか」だけを確かめる。
+const { toggleSpy, targetView } = vi.hoisted(() => ({ toggleSpy: vi.fn((_view: unknown) => true), targetView: { tag: 'target' } }))
 
 vi.mock('mywork-md-editor', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
-  cycleCheckCommand: () => cycleSpy,
+  toggleDoneCommand: () => toggleSpy,
 }))
 vi.mock('../../src/obsidian/nested-keys', async (importOriginal) => ({
   ...(await importOriginal<Record<string, unknown>>()),
@@ -99,14 +99,20 @@ describe('TASK-85 AC4：registerCommands の cycle-check', () => {
 
     const outer = { tag: 'outer' }
     const editor = { cm: outer }
-    cycleSpy.mockClear()
+    toggleSpy.mockClear()
     // 候補の確かめ（checking）では動かさない
     expect(cmd?.editorCheckCallback?.(true, editor)).toBe(true)
-    expect(cycleSpy).not.toHaveBeenCalled()
+    expect(toggleSpy).not.toHaveBeenCalled()
     // 押したとき：外のエディタではなく、commandTarget が返した対象に動かす
     expect(cmd?.editorCheckCallback?.(false, editor)).toBe(true)
-    expect(cycleSpy).toHaveBeenCalledTimes(1)
-    expect(cycleSpy).toHaveBeenCalledWith(targetView)
-    expect(cycleSpy.mock.calls[0][0]).not.toBe(outer)
+    expect(toggleSpy).toHaveBeenCalledTimes(1)
+    expect(toggleSpy).toHaveBeenCalledWith(targetView)
+    expect(toggleSpy.mock.calls[0][0]).not.toBe(outer)
+  })
+
+  it('TASK-113 AC1：cycle-check の名前は「完了を切り替える（完了 ↔ まだ）」で、キーは Alt+q のまま', () => {
+    const def = COMMAND_DEFS.find((d) => d.id === 'cycle-check')
+    expect(def?.name).toBe('完了を切り替える（完了 ↔ まだ）')
+    expect(def?.hotkey && hotkeyId(def.hotkey)).toBe('Alt+q')
   })
 })

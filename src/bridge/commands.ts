@@ -32,7 +32,7 @@ export const COMMAND_DEFS: readonly CommandDef[] = [
   { id: 'lens-focus', name: '表示：いまのタスク', hotkey: alt('4'), scope: 'editor' },
   { id: 'state-next', name: '状態を次へ', hotkey: alt('s'), scope: 'editor' },
   { id: 'state-prev', name: '状態を前へ', hotkey: alt('s', ['Shift']), scope: 'editor' },
-  { id: 'cycle-check', name: 'チェックを次の状態へ（作業中 → 完了 → まだ）', hotkey: alt('q'), scope: 'editor' },
+  { id: 'cycle-check', name: '完了を切り替える（完了 ↔ まだ）', hotkey: alt('q'), scope: 'editor' },
   // キーの値は ' '（押した Space の KeyboardEvent.key。Obsidian の本体は 'Space' では一致しない。app.js で確かめた）
   // TASK-73（要望 2026-11-25）：候補 Ctrl+Space・補助 Ctrl+Shift+Space・ソースモード Ctrl+Q。Alt+K・Ctrl+Alt+Space は外した
   { id: 'open-helper', name: 'カーソルの場所の補助を開く（日付・プロパティ）', hotkey: { modifiers: ['Ctrl', 'Shift'], key: ' ' }, scope: 'editor' },
