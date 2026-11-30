@@ -1,17 +1,17 @@
 ---
 id: TASK-112
 title: 実機 E2E で、カレンダーの重なりが既定で全部並び設定タブ・歯車で「＋n」に切り替わることと、ガントのセクションの行の帯と太さを確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-30 09:53'
-updated_date: '2026-11-30 11:12'
+updated_date: '2026-11-30 11:14'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
   - ui
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-36
 dependencies:
   - TASK-111
@@ -107,6 +107,8 @@ ordinal: 112000
 calendar-settings 更新(追加コミット): 前『小窓に 8 行』(8 ラベルの toEqual)→新『小窓に 9 行』(同じ 8 ラベル+末尾『重なりを＋nにまとめる』の toEqual、行数 9、最後の data-key=overlapMore)。単独 8 passing。スクショ判断: セクション行は太字+薄い灰の帯でタスク行(薄いベージュ)と区別でき、インデントも同じ(モック6の方向と一致)。ただし帯と通常行の色差は小さく見える(モック6との画素比較は未実施、見えにくさはオーナー判断)。
 
 M63 最後の全件(実機 test:obs): 52 spec 中 52 passed、終了コード 0(8分31秒)。
+
+レビュー(Opus 合格): AC1-15 をテストで確認。帯の色は Shadow DOM 内の一時 div で var(--mw-surface-2) を解く書き方で正しい(透明でない+タスクと違う も検査)。calendar-settings の直しは 8 ラベルの toEqual を残し、行数 9・最後 overlapMore を足しており弱めていない。スクショ比較: セクション行は太字(700)+薄灰の帯(#F0F1F3)・字下げ同じで、モック6(surface-2・700)と同じ方向。帯と通常行(ベージュ)の色差は小さいが、値はモックと同一。任意: 色差が小さいと感じる場合は計画 doc-30 の 2 章で検討。ビルド・governance・main.js の混入なし。全件 52/52 は記録のみ確認。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
