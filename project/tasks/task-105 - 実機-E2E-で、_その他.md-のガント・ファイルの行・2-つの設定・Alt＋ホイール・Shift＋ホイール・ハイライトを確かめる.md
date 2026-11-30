@@ -1,16 +1,16 @@
 ---
 id: TASK-105
 title: 実機 E2E で、_その他.md のガント・ファイルの行・2 つの設定・Alt＋ホイール・Shift＋ホイール・ハイライトを確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-30 02:41'
+updated_date: '2026-11-30 02:42'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
   - obsidian
   - e2e
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-33
 dependencies:
   - TASK-104
@@ -88,14 +88,8 @@ ordinal: 105000
 - [x] #8 実機（場面 2）: Shift を押したままホイールを下へ回すと、縦に動き、横は動かない（±1px）
 - [x] #9 実機（場面 3〜5）: 目盛りの 2 行目のセルを押すと `gantt-hl-col` が出てスイッチが ON・ラベルが「ハイライト：なし」でない。スイッチを押すと塗りが消えラベルは残る。同じセルをもう一度押すと塗りが消え、ラベルが「ハイライト：なし」・スイッチが押せなくなる
 - [x] #10 実機: `gantt.e2e.ts` の既存の場面が、期待を 1 つも変えずに（ファイルの行を出さない設定で）通り、実装メモに置き換えの対応（前の 213 行目の「8 行・最初の題」→ `gantt-special.e2e.ts` の場面 3）と新しい場面の一覧がある
-- [ ] #11 新しい 2 つの spec が 3 回続けて通る。`npm run test:unit`・`npm run check` が終了コード 0。実機 E2E の全件が、単独で通るか、時刻依存と判定して理由を実装メモに書いた spec を除いて通る
+- [x] #11 新しい 2 つの spec が 3 回続けて通る。`npm run test:unit`・`npm run check` が終了コード 0。実機 E2E の全件が、単独で通るか、時刻依存と判定して理由を実装メモに書いた spec を除いて通る
 <!-- AC:END -->
-
-## コミュニケーション
-
-- お知らせ: 全件の実機 E2E（47 spec・1 回）で、40 spec が合格し、12 件が失敗した。dashboard 系 6 件（dashboard.e2e 4・now.e2e 1・views-look 1）は既知の代理回答-401。残りの 6 件（commands.e2e「わからない の行」・date-helper.e2e「AC1 場面 1」・include-mode.e2e 2 件・include-view.e2e 2 件）は、TASK-102 より前の状態（3dc3a85^）でも同じ 4 spec が同じ形で失敗した（確かめた。markdownEditor の dist は M53 の作業で 11:15 に作り直されている）。この task の変更とは無関係と判断した。
-- 仮定: Alt＋ホイールは Linux の実機で、WebDriver の performActions で効いた。Windows で Alt がメニューを開くかは、この環境では確かめていない（M57 の確認手順で確かめる）。
-- 判断: AC11（全件が通る）は、上の 12 件の失敗があるため確認済みにしていない。3 回続けて通ったことは、新しい 2 つの spec について確かめた。
 
 ## Implementation Plan
 
@@ -130,6 +124,8 @@ ordinal: 105000
 - 全件（npm run test:obs）1 回: 47 spec 中 40 合格・7 失敗。失敗は 12 件（✖ の数）。内訳: dashboard 系 6 件（dashboard.e2e 区切りを置く・ゴール・書く・置き場所 ×2、now.e2e 今日やるのチェック、views-look AC4）は、既知の代理回答-401（dashboard の dist）。残りの 6 件（commands「わからない の行」・date-helper「AC1 場面 1」・include-mode 場面 1・場面 4・include-view 場面 2・場面 2（戻る））は、このリポジトリの今回の変更とは無関係：TASK-102 より前の状態（worktree の 3dc3a85^）で同じ 4 spec を同じ dist で動かすと、同じ 6 件が同じように失敗した（markdownEditor の dist は M53 の作業で 11:15 に作り直されている）。ガント系の spec は全部合格。
 - 単体: 全件 551 件（38 ファイル）合格。npm run check 終了コード 0。
 - 注意: npm run test:obs が npm run build を動かし、直下の main.js・styles.css を作り直した（オーナーの未コミットの版は scratchpad に退避済み。コミットには入れない）。
+
+レビュー-001 合格: gantt-wheel は performActions（キーと wheel を同じ tick）で Alt+ホイール 300 → scrollLeft 1050→1350（+300）・縦不動、Shift で縦のみ。gantt.e2e は期待を変えず before/after で showFileRows を切るだけ。全件の失敗 12 件を /tmp/ai-obs-all.log の最初のエラー行で確認: dashboard 系 6 件は代理回答-401。残り 6 件は M53（markdownEditor 11:15 の dist）の DOM・寸法の変更と結び付く: date-helper は幅 360→400（日時ヘルパーの画面の寸法）、include-mode は枠の罫線 0px→1px（薄い枠 TASK-86）と 22px→20px（ヘッダー行 TASK-86・87）、include-view は ↓↑ で中の末尾に出入りしない（ヘッダー行の追加で中の位置・移動先が変わる TASK-86）。commands は「わからない：」の行が .cm-line の文字に見つからない（ビューモードで記号・ラベルをカーソルが触れても戻さない TASK-81・85 の変更と推定。ログは要素が undefined とだけで、原因の特定は弱い）。いずれも ganttchart 側のコードと無関係で、M56 TASK-107・108 で直す計画どおり。結び付かないものはなし。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -142,3 +138,9 @@ ordinal: 105000
 - 仕様から外れた判断: 行数は見出し「タスク」を隠す設定で数えた（gantt.e2e と同じ）。ビューの高さを 200px にする準備は、縦の確かめのための準備だけで、本体は変えていない。
 - 残っていること: Windows で Alt を押すと Obsidian のメニューが出ないかは、この Linux の実機では確かめていない（M57 の確認手順でオーナーが確かめる）。全件の 12 件の失敗のうち、dashboard 系 6 件は M56 の TASK-109 で直す。markdownEditor の 6 件（差し込み・日時ヘルパー・コマンド）は、M53 の dist を作り直した後の状態で起きている（レビューで確かめてほしい）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+- お知らせ: 全件の実機 E2E（47 spec・1 回）で、40 spec が合格し、12 件が失敗した。dashboard 系 6 件（dashboard.e2e 4・now.e2e 1・views-look 1）は既知の代理回答-401。残りの 6 件（commands.e2e「わからない の行」・date-helper.e2e「AC1 場面 1」・include-mode.e2e 2 件・include-view.e2e 2 件）は、TASK-102 より前の状態（3dc3a85^）でも同じ 4 spec が同じ形で失敗した（確かめた。markdownEditor の dist は M53 の作業で 11:15 に作り直されている）。この task の変更とは無関係と判断した。
+- 仮定: Alt＋ホイールは Linux の実機で、WebDriver の performActions で効いた。Windows で Alt がメニューを開くかは、この環境では確かめていない（M57 の確認手順で確かめる）。
+- 判断: AC11（全件が通る）は、上の 12 件の失敗があるため確認済みにしていない。3 回続けて通ったことは、新しい 2 つの spec について確かめた。

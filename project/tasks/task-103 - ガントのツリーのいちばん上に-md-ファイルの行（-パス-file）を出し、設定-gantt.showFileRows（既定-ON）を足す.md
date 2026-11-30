@@ -1,16 +1,16 @@
 ---
 id: TASK-103
 title: ガントのツリーのいちばん上に md ファイルの行（<パス>#file）を出し、設定 gantt.showFileRows（既定 ON）を足す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-30 02:22'
+updated_date: '2026-11-30 02:42'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - unit
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-33
 dependencies:
   - TASK-102
@@ -134,13 +134,6 @@ ordinal: 103000
 - [x] #7 `npm run check` と `npm run test:unit` が終了コード 0
 <!-- AC:END -->
 
-## コミュニケーション
-
-- 仮定: ファイルの行は設定 ON なら、どのモード（案件・ファイル・Vault 全体・フォルダ・条件）でも出す（plan doc-30 の 1 章の 4 どおり。推奨の案で実装済み）。
-- 仮定: ファイルの行のダブルクリックは、そのファイルの 0 行目を開く（ほかの行の「開く」と同じ動き）。
-- 仮定: 題は Vault からのパス（フォルダを含む）から .md を除いたもの（survey 1.3）。
-- 判断: 既存の単体テスト（settings.test.ts の gantt の全体の一致）に showFileRows: true を足した。期待を弱めず、新しい既定を含める形。
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -171,6 +164,8 @@ ordinal: 103000
 - 判断: ファイルの行は設定 ON ならどのモードでも出す（仮定 ①）。題は Vault のパスから .md を除いたもの（仮定 ③）。ファイルの行は parseTaskKey が読めない id（<パス>#file）のままで、ロック・期限・書き込みの対象にならない。
 - 行番号の差: task の GanttView 196 行目は 233 行目、settings.ts 55 行目は 57 行目、82 行目は 85 行目（TASK-102 の追加などによるずれ）。内容は一致。
 - 確かめ: 単体 全件 547 件（38 ファイル）合格（540 + 7）。npm run check 終了コード 0。静的: GanttView.ts・setting-tab.ts の確認は grep で 1 件ずつ。ダブルクリック・右クリック・設定スイッチは E2E（TASK-105）で確かめる。
+
+レビュー-001 合格: withFileRows（#file・depth+1・親・locked なし）・showFileRows 既定 ON・設定タブのスイッチ（ガント見た目の最後）・ファイルの行は右クリック空・ダブルクリックで 0 行目へ。引数なしの結果は変わらず、既存の期待は settings の gantt 全体比較を広げただけ。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -183,3 +178,10 @@ ordinal: 103000
 - 仕様から外れた判断: 既存 settings テストの gantt の全体の一致に showFileRows を足した（期待を強める形）。
 - 残っていること: 設定 showSpecialProjects（TASK-104）、実機の確かめ（TASK-105）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+- 仮定: ファイルの行は設定 ON なら、どのモード（案件・ファイル・Vault 全体・フォルダ・条件）でも出す（plan doc-30 の 1 章の 4 どおり。推奨の案で実装済み）。
+- 仮定: ファイルの行のダブルクリックは、そのファイルの 0 行目を開く（ほかの行の「開く」と同じ動き）。
+- 仮定: 題は Vault からのパス（フォルダを含む）から .md を除いたもの（survey 1.3）。
+- 判断: 既存の単体テスト（settings.test.ts の gantt の全体の一致）に showFileRows: true を足した。期待を弱めず、新しい既定を含める形。

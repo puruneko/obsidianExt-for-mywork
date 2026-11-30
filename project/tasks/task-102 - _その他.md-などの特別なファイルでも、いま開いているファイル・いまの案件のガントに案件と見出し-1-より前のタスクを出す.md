@@ -1,16 +1,16 @@
 ---
 id: TASK-102
 title: _その他.md などの特別なファイルでも、いま開いているファイル・いまの案件のガントに案件と見出し 1 より前のタスクを出す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-30 02:20'
+updated_date: '2026-11-30 02:42'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - unit
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-33
 dependencies:
   - TASK-101
@@ -127,12 +127,6 @@ ordinal: 102000
 - [x] #8 `npm run check` と `npm run test:unit` が終了コード 0（既存の `bridge-gantt.test.ts` の期待を 1 つも変えていない）
 <!-- AC:END -->
 
-## コミュニケーション
-
-- 仮定: 特別なファイルを開いているときは、設定 gantt.showSpecialProjects にかかわらず出す（質問-407 どおり。推奨の案で実装済み）。
-- 判断: 既存の単体テスト「棚でないファイルは空」（_その他.md の shelf が []）は、AC#1 の仕様変更で意味が変わるため、会議メモで同じ意味を確かめる形に置き換えた（消していない。実装メモに対応あり）。
-- 判断: 見出し 1 より前の行の仮の案件（looseRows）は projectRows を使い回す。外へ出さない（仮定 ① どおり）。
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -167,6 +161,8 @@ ordinal: 102000
 - 行番号: task の toGanttRows 呼び出しは GanttView.ts の 213 行目（task の 196 付近）。shelf の行は gantt.ts の 174 行目で一致。
 - 確かめ: bridge-gantt.test.ts 36 件 合格。全件単体 540 件（38 ファイル）合格（535 + 新しい 5 件）。npm run check 終了コード 0。GanttView の描き直しは E2E（TASK-105 の gantt-special.e2e.ts）で確かめる。
 - 注意: main.js・styles.css・governance はこの作業で触っていない（npm run build は動かしていない）。
+
+レビュー-001 合格: 特別なファイルは shelf・project で設定にかかわらず出す（shelfRows・cursorLooseFile）。見出し 1 より前は looseRows（深さ0・parentId null）で質問-408どおり。ほかのビューに specialProjects なし。「棚でないファイルは空」は会議メモ版に置き換え（空のままを確認）、他の期待は不変。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -179,3 +175,9 @@ ordinal: 102000
 - 仕様から外れた判断: 既存テスト「棚でないファイルは空」を、会議メモで同じ意味を確かめる形に置き換えた（実装メモに対応）。
 - 残っていること: ファイルの行（TASK-103）・設定（TASK-104）・実機の確かめ（TASK-105）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+- 仮定: 特別なファイルを開いているときは、設定 gantt.showSpecialProjects にかかわらず出す（質問-407 どおり。推奨の案で実装済み）。
+- 判断: 既存の単体テスト「棚でないファイルは空」（_その他.md の shelf が []）は、AC#1 の仕様変更で意味が変わるため、会議メモで同じ意味を確かめる形に置き換えた（消していない。実装メモに対応あり）。
+- 判断: 見出し 1 より前の行の仮の案件（looseRows）は projectRows を使い回す。外へ出さない（仮定 ① どおり）。

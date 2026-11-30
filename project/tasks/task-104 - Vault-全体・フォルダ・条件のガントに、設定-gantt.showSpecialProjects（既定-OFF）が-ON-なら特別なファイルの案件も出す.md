@@ -1,16 +1,16 @@
 ---
 id: TASK-104
 title: Vault 全体・フォルダ・条件のガントに、設定 gantt.showSpecialProjects（既定 OFF）が ON なら特別なファイルの案件も出す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-30 02:24'
+updated_date: '2026-11-30 02:42'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
   - unit
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-33
 dependencies:
   - TASK-103
@@ -113,12 +113,6 @@ ordinal: 104000
 - [x] #7 `npm run check` と `npm run test:unit` が終了コード 0
 <!-- AC:END -->
 
-## コミュニケーション
-
-- 仮定: 条件（query）のときは、当たる行を持つ特別なファイルの案件だけを足す（ふつうの案件の scopeProjects と同じ考え。推奨の案で実装済み）。
-- 仮定: フォルダの前置きは markdownParser の folderPrefix と同じ書き方（'' と '/' は Vault 全体。末尾は '/'）を、gantt.ts に写した（export されていないため）。
-- 判断: settings.test.ts の gantt の全体の一致に showSpecialProjects: false を足した（TASK-103 の showFileRows と同じ形）。
-
 ## Implementation Plan
 
 <!-- SECTION:PLAN:BEGIN -->
@@ -149,6 +143,8 @@ ordinal: 104000
 - 判断: 条件の query は、特別なファイルの案件を、当たる行が案件の見出し 1 と endLine の間にあるものだけに絞る（ふつうの案件の scopeProjects の「当たるタスクを持つ案件」と同じ考え）。
 - 確かめ: 単体 全件 551 件（38 ファイル）合格（547 + 4）。npm run check 終了コード 0。静的: GanttView の scopeProjects 呼び出しは 1 件のまま、specialProjects は gantt.ts と GanttView.ts だけ。
 - 残り: 実機での確かめ（TASK-105 の gantt-special.e2e.ts 場面 7）。
+
+レビュー-001 合格: showSpecialProjects 既定 OFF。Vault 全体・フォルダ（前置きは末尾 / で '案件部' に誤当たりしない）・条件（keys の行が案件の範囲内）だけに足し、shelf・project は設定に従わず出す（質問-407）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
@@ -161,3 +157,9 @@ ordinal: 104000
 - 仕様から外れた判断: なし（設定の既定 OFF・いま開いているファイル・いまの案件は設定にかかわらず出す、を守った）。
 - 残っていること: 実機での確かめ（TASK-105）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## コミュニケーション
+
+- 仮定: 条件（query）のときは、当たる行を持つ特別なファイルの案件だけを足す（ふつうの案件の scopeProjects と同じ考え。推奨の案で実装済み）。
+- 仮定: フォルダの前置きは markdownParser の folderPrefix と同じ書き方（'' と '/' は Vault 全体。末尾は '/'）を、gantt.ts に写した（export されていないため）。
+- 判断: settings.test.ts の gantt の全体の一致に showSpecialProjects: false を足した（TASK-103 の showFileRows と同じ形）。
