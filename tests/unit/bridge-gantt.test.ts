@@ -2,9 +2,9 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { KINDS } from 'mywork-design-tokens'
-import { VaultIndex, applyChanges, type Clock, type ProjectNode } from 'mywork-md-parser'
+import { VaultIndex, applyChanges, type Clock, type ProjectNode, type Scope } from 'mywork-md-parser'
 import type { GanttRow } from 'svelte-gantt-lib'
-import { fileOfRowId, ganttDueToChanges, ganttSpanToChanges, isSpecialFile, toGanttRows, withFileRows } from '../../src/bridge/gantt'
+import { fileOfRowId, ganttDueToChanges, ganttSpanToChanges, isSpecialFile, specialProjectsFor, toGanttRows, withFileRows } from '../../src/bridge/gantt'
 import { fromGanttSpan, toGanttSpan } from '../../src/bridge/time'
 import { taskKey } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
@@ -372,5 +372,32 @@ describe('toGanttRows：ファイルの行（TASK-103。設定 gantt.showFileRow
   it('AC4: 引数を省いた toGanttRows はファイルの行を出さない（今と同じ）', () => {
     expect(fileRows(toGanttRows(index, { type: 'shelf', path: SHELF }, clock))).toEqual([])
     expect(fileRows(toGanttRows(index, { type: 'shelf', path: SHELF }, clock, { showFileRows: false }))).toEqual([])
+  })
+})
+
+describe('specialProjectsFor：特別なファイルの案件（TASK-104。設定 gantt.showSpecialProjects が ON のとき）', () => {
+  const names = (ps: ProjectNode[]) => ps.map((p) => p.name)
+  // 条件は keys だけを使う関数なので、中身は見ない（形だけ）
+  const query = { type: 'query', name: 'q', conditions: {} } as unknown as Scope
+  const healthLine = index.doc('_その他.md')?.items.find((i) => i.title === '健康診断の予約')?.line ?? -1
+
+  it('AC1: Vault 全体は「個人の用事」、フォルダ「案件」は []、フォルダ「」（Vault 直下）は「個人の用事」', () => {
+    expect(names(specialProjectsFor(index, { type: 'vault' }, null))).toEqual(['個人の用事'])
+    expect(specialProjectsFor(index, { type: 'folder', path: '案件' }, null)).toEqual([])
+    expect(names(specialProjectsFor(index, { type: 'folder', path: '' }, null))).toEqual(['個人の用事'])
+  })
+
+  it('AC2: 条件は、当たる行を持つ特別なファイルの案件だけ。keys が null・file・project の範囲は []', () => {
+    expect(names(specialProjectsFor(index, query, new Set([taskKey('_その他.md', healthLine)])))).toEqual(['個人の用事'])
+    expect(specialProjectsFor(index, query, new Set([idOf('帳票レイアウト確認')]))).toEqual([])
+    expect(specialProjectsFor(index, query, null)).toEqual([])
+    expect(specialProjectsFor(index, { type: 'file', path: '_その他.md' }, null)).toEqual([])
+    expect(specialProjectsFor(index, { type: 'project', path: '_その他.md', name: '個人の用事' }, null)).toEqual([])
+  })
+
+  it('AC3: 特別なファイルの案件を projects に足すと、最後の案件の行が「個人の用事」（深さ 0・isProject）', () => {
+    const projects = [...index.projects(), ...specialProjectsFor(index, { type: 'vault' }, null)]
+    const projectRows = toGanttRows(index, { type: 'projects', projects, keys: null }, clock).filter((r) => r.isProject)
+    expect(projectRows[projectRows.length - 1]).toMatchObject({ title: '個人の用事', depth: 0, kind: 'group' })
   })
 })

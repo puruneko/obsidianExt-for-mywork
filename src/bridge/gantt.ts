@@ -3,6 +3,7 @@ import { KINDS } from 'mywork-design-tokens'
 import {
   classifyFile,
   formatTime,
+  type Scope,
   groupsOf,
   itemAtLine,
   listProjects,
@@ -281,6 +282,31 @@ function narrowRows(rows: GanttRow[], keys: Set<string>, rootId: string): GanttR
     }
   }
   return rows.filter((r) => keep.has(r.id))
+}
+
+/**
+ * Vault 全体・フォルダ・条件のときに足す、特別なファイルの案件（設定 gantt.showSpecialProjects が ON のときだけ呼ぶ。TASK-104）。
+ * 条件のときは、当たる行（keys）を 1 つ以上持つ案件だけ（当たる行のない案件の行だけが出るのを避ける）。
+ * いま開いているファイル・いまの案件では使わない（TASK-102 のとおり設定にかかわらず出すため）。
+ */
+export function specialProjectsFor(index: VaultIndex, scope: Scope, keys: Set<string> | null): ProjectNode[] {
+  const all = index.specialProjects()
+  switch (scope.type) {
+    case 'vault':
+      return all
+    case 'folder': {
+      // フォルダの前置き（'案件' が '案件部/' に当たらないよう、末尾は '/'）。'' と '/' は Vault 全体
+      const prefix = scope.path === '' || scope.path === '/' ? '' : scope.path.endsWith('/') ? scope.path : `${scope.path}/`
+      return all.filter((p) => p.path.startsWith(prefix))
+    }
+    case 'query': {
+      if (keys === null) return []
+      const hit = [...keys].map((k) => parseTaskKey(k)).filter((k): k is { path: string; line: number } => k !== null)
+      return all.filter((p) => hit.some((k) => k.path === p.path && k.line > p.line && k.line < p.endLine))
+    }
+    default:
+      return []
+  }
 }
 
 /** 1 つの文書の中で、line の項目（案件の見出し 1 は期限だけ）の plan・schedule・due を value に書き換える変更。書けない行は null */

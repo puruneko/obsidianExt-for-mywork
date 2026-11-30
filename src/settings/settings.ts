@@ -54,8 +54,8 @@ export interface MyworkSettings {
   refreshDelayMs: number
   notifications: boolean
   ics: { mode: 'manual' | 'url'; folder: string; url: string }
-  /** showFileRows：ツリーのいちばん上に、案件の md ファイルの行を出す（既定 ON。TASK-103） */
-  gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour'; look: GanttLookSetting; showFileRows: boolean }
+  /** showFileRows：ツリーのいちばん上に、案件の md ファイルの行を出す（既定 ON。TASK-103）。showSpecialProjects：Vault 全体・フォルダ・条件のとき、特別なファイル（_その他・_calendar）の案件も出す（既定 OFF。TASK-104） */
+  gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour'; look: GanttLookSetting; showFileRows: boolean; showSpecialProjects: boolean }
   calendar: { showWeekend: boolean; showLineTime: boolean; showTodo: boolean; showCarry: boolean; showAllday: boolean }
   dashboard: {
     sortMode: 'priority' | 'nextMilestone' | 'standard'
@@ -83,7 +83,7 @@ export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSe
   refreshDelayMs: 150,
   notifications: true,
   ics: { mode: 'manual', folder: '外部予定/', url: '' },
-  gantt: { writeTarget: 'plan', scale: 'day', look: {}, showFileRows: true },
+  gantt: { writeTarget: 'plan', scale: 'day', look: {}, showFileRows: true, showSpecialProjects: false },
   calendar: { showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true },
   dashboard: { sortMode: 'priority', sortModeMigrated: false, views: [], currentView: '', groupByFolder: false },
   recentShelves: [],

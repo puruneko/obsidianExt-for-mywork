@@ -537,6 +537,14 @@ export class MyworkSettingTab extends PluginSettingTab {
       value: this.s.gantt.showFileRows,
       apply: (on) => (this.s.gantt.showFileRows = on),
     })
+    // Vault 全体・フォルダ・条件のとき、特別なファイル（_その他・_calendar）の案件も出す（既定 OFF。TASK-104）
+    this.switchRow(el, {
+      id: 'ganttShowSpecialProjects',
+      name: '特別なファイル（_その他・_calendar）の案件を出す',
+      desc: 'Vault 全体・フォルダ・条件で見るときに、_その他.md・_calendar.md の見出し 1 も案件として出します。そのファイルを開いて見るときは、OFF でも出ます',
+      value: this.s.gantt.showSpecialProjects,
+      apply: (on) => (this.s.gantt.showSpecialProjects = on),
+    })
   }
 
   private drawTags(wrap: HTMLElement): void {

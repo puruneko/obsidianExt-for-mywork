@@ -9,7 +9,7 @@ import { japaneseHolidays, parseDateInput, scopeEntries, scopeProjects, scopeTas
 import { MSG_NOT_FOUND } from '../../bridge/calendar'
 import { parseTaskKey, taskKey } from '../../bridge/dashboard'
 import { MSG_LOCKED, lockedAt } from '../../bridge/lock'
-import { fileOfRowId, isSpecialFile, planSpan, toGanttRows, type GanttMode } from '../../bridge/gantt'
+import { fileOfRowId, isSpecialFile, planSpan, specialProjectsFor, toGanttRows, type GanttMode } from '../../bridge/gantt'
 import { fromGanttSpan, toGanttSpan } from '../../bridge/time'
 import { applyToFile } from '../apply'
 import { setLockAt } from '../lock-ops'
@@ -204,12 +204,15 @@ export class MyworkGanttView extends ItemView {
     if (!scope) return { empty: this.scopeCtl!.emptyText(null), resettable: true }
     if (scope.type === 'file') return { mode: { type: 'shelf', path: scope.path } }
     const projects = scopeProjects(index, scope, clock)
+    // 設定 gantt.showSpecialProjects が ON のときだけ、特別なファイルの案件を後ろに足す（TASK-104）
+    const withSpecial = (keys: Set<string> | null): ProjectNode[] =>
+      this.plugin.settings.gantt.showSpecialProjects ? [...projects, ...specialProjectsFor(index, scope, keys)] : projects
     if (scope.type === 'query') {
       const keys = new Set<string>()
       for (const r of [...scopeTasks(index, scope, clock, { includeClosed: true }), ...scopeEntries(index, scope, clock)]) keys.add(taskKey(r.path, r.item.line))
-      return { mode: { type: 'projects', projects, keys } }
+      return { mode: { type: 'projects', projects: withSpecial(keys), keys } }
     }
-    return { mode: { type: 'projects', projects, keys: null } }
+    return { mode: { type: 'projects', projects: withSpecial(null), keys: null } }
   }
 
   /** 部品に渡す props を作る。出す行がなければ、空の文（empty）とその理由を返す */
