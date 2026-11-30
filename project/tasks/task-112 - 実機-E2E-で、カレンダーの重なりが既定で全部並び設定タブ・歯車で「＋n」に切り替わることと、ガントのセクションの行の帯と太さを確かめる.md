@@ -1,16 +1,17 @@
 ---
 id: TASK-112
 title: 実機 E2E で、カレンダーの重なりが既定で全部並び設定タブ・歯車で「＋n」に切り替わることと、ガントのセクションの行の帯と太さを確かめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-30 09:53'
-updated_date: '2026-11-30 10:42'
+updated_date: '2026-11-30 11:02'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
   - ui
+  - 'review:unreviewed'
 milestone: m-36
 dependencies:
   - TASK-111
@@ -75,19 +76,37 @@ ordinal: 112000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [実機 E2E] 既定（overlapMore false）のまま、今日の 10:00〜11:00 に 5 件書いた md を開いて週の表示にすると、今日の日の欄にその 5 件の cal-block が出て data-column が 0〜4 の 5 種類
-- [ ] #2 [実機 E2E] 同じ状態で、時間の欄の「＋n」（[data-testid="cal-day"] [data-testid="cal-overflow"]）が 0 個
-- [ ] #3 [実機 E2E] 歯車の小窓の行（cal-set-row）が 9 個で、最後の行が data-key overlapMore・「重なりを＋nにまとめる」
-- [ ] #4 [実機 E2E] 見出し 2 から作ったガントのツリーのセクションの行（設計の段・試験の段）にだけ class gantt-section があり、タスク・案件・ファイルの行と時間の軸の行（gantt-row）には無い
-- [ ] #5 [実機 E2E] 同じ深さの「先頭のタスク」と「設計の段」の題の左端の差が 1px 以下（幅を増やしていない）
-- [ ] #6 [全件] 実機 E2E の全件を 1 回動かし、落ちた spec は単独で通るか時刻依存かを、doc-31 の 5.3 のとおり実装メモに書いた（M64 の置き換えの対象の check-cycle・include-mode 場面 1 は合否に数えない）。壊して確かめた結果（overlapMore の行を外すと場面 2 が落ちた）も書いた
-- [ ] #7 [実機 E2E] 利用者が設定タブの「重なった予定を「＋n」にまとめる」のトグル（mw-set-calOverlapMore）を押すと、mw-onoff-calOverlapMore の字が ON になる
-- [ ] #8 [実機 E2E] そのトグルで ON にした後、今日の日の欄（[data-testid="cal-day"][data-date=今日]）に cal-overflow が 1 個出て、字が＋で始まる
-- [ ] #9 [実機 E2E] ON にした後、今日の日の欄のその md の cal-block が 5 個より少ない
-- [ ] #10 [実機 E2E] 歯車の小窓で OFF にした後、設定の窓を開き直すと mw-onoff-calOverlapMore の字が OFF
-- [ ] #11 [実機 E2E] セクションの行の題の fontWeight が 700、タスクの行の題が 400
-- [ ] #12 [実機 E2E] セクションの行の背景が、Shadow DOM の中で var(--mw-surface-2) を解いた色と同じで、rgba(0, 0, 0, 0) でない
-- [ ] #13 [実機 E2E] 利用者がカレンダーの歯車の小窓の 9 行目（data-key="overlapMore"）のスイッチを押すと、そのスイッチの aria-checked が false になる
-- [ ] #14 [実機 E2E] その小窓のスイッチで OFF にした後、時間の欄の「＋n」（[data-testid="cal-day"] [data-testid="cal-overflow"]）が 0 個に戻る
-- [ ] #15 [実機 E2E] その小窓のスイッチで OFF にした後、今日の日の欄のその md の cal-block が 5 個に戻る
+- [x] #1 [実機 E2E] 既定（overlapMore false）のまま、今日の 10:00〜11:00 に 5 件書いた md を開いて週の表示にすると、今日の日の欄にその 5 件の cal-block が出て data-column が 0〜4 の 5 種類
+- [x] #2 [実機 E2E] 同じ状態で、時間の欄の「＋n」（[data-testid="cal-day"] [data-testid="cal-overflow"]）が 0 個
+- [x] #3 [実機 E2E] 歯車の小窓の行（cal-set-row）が 9 個で、最後の行が data-key overlapMore・「重なりを＋nにまとめる」
+- [x] #4 [実機 E2E] 見出し 2 から作ったガントのツリーのセクションの行（設計の段・試験の段）にだけ class gantt-section があり、タスク・案件・ファイルの行と時間の軸の行（gantt-row）には無い
+- [x] #5 [実機 E2E] 同じ深さの「先頭のタスク」と「設計の段」の題の左端の差が 1px 以下（幅を増やしていない）
+- [x] #6 [全件] 実機 E2E の全件を 1 回動かし、落ちた spec は単独で通るか時刻依存かを、doc-31 の 5.3 のとおり実装メモに書いた（M64 の置き換えの対象の check-cycle・include-mode 場面 1 は合否に数えない）。壊して確かめた結果（overlapMore の行を外すと場面 2 が落ちた）も書いた
+- [x] #7 [実機 E2E] 利用者が設定タブの「重なった予定を「＋n」にまとめる」のトグル（mw-set-calOverlapMore）を押すと、mw-onoff-calOverlapMore の字が ON になる
+- [x] #8 [実機 E2E] そのトグルで ON にした後、今日の日の欄（[data-testid="cal-day"][data-date=今日]）に cal-overflow が 1 個出て、字が＋で始まる
+- [x] #9 [実機 E2E] ON にした後、今日の日の欄のその md の cal-block が 5 個より少ない
+- [x] #10 [実機 E2E] 歯車の小窓で OFF にした後、設定の窓を開き直すと mw-onoff-calOverlapMore の字が OFF
+- [x] #11 [実機 E2E] セクションの行の題の fontWeight が 700、タスクの行の題が 400
+- [x] #12 [実機 E2E] セクションの行の背景が、Shadow DOM の中で var(--mw-surface-2) を解いた色と同じで、rgba(0, 0, 0, 0) でない
+- [x] #13 [実機 E2E] 利用者がカレンダーの歯車の小窓の 9 行目（data-key="overlapMore"）のスイッチを押すと、そのスイッチの aria-checked が false になる
+- [x] #14 [実機 E2E] その小窓のスイッチで OFF にした後、時間の欄の「＋n」（[data-testid="cal-day"] [data-testid="cal-overflow"]）が 0 個に戻る
+- [x] #15 [実機 E2E] その小窓のスイッチで OFF にした後、今日の日の欄のその md の cal-block が 5 個に戻る
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る7か条（1 パイプ禁止 2 編集は編集ツールだけ 3 1回に1つ・関係する1件だけ 4 同じ失敗2回で原因を1行書く 5 別プログラム絡みは直接確かめる 6 目安と開始時刻を書く 7 長い出力を取り込まない）。目安 60 分（開始 19:51）。1 calendar-overlap spec 2 gantt-section spec 3 全件 4 壊して確かめる
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+実装(aa45974): calendar-overlap.e2e.ts(4場面 AC1-3,7-10,13-15)・gantt-section.e2e.ts(5場面 AC4,5,11,12)。各単独 4/5 passing。ログ: 場面1 column=[0,1,2,3,4] 幅82px、場面2 column=[0] ＋4 幅82px(5列で1列が狭い)。帯=rgb(240,241,243)=--mw-surface-2、題 left 410/410。スクショ task-112-gantt-section.png はモック6と見比べ未実施(未コミット)。全件: 52 spec 中 51 passed / 1 failed。失敗=calendar-settings.e2e.ts『カレンダーの設定(TASK-59) 3: 歯車→小窓に8行』(期待8行が TASK-111 の9行目で9行になった)。既存 spec のため直さず指揮AIへ: 期待を9行(最後が overlapMore)へ更新する task が必要。check-cycle/include-mode は落ちなかった。壊して確かめる: CalendarView の overlapMore 行を消すと場面2が落ちた(3 passing 1 failing)、戻して git diff --stat src は空。仮定: なし。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+実機 E2E 2 spec を追加し合格。全件 51/52、残り 1 件は TASK-111 起因の calendar-settings 行数期待(8→9)。
+<!-- SECTION:FINAL_SUMMARY:END -->
