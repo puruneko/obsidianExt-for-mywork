@@ -191,6 +191,17 @@ describe('mergeSettings', () => {
     expect(text.errors[0]).toContain('refreshDelayMs')
   })
 
+  it('TASK-100 AC1: calendar.showTodo・showCarry・showAllday の既定は true。false は読み、文字は既定の true のまま errors 1 件（文に calendar.showTodo を含む）', () => {
+    expect(mergeSettings(undefined).settings.calendar).toEqual({ showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true })
+    const saved = mergeSettings({ calendar: { showCarry: false } })
+    expect(saved.settings.calendar).toEqual({ showWeekend: true, showLineTime: false, showTodo: true, showCarry: false, showAllday: true })
+    expect(saved.errors).toEqual([])
+    const text = mergeSettings({ calendar: { showTodo: 'false' } })
+    expect(text.settings.calendar.showTodo).toBe(true)
+    expect(text.errors).toHaveLength(1)
+    expect(text.errors[0]).toContain('calendar.showTodo')
+  })
+
   it('返した設定を書き換えても既定は変わらない', () => {
     const { settings } = mergeSettings(undefined)
     settings.parser.hiddenHeadings.push('X')

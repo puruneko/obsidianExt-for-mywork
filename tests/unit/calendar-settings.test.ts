@@ -4,14 +4,32 @@ import { mergeSettings } from '../../src/settings/settings'
 
 const fresh = () => mergeSettings(undefined).settings
 
-describe('calendarSettingItems（設定の小窓の 5 行）', () => {
-  it('AC2: 既定の設定 → 5 行で、key の並びが businessHours・lunch・showLineTime・todoRows・monthRows', () => {
+describe('calendarSettingItems（設定の小窓の 8 行）', () => {
+  it('TASK-100 AC2（旧 AC2 の 5 行の期待を含む）: 既定の設定 → 8 行で、key の並びが businessHours・lunch・showLineTime・todoRows・monthRows・showTodo・showCarry・showAllday', () => {
     const items = calendarSettingItems(fresh())
-    expect(items.map((i) => i.key)).toEqual(['businessHours', 'lunch', 'showLineTime', 'todoRows', 'monthRows'])
-    expect(items.map((i) => i.label)).toEqual(['営業時間', '昼休み', '線の予定に時刻を出す', '今日やるに出す行の数', '月の表示の 1 日に出す行の数'])
+    expect(items.map((i) => i.key)).toEqual(['businessHours', 'lunch', 'showLineTime', 'todoRows', 'monthRows', 'showTodo', 'showCarry', 'showAllday'])
+    expect(items.map((i) => i.label)).toEqual([
+      '営業時間',
+      '昼休み',
+      '線の予定に時刻を出す',
+      '今日やるに出す行の数',
+      '月の表示の 1 日に出す行の数',
+      '今日やるを出す',
+      '持ち越しを出す',
+      '全日を出す',
+    ])
     expect(items[2]).toMatchObject({ type: 'switch', value: false })
     expect(items[3]).toMatchObject({ type: 'number', value: 5, min: 3, max: 8, step: 1 })
     expect(items[4]).toMatchObject({ type: 'number', min: 2, max: 8, step: 1 })
+    expect(items[5]).toEqual({ key: 'showTodo', type: 'switch', label: '今日やるを出す', value: true })
+    expect(items[6]).toEqual({ key: 'showCarry', type: 'switch', label: '持ち越しを出す', value: true })
+    expect(items[7]).toEqual({ key: 'showAllday', type: 'switch', label: '全日を出す', value: true })
+  })
+
+  it('TASK-100 AC2: 持ち越しを false にすると、小窓の 7 行目の value が false', () => {
+    const s = fresh()
+    s.calendar.showCarry = false
+    expect(calendarSettingItems(s)[6]).toEqual({ key: 'showCarry', type: 'switch', label: '持ち越しを出す', value: false })
   })
 
   it('営業時間は設定の workdayStart・workdayEnd。昼休みが null のときは 12:00〜13:00 を出す', () => {
@@ -34,6 +52,19 @@ describe('calendarSettingItems（設定の小窓の 5 行）', () => {
 })
 
 describe('applyCalendarSetting（小窓で変えた値を設定に入れる）', () => {
+  it('TASK-100 AC3: showTodo・showCarry・showAllday は false で false になり、真偽でない値では変わらない', () => {
+    const s = fresh()
+    for (const key of ['showTodo', 'showCarry', 'showAllday'] as const) {
+      applyCalendarSetting(s, key, false)
+      expect(s.calendar[key]).toBe(false)
+      applyCalendarSetting(s, key, 'no')
+      applyCalendarSetting(s, key, 1)
+      expect(s.calendar[key]).toBe(false)
+      applyCalendarSetting(s, key, true)
+      expect(s.calendar[key]).toBe(true)
+    }
+  })
+
   it('AC3: todoRows 7 → layoutRules.allday.todoRows が 7。99 は変わらない', () => {
     const s = fresh()
     applyCalendarSetting(s, 'todoRows', 7)
@@ -91,10 +122,10 @@ describe('applyCalendarSetting（小窓で変えた値を設定に入れる）',
 })
 
 describe('mergeSettings：calendar', () => {
-  it('既定は { showWeekend: true, showLineTime: false }。真偽でない保存値は既定のまま', () => {
-    expect(fresh().calendar).toEqual({ showWeekend: true, showLineTime: false })
+  it('既定は { showWeekend: true, showLineTime: false, showTodo・showCarry・showAllday: true }。真偽でない保存値は既定のまま', () => {
+    expect(fresh().calendar).toEqual({ showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true })
     const { settings, errors } = mergeSettings({ calendar: { showWeekend: 'no', showLineTime: true } })
-    expect(settings.calendar).toEqual({ showWeekend: true, showLineTime: true })
+    expect(settings.calendar).toEqual({ showWeekend: true, showLineTime: true, showTodo: true, showCarry: true, showAllday: true })
     expect(errors).toHaveLength(1)
   })
 })

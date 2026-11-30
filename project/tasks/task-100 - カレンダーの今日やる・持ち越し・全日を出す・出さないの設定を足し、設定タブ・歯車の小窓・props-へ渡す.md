@@ -1,15 +1,16 @@
 ---
 id: TASK-100
 title: カレンダーの今日やる・持ち越し・全日を出す・出さないの設定を足し、設定タブ・歯車の小窓・props へ渡す
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 15:12'
+updated_date: '2026-11-30 01:59'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
   - unit
+  - 'review:unreviewed'
 milestone: m-32
 dependencies:
   - TASK-99
@@ -92,10 +93,61 @@ ordinal: 100000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: `mergeSettings(undefined).settings.calendar` が `{ showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true }`。`{ calendar: { showTodo: 'false' } }` は `showTodo` が true のまま errors 1 件（`tests/unit/settings.test.ts`）
-- [ ] #2 単体: `calendarSettingItems` が 8 行で、key が `businessHours`・`lunch`・`showLineTime`・`todoRows`・`monthRows`・`showTodo`・`showCarry`・`showAllday` の順、6〜8 行目の label が `今日やるを出す`・`持ち越しを出す`・`全日を出す`（既存の 5 行の期待を残したまま広げた。`tests/unit/calendar-settings.test.ts`）
-- [ ] #3 単体: `applyCalendarSetting(s, 'showTodo' | 'showCarry' | 'showAllday', false)` でその値が false になり、真偽でない値では変わらない
-- [ ] #4 静的: `CalendarView.ts` の `buildProps` が `showTodo`・`showCarry`・`showAllday` を `settings.calendar` から渡し、`setting-tab.ts` の `calendarLook` に `calShowTodo`・`calShowCarry`・`calShowAllday` の `switchRow` が既存の 2 つの後ろにこの順である
-- [ ] #5 文書: spec doc-20 の 1.2 の表と 1.4 の小窓の行が、3 つのスイッチ（既定 ON・▾ で隠すのとは別）と小窓の 8 行になっている
-- [ ] #6 `npm run check` と `npm run test:unit` が終了コード 0
+- [x] #1 単体: `mergeSettings(undefined).settings.calendar` が `{ showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true }`。`{ calendar: { showTodo: 'false' } }` は `showTodo` が true のまま errors 1 件（`tests/unit/settings.test.ts`）
+- [x] #2 単体: `calendarSettingItems` が 8 行で、key が `businessHours`・`lunch`・`showLineTime`・`todoRows`・`monthRows`・`showTodo`・`showCarry`・`showAllday` の順、6〜8 行目の label が `今日やるを出す`・`持ち越しを出す`・`全日を出す`（既存の 5 行の期待を残したまま広げた。`tests/unit/calendar-settings.test.ts`）
+- [x] #3 単体: `applyCalendarSetting(s, 'showTodo' | 'showCarry' | 'showAllday', false)` でその値が false になり、真偽でない値では変わらない
+- [x] #4 静的: `CalendarView.ts` の `buildProps` が `showTodo`・`showCarry`・`showAllday` を `settings.calendar` から渡し、`setting-tab.ts` の `calendarLook` に `calShowTodo`・`calShowCarry`・`calShowAllday` の `switchRow` が既存の 2 つの後ろにこの順である
+- [x] #5 文書: spec doc-20 の 1.2 の表と 1.4 の小窓の行が、3 つのスイッチ（既定 ON・▾ で隠すのとは別）と小窓の 8 行になっている
+- [x] #6 `npm run check` と `npm run test:unit` が終了コード 0
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 絶対守る 7 か条（governance-001 より写し）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードを見て要約の行だけを読む。見えなかった部分のためにもう一度動かさない。
+2. ファイルの編集は編集ツール（Edit / Write）だけ。sed -i・ヒアドキュメント・cat > で書き換えない。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、最初のエラー行を読み原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 40 分（開始 10:56）。目安の 2 倍（12:16）を過ぎたら止まりの報告を書いて止まる。
+7. 長い出力を取り込まない。git status・grep -c・grep -n を使い、会話には「したこと → 次にすること」の 1 行だけ書く。
+
+## 計画（変えるファイル・順番・確かめ方）
+前提の確認（完了）: calendar dist の showCarry 1 件・M48 は 4/4 done・settings.ts の 1 件（58 行目。task の 56 行目は古い行番号）・CalendarView.ts の 178 行目・calendar-settings.ts の 21 行目。着手時の全件（単体・check）は、この後に記録する。
+
+1. src/settings/settings.ts: 型と既定に showTodo・showCarry・showAllday を足す（既定 true）。
+2. src/bridge/calendar-settings.ts: 小窓の 8 行（既存 5 行の後ろに 3 行）、applyCalendarSetting に 3 つの case。
+3. src/obsidian/views/CalendarView.ts buildProps: 3 つを settings.calendar から渡す。
+4. src/obsidian/setting-tab.ts calendarLook: calShowTodo・calShowCarry・calShowAllday の switchRow を既存 2 つの後ろに。
+5. tests/unit/calendar-settings.test.ts: 5 行の期待を 8 行に広げる（消さない）と applyCalendarSetting の場面を足す。tests/unit/settings.test.ts に既定と文字の 1 件。
+6. spec doc-20: 1.2 の表 50 行目と 1.4 の 112 行目を、8 行と 3 つのスイッチに直す。
+7. npm run test:unit と npm run check を、ログのファイルに出して終了コードを見る。ビルドはしない。
+
+## 仮定
+- 名前・既定・置き場所は task の 1.1 のとおり。desc の文は task（モック 20 と同じ）のとおり。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-100・実装 AI）
+- 着手時の全件: 単体 532 件合格（38 files）・npm run check 終了コード 0（0 ERRORS 1 WARNINGS。警告は着手前からある tsconfig の svelte 入力の警告）。
+- 終了時の全件: 単体 535 件合格（38 files。+3 は TASK-100 の AC2・AC3 の場面）・check 終了コード 0（0 ERRORS 1 WARNINGS）。
+- 変えたファイル: src/settings/settings.ts（型・既定）、src/bridge/calendar-settings.ts（小窓の 8 行・applyCalendarSetting の 3 case）、src/obsidian/views/CalendarView.ts（buildProps の 3 つ）、src/obsidian/setting-tab.ts（calendarLook の 3 つの switchRow）、tests/unit/calendar-settings.test.ts・tests/unit/settings.test.ts、spec doc-20（1.2 の表・1.4 の小窓の行）。
+- 行番号の違い（条件は満たす）: settings.ts の型は 58 行目（task は 56）、spec doc-20 の 1.4 の行は 115 行目（task は 112）。CalendarView の showLineTime は 178 行目（task は 160 付近）。
+- 置き換え（単体）: calendar-settings.test.ts の「AC2: 既定の設定 → 5 行」を「TASK-100 AC2（旧 AC2 の 5 行の期待を含む）」に置き換えた。前の 5 つの key・label・items[2]〜[4] の期待は残し、8 行の期待を足した。
+- 広げた（単体）: calendar-settings.test.ts の「mergeSettings：calendar > 既定は」の完全一致は、5 項目から 8 項目の形に更新（同じ検査を保つ。弱めていない）。
+- 判断: 小窓の 3 行の既定の value は s.calendar の値をそのまま読む（写しを作らない）。applyCalendarSetting は showLineTime と同じ形（boolean のときだけ入れる）。
+- 仮定: desc の文は task（モック 20 と同じ）のとおり。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+したこと: 設定 calendar.showTodo・showCarry・showAllday（既定 true）を settings.ts に足し、小窓の 8 行（既存 5 行の後ろ）・設定タブ calendarLook の 3 つのスイッチ（calShowTodo・calShowCarry・calShowAllday）・buildProps の 3 つの props を配線した。spec doc-20 の 1.2 の表と 1.4 の行を直した。
+確かめ方: npm run test:unit 535 件合格（着手時 532）・npm run check 終了コード 0（エラー 0・警告 1 は着手前と同じ）。ビルドはしていない（task の決まりどおり）。
+基準とテストの対応: AC1 → settings.test.ts「TASK-100 AC1」。AC2 → calendar-settings.test.ts「TASK-100 AC2」。AC3 → calendar-settings.test.ts「TASK-100 AC3」。AC4 → 静的（setting-tab.ts 477〜498 行目の並び・CalendarView.ts 179〜181 行目）。AC5 → spec doc-20 の 1.2・1.4。AC6 → 単体・check の終了コード 0。
+仕様から外れた判断: なし（task の名前・既定・置き場所のとおり）。
+残っていること: 実機での確かめは TASK-101。
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -476,6 +476,27 @@ export class MyworkSettingTab extends PluginSettingTab {
     el.createEl('div', { text: 'カレンダーの見た目', cls: 'mw-subheading' })
     this.switchRow(el, { id: 'calShowWeekend', name: '土日を出す', value: this.s.calendar.showWeekend, apply: (on) => (this.s.calendar.showWeekend = on) })
     this.switchRow(el, { id: 'calShowLineTime', name: '線の予定に時刻を出す', value: this.s.calendar.showLineTime, apply: (on) => (this.s.calendar.showLineTime = on) })
+    this.switchRow(el, {
+      id: 'calShowTodo',
+      name: '今日やるを出す',
+      desc: '終日欄の「今日やる」を出します。OFF にすると見出しごと出しません（▾ で隠すのとは別）',
+      value: this.s.calendar.showTodo,
+      apply: (on) => (this.s.calendar.showTodo = on),
+    })
+    this.switchRow(el, {
+      id: 'calShowCarry',
+      name: '持ち越しを出す',
+      desc: '終日欄の「持ち越し」（前の日にできなかった予定の写し）を出します。OFF にすると見出しごと出しません',
+      value: this.s.calendar.showCarry,
+      apply: (on) => (this.s.calendar.showCarry = on),
+    })
+    this.switchRow(el, {
+      id: 'calShowAllday',
+      name: '全日を出す',
+      desc: '終日欄の「全日」を出します。OFF にすると見出しごと出しません',
+      value: this.s.calendar.showAllday,
+      apply: (on) => (this.s.calendar.showAllday = on),
+    })
   }
 
   /** ガントの見た目の 3 つ。値は plugin.settings.gantt.look の 1 か所だけ（ガントの「表示」の小窓と同じデータ）。空なら既定 */

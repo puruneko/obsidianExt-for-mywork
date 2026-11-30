@@ -55,7 +55,7 @@ export interface MyworkSettings {
   notifications: boolean
   ics: { mode: 'manual' | 'url'; folder: string; url: string }
   gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour'; look: GanttLookSetting }
-  calendar: { showWeekend: boolean; showLineTime: boolean }
+  calendar: { showWeekend: boolean; showLineTime: boolean; showTodo: boolean; showCarry: boolean; showAllday: boolean }
   dashboard: {
     sortMode: 'priority' | 'nextMilestone' | 'standard'
     /** 並びの既定を「優先度」に移し終えたか（今までの利用者の「標準」を 1 回だけ優先度へ移す。TASK-71） */
@@ -83,7 +83,7 @@ export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSe
   notifications: true,
   ics: { mode: 'manual', folder: '外部予定/', url: '' },
   gantt: { writeTarget: 'plan', scale: 'day', look: {} },
-  calendar: { showWeekend: true, showLineTime: false },
+  calendar: { showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true },
   dashboard: { sortMode: 'priority', sortModeMigrated: false, views: [], currentView: '', groupByFolder: false },
   recentShelves: [],
 })

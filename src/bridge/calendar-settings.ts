@@ -12,7 +12,7 @@ const DEFAULT_LUNCH = { start: '12:00', end: '13:00' }
 const TODO_ROWS = { min: 3, max: 8 }
 const MONTH_ROWS = { min: 2, max: 8 }
 
-/** 小窓の 5 行（この順）。値は設定から読む */
+/** 小窓の 8 行（この順）。値は設定から読む */
 export function calendarSettingItems(s: MyworkSettings): CalendarSettingItem[] {
   const lunch = s.parser.lunch ?? DEFAULT_LUNCH
   return [
@@ -35,6 +35,9 @@ export function calendarSettingItems(s: MyworkSettings): CalendarSettingItem[] {
       ...MONTH_ROWS,
       step: 1,
     },
+    { key: 'showTodo', type: 'switch', label: '今日やるを出す', value: s.calendar.showTodo },
+    { key: 'showCarry', type: 'switch', label: '持ち越しを出す', value: s.calendar.showCarry },
+    { key: 'showAllday', type: 'switch', label: '全日を出す', value: s.calendar.showAllday },
   ]
 }
 
@@ -63,6 +66,15 @@ export function applyCalendarSetting(s: MyworkSettings, key: string, value: unkn
     }
     case 'showLineTime':
       if (typeof value === 'boolean') s.calendar.showLineTime = value
+      return
+    case 'showTodo':
+      if (typeof value === 'boolean') s.calendar.showTodo = value
+      return
+    case 'showCarry':
+      if (typeof value === 'boolean') s.calendar.showCarry = value
+      return
+    case 'showAllday':
+      if (typeof value === 'boolean') s.calendar.showAllday = value
       return
     case 'todoRows':
       if (isIntIn(value, TODO_ROWS)) s.layoutRules = { ...s.layoutRules, allday: { ...s.layoutRules.allday, todoRows: value } }

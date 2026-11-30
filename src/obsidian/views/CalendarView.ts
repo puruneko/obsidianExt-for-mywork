@@ -176,6 +176,9 @@ export class MyworkCalendarView extends ItemView {
         this.refresh()
       },
       showLineTime: settings.calendar.showLineTime,
+      showTodo: settings.calendar.showTodo,
+      showCarry: settings.calendar.showCarry,
+      showAllday: settings.calendar.showAllday,
       settingItems: calendarSettingItems(settings),
       onSettingChange: (key: string, value: unknown) => {
         applyCalendarSetting(settings, key, value)
