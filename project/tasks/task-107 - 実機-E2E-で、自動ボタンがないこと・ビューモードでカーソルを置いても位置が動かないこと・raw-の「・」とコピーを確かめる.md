@@ -1,16 +1,16 @@
 ---
 id: TASK-107
 title: 実機 E2E で、自動ボタンがないこと・ビューモードでカーソルを置いても位置が動かないこと・raw の「・」とコピーを確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-30 03:07'
+updated_date: '2026-11-30 03:36'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
   - obsidian
   - e2e
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-34
 dependencies:
   - TASK-106
@@ -128,6 +128,8 @@ ordinal: 107000
 - commands.e2e.ts の「わからない の行」（15 件のうち）は、1 回目の失敗（openContextMenu で行が見つからない）の原因を 1 行で書いてから直した（「：」は SEP の装飾で画面の文字に出ない）。直した後は 15 件通過。
 - 置き換えの対応: commands.e2e.ts の openContextMenu の行の探し方（画面の文字で探す）に「：」「:」を外す比べ方を足した。確かめる内容は変えていない。
 - 件数: 単体 559 通過（着手時 551・TASK-106 の +8）。npm run check 終了コード 0。
+
+レビュー-001 合格: AC7『commands を変えずに通す』は、ラベルの区切り『：』が SEP 装飾で画面の文字に出ず行が探せなくなったため満たせず、行の探し方だけ『：』『:』を外して比べる形にした。判断理由は妥当（記録済みの原因 1 行）で、確かめの中身（解決にするが出る・選ぶと『わかった：』）は不変で弱まっていない。場面 3 は editor 側の不具合（TASK-88）が直ってから 3 回通過。
 <!-- SECTION:NOTES:END -->
 
 ## Comments

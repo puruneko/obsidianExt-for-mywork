@@ -1,16 +1,16 @@
 ---
 id: TASK-106
 title: ダッシュボードの案件の VM に、優先度・5 つの数・プロパティの表・超過・待ち・進行中のプレビューを入れる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-30 02:46'
+updated_date: '2026-11-30 03:36'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - unit
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-34
 dependencies:
   - TASK-105
@@ -117,6 +117,8 @@ ordinal: 106000
 - 型: VM の props・preview・counts は任意項目なので、単体テストでは非 null 断言（!）で読む。
 - 着手時の件数: 単体 551 通過・npm run check 0 エラー 1 警告（既存の tsconfig の警告）。
 - 終わった時の件数: 単体 559 通過（+8）・npm run check 0 エラー 1 警告（変化なし）。
+
+レビュー-001 合格: priority・counts・props・preview は dashboard の dist の types.d.ts（ProjectVM の priority?・counts?・props?・preview?）と一致。既存の項目・期待は不変。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

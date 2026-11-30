@@ -1,16 +1,16 @@
 ---
 id: TASK-109
 title: ダッシュボードの実機 E2E を、1 行目の札と数・既定の展開・プロパティの表・プレビューの確かめに置き換え、全件を通す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-30 03:35'
+updated_date: '2026-11-30 03:36'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-34
 dependencies:
   - TASK-108
@@ -117,6 +117,8 @@ ordinal: 109000
 - 件数: 単体 559 通過（変えず）。npm run check 終了コード 0。全件の実機 E2E: 50 spec ファイル中 50 通過（2 回目・bcu71ieia。1 回目は keep-position の 1 件だけ失敗し、直した後に通った）。
 - M56 の 12 件（dashboard 4・now 1・views-look 1・commands 1・date-helper 1・include-mode 2・include-view 2）: すべて通過を確かめた。
 - 注意: 全件の実行ログに calendar-ops.e2e.ts の WARN（scrollIntoView が null）が出ているが、その spec は通っている（この変更とは別。ほかの課題として記録）。
+
+レビュー-001 合格: 置き換えの 4 場面は、置く・書く・ファイル・次の区切りを表の行で確かめ、1 行目に db-location・db-next が 0 個という確かめが増えた。『置き場所を押して開く』は dashboard の決定で動きが無くなったため値の確かめに置換（plan doc-30 の仮定どおり）。開いた案件を閉じて戻す処理は後続 spec への影響を防ぐ。keep-position は『閉じている最初の三角』で、優先度つき案件が既定で開く新仕様に合い、開閉が保たれる事実は同じ。date-helper 幅 400（editor TASK-80）・now.e2e 見出しは『▸ 今日の完了』と件数（別要素）を分けて確かめ弱まっていない。依存は task 本体では TASK-108（Implemented で着手）。M56 は 4 task とも合格。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

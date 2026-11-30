@@ -1,16 +1,16 @@
 ---
 id: TASK-108
 title: 差し込みの実機 E2E を、薄い枠とヘッダー（開く・中身・変える）の確かめに置き換え、ヘッダーの操作の場面を足す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-30 03:12'
+updated_date: '2026-11-30 03:36'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-34
 dependencies:
   - TASK-107
@@ -106,6 +106,8 @@ ordinal: 108000
 - 結果（実機）: include-mode 10 件通過・include-head 6 件を 3 回続けて通過・include-view 7 件通過・include 6 件通過（変えていない）。check 終了コード 0。
 - 件数: 単体は変えていない（559 通過のまま）。
 - 測った値: 場面 1 の枠の色の透明度は 0.6（±0.01 の範囲内で通過）。場面 4 の「開く」は高さ 20px・opacity 1。
+
+レビュー-001 合格: include-mode 場面 1 は罫線 0→1px・色の透明度 0.6±0.01・角丸 4px・ヘッダー 1 個・左端 8〜10px と事実が増え、場面 4 はホバー前から opacity 1・pointer-events auto・高さ 20px と押下で元のパスを確認（ホバーのチップ廃止に合わせた置き換えで、弱まっていない）。include-view の末尾の比べ方は『値 2026-11-17 の直後の列』で、行末の装飾に左右されず、カーソルが末尾にある事実は保たれる。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
