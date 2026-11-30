@@ -1,17 +1,12 @@
 ---
 id: TASK-115
 title: 実機 E2E で、差し込みの枠なし・左の 3px の線・折り返しと、会議メモのテンプレが書く 4 通りの縦線が 1 本にそろうことを確かめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-30 10:33'
-updated_date: '2026-11-30 10:42'
+updated_date: '2026-11-30 11:57'
 labels:
-  - 'implementationDifficulty:5'
-  - 'reviewDifficulty:6'
-  - obsidian
-  - e2e
-  - editor
-  - ui
+  - 'review:unreviewed'
 milestone: m-37
 dependencies:
   - TASK-114
@@ -78,20 +73,54 @@ ordinal: 115000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [実機 E2E] include-mode.e2e.ts の場面 1 が、上の線 0px・左の線 3px solid・角丸 0px を確かめる形に置き換わって通る
-- [ ] #2 [実機 E2E] 同じ場面 1 で、背景が透明・帯 0 個・ヘッダー 1 つの前の確かめが残り、中の最初の行の左端が外の行の左端 + 13〜15px
-- [ ] #3 [実機 E2E] 場面 ①（関係者なし・EVENT なし。カーソルは ## 宿題 の行末）の見出し 1 の次の 3 行の .mw-lt-sep の left の差が 1px 以下
-- [ ] #4 [実機 E2E] 場面 ① の 3 行で、見えている .list-bullet が 0 個
-- [ ] #5 [実機 E2E] 場面 ① の 3 行の innerText に @・:・： がない
-- [ ] #6 [実機 E2E] 場面 ① の関係者の行に「だれと？」が出る
-- [ ] #7 [実機 E2E] 場面 ②（関係者 2 人・EVENT・リンクあり）の 4 行の left の差が 1px 以下
-- [ ] #8 [実機 E2E] 場面 ③（関係者なし・EVENT あり）の 4 行の left の差が 1px 以下
-- [ ] #9 [実機 E2E] 場面 ④（場面 ① でカーソルを見出し 1 の行末に置く）の 3 行の left の差が 1px 以下
-- [ ] #10 [実機 E2E] 場面 ④ で、2 秒後に測り直した left が最初の値から 0.5px より動かない
-- [ ] #11 [実機 E2E] 場面 ⑤ の差し込みの borderLeftWidth が 3px、borderTopWidth が 0px
-- [ ] #12 [実機 E2E] 場面 ⑥ で、全角 200 字の行がある差し込みの中の .cm-scroller の scrollWidth - clientWidth が 1 以下
-- [ ] #13 [実機 E2E] 場面 ⑥ で、その 200 字の行の高さが 1 行の高さの 2 倍以上（折り返している）
-- [ ] #14 [実機 E2E] 場面 ⑦ で、利用者が「▾ 中身」を押すと .mw-include の高さが 22px ±1px になり、左の線は 3px のまま
-- [ ] #15 [記録] 場面 ①〜④ の left の配列（2 秒後の分も）・場面 ⑥ の中の .cm-content の max-width と幅・include-mode 場面 1 の前 → 後の表が実装メモにある
-- [ ] #16 [全件] include-view・include・include-head・editor-20261129 を 1 つずつ動かし、そのあと実機 E2E の全件を 1 回動かして、落ちた spec を doc-31 の 5.3 のとおり扱った
+- [x] #1 [実機 E2E] include-mode.e2e.ts の場面 1 が、上の線 0px・左の線 3px solid・角丸 0px を確かめる形に置き換わって通る
+- [x] #2 [実機 E2E] 同じ場面 1 で、背景が透明・帯 0 個・ヘッダー 1 つの前の確かめが残り、中の最初の行の左端が外の行の左端 + 13〜15px
+- [x] #3 [実機 E2E] 場面 ①（関係者なし・EVENT なし。カーソルは ## 宿題 の行末）の見出し 1 の次の 3 行の .mw-lt-sep の left の差が 1px 以下
+- [x] #4 [実機 E2E] 場面 ① の 3 行で、見えている .list-bullet が 0 個
+- [x] #5 [実機 E2E] 場面 ① の 3 行の innerText に @・:・： がない
+- [x] #6 [実機 E2E] 場面 ① の関係者の行に「だれと？」が出る
+- [x] #7 [実機 E2E] 場面 ②（関係者 2 人・EVENT・リンクあり）の 4 行の left の差が 1px 以下
+- [x] #8 [実機 E2E] 場面 ③（関係者なし・EVENT あり）の 4 行の left の差が 1px 以下
+- [x] #9 [実機 E2E] 場面 ④（場面 ① でカーソルを見出し 1 の行末に置く）の 3 行の left の差が 1px 以下
+- [x] #10 [実機 E2E] 場面 ④ で、2 秒後に測り直した left が最初の値から 0.5px より動かない
+- [x] #11 [実機 E2E] 場面 ⑤ の差し込みの borderLeftWidth が 3px、borderTopWidth が 0px
+- [x] #12 [実機 E2E] 場面 ⑥ で、全角 200 字の行がある差し込みの中の .cm-scroller の scrollWidth - clientWidth が 1 以下
+- [x] #13 [実機 E2E] 場面 ⑥ で、その 200 字の行の高さが 1 行の高さの 2 倍以上（折り返している）
+- [x] #14 [実機 E2E] 場面 ⑦ で、利用者が「▾ 中身」を押すと .mw-include の高さが 22px ±1px になり、左の線は 3px のまま
+- [x] #15 [記録] 場面 ①〜④ の left の配列（2 秒後の分も）・場面 ⑥ の中の .cm-content の max-width と幅・include-mode 場面 1 の前 → 後の表が実装メモにある
+- [x] #16 [全件] include-view・include・include-head・editor-20261129 を 1 つずつ動かし、そのあと実機 E2E の全件を 1 回動かして、落ちた spec を doc-31 の 5.3 のとおり扱った
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+7か条: 1 パイプ禁止 2 編集は編集ツールのみ 3 1回1変更・1件テスト 4 同じ失敗2回で止める 5 別プログラム絡みは直接確認 6 目安時間 7 長い出力を取り込まない。目安 60 分（開始 20:46）。1 include-mode 場面1置換 2 editor-20261130.e2e.ts 新規（下書きを元に、meetingNoteText import） 3 単独実行→関連spec→全件
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+実装メモ（M64・TASK-115）
+■ 実機の測定（ログ [TASK-115 場面 n]。値は実機で測った。差は全部 0.00px）
+- 場面 ① 関係者なし・EVENT なし（カーソル ## 宿題）: left [452.02,452.02,452.02] 差 0.00px、2 秒後も同じ。bullet [0,0,0]。innerText ["実施日時2026-11-30T10:00/11:00","関係者だれと？","案件"]
+- 場面 ② 関係者 2 人・EVENT・リンクあり: 4 本 452.02 差 0.00px、2 秒後 同じ
+- 場面 ③ 関係者なし・EVENT あり: 4 本 452.02 差 0.00px、2 秒後 同じ
+- 場面 ④ ① でカーソルを見出し 1 の行末: 3 本 452.02 差 0.00px、2 秒後の変化 0
+- 場面 ⑥ 差し込み: scrollWidth-clientWidth 0、200 字の行の高さ 144px（line-height 24px の 6 倍）、中の .cm-content の max-width 700px・幅 570px（記録のみ）
+- 場面 ⑦ たたむと高さ 22px・左の線 3px
+- スクリーンショット tests/obs-e2e/screenshots/task-115-meeting-1/2.png（コミットしない）。モック 5 と見比べ、縦線が 1 本の直線で記号・@ が見えないことを確認
+■ include-mode 場面 1 の置き換え表（消して弱めない）
+前: 薄い枠 borderTop '1px'・色の透明度 0.59〜0.61・角丸 4px・背景透明・帯 0・ヘッダー 1・左端 +8〜10px
+後: borderTop '0px'・borderLeftWidth '3px'・borderLeftStyle 'solid'・角丸 '0px'・背景透明（残す）・帯 0（残す）・ヘッダー 1（残す）・左端 +13〜15px（実測 14px。innerLeft 390・outerLeft 376）。色の透明度の確かめは、枠が無くなったので線の太さ・種類に替えた（alphaOf は未使用で残した）
+前の名前「場面 1：ライブプレビューの差し込みは、1px の薄い枠…」→ 新「場面 1：…枠が無く（上の線 0・角丸 0）、左に 3px の線…13〜15px」
+■ AC と場面の対応: #1・#2 include-mode 場面 1／#3〜#6 editor-20261130 場面 ①／#7 ②／#8 ③／#9・#10 ④／#11 ⑤／#12・#13 ⑥／#14 ⑦
+■ 仮定・注意: 場面 ① の「@・:・： がない」は、値の日時（10:00/11:00）の時刻のコロンを除いて見る（値の分を取り除いてから確かめる）。TASK-93 の下書きは left の配列の記載なし（draft をベースに作成）。meetingNoteText の import は wdio で問題なく動いた
+■ 他 spec: include-view 7・include 6・include-head 6・editor-20261129 6 すべて通過。全件の実機 E2E は 53 spec・390 passing・failing 0（着手前の全件の件数は計測していない）
+■ 原因が editor 側のお知らせ: なし（差が 1px を超える所なし）
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+include-mode 場面 1 を枠なし・左 3px の線・13〜15px に置き換え、editor-20261130.e2e.ts（会議メモの 4 通り・差し込みの 3 場面）を追加。縦線の差は全場面 0.00px。全件 390 passing
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -65,6 +65,8 @@ async function frameCount(): Promise<number> {
  */
 async function frameLook(): Promise<{
   borderTop: string
+  borderLeftWidth: string
+  borderLeftStyle: string
   borderTopColor: string
   borderRadius: string
   background: string
@@ -82,6 +84,8 @@ async function frameLook(): Promise<{
     const outerLine = outer?.querySelector('.cm-line') as HTMLElement
     return {
       borderTop: cs.borderTopWidth,
+      borderLeftWidth: cs.borderLeftWidth,
+      borderLeftStyle: cs.borderLeftStyle,
       borderTopColor: cs.borderTopColor,
       borderRadius: cs.borderTopLeftRadius,
       background: cs.backgroundColor,
@@ -234,20 +238,22 @@ describe('差し込みの中を、外のモード・キー・候補に合わせ�
     await closeHelpers()
   })
 
-  // 置き換え（2026-11-29 の要望・markdownEditor M53 の TASK-86）: 外枠の罫線 0 → 薄い枠 1px・ヘッダーの追加・中の左端は 8〜10px（枠と余白の分）
-  it('場面 1：ライブプレビューの差し込みは、1px の薄い枠（--mw-line-2 の 60%）・角丸 4px・背景が透明・帯が 0 個で、ヘッダーが 1 つ。中の最初の行の左端は外の行の左端 + 8〜10px', async () => {
+  // 置き換え（2026-11-30 の要望・markdownEditor M60・TASK-115）: 薄い枠 1px・角丸 4px・左端 8〜10px → 枠なし（上 0・角丸 0）・左に 3px の線・左端 13〜15px。
+  // 背景が透明・帯 0 個・ヘッダー 1 つの確かめはそのまま残す
+  it('場面 1：ライブプレビューの差し込みは、枠が無く（上の線 0・角丸 0）、左に 3px の線・背景が透明・帯が 0 個で、ヘッダーが 1 つ。中の最初の行の左端は外の行の左端 + 13〜15px', async () => {
     expect((await viewState()).source).toBe(false)
     const look = await frameLook()
-    expect(look.borderTop).toBe('1px')
-    expect(alphaOf(look.borderTopColor)).toBeGreaterThanOrEqual(0.59)
-    expect(alphaOf(look.borderTopColor)).toBeLessThanOrEqual(0.61)
-    expect(look.borderRadius).toBe('4px')
+    console.log(`[TASK-115 include 場面 1] ${JSON.stringify(look)}`)
+    expect(look.borderTop).toBe('0px')
+    expect(look.borderLeftWidth).toBe('3px')
+    expect(look.borderLeftStyle).toBe('solid')
+    expect(look.borderRadius).toBe('0px')
     expect(look.background).toBe('rgba(0, 0, 0, 0)')
     expect(look.bands).toBe(0)
     expect(look.heads).toBe(1)
     const offset = look.innerLeft - look.outerLeft
-    expect(offset).toBeGreaterThanOrEqual(8)
-    expect(offset).toBeLessThanOrEqual(10)
+    expect(offset).toBeGreaterThanOrEqual(13)
+    expect(offset).toBeLessThanOrEqual(15)
   })
 
   it('場面 1（ソースモード）：Ctrl+Q でソースモードにすると、差し込みの枠（mw-include-host）が 0 個になり、囲みの文字が見え、md の文字は変わらない', async () => {
