@@ -97,23 +97,6 @@ async function frameLook(): Promise<{
   })
 }
 
-/**
- * 罫線の色の透明度（a）。Electron の getComputedStyle は rgba(r, g, b, a) か color(srgb r g b / a) の形で返すので、両方を読む。読めなければ null
- */
-function alphaOf(color: string): number | null {
-  const rgba = /^rgba?\(([^)]+)\)$/.exec(color.trim())
-  if (rgba) {
-    const parts = rgba[1].split(/[ ,\/]+/).filter((s) => s !== '')
-    return parts.length === 4 ? Number(parts[3]) : 1
-  }
-  const srgb = /^color\(srgb\s+([^)]+)\)$/.exec(color.trim())
-  if (srgb) {
-    const parts = srgb[1].split(/[ \/]+/).filter((s) => s !== '')
-    return parts.length === 4 ? Number(parts[3]) : 1
-  }
-  return null
-}
-
 /** 外のエディタの、画面に見えている文字（枠の中の文字は除く）。ソースモードでは囲みの ```include が見える */
 async function outerVisibleText(): Promise<string> {
   return browser.execute(() => {

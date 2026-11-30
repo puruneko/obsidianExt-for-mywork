@@ -1,12 +1,12 @@
 ---
 id: TASK-115
 title: 実機 E2E で、差し込みの枠なし・左の 3px の線・折り返しと、会議メモのテンプレが書く 4 通りの縦線が 1 本にそろうことを確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-30 10:33'
-updated_date: '2026-11-30 11:57'
+updated_date: '2026-11-30 11:58'
 labels:
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-37
 dependencies:
   - TASK-114
@@ -117,6 +117,8 @@ ordinal: 115000
 ■ 仮定・注意: 場面 ① の「@・:・： がない」は、値の日時（10:00/11:00）の時刻のコロンを除いて見る（値の分を取り除いてから確かめる）。TASK-93 の下書きは left の配列の記載なし（draft をベースに作成）。meetingNoteText の import は wdio で問題なく動いた
 ■ 他 spec: include-view 7・include 6・include-head 6・editor-20261129 6 すべて通過。全件の実機 E2E は 53 spec・390 passing・failing 0（着手前の全件の件数は計測していない）
 ■ 原因が editor 側のお知らせ: なし（差が 1px を超える所なし）
+
+レビュー（合格）: 場面 1 の置き換えは、上の線 0・左 3px solid・角丸 0・左端 +13〜15px に替わり、背景・帯・ヘッダーの確かめは残っている。前の色の透明度の確かめは枠が無くなったので不要（線の太さ・種類が代わり。確かめる事実は減っていない。値はモック・M60 の決まりの 3px solid）。場面 ①〜④（差 0.00px・3/4/4/3 行・2 秒後の変化 0）は 1px 以内・0.5px 以内で AC と合い、スクリーンショット task-115-meeting-2.png で縦線は 1 本の直線・記号なし。場面 ⑤〜⑦（左 3px・上 0px・折り返し 144px＝6 倍・あふれ 0・たたむと 22px±1・左 3px のまま）は AC の事実を確かめている。AC#5 の判断: 値の日時 10:00/11:00 の時刻のコロンは「名前と値の間の区切り記号（@・:・：）」ではなく値のデータなので、見える記号に数えない。テストは SCHEDULE の文字列そのものだけを取り除いており弱め過ぎではない（ほかのコロン・@ は落ちる）。AC の文は「区切りの @・:・：（値の日時の時刻のコロンは除く）」の意味と読む。任意: 取り除く前に 1 行目が SCHEDULE を含むことも確かめると、置き換えが空振りしないと分かる。必須（レビューで修正済み）: 未使用の alphaOf（include-mode.e2e.ts）を 1 行ずつ消した（テストの未使用宣言だけ。npm run check は終了 0・エラー 0）。全件 390 passing の記録（53 spec・failing 0）を確認（再実行せず）。build 不実行・governance・main.js・styles.css・dist はコミットに入らず。署名 Opus 5.5。M64 完了。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
