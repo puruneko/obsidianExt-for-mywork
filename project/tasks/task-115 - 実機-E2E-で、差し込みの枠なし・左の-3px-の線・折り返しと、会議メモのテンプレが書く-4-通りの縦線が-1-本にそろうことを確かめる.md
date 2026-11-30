@@ -1,0 +1,96 @@
+---
+id: TASK-115
+title: 実機 E2E で、差し込みの枠なし・左の 3px の線・折り返しと、会議メモのテンプレが書く 4 通りの縦線が 1 本にそろうことを確かめる
+status: To Do
+assignee: []
+created_date: '2026-11-30 10:33'
+labels:
+  - 'implementationDifficulty:5'
+  - 'reviewDifficulty:6'
+  - obsidian
+  - e2e
+  - editor
+  - ui
+milestone: m-37
+dependencies:
+  - TASK-114
+references:
+  - doc-31
+priority: high
+ordinal: 115000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**なぜ必要か**: 要望（2026-11-30 の「## editor」2・3 つ目）①「include が横スクロールになってしまって呼び元の md と一体化感が無い。囲わずに header だけ残して左に MTG メモと同じように縦の線（薄灰色）」②「会議メモのテンプレで、@実施日時、@関係者、案件がリストで連続しているところがプレビューモードで縦線がズレる（特に @関係者の部分）」。markdownEditor M60・M61 が直し、TASK-93 が実機で 1 回だけ下書きで確かめる。**このリポジトリの正式な実機 E2E として残す**（前回 TASK-88 は「デモで通って実機で 21px ずれた」。20261129 の教訓 4）。会議メモは、**テンプレ（`src/features/meeting.ts` の `meetingNoteText`）が書く 4 通り（関係者なし・あり、@EVENT なし・あり、見出し 1 の下。カーソルが揃えの行の外・見出し 1 の上）を実機で測る**。今の `include-mode.e2e.ts` の場面 1 は「薄い枠 1px」を確かめているので、消して弱めずに置き換える。見た目の正は **モック 4（差し込み）・モック 5（会議メモ）**。
+
+**着手の前に確かめること**（成り立たなければ止まり、実装メモに書く）:
+- TASK-114 が Done。markdownEditor M61 の dist: `grep -c "lineWrapping" ../markdownEditor-for-mywork/dist/index.js` が 1 以上。markdownEditor の TASK-92 の直しが dist にある: `grep -c "meta.valueTo <= meta.valueFrom) continue" ../markdownEditor-for-mywork/src/decorate/align.ts` が 0（src で確かめる）で、`ls -l --time-style=+'%m-%d %H:%M' ../markdownEditor-for-mywork/dist/index.js` が TASK-93 のコミットの時刻より後。
+- 下書き: `ls /tmp/ai-t93/editor-20261130-draft.e2e.ts`（markdownEditor の TASK-93 が残す）。**無くても進める**（下の場面から作る。`/tmp` は消えることがある）。あれば読み、TASK-93 の実装メモの left の配列（`backlog task view TASK-93 --plain`。markdownEditor の直下）を実装メモに写す。
+- `grep -n "export function meetingNoteText" src/features/meeting.ts` が 23 行（入力 `MeetingNoteInput`＝`title`・`schedule`・`people`・`event`・`projectLink`。8〜17 行）。関係者が空なら `- @関係者:`（27 行）、`event` が null なら @EVENT の行を書かない（29 行）、`projectLink` が null なら `- 案件：`（31 行）。
+- 写す元: `tests/obs-e2e/editor-20261129.e2e.ts` の `lineBox`（40 行）・`clickLineEnd`（51 行）・`waitActiveLine`（62 行）・`valueLeft`（77 行）・`lineInnerText`（111 行）と、`before`・`after` の形。差し込みの md の作り方は `tests/obs-e2e/include-mode.e2e.ts`・`include-head.e2e.ts`。
+- `grep -n "it('場面 1：ライブプレビューの差し込みは" tests/obs-e2e/include-mode.e2e.ts` が 238 行（`frameLook` は 63〜95 行あたり。`borderTop`・`borderTopColor`・`borderRadius` を返す）。
+- ほかの AI が実機 E2E を動かしていない: `ps -eo pid,args | grep "[w]dio run" | wc -l` が 0（`pgrep -fa` は自分のシェルに一致するので使わない）。
+
+**今の状態（2026-11-30 に確かめた）**:
+- `include-mode.e2e.ts` 237〜251 行 場面 1: `borderTop` が `'1px'`・色の透明度 0.59〜0.61・`borderRadius` `'4px'`・背景透明・帯 0・ヘッダー 1・中の最初の行の左端が外の行の左端 ＋ 8〜10px。
+- `editor-20261129.e2e.ts` 8〜21 行の md は `## 会議の行`（**見出し 2**）の下に値のある 4 行だけ。191〜198 行の場面 3 が「4 つの値の左端 1px 以内」。本物のテンプレは**見出し 1** の下で、関係者が空のとき `- @関係者:` を書く。見出し 1・値が空の行・カーソルが外にある場面は、実機で測っていない（survey-1130 の 5.2 事実 3）。
+- markdownEditor M60 の決まり（markdownEditor doc-31 の 1 章）: `.mw-include` の `border-left` は `3px solid color-mix(in srgb, var(--mw-ink-3) var(--mw-alpha-tag-line, 40%), transparent)`、上・右・下の枠・角丸・ヘッダーの下線は 0、`.mw-include-head`・`.mw-include-body` の `padding-left` は `11px`（線と合わせて 14px）、中のエディタに `EditorView.lineWrapping`。M61 の決まり: 値が空の案件情報の行も名前と縦線の表に入れ、値の所は灰色の問いかけ（`mw-ghost`。関係者は「だれと？」）。
+
+**すること**（この順）:
+1. `include-mode.e2e.ts` の場面 1 を置き換える（名前「場面 1：ライブプレビューの差し込みは、枠が無く（上の線 0・角丸 0）、左に 3px の線・背景が透明・帯が 0 個で、ヘッダーが 1 つ。中の最初の行の左端は外の行の左端 + 13〜15px」）。`frameLook` に `borderLeftWidth`・`borderLeftStyle` を足す。期待: `borderTop` `'0px'`・`borderLeftWidth` `'3px'`・`borderLeftStyle` `'solid'`・`borderRadius` `'0px'`・背景 `rgba(0, 0, 0, 0)`・帯 0・ヘッダー 1・左端の差 13〜15。前 → 後の表を実装メモに書く（背景・帯・ヘッダーの数の確かめはそのまま残す）。
+2. 新しい spec `tests/obs-e2e/editor-20261130.e2e.ts`。md は `meetingNoteText` を import して作る（`import { meetingNoteText } from '../../src/features/meeting'`。前例 `commands.e2e.ts` 2 行）。import で wdio が落ちるときだけ、下の文字をそのまま書き、理由を実装メモに書く。場面は下の「会議メモの場面」「差し込みの場面」。
+3. 単独で動かす（`include-mode.e2e.ts`・`editor-20261130.e2e.ts`）→ `include-view.e2e.ts`・`include.e2e.ts`・`include-head.e2e.ts`・`editor-20261129.e2e.ts` を 1 つずつ（枠・字下げの期待が残っていないかの確かめ。落ちたら置き換えて表に足す）→ 全件を 1 回。
+
+**会議メモの場面**（場面ごとに別のファイル `会議の確かめ-1.md` 〜 `会議の確かめ-3.md` を before で書き、after で消す。`schedule` は `'2026-11-30T10:00/11:00'`、`title` は `'定例'`）:
+- 場面 ①: `meetingNoteText({ title: '定例', schedule: '2026-11-30T10:00/11:00', people: [], event: null, projectLink: null })`（見出し 1 の下に `- @実施日時: …`・`- @関係者:`・`- 案件：` の 3 行）。開いた後、カーソルは `## 宿題` の行の行末をクリックして置く（揃えの行の外。利用者の操作）。
+- 場面 ②: `people: ['田中', '佐藤']`・`event: 'AAMkAGI2TG93AAA1234567890'`・`projectLink: '[[社内システム#新基幹システム導入|新基幹システム導入]]'`（4 行）。カーソルは `## 宿題` の行末。
+- 場面 ③: `people: []`・`event: 'AAMkAGI2TG93AAA1234567890'`・`projectLink: null`（4 行）。カーソルは `## 宿題` の行末。
+- 場面 ④: 場面 ① のファイルのまま、見出し 1 の行の行末をクリックしてカーソルを置く。
+- 測るもの: アクティブな leaf の見出し 1 の次の n 行（①④ は 3、②③ は 4）の `.cm-line` の中の `.mw-lt-sep` の `getBoundingClientRect().left` の配列、その行の見えている `.list-bullet` の数（`getComputedStyle(el).display !== 'none'` かつ幅 > 0）、行の `innerText`。開いてから表示を待ち（`waitUntil` で `.mw-lt-sep` が n 個）、測ったあと、**2 秒後にもう一度** left を測る（字体の読み込みの遅れの切り分け。2 秒は「待つ時間」でなく「時間をおいて測り直す」ための間なので `browser.pause(2000)` を 1 回だけ使ってよい。理由をコメントに書く）。`console.log('[TASK-115 場面 n] left ' + JSON.stringify(lefts) + ' 差 ' + spread.toFixed(2) + 'px 2 秒後 ' + JSON.stringify(lefts2))`。
+- スクリーンショット: 場面 ①② を `tests/obs-e2e/screenshots/task-115-meeting-<n>.png`（コミットしない）。モック 5 と見比べた 1 行を実装メモに書く。
+
+**差し込みの場面**（`差し込みの確かめ-元.md`＝`# 元` / `## タスク` / `- [ ] ` ＋全角 200 字の題、`差し込みの確かめ.md`＝`## 前回` / ```` ```include ```` / `[[差し込みの確かめ-元#元#タスク]]` / ```` ``` ```` / `## メモ`。before で書き、after で消す）:
+- 場面 ⑤: `.mw-include` の `borderLeftWidth` が `'3px'`・`borderTopWidth` が `'0px'`。
+- 場面 ⑥（横スクロールなし）: 中の `.mw-include-body .cm-scroller` の `scrollWidth - clientWidth` が 1 以下、200 字の行の `.cm-line` の高さが 1 行の高さ（`line-height`）の 2 倍以上（折り返している）。中の `.cm-content` の `max-width` と幅をログに出す（Obsidian の「読みやすい行の長さ」が中に効くかの記録。合否に数えない）。
+- 場面 ⑦（たたんだとき）: 利用者がヘッダーの「▾ 中身」を押すと本文が隠れ、`.mw-include` の高さがヘッダーの高さ（22px）と ±1px、`borderLeftWidth` は `'3px'` のまま。もう一度押して戻す。
+
+**データの流れ**: テンプレの文字 → `writeVaultFile` → Obsidian が開く → markdownEditor の装飾（揃えの表・縦線 `.mw-lt-sep`・差し込みの部品）→ 実機の字体・Obsidian の CSS で描かれた位置を測る。
+
+**場合分け**: 実機で縦線の差が 1px を超えた・記号が見えた → markdownEditor の側の直し。src を直さず、`## コミュニケーション` に `お知らせ` で場面・left の配列・推測の原因（レンズが「全部」でない・字体の遅れ・リンクの描き方。survey-1130 の 5.2 の候補 a〜d）を書いて止まる。`meetingNoteText` の import で落ちる → 文字をそのまま書く（上の 2）。下書きが無い → この task の場面から作る。
+
+**守ること**: 置き換えは消して弱めない（前の場面 1 の背景・帯・ヘッダーの確かめを残す）。操作は利用者の入口（マウスのクリック・ヘッダーのボタン）。テンプレ（`src/features/meeting.ts`）を変えない。`editor-20261129.e2e.ts` の場面 2・3（見出し 2 の下の 4 行）は残す（別の形として確かめ続ける）。`main.js`・`styles.css` はコミットしない。ほかのリポジトリを直さない。オーナーの Vault を読まない。
+
+**範囲の外**: 縦線の位置の計算・差し込みの CSS の直し（markdownEditor）。会議メモを Alt+M で作る流れ（`meeting.e2e.ts`。変えない）。確認手順（TASK-116）。
+
+**テストの例**（期待）: 場面 ① の left が例えば `[472.28, 472.28, 472.28]`（差 ≤ 1px）・見えている `.list-bullet` 0 個・`innerText` に `@`・`:`・`：` がない・関係者の行に「だれと？」。場面 ② の 4 つの差 ≤ 1px。場面 ④ の 2 秒後の left の変化 ≤ 0.5px。場面 ⑤ `'3px'`／`'0px'`。場面 ⑥ `scrollWidth - clientWidth <= 1`。
+
+**読むカード**: governance-005 の T0・T4・T5・T6（媒体は governance-105 の 8 章）。
+
+**参照**: モック 4・5。doc-31 の 2 章（質問-509・510・仮定 4・5）・M64。markdownEditor doc-31 の M60・M61・TASK-90・92・93（下書きと left の配列）。TASK-88（前回の実測 `[472.28, 466.50, 450.94, 454.17]` → `[472.28 ×4]`）。TASK-107・108（今の spec）。survey-1130 の 5.2「R3」「R4」。
+
+**計画 AI の仮定**: ①4 通りは「関係者なし・EVENT なし」「関係者あり・EVENT あり・リンクあり」「関係者なし・EVENT あり」「① でカーソルを見出し 1 に置く」（テンプレが書く形の組み合わせと、揃えの行の外・中のカーソル）。②縦線の許し幅は実機では 1px（デモは 0.5px）。③字下げの許し幅は 13〜15px（線 3px ＋ 11px。前の 8〜10px と同じ ±1px の幅）。
+
+**難易度**: 実装 5 ／ レビュー 6。**推奨モデル**: 実装 Sonnet 5.5（medium）／ レビュー Sonnet 5.5（medium）（前回実機で外れた所の測り直し。survey の low から 1 段上げた）。**ビルド**: ほかのリポジトリはしない。このリポジトリは `test:obs` の中の分だけ（コミットしない）。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 [実機 E2E] include-mode.e2e.ts の場面 1 が、上の線 0px・左の線 3px solid・角丸 0px を確かめる形に置き換わって通る
+- [ ] #2 [実機 E2E] 同じ場面 1 で、背景が透明・帯 0 個・ヘッダー 1 つの前の確かめが残り、中の最初の行の左端が外の行の左端 + 13〜15px
+- [ ] #3 [実機 E2E] 場面 ①（関係者なし・EVENT なし。カーソルは ## 宿題 の行末）の見出し 1 の次の 3 行の .mw-lt-sep の left の差が 1px 以下
+- [ ] #4 [実機 E2E] 場面 ① の 3 行で、見えている .list-bullet が 0 個
+- [ ] #5 [実機 E2E] 場面 ① の 3 行の innerText に @・:・： がない
+- [ ] #6 [実機 E2E] 場面 ① の関係者の行に「だれと？」が出る
+- [ ] #7 [実機 E2E] 場面 ②（関係者 2 人・EVENT・リンクあり）の 4 行の left の差が 1px 以下
+- [ ] #8 [実機 E2E] 場面 ③（関係者なし・EVENT あり）の 4 行の left の差が 1px 以下
+- [ ] #9 [実機 E2E] 場面 ④（場面 ① でカーソルを見出し 1 の行末に置く）の 3 行の left の差が 1px 以下
+- [ ] #10 [実機 E2E] 場面 ④ で、2 秒後に測り直した left が最初の値から 0.5px より動かない
+- [ ] #11 [実機 E2E] 場面 ⑤ の差し込みの borderLeftWidth が 3px、borderTopWidth が 0px
+- [ ] #12 [実機 E2E] 場面 ⑥ で、全角 200 字の行がある差し込みの中の .cm-scroller の scrollWidth - clientWidth が 1 以下
+- [ ] #13 [実機 E2E] 場面 ⑥ で、その 200 字の行の高さが 1 行の高さの 2 倍以上（折り返している）
+- [ ] #14 [実機 E2E] 場面 ⑦ で、利用者が「▾ 中身」を押すと .mw-include の高さが 22px ±1px になり、左の線は 3px のまま
+- [ ] #15 [記録] 場面 ①〜④ の left の配列（2 秒後の分も）・場面 ⑥ の中の .cm-content の max-width と幅・include-mode 場面 1 の前 → 後の表が実装メモにある
+- [ ] #16 [全件] include-view・include・include-head・editor-20261129 を 1 つずつ動かし、そのあと実機 E2E の全件を 1 回動かして、落ちた spec を doc-31 の 5.3 のとおり扱った
+<!-- AC:END -->
