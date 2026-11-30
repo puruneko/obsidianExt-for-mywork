@@ -17,8 +17,6 @@ const MEMO_TEXT = ['# 見る差し込み試験', '', '前の行', '```include', 
 const INNER_TEXT = '# 入れ子の元\n## 中身\n- [ ] 入れ子のタスク\n'
 const MID_TEXT = '# 中間\n## 中身\n```include\n[[見る入れ子の元#入れ子の元#中身]]\n```\n'
 const NEST_MEMO_TEXT = '# 入れ子試験\n\n```include\n[[見る入れ子の中#中間#中身]]\n```\n'
-// 中の最後の行の本文（枠の中には、期限の超過などの見た目の文字も足されるため、末尾の列は本文の文字数で数える）
-const LAST_LINE = '  - @期限: 2026-11-17'
 
 async function open(path: string): Promise<void> {
   await openFile(path)
@@ -76,7 +74,7 @@ async function focusInner(): Promise<boolean> {
  * 中のエディタのカーソル位置。index は中の行の番号（0 始まり）、col は行の中の列、count は中の行数。
  * 中にフォーカスがなければ null
  */
-async function innerCaret(): Promise<{ index: number; col: number; count: number } | null> {
+async function innerCaret(): Promise<{ index: number; col: number; end: number; count: number } | null> {
   return browser.execute(() => {
     const body = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-body"]') as HTMLElement | null
     const sel = window.getSelection()
@@ -87,7 +85,19 @@ async function innerCaret(): Promise<{ index: number; col: number; count: number
     const r = document.createRange()
     r.setStart(line, 0)
     r.setEnd(sel.anchorNode, sel.anchorOffset)
-    return { index: lines.indexOf(line), col: r.toString().length, count: lines.length }
+    // end は、行の末尾の値（2026-11-17）の直後の列。画面には後ろに「超過」などの装飾も出るので、行の全部の長さでは比べない
+    const VALUE = '2026-11-17'
+    const walker = document.createTreeWalker(line, NodeFilter.SHOW_TEXT)
+    let last: Text | null = null
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) if ((n.textContent ?? '').includes(VALUE)) last = n as Text
+    let end = -1
+    if (last) {
+      const e = document.createRange()
+      e.setStart(line, 0)
+      e.setEnd(last, (last.textContent ?? '').lastIndexOf(VALUE) + VALUE.length)
+      end = e.toString().length
+    }
+    return { index: lines.indexOf(line), col: r.toString().length, end, count: lines.length }
   })
 }
 
@@ -184,7 +194,7 @@ describe('差し込みの中と外を、矢印キーで行き来し、囲みの�
     await browser.waitUntil(
       async () => {
         const c = await innerCaret()
-        return c !== null && c.index === c.count - 1 && c.col === LAST_LINE.length
+        return c !== null && c.index === c.count - 1 && c.col === c.end
       },
       { timeout: 3000, interval: 100, timeoutMsg: '中の末尾に行かない' },
     )
@@ -200,7 +210,7 @@ describe('差し込みの中と外を、矢印キーで行き来し、囲みの�
     await browser.waitUntil(
       async () => {
         const c = await innerCaret()
-        return c !== null && c.index === c.count - 1 && c.col === LAST_LINE.length
+        return c !== null && c.index === c.count - 1 && c.col === c.end
       },
       { timeout: 3000, interval: 100, timeoutMsg: '中に戻ったとき、カーソルが中の末尾にない' },
     )

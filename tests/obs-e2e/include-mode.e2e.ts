@@ -63,7 +63,16 @@ async function frameCount(): Promise<number> {
  * ライブプレビューの差し込みの見た目。外枠の罫線の太さ・背景・帯の数と、
  * 中の最初の行の左端・外の最初の行の左端（枠の中と外が同じ行の続きに見えるか）
  */
-async function frameLook(): Promise<{ borderTop: string; background: string; bands: number; innerLeft: number; outerLeft: number }> {
+async function frameLook(): Promise<{
+  borderTop: string
+  borderTopColor: string
+  borderRadius: string
+  background: string
+  bands: number
+  heads: number
+  innerLeft: number
+  outerLeft: number
+}> {
   return browser.execute(() => {
     const leaf = document.querySelector('.workspace-leaf.mod-active') as HTMLElement
     const frame = leaf.querySelector('[data-testid="mw-include"]') as HTMLElement
@@ -73,12 +82,32 @@ async function frameLook(): Promise<{ borderTop: string; background: string; ban
     const outerLine = outer?.querySelector('.cm-line') as HTMLElement
     return {
       borderTop: cs.borderTopWidth,
+      borderTopColor: cs.borderTopColor,
+      borderRadius: cs.borderTopLeftRadius,
       background: cs.backgroundColor,
       bands: leaf.querySelectorAll('.mw-include-band').length,
+      heads: leaf.querySelectorAll('[data-testid="mw-include-head"]').length,
       innerLeft: inner.getBoundingClientRect().left,
       outerLeft: outerLine.getBoundingClientRect().left,
     }
   })
+}
+
+/**
+ * 罫線の色の透明度（a）。Electron の getComputedStyle は rgba(r, g, b, a) か color(srgb r g b / a) の形で返すので、両方を読む。読めなければ null
+ */
+function alphaOf(color: string): number | null {
+  const rgba = /^rgba?\(([^)]+)\)$/.exec(color.trim())
+  if (rgba) {
+    const parts = rgba[1].split(/[ ,\/]+/).filter((s) => s !== '')
+    return parts.length === 4 ? Number(parts[3]) : 1
+  }
+  const srgb = /^color\(srgb\s+([^)]+)\)$/.exec(color.trim())
+  if (srgb) {
+    const parts = srgb[1].split(/[ \/]+/).filter((s) => s !== '')
+    return parts.length === 4 ? Number(parts[3]) : 1
+  }
+  return null
 }
 
 /** 外のエディタの、画面に見えている文字（枠の中の文字は除く）。ソースモードでは囲みの ```include が見える */
@@ -205,13 +234,20 @@ describe('差し込みの中を、外のモード・キー・候補に合わせ�
     await closeHelpers()
   })
 
-  it('場面 1：ライブプレビューの差し込みは、外枠の罫線が 0・背景が透明・帯が 0 個で、中の最初の行の左端が外の行の左端と 1px 以内に揃う', async () => {
+  // 置き換え（2026-11-29 の要望・markdownEditor M53 の TASK-86）: 外枠の罫線 0 → 薄い枠 1px・ヘッダーの追加・中の左端は 8〜10px（枠と余白の分）
+  it('場面 1：ライブプレビューの差し込みは、1px の薄い枠（--mw-line-2 の 60%）・角丸 4px・背景が透明・帯が 0 個で、ヘッダーが 1 つ。中の最初の行の左端は外の行の左端 + 8〜10px', async () => {
     expect((await viewState()).source).toBe(false)
     const look = await frameLook()
-    expect(look.borderTop).toBe('0px')
+    expect(look.borderTop).toBe('1px')
+    expect(alphaOf(look.borderTopColor)).toBeGreaterThanOrEqual(0.59)
+    expect(alphaOf(look.borderTopColor)).toBeLessThanOrEqual(0.61)
+    expect(look.borderRadius).toBe('4px')
     expect(look.background).toBe('rgba(0, 0, 0, 0)')
     expect(look.bands).toBe(0)
-    expect(Math.abs(look.innerLeft - look.outerLeft)).toBeLessThanOrEqual(1)
+    expect(look.heads).toBe(1)
+    const offset = look.innerLeft - look.outerLeft
+    expect(offset).toBeGreaterThanOrEqual(8)
+    expect(offset).toBeLessThanOrEqual(10)
   })
 
   it('場面 1（ソースモード）：Ctrl+Q でソースモードにすると、差し込みの枠（mw-include-host）が 0 個になり、囲みの文字が見え、md の文字は変わらない', async () => {
@@ -308,19 +344,15 @@ describe('差し込みの中を、外のモード・キー・候補に合わせ�
     expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
   })
 
-  it('場面 4（元を開く）：差し込みにマウスを乗せると「元を開く」（mw-include-open）が見え、押すとアクティブなファイルが元のパスになる', async () => {
-    // 枠の中央にマウスを乗せる（枠の中の文字の上でも、チップの :hover が効く）
-    const frame = await browser.execute(() => {
-      const r = (document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include"]') as HTMLElement).getBoundingClientRect()
-      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
+  // 置き換え（2026-11-29 の要望: 「元を開く」はヘッダーに集約し、マウスを乗せると出るチップは廃止）: マウスを乗せる手順をやめ、乗せる前から見えていることを確かめる
+  it('場面 4（開く）：ヘッダーの「開く ↗」（mw-include-open）は、マウスを乗せなくても見えていて（opacity 1・pointer-events auto・高さ 20px）、押すとアクティブなファイルが元のパスになる', async () => {
+    const style = await browser.execute(() => {
+      const cs = getComputedStyle(document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-open"]') as HTMLElement)
+      return { opacity: cs.opacity, pointerEvents: cs.pointerEvents, height: cs.height }
     })
-    await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: frame.x, y: frame.y }).perform()
-    const chipOpacity = () =>
-      browser.execute(() => getComputedStyle(document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-open"]') as HTMLElement).opacity)
-    await browser.waitUntil(async () => (await chipOpacity()) === '1', { timeout: 3000, interval: 100, timeoutMsg: 'マウスを乗せても「元を開く」が見えない' })
-    // チップの CSS が Obsidian 側の既定に負けず、22px の高さで出ている（editor の CSS の詳細度の確かめ）
-    const chipHeight = await browser.execute(() => getComputedStyle(document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-open"]') as HTMLElement).height)
-    expect(chipHeight).toBe('22px')
+    expect(style.opacity).toBe('1')
+    expect(style.pointerEvents).toBe('auto')
+    expect(style.height).toBe('20px')
     const chip = await browser.execute(() => {
       const r = (document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-open"]') as HTMLElement).getBoundingClientRect()
       return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
