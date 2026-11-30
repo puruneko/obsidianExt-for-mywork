@@ -195,7 +195,8 @@ describe('ガント・かんばん・ダッシュボードの見た目（Shadow 
 
   it('AC4: ダッシュボードの仕事の中身のリンクの色が --mw-accent', async () => {
     await browser.execute(() => {
-      void (window as any).app.plugins.plugins['mywork'].openDashboard('board')
+      // 置き換え（2026-11-29）: 案件タブの「出すもの」は「件数」だけになり、「中身」は一覧のタブ（いま）に残った。中身のあるタスクは いまタブの作業中にある
+      void (window as any).app.plugins.plugins['mywork'].openDashboard('now')
       return null
     })
     await waitForShadowRoot('.db-root')

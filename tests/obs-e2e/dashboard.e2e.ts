@@ -44,6 +44,34 @@ async function clickIn(name: string, selector: string): Promise<void> {
   )
 }
 
+/** 案件を開く（閉じていれば三角を押す）。表（プロパティの表）は開いたときに出る（TASK-109） */
+async function openProject(name: string): Promise<void> {
+  const state = () =>
+    browser.execute((n: string) => {
+      const rows = (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]')
+      const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === n)
+      return row?.querySelector('.db-toggle')?.getAttribute('aria-expanded') ?? null
+    }, name)
+  if ((await state()) === 'false') {
+    await clickIn(name, '.db-toggle')
+    await browser.waitUntil(async () => (await state()) === 'true', { timeout: 3000, interval: 100, timeoutMsg: `${name} が開かない` })
+  }
+}
+
+/** 案件を閉じる（開いていれば三角を押す）。開閉の覚えを、開く前の値（閉じている）に戻すため（後の spec の既定に影響させない） */
+async function closeProject(name: string): Promise<void> {
+  const state = () =>
+    browser.execute((n: string) => {
+      const rows = (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]')
+      const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === n)
+      return row?.querySelector('.db-toggle')?.getAttribute('aria-expanded') ?? null
+    }, name)
+  if ((await state()) === 'true') {
+    await clickIn(name, '.db-toggle')
+    await browser.waitUntil(async () => (await state()) === 'false', { timeout: 3000, interval: 100, timeoutMsg: `${name} が閉じない` })
+  }
+}
+
 /** 案件の並び（上から）の名前 */
 async function projectNames(): Promise<string[]> {
   return browser.execute(() =>
@@ -163,18 +191,19 @@ describe('ダッシュボード（案件タブ）', () => {
     await browser.waitUntil(async () => (await projectNames())[0] === '勤怠システムの更新', { timeout: 3000, interval: 100 })
   })
 
-  it('「＋区切りを置く」で名前と日付を聞き、「設計」「11/30」で案件の「## タスク」の最後に入る', async () => {
+  it('「＋区切りを置く」で名前と日付を聞き、「設計」「11/30」で案件の「## タスク」の最後に入る（表の『置く』から）', async () => {
     await openDashboard()
-    // 次の区切りのない案件の「＋区切りを置く」を探す
+    // 表の「置く」は、案件を開いたときに出る（TASK-109）。次の区切りのない案件（勤怠）を開いてから探す
+    await openProject('勤怠システムの更新')
     const target = await browser.execute(() => {
       const rows = ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]'))
       // 案件ファイル（SHELF）の案件だけを対象にする（古い書き方.md の「旧案件」は別のファイル）
-      const row = rows.find((r) => r.querySelector('.db-add-milestone') && (r.querySelector('.db-project-name')?.textContent ?? '').trim() !== '旧案件')
+      const row = rows.find((r) => r.querySelector('[data-testid="db-add-milestone"]') && (r.querySelector('.db-project-name')?.textContent ?? '').trim() !== '旧案件')
       return row ? (row.querySelector('.db-project-name')?.textContent ?? '').trim() : null
     })
     expect(target).not.toBeNull()
     const before = (await readVaultFile(SHELF)) as string
-    await clickIn(target as string, '.db-add-milestone')
+    await clickIn(target as string, '[data-testid="db-add-milestone"]')
     await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-milestone-name"]')), { timeout: 3000, interval: 100 })
 
     // 日付が読めなければ、画面に出る
@@ -203,9 +232,10 @@ describe('ダッシュボード（案件タブ）', () => {
       interval: 200,
       timeoutMsg: '区切りが書かれない',
     })
+    await closeProject('勤怠システムの更新') // 開いた置く（表）を閉じ、開く前の値に戻す
   })
 
-  it('「ゴール ・ 書く」で、案件の見出しにカーソルが移り、プロパティパネルが開く', async () => {
+  it('表の『ゴール まだ空です ・ 書く』で、案件の見出しにカーソルが移り、プロパティパネルが開く', async () => {
     // テスト用の Vault の案件はどれもゴールがあるので、ゴールのない案件を作る
     const NEW = '案件/ゴールなし.md'
     await writeVaultFile(NEW, '# ゴールなし案件\n## タスク\n- [ ] 最初のタスク\n')
@@ -218,11 +248,12 @@ describe('ダッシュボード（案件タブ）', () => {
         browser.execute(() => {
           const rows = ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]'))
           const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === 'ゴールなし案件')
-          return (row?.querySelector('[data-testid="db-goal"]')?.textContent ?? '').includes('まだ空です')
+          // 表の「ゴール」の行（data-name）の値（置き換え 2026-11-29: 1 行目の「ゴール ・ 書く」から、表の行へ）
+          return (row?.querySelector('[data-testid="db-prop"][data-name="ゴール"]')?.textContent ?? '').includes('まだ空です')
         }),
-      { timeout: 3000, interval: 100, timeoutMsg: 'ゴールの行「まだ空です」が出ない' },
+      { timeout: 3000, interval: 100, timeoutMsg: '表のゴールの行「まだ空です」が出ない' },
     )
-    await clickIn('ゴールなし案件', '[data-testid="db-goal"] .db-link')
+    await clickIn('ゴールなし案件', '[data-testid="db-write-goal"]')
     await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('.mw-panel').length > 0), { timeout: 5000, interval: 100 })
     expect(await activeCursor()).toEqual({ path: NEW, line: 0 })
     await deleteVaultFile(NEW)
@@ -311,23 +342,31 @@ describe('ダッシュボード：置き場所・次の区切りの言葉・フ�
     })
   })
 
-  it('1（AC4）: 案件の名前の右に置き場所（案件/社内システム.md）が出て、押すとそのファイルが開く', async () => {
-    const texts = await browser.execute(() =>
-      ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-location"]')).map((e) => (e.textContent ?? '').trim()),
-    )
-    expect(texts).toContain(SHELF)
-    await clickIn('勤怠システムの更新', '[data-testid="db-location"]')
-    await browser.waitUntil(async () => (await activeCursor()).path === SHELF, { timeout: 5000, interval: 100, timeoutMsg: '案件ファイルが開かない' })
-    await openDashboard()
+  // 置き換え（2026-11-29）: 置き場所は 1 行目から外れ、表の「ファイル」の行に出る。押して開く動きはなくなった（dashboard の計画 doc-28 の仮定 5）
+  it('1（AC4・置き換え 2026-11-29）: 1 行目に置き場所が出ず（db-location が 0 個）、勤怠システムの更新を開くと表の『ファイル』の値が 案件/社内システム.md', async () => {
+    const locations = await browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-location"]').length)
+    expect(locations).toBe(0)
+    await openProject('勤怠システムの更新')
+    const file = await browser.execute(() => {
+      const rows = (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]')
+      const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === '勤怠システムの更新')
+      return (row?.querySelector('[data-testid="db-prop"][data-name="ファイル"] .db-prop-value')?.textContent ?? '').trim()
+    })
+    expect(file).toBe(SHELF)
+    await closeProject('勤怠システムの更新') // 開く前の値（閉じている）に戻す
   })
 
-  it('2（AC5）: 区切りのある案件の右端の文字が「次の区切り 」で始まり、あと・あした・今日・超過のどれかを含む', async () => {
+  // 置き換え（2026-11-29）: 次の区切りは 1 行目から外れ、表の「次の区切り」の行に出る
+  it('2（AC5・置き換え 2026-11-29）: 区切りのある案件を開くと、表の『次の区切り』の値が「<区切りの名前> ・ M/D ・ <あと n 日|あした|今日|n 日超過>」。1 行目に db-next が 0 個', async () => {
+    const firstLineNext = await browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-next"]').length)
+    expect(firstLineNext).toBe(0)
+    await openProject('新基幹システム導入')
     const texts = await browser.execute(() =>
-      ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-next"]')).map((e) => (e.textContent ?? '').trim()),
+      ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-name="次の区切り"] .db-prop-value')).map((e) => (e.textContent ?? '').trim()),
     )
     expect(texts.length).toBeGreaterThan(0)
     for (const t of texts) {
-      expect(t).toMatch(/^次の区切り \d+\/\d+ ・ (あと \d+ 日|あした|今日|\d+ 日超過)$/)
+      expect(t).toMatch(/^.+ ・ \d+\/\d+ ・ (あと \d+ 日|あした|今日|\d+ 日超過)$/)
     }
   })
 

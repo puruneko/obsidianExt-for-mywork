@@ -194,12 +194,20 @@ describe('4 つのビューは、md が変わっても位置を保つ（TASK-47�
       interval: 100,
       timeoutMsg: '案件が 2 つ出ない',
     })
-    await browser.execute((s: string) => {
-      ;((window as unknown as MwWin).mwqa(s)[1] as HTMLElement).click()
-      return null
-    }, toggles)
-    const expanded = () => browser.execute((s: string) => (window as unknown as MwWin).mwqa(s)[1]?.getAttribute('aria-expanded'), toggles)
-    await browser.waitUntil(async () => (await expanded()) === 'true', { timeout: 3000, interval: 100, timeoutMsg: '2 つ目の案件が開かない' })
+    // 閉じている案件（三角が aria-expanded=false）の最初のものを開く。優先度のある案件は既定で開くので、その三角を押すと閉じてしまう
+    const closedIdx = await browser.execute((s: string) => (window as unknown as MwWin).mwqa(s).findIndex((e) => e.getAttribute('aria-expanded') === 'false'), toggles)
+    expect(closedIdx).toBeGreaterThanOrEqual(0)
+    await browser.execute(
+      (s: string, i: number) => {
+        ;((window as unknown as MwWin).mwqa(s)[i] as HTMLElement).click()
+        return null
+      },
+      toggles,
+      closedIdx,
+    )
+    const expanded = () =>
+      browser.execute((s: string, i: number) => (window as unknown as MwWin).mwqa(s)[i]?.getAttribute('aria-expanded'), toggles, closedIdx)
+    await browser.waitUntil(async () => (await expanded()) === 'true', { timeout: 3000, interval: 100, timeoutMsg: '閉じていた案件が開かない' })
     await markHost('mw-dashboard-host')
     await appendLine('- [ ] ダッシュボードに足した行')
     expect(await expanded()).toBe('true')

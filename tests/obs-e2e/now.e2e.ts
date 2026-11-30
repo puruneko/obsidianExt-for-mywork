@@ -109,8 +109,17 @@ describe('ダッシュボードのいまタブ', () => {
     // 画面は作り直される：今日やるから消え、今日の完了に入る（閉じた既定。数が出る）
     await browser.waitUntil(async () => !(await titlesIn('today')).includes('今日やる試験 A'), { timeout: 5000, interval: 100, timeoutMsg: '今日やるに残る' })
     expect(await titlesIn('today')).toContain('今日やる試験 B')
-    const header = await browser.execute(() => ((window as unknown as MwWin).mwq('[data-testid="db-now-part"][data-part="done"] .db-now-title')?.textContent ?? '').replace(/\s+/g, ' ').trim())
-    expect(header).toMatch(/今日の完了 \d+/)
+    // 置き換え（2026-11-29 の要望・見出し）: 見出しは「▸ 今日の完了」（開閉のボタン）と、件数（別の要素の db-part-count）に分かれた
+    const header = await browser.execute(() => {
+      const part = (window as unknown as MwWin).mwq('[data-testid="db-now-part"][data-part="done"]') as HTMLElement | null
+      return {
+        toggle: (part?.querySelector('.db-now-toggle')?.textContent ?? '').replace(/\s+/g, ' ').trim(),
+        count: (part?.querySelector('[data-testid="db-part-count"]')?.textContent ?? '').trim(),
+      }
+    })
+    expect(header.toggle).toBe('▸ 今日の完了')
+    expect(header.count).toMatch(/^\d+$/)
+    expect(Number(header.count)).toBeGreaterThanOrEqual(1)
     await browser.execute(() => {
       ;((window as unknown as MwWin).mwq('[data-testid="db-now-part"][data-part="done"] .db-now-toggle') as HTMLElement).click()
       return null

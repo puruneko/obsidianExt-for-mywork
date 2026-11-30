@@ -242,7 +242,8 @@ describe('日時ヘルパーの新しい画面（Obsidian の実機）', () => {
     expect(await mdText()).toBe(VALUE)
     // 表示の文字（dayLabel は月と日を数で出すので、終了は 2100/1/1）
     expect((await probe(SEL.display))?.text).toBe('2099/12/31(木)13時～ 2100/1/1(金) 15時 (1日2時間)')
-    expect((await probe(SEL.picker))?.width).toBe(360)
+    // 幅は 2026-11-29 に 360px から 400px へ広げた（日付の欄が見切れないように。markdownEditor の DatePicker の窓）
+    expect((await probe(SEL.picker))?.width).toBe(400)
     await closePicker()
   })
 
