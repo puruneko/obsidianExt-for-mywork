@@ -207,14 +207,25 @@ describe('mergeSettings', () => {
   })
 
   it('TASK-100 AC1: calendar.showTodo・showCarry・showAllday の既定は true。false は読み、文字は既定の true のまま errors 1 件（文に calendar.showTodo を含む）', () => {
-    expect(mergeSettings(undefined).settings.calendar).toEqual({ showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true })
+    expect(mergeSettings(undefined).settings.calendar).toEqual({ showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true, overlapMore: false })
     const saved = mergeSettings({ calendar: { showCarry: false } })
-    expect(saved.settings.calendar).toEqual({ showWeekend: true, showLineTime: false, showTodo: true, showCarry: false, showAllday: true })
+    expect(saved.settings.calendar).toEqual({ showWeekend: true, showLineTime: false, showTodo: true, showCarry: false, showAllday: true, overlapMore: false })
     expect(saved.errors).toEqual([])
     const text = mergeSettings({ calendar: { showTodo: 'false' } })
     expect(text.settings.calendar.showTodo).toBe(true)
     expect(text.errors).toHaveLength(1)
     expect(text.errors[0]).toContain('calendar.showTodo')
+  })
+
+  it('TASK-111 AC1: calendar.overlapMore の既定は false。保存値 true は true で読み、文字 "true" は false のまま errors 1 件（文に calendar.overlapMore を含む）', () => {
+    expect(mergeSettings(undefined).settings.calendar.overlapMore).toBe(false)
+    const saved = mergeSettings({ calendar: { overlapMore: true } })
+    expect(saved.settings.calendar.overlapMore).toBe(true)
+    expect(saved.errors).toEqual([])
+    const text = mergeSettings({ calendar: { overlapMore: 'true' } })
+    expect(text.settings.calendar.overlapMore).toBe(false)
+    expect(text.errors).toHaveLength(1)
+    expect(text.errors[0]).toContain('calendar.overlapMore')
   })
 
   it('返した設定を書き換えても既定は変わらない', () => {

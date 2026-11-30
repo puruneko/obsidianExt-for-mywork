@@ -56,7 +56,8 @@ export interface MyworkSettings {
   ics: { mode: 'manual' | 'url'; folder: string; url: string }
   /** showFileRows：ツリーのいちばん上に、案件の md ファイルの行を出す（既定 ON。TASK-103）。showSpecialProjects：Vault 全体・フォルダ・条件のとき、特別なファイル（_その他・_calendar）の案件も出す（既定 OFF。TASK-104） */
   gantt: { writeTarget: 'plan' | 'schedule'; scale: 'day' | 'halfDay' | 'threeHours' | 'hour'; look: GanttLookSetting; showFileRows: boolean; showSpecialProjects: boolean }
-  calendar: { showWeekend: boolean; showLineTime: boolean; showTodo: boolean; showCarry: boolean; showAllday: boolean }
+  /** overlapMore：時間の欄で重なった予定を「＋n」にまとめる（既定 OFF＝全部並べる。2026-11-30 の要望・TASK-111） */
+  calendar: { showWeekend: boolean; showLineTime: boolean; showTodo: boolean; showCarry: boolean; showAllday: boolean; overlapMore: boolean }
   dashboard: {
     sortMode: 'priority' | 'nextMilestone' | 'standard'
     /** 並びの既定を「優先度」に移し終えたか（今までの利用者の「標準」を 1 回だけ優先度へ移す。TASK-71） */
@@ -84,7 +85,7 @@ export const DEFAULT_SETTINGS: Readonly<MyworkSettings> = Object.freeze<MyworkSe
   notifications: true,
   ics: { mode: 'manual', folder: '外部予定/', url: '' },
   gantt: { writeTarget: 'plan', scale: 'day', look: {}, showFileRows: true, showSpecialProjects: false },
-  calendar: { showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true },
+  calendar: { showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true, overlapMore: false },
   dashboard: { sortMode: 'priority', sortModeMigrated: false, views: [], currentView: '', groupByFolder: false },
   recentShelves: [],
 })

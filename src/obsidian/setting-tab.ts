@@ -497,6 +497,13 @@ export class MyworkSettingTab extends PluginSettingTab {
       value: this.s.calendar.showAllday,
       apply: (on) => (this.s.calendar.showAllday = on),
     })
+    this.switchRow(el, {
+      id: 'calOverlapMore',
+      name: '重なった予定を「＋n」にまとめる',
+      desc: 'OFF（既定）は、時間の欄で重なった予定を全部並べます。ON にすると、並べきれない予定を右上の「＋n」にまとめます',
+      value: this.s.calendar.overlapMore,
+      apply: (on) => (this.s.calendar.overlapMore = on),
+    })
   }
 
   /** ガントの見た目の 3 つ。値は plugin.settings.gantt.look の 1 か所だけ（ガントの「表示」の小窓と同じデータ）。空なら既定 */

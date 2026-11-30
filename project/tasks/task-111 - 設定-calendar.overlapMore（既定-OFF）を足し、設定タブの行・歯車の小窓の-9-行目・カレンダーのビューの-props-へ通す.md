@@ -1,14 +1,16 @@
 ---
 id: TASK-111
 title: 設定 calendar.overlapMore（既定 OFF）を足し、設定タブの行・歯車の小窓の 9 行目・カレンダーのビューの props へ通す
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-30 09:52'
+updated_date: '2026-11-30 10:50'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
   - settings
+  - 'review:unreviewed'
 milestone: m-36
 dependencies: []
 references:
@@ -72,10 +74,50 @@ ordinal: 111000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [単体] mergeSettings(undefined).settings.calendar.overlapMore が false。保存値 true は true で読み、文字 'true' は false のまま errors 1 件（文に calendar.overlapMore を含む）（settings.test.ts）
-- [ ] #2 [単体] calendarSettingItems(既定) が 9 行で、前の 8 行の key・label・値の期待がそのまま通り、9 行目が { key: 'overlapMore', type: 'switch', label: '重なりを＋nにまとめる', value: false }（calendar-settings.test.ts）
-- [ ] #3 [単体] applyCalendarSetting(s, 'overlapMore', true) で s.calendar.overlapMore が true、false で false、真偽でない値（'yes'）では変わらない
-- [ ] #4 [静的] 設定タブの calendarLook の最後（calShowAllday の後）に id calOverlapMore の switchRow があり、名前・説明が doc-31 の 1 章の文言と一字一句同じ（grep -n "calOverlapMore" src/obsidian/setting-tab.ts で 1 行。実機の表示は TASK-112）
-- [ ] #5 [静的] CalendarView.ts の props に overlapMore: settings.calendar.overlapMore があり（grep -c が 1）、npm run check が終了コード 0
-- [ ] #6 [文書] spec doc-20 の 50 行・115 行に calendar.overlapMore と「小窓の 9 行」が書かれ、npm run test:unit の全件が終了コード 0（件数を実装メモに書く）
+- [x] #1 [単体] mergeSettings(undefined).settings.calendar.overlapMore が false。保存値 true は true で読み、文字 'true' は false のまま errors 1 件（文に calendar.overlapMore を含む）（settings.test.ts）
+- [x] #2 [単体] calendarSettingItems(既定) が 9 行で、前の 8 行の key・label・値の期待がそのまま通り、9 行目が { key: 'overlapMore', type: 'switch', label: '重なりを＋nにまとめる', value: false }（calendar-settings.test.ts）
+- [x] #3 [単体] applyCalendarSetting(s, 'overlapMore', true) で s.calendar.overlapMore が true、false で false、真偽でない値（'yes'）では変わらない
+- [x] #4 [静的] 設定タブの calendarLook の最後（calShowAllday の後）に id calOverlapMore の switchRow があり、名前・説明が doc-31 の 1 章の文言と一字一句同じ（grep -n "calOverlapMore" src/obsidian/setting-tab.ts で 1 行。実機の表示は TASK-112）
+- [x] #5 [静的] CalendarView.ts の props に overlapMore: settings.calendar.overlapMore があり（grep -c が 1）、npm run check が終了コード 0
+- [x] #6 [文書] spec doc-20 の 50 行・115 行に calendar.overlapMore と「小窓の 9 行」が書かれ、npm run test:unit の全件が終了コード 0（件数を実装メモに書く）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 絶対守る 7 か条（governance-001 のとおり）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードと要約の行だけを読む。
+2. ファイルの編集は Edit / Write ツールだけ（sed -i・heredoc・cat > で書かない）。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで動かして確かめる。
+6. 開始時刻を date で確かめ、目安 30 分（開始 19:48）。目安の 2 倍で止まりの報告。
+7. 長い出力をそのまま取り込まない（git・grep は head・grep -c で）。
+
+## 計画
+- 変えるファイル: src/settings/settings.ts（型 59 行・既定 87 行）、src/bridge/calendar-settings.ts（一覧 40 行の後・switch 76 行の後・コメント 15 行）、src/obsidian/setting-tab.ts（calShowAllday の switchRow 494 行の後）、src/obsidian/views/CalendarView.ts（181 行の後）、tests/unit/settings.test.ts・tests/unit/calendar-settings.test.ts（期待を広げる）、project/docs/specs/doc-20（50・115 行）。
+- 順番: 1) 設定の型と既定 → 単体 settings.test.ts 2) 小窓の行と switch → 単体 calendar-settings.test.ts 3) 設定タブの行 4) CalendarView の props 5) spec 6) npm run check → 最後に npm run test:unit 全件 1 回。
+- 確かめ方: 上の単体・check・全件。ビルドはしない（npm run build を動かさない）。実機 E2E は TASK-112。
+- 文言は doc-31 の 1 章と モック 2・7 に従う（ラベル「重なりを＋nにまとめる」・設定タブ「重なった予定を「＋n」にまとめる」）。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（2026-11-30）
+- 変えたファイル: src/settings/settings.ts（型・既定）、src/bridge/calendar-settings.ts（小窓の 9 行目・switch の case・コメント）、src/obsidian/setting-tab.ts（calOverlapMore を calShowAllday の後）、src/obsidian/views/CalendarView.ts（props）、tests/unit の 2 件、doc-20 の 2 か所。
+- 単体の期待の置き換え（前 → 後）: calendar-settings.test.ts の「TASK-100 AC2：8 行の key・label」→ 9 行に広げ（前の 8 行の期待は残し、items[8] を足した）。describe 名も 9 行に。settings.test.ts の「TASK-100 AC1」の toEqual は overlapMore: false を足した（前の期待は弱めていない）。
+- 追加: settings.test.ts「TASK-111 AC1」、calendar-settings.test.ts「TASK-111 AC3」（applyCalendarSetting の true・false・yes）。
+- 判断: 小窓と設定タブの文言は doc-31 の 1 章・モック 2・7 のとおり（ずれなし）。
+- 件数: 単体の全件の着手時の件数は計らなかった（着手後に 2 件足した）。終わりの全件 561 件（38 ファイル）が通過。着手時は 559 件と推定（追加 2 件を引いた値）。check は終了コード 0。
+- ビルドはしていない（npm run build は動かしていない）。実機 E2E は TASK-112。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+- したこと: 設定 calendar.overlapMore（既定 false）を型・既定に足し、小窓の 9 行目（重なりを＋nにまとめる）・switch の case・設定タブの行（calOverlapMore）・CalendarView の props へ通した。単体の期待を 8 → 9 行に広げ、AC1・AC3 の新しい単体を足した。spec doc-20 の 2 か所を更新。
+- 確かめ方: npx vitest run（settings・calendar-settings の 2 件）37 件通過。npm run test:unit 全件 561 件（38 ファイル）通過。npm run check 終了コード 0。
+- AC と対応: #1 settings.test.ts「TASK-111 AC1」、#2 calendar-settings.test.ts の 9 行の期待、#3 calendar-settings.test.ts「TASK-111 AC3」、#4 grep -n calOverlapMore で 1 行（setting-tab.ts 501）、#5 CalendarView.ts の overlapMore が 1 行・check 終了コード 0、#6 doc-20 の 50・115 行に記載・全件 561 件通過。
+- 残っていること: 実機の表示（TASK-112）。ビルドは M65 の TASK-116。
+<!-- SECTION:FINAL_SUMMARY:END -->

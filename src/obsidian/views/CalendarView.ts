@@ -179,6 +179,7 @@ export class MyworkCalendarView extends ItemView {
       showTodo: settings.calendar.showTodo,
       showCarry: settings.calendar.showCarry,
       showAllday: settings.calendar.showAllday,
+      overlapMore: settings.calendar.overlapMore,
       settingItems: calendarSettingItems(settings),
       onSettingChange: (key: string, value: unknown) => {
         applyCalendarSetting(settings, key, value)

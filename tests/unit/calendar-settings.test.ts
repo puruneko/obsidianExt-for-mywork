@@ -4,10 +4,10 @@ import { mergeSettings } from '../../src/settings/settings'
 
 const fresh = () => mergeSettings(undefined).settings
 
-describe('calendarSettingItems（設定の小窓の 8 行）', () => {
-  it('TASK-100 AC2（旧 AC2 の 5 行の期待を含む）: 既定の設定 → 8 行で、key の並びが businessHours・lunch・showLineTime・todoRows・monthRows・showTodo・showCarry・showAllday', () => {
+describe('calendarSettingItems（設定の小窓の 9 行）', () => {
+  it('TASK-111 AC2（TASK-100 AC2 の 8 行の期待を含む）: 既定の設定 → 9 行で、key の並びが businessHours・lunch・showLineTime・todoRows・monthRows・showTodo・showCarry・showAllday・overlapMore', () => {
     const items = calendarSettingItems(fresh())
-    expect(items.map((i) => i.key)).toEqual(['businessHours', 'lunch', 'showLineTime', 'todoRows', 'monthRows', 'showTodo', 'showCarry', 'showAllday'])
+    expect(items.map((i) => i.key)).toEqual(['businessHours', 'lunch', 'showLineTime', 'todoRows', 'monthRows', 'showTodo', 'showCarry', 'showAllday', 'overlapMore'])
     expect(items.map((i) => i.label)).toEqual([
       '営業時間',
       '昼休み',
@@ -17,7 +17,9 @@ describe('calendarSettingItems（設定の小窓の 8 行）', () => {
       '今日やるを出す',
       '持ち越しを出す',
       '全日を出す',
+      '重なりを＋nにまとめる',
     ])
+    expect(items[8]).toEqual({ key: 'overlapMore', type: 'switch', label: '重なりを＋nにまとめる', value: false })
     expect(items[2]).toMatchObject({ type: 'switch', value: false })
     expect(items[3]).toMatchObject({ type: 'number', value: 5, min: 3, max: 8, step: 1 })
     expect(items[4]).toMatchObject({ type: 'number', min: 2, max: 8, step: 1 })
@@ -63,6 +65,17 @@ describe('applyCalendarSetting（小窓で変えた値を設定に入れる）',
       applyCalendarSetting(s, key, true)
       expect(s.calendar[key]).toBe(true)
     }
+  })
+
+  it('TASK-111 AC3: overlapMore は true で true、false で false になり、真偽でない値（yes）では変わらない', () => {
+    const s = fresh()
+    applyCalendarSetting(s, 'overlapMore', true)
+    expect(s.calendar.overlapMore).toBe(true)
+    expect(calendarSettingItems(s)[8]).toMatchObject({ key: 'overlapMore', value: true })
+    applyCalendarSetting(s, 'overlapMore', 'yes')
+    expect(s.calendar.overlapMore).toBe(true)
+    applyCalendarSetting(s, 'overlapMore', false)
+    expect(s.calendar.overlapMore).toBe(false)
   })
 
   it('AC3: todoRows 7 → layoutRules.allday.todoRows が 7。99 は変わらない', () => {
@@ -123,9 +136,9 @@ describe('applyCalendarSetting（小窓で変えた値を設定に入れる）',
 
 describe('mergeSettings：calendar', () => {
   it('既定は { showWeekend: true, showLineTime: false, showTodo・showCarry・showAllday: true }。真偽でない保存値は既定のまま', () => {
-    expect(fresh().calendar).toEqual({ showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true })
+    expect(fresh().calendar).toEqual({ showWeekend: true, showLineTime: false, showTodo: true, showCarry: true, showAllday: true, overlapMore: false })
     const { settings, errors } = mergeSettings({ calendar: { showWeekend: 'no', showLineTime: true } })
-    expect(settings.calendar).toEqual({ showWeekend: true, showLineTime: true, showTodo: true, showCarry: true, showAllday: true })
+    expect(settings.calendar).toEqual({ showWeekend: true, showLineTime: true, showTodo: true, showCarry: true, showAllday: true, overlapMore: false })
     expect(errors).toHaveLength(1)
   })
 })
