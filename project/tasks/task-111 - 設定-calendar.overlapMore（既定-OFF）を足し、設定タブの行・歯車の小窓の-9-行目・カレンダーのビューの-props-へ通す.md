@@ -1,16 +1,12 @@
 ---
 id: TASK-111
 title: 設定 calendar.overlapMore（既定 OFF）を足し、設定タブの行・歯車の小窓の 9 行目・カレンダーのビューの props へ通す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-30 09:52'
-updated_date: '2026-11-30 10:50'
+updated_date: '2026-11-30 10:51'
 labels:
-  - 'implementationDifficulty:3'
-  - 'reviewDifficulty:4'
-  - obsidian
-  - settings
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-36
 dependencies: []
 references:
@@ -111,6 +107,8 @@ ordinal: 111000
 - 判断: 小窓と設定タブの文言は doc-31 の 1 章・モック 2・7 のとおり（ずれなし）。
 - 件数: 単体の全件の着手時の件数は計らなかった（着手後に 2 件足した）。終わりの全件 561 件（38 ファイル）が通過。着手時は 559 件と推定（追加 2 件を引いた値）。check は終了コード 0。
 - ビルドはしていない（npm run build は動かしていない）。実機 E2E は TASK-112。
+
+## レビュー（Sonnet）合格。型・既定・小窓 9 行目・設定タブ・props・dist の types.d.ts（overlapMore）が一致。モック 2・7 の文言・順と一字一句一致。8 行の期待は残存。関係 2 件 37 通過・check 0。ビルドなし・範囲外の変更なし
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
