@@ -1,7 +1,7 @@
 ---
 id: TASK-114
 title: 実機 E2E の箱のクリック・Alt+Q の場面を完了の切り替えに置き換え、Ctrl＋クリックで設定の順に 1 つ進み名前が出ることを確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-30 10:32'
 updated_date: '2026-11-30 11:46'
@@ -11,7 +11,7 @@ labels:
   - obsidian
   - e2e
   - editor
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-37
 dependencies:
   - TASK-113
@@ -101,6 +101,8 @@ ordinal: 114000
 
 <!-- SECTION:NOTES:BEGIN -->
 置き換え表（前→新）: AC1 箱3回[>]→[x]→[ ] → 新AC1 箱2回[ ]→[x]→[ ]・flash0個 / AC2 ON2回目で@DONE → 新AC2 ON1回目で[x]と@DONE・2回目で消える / AC3 Alt+Q3回 → 新AC3 Alt+Q2回（ライブ・ソース、ライブ1回目flash「完了」） / AC4 差し込みAlt+Q3回 → 新AC4 2回 / AC5 待ち→[>] → 新AC5 待ち→[x]・非タスク行不変 / 新AC6 Ctrl+クリック（[>]『作業中』→[!]『待ち』・選択1・leaf数不変）/ 新AC7 stateCycle=[todo,done] / 新AC8 Shift+クリック1秒不変。before で askGoalOnStart=false・stateCycle既定7つ・addDone=OFF、after で控えに戻す。仮定: flash は1秒で消えるので waitFlash(50ms間隔)を操作直後に置く。Ctrl は \uE009、Shift は \uE008。1回目の実行で AC3 が flash 待ち遅れで失敗し、ソースモードのまま AC6・7 も連鎖失敗（原因: flash 待ちをファイル待ちの後に置いた）。直して 8/8。全件: 51 spec 通過・1 失敗（include-mode 場面1: 枠の見た目。TASK-115 の置き換え対象）。前回 52/52。Ctrl+クリックで Obsidian が別動作を拾うことはなかった。
+
+レビュー（合格）: 新AC1〜8は task のACの事実を確かめている。AC8は Shift＋クリック後に100ms間隔で1秒 readVaultFile を比べ、変化があれば落ちる（modClick は AC6 の Ctrl で動作実証済み）。置き換えで期待は弱まっていない（AC1〜5は完了の切り替えへ、場面数は5→8）。before で askGoalOnStart・stateCycle・addDone を控え after で戻す（他 spec への影響なし）。waitFlash は flash（1秒で消える）を50ms間隔で先に待つだけで、確かめる内容（字が作業中・待ち・完了を含む）は同じ。全件 51/52（失敗は include-mode 場面1＝TASK-115 の対象）で AC15 と合う。M64 の最後の全件は TASK-115 のあと。コミットは governance・main.js・styles.css・dist を含まず、build 不実行。署名 Opus 5.5。指摘: 任意のみ（AC6 の2回目の Ctrl＋クリック後は、md 全体の差の確認なし）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
