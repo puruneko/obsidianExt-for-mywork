@@ -7,6 +7,25 @@ before(async () => {
   await installShadowQuery()
 })
 
+// ファイルの行（TASK-103）を出さない設定で、前の形（ファイルの行がない 8 行など）を確かめる（TASK-105）。
+// 既定（出す）の形は gantt-special.e2e.ts の場面 3。ここの期待は 1 つも変えていない。
+before(async () => {
+  await browser.execute(async () => {
+    const p = (window as any).app.plugins.plugins['mywork']
+    p.settings.gantt.showFileRows = false
+    await p.applySettings()
+    return null
+  })
+})
+after(async () => {
+  await browser.execute(async () => {
+    const p = (window as any).app.plugins.plugins['mywork']
+    p.settings.gantt.showFileRows = true
+    await p.applySettings()
+    return null
+  })
+})
+
 const SHELF = '案件/社内システム.md'
 const TRIAL = '案件/ガント試験.md'
 
