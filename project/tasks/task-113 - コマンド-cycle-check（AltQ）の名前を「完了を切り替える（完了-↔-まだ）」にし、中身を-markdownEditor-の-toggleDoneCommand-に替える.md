@@ -3,7 +3,7 @@ id: TASK-113
 title: >-
   コマンド cycle-check（Alt+Q）の名前を「完了を切り替える（完了 ↔ まだ）」にし、中身を markdownEditor の
   toggleDoneCommand に替える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-30 09:54'
 updated_date: '2026-11-30 11:35'
@@ -12,7 +12,7 @@ labels:
   - 'reviewDifficulty:3'
   - obsidian
   - editor
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-37
 dependencies:
   - TASK-112
@@ -95,6 +95,8 @@ ordinal: 113000
 - 仮定: Alt+Q を完了の切り替えにする（doc-31 の質問-503 B。要望に無い変更。M65 の確認手順 0 章で確かめてもらう）。
 - 確かめ（前 → 後）: 単体 全件 561 件通過 → 562 件通過（38 ファイル、終了コード 0。新規 1 件）。npm run check: 0 errors 1 warning → 0 errors 1 warning（終了コード 0。warning は着手前から同じ tsconfig の svelte の注意）。commands.test.ts 10 件、nested-keys.test.ts 6 件、ともに通過。grep -rn cycleCheckCommand src は 0 件。grep -c toggleDoneCommand src/obsidian/editor-commands.ts は 2。
 - ビルドはしていない（M64 の決まり）。main.js・styles.css は作業ツリーの既存の変更のまま、コミットに入れない。
+
+レビュー（Sonnet 5.5・合格）: toggleDoneCommand は d.ts で factory（() => (view)=>boolean）で () 呼びが正しい。cycleCheckCommand は src に 0 件。id 一覧不変。TASK-85 AC4 の期待は残り mock 名のみ替え。Alt+Q の変更が要望外であることは実装メモ・要約に明記。commands・nested-keys 16 件通過、check 終了コード 0。ビルド・governance 無し。必須の指摘なし。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
