@@ -29,7 +29,9 @@ async function openContextMenu(text: string): Promise<string[]> {
   await cursorTo(text)
   await browser.execute((t: string) => {
     const root = document.querySelector('.workspace-leaf.mod-active') as HTMLElement
-    const el = Array.from(root.querySelectorAll('.cm-line')).find((l) => (l.textContent ?? '').includes(t)) as HTMLElement
+    // 行の文字は画面の文字で探す。「：」「:」は、ラベルの区切り（mw-lt-sep）の装飾で画面に出ないので、両方から外して比べる
+    const plain = (s: string): string => s.replace(/[：:]/g, '')
+    const el = Array.from(root.querySelectorAll('.cm-line')).find((l) => plain(l.textContent ?? '').includes(plain(t))) as HTMLElement
     const r = el.getBoundingClientRect()
     el.dispatchEvent(
       new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: r.left + 40, clientY: r.top + r.height / 2 }),
