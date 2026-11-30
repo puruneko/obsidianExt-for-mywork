@@ -39,16 +39,21 @@ describe('カレンダー', () => {
     expect(count).toBe(7)
   })
 
-  it('Aさんにお礼を言う（小タスク）が、今日やるに出る', async () => {
-    // 11/10 の予定が、持ち越しとして今日のぶんの「今日やる」に出る（実機の今日は 11/10 以降）
+  it('Aさんにお礼を言う（小タスク）が、持ち越しの欄に出て、今日やるの欄には出ない', async () => {
+    // 11/10 の予定は、実機の今日（11/10 より後）では持ち越しの写し。持ち越しの欄（data-sec="carry"）に出て、今日やる（data-sec="todo"）には出ない（TASK-101）
     await waitFor('[data-testid="cal-todo"]')
+    // 合図: 持ち越しの欄に行が描かれたのを待ってから、今日やるの欄に無いことを確かめる（否定の前の待ち）
     await browser.waitUntil(
       async () =>
         browser.execute(() =>
-          ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="cal-todo"]')).some((e) => (e.textContent ?? '').includes('Aさんにお礼を言う')),
+          ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-sec="carry"] [data-testid="cal-todo"]')).some((e) => (e.textContent ?? '').includes('Aさんにお礼を言う')),
         ),
-      { timeout: 5000, interval: 100, timeoutMsg: '今日やるに「Aさんにお礼を言う」が出ない' },
+      { timeout: 5000, interval: 100, timeoutMsg: '持ち越しの欄に「Aさんにお礼を言う」が出ない' },
     )
+    const inTodo = await browser.execute(() =>
+      ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-sec="todo"] [data-testid="cal-todo"]')).some((e) => (e.textContent ?? '').includes('Aさんにお礼を言う')),
+    )
+    expect(inTodo).toBe(false)
   })
 })
 

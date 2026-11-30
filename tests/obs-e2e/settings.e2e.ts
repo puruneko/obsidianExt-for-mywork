@@ -148,7 +148,7 @@ describe('設定画面（TASK-19）', () => {
       'mw-set-state-todo', 'mw-set-state-planning', 'mw-set-addDoneOnCheck',
       'mw-set-shelfOpenLimit', 'mw-set-hiddenHeadings',
       'mw-set-templateFolder', 'mw-set-projectTemplateFile',
-      'mw-tag-table', 'mw-tag-add', 'mw-set-refreshDelay', 'mw-css-link', 'mw-advanced',
+      'mw-tag-table', 'mw-tag-add', 'mw-set-calShowTodo', 'mw-set-calShowCarry', 'mw-set-calShowAllday', 'mw-set-refreshDelay', 'mw-css-link', 'mw-advanced',
       'mw-set-notifications', 'mw-os-permission-button',
       'mw-set-icsMode', 'mw-set-icsFolder', 'mw-set-icsUrl',
       'mw-saved-views',
