@@ -3,7 +3,7 @@ id: doc-13
 title: governance-106_review-details
 type: guide
 created_date: '2026-10-24 00:00'
-updated_date: '2026-11-27 07:25'
+updated_date: '2026-10-24 00:00'
 tags:
   - governance
   - 'governance:active'
