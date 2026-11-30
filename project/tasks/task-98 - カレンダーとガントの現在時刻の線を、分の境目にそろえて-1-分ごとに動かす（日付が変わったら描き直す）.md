@@ -1,16 +1,16 @@
 ---
 id: TASK-98
 title: カレンダーとガントの現在時刻の線を、分の境目にそろえて 1 分ごとに動かす（日付が変わったら描き直す）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 20:18'
+updated_date: '2026-11-30 01:56'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - obsidian
   - unit
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-31
 dependencies:
   - TASK-97
@@ -142,6 +142,8 @@ ordinal: 98000
 - テスト: now-tick.test.ts 4/4。npm run check 0。全件の単体: 前 527 通過・1 失敗 → 後 531 通過・1 失敗（build.test.ts は着手時から）。
 - 0.6px（1 分 0.8px）の確かめは実機（TASK-99）で 0.80px を確認。
 - （追記 2026-11-30）AC7: 全件の単体 532/532 通過（終了コード 0）・npm run check 0。
+
+レビュー-001 合格: NOW_TICK_MS=60000・msToNextTick・tickKind・registerInterval・分の境目は task どおり。onMinute は同じ日なら handle.update({now}) だけで buildProps・index を呼ばない。カレンダーは anchorDate が古い今日のときだけ新しい今日へ。ガントの shownToday を refresh() 先頭で記録する変更は妥当（空の文で return しても記録され、日付変わりの検出が途切れない）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

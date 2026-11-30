@@ -1,16 +1,16 @@
 ---
 id: TASK-96
 title: md の変更をビューに出すまでの待ちを設定 refreshDelayMs（既定 150ms）にし、設定タブに「ビューの更新」の欄を足す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 20:18'
+updated_date: '2026-11-30 01:56'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:3'
   - obsidian
   - unit
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-31
 dependencies: []
 references:
@@ -118,6 +118,8 @@ ordinal: 96000
 - テスト: vitest settings.test.ts 20/20 通過。npm run check 終了コード 0。全件の単体: 前 518 通過・1 失敗 → 後 520 通過・1 失敗（build.test.ts は着手時から）
 - 既知（TASK-96 と無関係）: build.test.ts の styles.css の件は、作業ツリーの styles.css が古いビルド出力のため。
 - （追記 2026-11-30）AC5: 全件の単体 532/532 通過（npm run test:unit 終了コード 0）・npm run check 0。build で styles.css が作り直されて build.test も通った。
+
+レビュー-001 合格: refreshDelayMs 既定150・選べる値7つ・mw-set-refreshDelay・置き場所（cssHelp と advanced の間）・文言はモック20と一致。単体 31 件通過（関連3ファイル）。署名OK。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

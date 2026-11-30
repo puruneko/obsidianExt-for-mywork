@@ -1,16 +1,16 @@
 ---
 id: TASK-97
 title: 索引がエディタの変更（editor-change）も見張り、保存を待たずに設定の待ちのあとでビューへ知らせる（保存と二重にしない）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 20:18'
+updated_date: '2026-11-30 01:56'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - unit
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-31
 dependencies:
   - TASK-96
@@ -150,6 +150,8 @@ ordinal: 97000
 - 注意（TASK-99 で確かめた）: 打鍵中に保存が来て、保存の文字がエディタの直前の文字と違うと、索引が一瞬保存の文字に戻る可能性がある。実機の確かめでは問題は出ていない（場面 1〜4）。
 - テスト: 新 7 件通過。全件の単体: 前 520 通過・1 失敗 → 後 527 通過・1 失敗（build.test.ts は着手時から）。npm run check 0。
 - （追記 2026-11-30）AC8: 全件の単体 532/532 通過（終了コード 0）・npm run check 0。build で styles.css が作り直されて build.test も通った。
+
+レビュー-001 合格: 二重の避け方は task どおり（パスごとの fromEditor・modify が同じ文字なら知らせない・違えば更新して控えを消す）。delete・rename（旧パス）で控えを消す。loadAll で控えを空にする。AC1〜6 の単体 7 件を読んで確認。任意: 控えは全 md の文字を保持するので大きな Vault ではメモリが増える（上限を付けるか hash にする案）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

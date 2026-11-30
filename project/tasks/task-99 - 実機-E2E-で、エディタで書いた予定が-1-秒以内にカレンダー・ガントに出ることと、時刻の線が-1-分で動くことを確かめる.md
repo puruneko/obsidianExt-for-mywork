@@ -1,16 +1,16 @@
 ---
 id: TASK-99
 title: 実機 E2E で、エディタで書いた予定が 1 秒以内にカレンダー・ガントに出ることと、時刻の線が 1 分で動くことを確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 20:18'
+updated_date: '2026-11-30 01:56'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-31
 dependencies:
   - TASK-98
@@ -108,6 +108,8 @@ ordinal: 99000
 - 結論（代理回答の読み方）: 6 件は dashboard の dist の変更が原因。3・4 は、dashboard が出す props を obsidianExt の橋渡しがまだ作っていないことも重なる（M56 TASK-106）。直すのは M56 TASK-109。M48 では直さない。
 - 単体・check（全件の最後）: npm run check 0・npm run test:unit 0（532 通過。build で styles.css が作り直されて build.test も通った）。
 - AC8 の読み方（代理回答 2026-11-30）: 全件の実機 E2E は、上の 6 件（dashboard の dist による。M56 TASK-109 で置き換え）を除いて通過。
+
+レビュー-001 合格: refresh-speed 実機 4 件通過を再実行で確認。now.e2e を再実行し、失敗は「▸ 今日の完了1」（期待 /今日の完了 \d+/）で dashboard の DOM・文言の変更のみ。実装メモの 6 件の原因（dashboard の dist の作り直し 05:05）と整合。代理回答-401 のとおり AC8 は 6 件を除いて通過と読み、合否に数えない。日本語入力の replaceRange: キーの入力は場面 2（X を打つ）で別に測っており、editor-change は同じ経路。governance-105 8.3 U3 とは字面で食い違うので、任意: 日本語の入力は CDP Input.insertText（browser.sendCommand）に変えると U3 に合う。必須ではない。
 <!-- SECTION:NOTES:END -->
 
 ## Comments
