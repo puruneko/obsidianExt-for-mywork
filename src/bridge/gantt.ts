@@ -1,9 +1,11 @@
 // パーサーの結果 → ガント（svelte-gantt-lib）の行（doc-20 の 1.4・doc-21 の 3.4）。Obsidian に触れない。
 import { KINDS } from 'mywork-design-tokens'
 import {
+  classifyFile,
   formatTime,
   groupsOf,
   itemAtLine,
+  listProjects,
   setProperty,
   type Clock,
   type HeadingNode,
@@ -148,10 +150,43 @@ function projectRows(index: VaultIndex, p: ProjectNode, _clock: Clock, baseDepth
   return rows
 }
 
+/** 特別なファイル（_その他.md・_calendar.md）か。設定の otherFile・calendarFile と同じパスの決まり（TASK-102） */
+export function isSpecialFile(index: VaultIndex, path: string): boolean {
+  const c = classifyFile(path, index.settings, index.doc(path) ?? undefined)
+  return c === 'other' || c === 'calendar'
+}
+
+/**
+ * 見出し 1 より前の行（特別なファイルだけ。質問-408）。projectRows と groupsOf を同じように使うため、
+ * 範囲だけを持つ仮の案件（line -1・endLine は最初の見出し 1 の行。なければ行の数）を作る。仮の案件は外へ出さない。
+ */
+function looseRows(index: VaultIndex, path: string, clock: Clock, baseDepth: number, baseParent: string | null): GanttRow[] {
+  const doc = index.doc(path)
+  if (!doc) return []
+  const endLine = doc.firstH1Line ?? doc.lines.length
+  if (endLine <= 0) return []
+  const range: ProjectNode = { path, heading: -1, name: '', line: -1, endLine, closed: false, goal: null, due: null, people: [], priority: null, priorityMeta: null, order: -1 }
+  return projectRows(index, range, clock, baseDepth, baseParent)
+}
+
+/**
+ * いま開いているファイル（shelf）の行（TASK-102）。特別なファイルは、見出し 1 より前の行（深さ 0）と、
+ * 見出し 1 の案件を、設定にかかわらず出す。ふつうの案件ファイルは、今と同じく案件ファイルの閉じていない案件を出す。
+ */
+function shelfRows(index: VaultIndex, path: string, clock: Clock): GanttRow[] {
+  const doc = index.doc(path)
+  if (doc && isSpecialFile(index, path)) {
+    const projects = listProjects(doc, index.settings, { includeSpecial: true })
+    return [...looseRows(index, path, clock, 0, null), ...projectsRows(index, projects, null, clock)]
+  }
+  return projectsRows(index, index.projects().filter((x) => x.path === path), null, clock)
+}
+
 /**
  * ガントの行。案件モードは、その案件の「タスク」の見出しの下のまとまり（区切りは isMilestone・期限つき）とタスクを、
  * md の上からの順・depth つきで返す（どの案件にもある見出し「タスク」「メモ」の行は返さない）。
  * 案件ファイルの全案件のモード（type: 'shelf'）は、案件ファイルの閉じていない案件を、案件をまとまりの行にして並べる。
+ * 特別なファイル（_その他.md・_calendar.md）は、見出し 1 より前の行（深さ 0）と、その見出し 1 の案件も出す（TASK-102）。
  */
 /**
  * ガントの行（TASK-33）。行の元の md（項目・会議メモの見出し 1）が @EVENT_LOCK なら locked: true を付ける。
@@ -171,7 +206,7 @@ function rowLocked(index: VaultIndex, id: string): boolean {
 function buildGanttRows(index: VaultIndex, mode: GanttMode, clock: Clock): GanttRow[] {
   if (mode.type === 'project') return projectsRows(index, [mode.project], null, clock, true)
   if (mode.type === 'projects') return projectsRows(index, mode.projects, mode.keys, clock)
-  return projectsRows(index, index.projects().filter((x) => x.path === mode.path), null, clock)
+  return shelfRows(index, mode.path, clock)
 }
 
 /**

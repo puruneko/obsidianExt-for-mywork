@@ -4,7 +4,7 @@ import { resolve } from 'node:path'
 import { KINDS } from 'mywork-design-tokens'
 import { VaultIndex, applyChanges, type Clock, type ProjectNode } from 'mywork-md-parser'
 import type { GanttRow } from 'svelte-gantt-lib'
-import { ganttDueToChanges, ganttSpanToChanges, toGanttRows } from '../../src/bridge/gantt'
+import { ganttDueToChanges, ganttSpanToChanges, isSpecialFile, toGanttRows } from '../../src/bridge/gantt'
 import { fromGanttSpan, toGanttSpan } from '../../src/bridge/time'
 import { taskKey } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
@@ -157,8 +157,10 @@ describe('toGanttRows：棚モード（この棚の全案件）', () => {
     expect(last.parentId).toBe(rows.find((r) => r.title === '勤怠システムの更新')?.id)
   })
 
-  it('棚でないファイルは空', () => {
-    expect(toGanttRows(index, { type: 'shelf', path: '_その他.md' }, clock)).toEqual([])
+  // 旧「棚でないファイルは空」（_その他.md で確かめていた）は TASK-102 で変わった。特別なファイルは下の describe で確かめる。
+  // ここは棚でないファイル（会議メモ）が空のままであることを確かめる
+  it('棚でないファイル（会議メモ）は空。特別なファイルは TASK-102 で出る', () => {
+    expect(toGanttRows(index, { type: 'shelf', path: '会議/2026-11-12 仕様すり合わせ.md' }, clock)).toEqual([])
   })
 })
 
@@ -261,5 +263,58 @@ describe('toGanttSpan・fromGanttSpan', () => {
     ] as const
     for (const v of values) expect(fromGanttSpan(toGanttSpan(v))).toEqual(v)
     expect(toGanttSpan({ type: 'date', date: '2026-11-10', tentative: true })).toEqual({ type: 'date', date: '2026-11-10' })
+  })
+})
+
+describe('toGanttRows：特別なファイル（_その他.md・_calendar.md）の案件（TASK-102）', () => {
+  // 特別なファイルを 1 つだけ入れた索引
+  const special = (path: string, text: string): VaultIndex => {
+    const idx = new VaultIndex(settings.parser)
+    idx.setFile(path, text)
+    return idx
+  }
+  const shelf = (path: string) => ({ type: 'shelf' as const, path })
+
+  it('AC1: テスト用の Vault の _その他.md は、案件「個人の用事」（深さ 0・id _その他.md#0）の下に 2 つのタスク（深さ 1）', () => {
+    const rows = toGanttRows(index, shelf('_その他.md'), clock)
+    expect(rows[0]).toMatchObject({ id: '_その他.md#0', title: '個人の用事', depth: 0, kind: 'group', isProject: true, parentId: null })
+    expect(summary(rows)).toEqual(expect.arrayContaining([['健康診断の予約', 1, 'task'], ['部長に予算を確認', 1, 'task']]))
+  })
+
+  it('AC2: 見出し 1 より前のタスクは深さ 0・parentId null、見出し 1 の案件は後ろに出る', () => {
+    const rows = toGanttRows(special('_その他.md', '- [ ] 先頭のタスク\n  - @期限: 2026-11-12\n# 用事\n- [ ] 中のタスク\n'), shelf('_その他.md'), clock)
+    expect(summary(rows)).toEqual([
+      ['先頭のタスク', 0, 'task'],
+      ['用事', 0, 'group'],
+      ['中のタスク', 1, 'task'],
+    ])
+    expect(rows[0]).toMatchObject({ id: '_その他.md#0', parentId: null })
+  })
+
+  it('AC3: 見出し 1 がない _その他.md は、タスクだけを深さ 0 で出す。_calendar.md の案件も同じ形で出る', () => {
+    expect(summary(toGanttRows(special('_その他.md', '- [ ] だけ\n'), shelf('_その他.md'), clock))).toEqual([['だけ', 0, 'task']])
+    expect(summary(toGanttRows(special('_calendar.md', '# 予定\n- [ ] カレンダーのタスク\n'), shelf('_calendar.md'), clock))).toEqual([
+      ['予定', 0, 'group'],
+      ['カレンダーのタスク', 1, 'task'],
+    ])
+  })
+
+  it('AC3: ふつうの案件ファイルの shelf モードは、この task の前と同じ（sub/_その他.md は特別なファイルではない）', () => {
+    const idx = special('sub/_その他.md', '# A\n- [ ] t\n')
+    expect(summary(toGanttRows(idx, shelf('sub/_その他.md'), clock))).toEqual([
+      ['A', 0, 'group'],
+      ['t', 1, 'task'],
+    ])
+    // 案件ファイル（案件/社内システム.md）の shelf は、閉じていない案件の行（前と同じ）
+    const projectTitles = toGanttRows(index, shelf(SHELF), clock).filter((r) => r.isProject).map((r) => r.title)
+    expect(projectTitles).toEqual(index.projects().filter((x) => x.path === SHELF && !x.closed).map((x) => x.name))
+    expect(summary(toGanttRows(index, shelf(SHELF), clock)).map((r) => r[0])).not.toContain('個人の用事')
+  })
+
+  it('AC4: isSpecialFile は _その他.md・_calendar.md で true、案件ファイル・フォルダの中の _その他.md で false', () => {
+    expect(isSpecialFile(index, '_その他.md')).toBe(true)
+    expect(isSpecialFile(index, '_calendar.md')).toBe(true)
+    expect(isSpecialFile(index, SHELF)).toBe(false)
+    expect(isSpecialFile(index, 'sub/_その他.md')).toBe(false)
   })
 })

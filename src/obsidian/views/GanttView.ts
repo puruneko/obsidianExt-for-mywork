@@ -9,7 +9,7 @@ import { japaneseHolidays, parseDateInput, scopeEntries, scopeProjects, scopeTas
 import { MSG_NOT_FOUND } from '../../bridge/calendar'
 import { parseTaskKey, taskKey } from '../../bridge/dashboard'
 import { MSG_LOCKED, lockedAt } from '../../bridge/lock'
-import { planSpan, toGanttRows, type GanttMode } from '../../bridge/gantt'
+import { isSpecialFile, planSpan, toGanttRows, type GanttMode } from '../../bridge/gantt'
 import { fromGanttSpan, toGanttSpan } from '../../bridge/time'
 import { applyToFile } from '../apply'
 import { setLockAt } from '../lock-ops'
@@ -55,6 +55,8 @@ export class MyworkGanttView extends ItemView {
   private project: LastProject | null = null
   /** いま出している「いま開いているファイル」（変わったら描き直す） */
   private shownFile: string | null = null
+  /** いま出している「特別なファイルの見出し 1 より前」（カーソルの置き場所の変わりを見る。TASK-102） */
+  private shownLoose: string | null = null
 
   constructor(
     leaf: WorkspaceLeaf,
@@ -87,6 +89,8 @@ export class MyworkGanttView extends ItemView {
         // カーソルが別の案件へ移ったら、その案件の行にする（同じ案件の中の移動では作り直さない）
         const next = this.cursorProject()
         if (next && (next.path !== this.project?.path || next.name !== this.project?.name)) this.refresh()
+        // 特別なファイルの見出し 1 より前へ出た・そこから出たときも描き直す（TASK-102）
+        else if (this.cursorLooseFile() !== this.shownLoose) this.refresh()
       } else if (saved === 'file') {
         // 最後に触った md が変わったら、そのファイルの案件にする
         if (this.scopeCtl?.activeFile() !== this.shownFile) this.refresh()
@@ -124,17 +128,29 @@ export class MyworkGanttView extends ItemView {
     return p ? { path: p.path, name: p.name } : null
   }
 
-  /** カーソルのある案件。なければ null */
+  /** カーソルのある案件（特別なファイルの案件も含む。TASK-102）。なければ null */
   private cursorProject(): LastProject | null {
     const c = this.plugin.cursor
     if (!c) return null
-    const p = this.plugin.index.index.projects().find((x) => x.path === c.path && x.line <= c.line && c.line < x.endLine)
+    const index = this.plugin.index.index
+    const p = [...index.projects(), ...index.specialProjects()].find((x) => x.path === c.path && x.line <= c.line && c.line < x.endLine)
     return p ? { path: p.path, name: p.name } : null
+  }
+
+  /**
+   * カーソルが特別なファイル（_その他.md・_calendar.md）の見出し 1 より前にあるとき、そのファイルのパス（TASK-102）。
+   * ほかは null。この場合は、いまの案件のかわりに、そのファイル全部を出す。
+   */
+  private cursorLooseFile(): string | null {
+    const c = this.plugin.cursor
+    if (!c || this.cursorProject() !== null) return null
+    return isSpecialFile(this.plugin.index.index, c.path) ? c.path : null
   }
 
   /** 出す案件：カーソルのある案件 → なければ、最後に出した案件（memory の gantt.lastProject）。どちらもなければ null */
   private resolveProject(): ProjectNode | null {
-    const projects = this.plugin.index.index.projects()
+    const index = this.plugin.index.index
+    const projects = [...index.projects(), ...index.specialProjects()]
     const at = this.cursorProject() ?? this.project ?? this.plugin.memory.get<LastProject>(LAST_PROJECT_KEY) ?? null
     if (!at) return null
     return projects.find((p) => p.path === at.path && p.name === at.name) ?? null
@@ -180,6 +196,9 @@ export class MyworkGanttView extends ItemView {
     const clock = this.plugin.host.getClock()
     const saved = this.scopeCtl!.saved()
     if (saved.type === 'project') {
+      // 特別なファイルの見出し 1 より前にカーソルがあれば、いまの案件のかわりに、そのファイル全部（TASK-102）
+      const loose = this.cursorLooseFile()
+      if (loose) return { mode: { type: 'shelf', path: loose } }
       return project ? { mode: { type: 'project', project } } : { empty: MSG_NO_PROJECT, resettable: false }
     }
     if (!scope) return { empty: this.scopeCtl!.emptyText(null), resettable: true }
@@ -201,6 +220,7 @@ export class MyworkGanttView extends ItemView {
     const decided = this.modeFor(scope, project)
     if ('empty' in decided) return decided
     const mode = decided.mode
+    this.shownLoose = mode.type === 'shelf' && this.scopeCtl!.saved().type === 'project' ? mode.path : null
     // 「いまの案件」のときだけ、最後に出した案件として覚える（変わったときだけ）
     if (mode.type === 'project') {
       const last = plugin.memory.get<LastProject>(LAST_PROJECT_KEY)

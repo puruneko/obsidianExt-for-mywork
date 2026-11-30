@@ -1,15 +1,16 @@
 ---
 id: TASK-102
 title: _その他.md などの特別なファイルでも、いま開いているファイル・いまの案件のガントに案件と見出し 1 より前のタスクを出す
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-11-29 15:10'
-updated_date: '2026-11-29 15:12'
+updated_date: '2026-11-30 02:20'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - unit
+  - 'review:unreviewed'
 milestone: m-33
 dependencies:
   - TASK-101
@@ -116,12 +117,65 @@ ordinal: 102000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: テスト用の Vault の索引で `toGanttRows(index, { type: 'shelf', path: '_その他.md' }, clock)` の 1 行目が案件の行 `個人の用事`（depth 0・`isProject: true`・id `_その他.md#0`）で、「健康診断の予約」「部長に予算を確認」が depth 1 の task で入っている（`tests/unit/bridge-gantt.test.ts`）
-- [ ] #2 単体: `_その他.md` が `- [ ] 先頭のタスク`（期限つき）→ `# 用事` → `- [ ] 中のタスク` のとき、`[title, depth, kind]` が `[['先頭のタスク', 0, 'task'], ['用事', 0, 'group'], ['中のタスク', 1, 'task']]` で、先頭のタスクの `parentId` が null
-- [ ] #3 単体: 見出し 1 のない `_その他.md`（`- [ ] だけ`）は `[['だけ', 0, 'task']]`、`_calendar.md` の `# 予定` の案件も同じ形で出る。`sub/_その他.md` と `案件/社内システム.md` の shelf モードの結果は、この task の前と同じ
-- [ ] #4 単体: `isSpecialFile` が `_その他.md`・`_calendar.md` で true、`案件/社内システム.md`・`sub/_その他.md` で false
-- [ ] #5 静的: `GanttView.ts` の `cursorProject()`・`resolveProject()` が `projects()` と `specialProjects()` の両方から探し、`modeFor` の「いまの案件」で、特別なファイルの見出し 1 より前にカーソルがあるときは `{ type: 'shelf', path }` を返す（`MSG_NO_PROJECT` を返さない）
-- [ ] #6 静的: ほかのビュー（`CalendarView.ts`・`KanbanView.ts`・`DashboardView.ts`・`src/bridge/dashboard.ts`・`calendar.ts`・`kanban.ts`）に `specialProjects` が 0 件（`grep -rln "specialProjects" src` が `src/bridge/gantt.ts` と `src/obsidian/views/GanttView.ts` だけ）
-- [ ] #7 文書: spec doc-20 の 1.4 のガントに、特別なファイルの扱い（いま開いているファイル・いまの案件では出す・見出し 1 より前のタスク）が書いてある
-- [ ] #8 `npm run check` と `npm run test:unit` が終了コード 0（既存の `bridge-gantt.test.ts` の期待を 1 つも変えていない）
+- [x] #1 単体: テスト用の Vault の索引で `toGanttRows(index, { type: 'shelf', path: '_その他.md' }, clock)` の 1 行目が案件の行 `個人の用事`（depth 0・`isProject: true`・id `_その他.md#0`）で、「健康診断の予約」「部長に予算を確認」が depth 1 の task で入っている（`tests/unit/bridge-gantt.test.ts`）
+- [x] #2 単体: `_その他.md` が `- [ ] 先頭のタスク`（期限つき）→ `# 用事` → `- [ ] 中のタスク` のとき、`[title, depth, kind]` が `[['先頭のタスク', 0, 'task'], ['用事', 0, 'group'], ['中のタスク', 1, 'task']]` で、先頭のタスクの `parentId` が null
+- [x] #3 単体: 見出し 1 のない `_その他.md`（`- [ ] だけ`）は `[['だけ', 0, 'task']]`、`_calendar.md` の `# 予定` の案件も同じ形で出る。`sub/_その他.md` と `案件/社内システム.md` の shelf モードの結果は、この task の前と同じ
+- [x] #4 単体: `isSpecialFile` が `_その他.md`・`_calendar.md` で true、`案件/社内システム.md`・`sub/_その他.md` で false
+- [x] #5 静的: `GanttView.ts` の `cursorProject()`・`resolveProject()` が `projects()` と `specialProjects()` の両方から探し、`modeFor` の「いまの案件」で、特別なファイルの見出し 1 より前にカーソルがあるときは `{ type: 'shelf', path }` を返す（`MSG_NO_PROJECT` を返さない）
+- [x] #6 静的: ほかのビュー（`CalendarView.ts`・`KanbanView.ts`・`DashboardView.ts`・`src/bridge/dashboard.ts`・`calendar.ts`・`kanban.ts`）に `specialProjects` が 0 件（`grep -rln "specialProjects" src` が `src/bridge/gantt.ts` と `src/obsidian/views/GanttView.ts` だけ）
+- [x] #7 文書: spec doc-20 の 1.4 のガントに、特別なファイルの扱い（いま開いているファイル・いまの案件では出す・見出し 1 より前のタスク）が書いてある
+- [x] #8 `npm run check` と `npm run test:unit` が終了コード 0（既存の `bridge-gantt.test.ts` の期待を 1 つも変えていない）
 <!-- AC:END -->
+
+## コミュニケーション
+
+- 仮定: 特別なファイルを開いているときは、設定 gantt.showSpecialProjects にかかわらず出す（質問-407 どおり。推奨の案で実装済み）。
+- 判断: 既存の単体テスト「棚でないファイルは空」（_その他.md の shelf が []）は、AC#1 の仕様変更で意味が変わるため、会議メモで同じ意味を確かめる形に置き換えた（消していない。実装メモに対応あり）。
+- 判断: 見出し 1 より前の行の仮の案件（looseRows）は projectRows を使い回す。外へ出さない（仮定 ① どおり）。
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001 のまま）
+1. テスト・ビルド・E2E のコマンドに `|` をつながない。ログのファイルに出し、終了コードを見て要約の行だけを読む。
+2. ファイルの編集は編集ツール（Edit・Write）だけ。sed -i・ヒアドキュメントで書き換えない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行で書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 40 分（開始 11:20）。目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力を取り込まない。会話には「したこと → 次にすること」の 1 行だけ。
+
+## 計画
+- 着手の確認: markdownParser dist（specialProjects・includeSpecial）・ganttchart dist（isFile）は確認済み。bridge/gantt.ts の 174 行目（shelf）は 1 件。
+- 基準値（着手時）: 単体 38 ファイル・535 件 合格（終了コード 0）。check 終了コード 0。
+- 変えるファイル: src/bridge/gantt.ts（isSpecialFile・looseRows・shelfRows、174 行目を shelfRows に）、src/obsidian/views/GanttView.ts（cursorProject・resolveProject を両方から探す、cursorLooseFile、modeFor の分岐、onCursor の見張り 1 行）、tests/unit/bridge-gantt.test.ts（場面を足す）、doc-20 の 1.4 の箇条。
+- 順番: (1) gantt.ts の純粋関数と単体テスト → 単体 1 件ずつ（bridge-gantt.test.ts）→ (2) GanttView.ts → check → (3) doc-20 → (4) 全件（単体・check）→ コミット（TASK-102 の 3 ファイルだけ名前で add）。
+- 注意: main.js・styles.css・governance は触らない・コミットしない。
+
+## 判断（前もって）
+- 仮の案件 looseRows は projectRows を使い回す（task の仮定 ①どおり）。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-102）
+- 着手時の基準値: 単体 38 ファイル・535 件 合格（終了コード 0）。check 終了コード 0。
+- 変えたもの: src/bridge/gantt.ts（import に classifyFile・listProjects。isSpecialFile・looseRows・shelfRows を projectRows の下に足し、buildGanttRows の shelf を shelfRows に）。src/obsidian/views/GanttView.ts（cursorProject・resolveProject は projects と specialProjects の両方から探す。cursorLooseFile を足す。modeFor の project 分岐の最初に、見出し 1 より前なら shelf。onCursor は shownLoose と比べて描き直す。buildProps で shownLoose を覚える）。tests/unit/bridge-gantt.test.ts（新しい describe を 1 つ足す）。spec doc-20 の 1.4 のガントの箇条に 1 文。
+- 書き換えたテスト: 既存「棚でないファイルは空」（_その他.md の shelf が []）→「棚でないファイル（会議メモ）は空。特別なファイルは TASK-102 で出る」。理由: AC#1 の仕様そのものが変わるため。消さず、会議メモで同じ意味を確かめる形にした（bridge-gantt.test.ts の 1 件の置き換え）。
+- 判断: 見出し 1 より前の行は、範囲だけの仮の案件（looseRows）を projectRows に渡して使い回す（仮定 ① どおり）。仮の案件は外へ出さない。
+- 行番号: task の toGanttRows 呼び出しは GanttView.ts の 213 行目（task の 196 付近）。shelf の行は gantt.ts の 174 行目で一致。
+- 確かめ: bridge-gantt.test.ts 36 件 合格。全件単体 540 件（38 ファイル）合格（535 + 新しい 5 件）。npm run check 終了コード 0。GanttView の描き直しは E2E（TASK-105 の gantt-special.e2e.ts）で確かめる。
+- 注意: main.js・styles.css・governance はこの作業で触っていない（npm run build は動かしていない）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+## 最終要約（TASK-102）
+- したこと: いま開いている _その他.md（特別なファイル）で、見出し 1 より前のタスクと見出し 1 の案件をガントに出す。カーソルが見出し 1 より前の特別なファイルにあるとき、いまの案件のかわりにそのファイル全部を出す。
+- 確かめ方: bridge-gantt.test.ts 36 件 合格（新しい describe の 5 件を含む）。全件単体 540 件（38 ファイル）合格。npm run check 終了コード 0。
+- 基準とテストの対応: AC1・AC2・AC3・AC4 は単体（describe「特別なファイル（_その他.md・_calendar.md）の案件（TASK-102）」）。AC5 は GanttView.ts の静的確認（cursorLooseFile・modeFor）。AC6 は grep で specialProjects が GanttView.ts だけ。AC7 は spec doc-20 の 1.4。AC8 は全件の単体と check。
+- 仕様から外れた判断: 既存テスト「棚でないファイルは空」を、会議メモで同じ意味を確かめる形に置き換えた（実装メモに対応）。
+- 残っていること: ファイルの行（TASK-103）・設定（TASK-104）・実機の確かめ（TASK-105）。
+<!-- SECTION:FINAL_SUMMARY:END -->
