@@ -1,0 +1,72 @@
+---
+id: TASK-121
+title: 実機 E2E で、差し込みの中の Tab・Shift+Tab を外のエディタと並べ比べ、呼ぶ側の md が変わらずフォーカスが中に残ることを確かめる
+status: To Do
+assignee: []
+created_date: '2026-12-01 06:08'
+labels:
+  - 'implementationDifficulty:5'
+  - 'reviewDifficulty:6'
+  - obsidian
+  - e2e
+  - editor
+milestone: m-40
+dependencies:
+  - TASK-120
+references:
+  - doc-32
+priority: high
+ordinal: 121000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**なぜ必要か**: 要望（2026-12-01 の「## editor」の差し込みの Tab）「include の中でも、tab キーなどエディタと同じ操作を可能にして（特に tab）」。markdownEditor M72 が差し込みの中の Tab（`nestedIndentKeymap`）を作る（デモでは通る）。**Obsidian の実機でしか決まらないこと**がある: Obsidian が Tab を先に奪って、中のエディタに届かないかもしれない（survey-1201 の推測 H2）。この task は、実機で ①直す前に何が起きるか ②直した後に外のエディタと同じ結果になるか、を**並べ比べて**確かめる E2E を作る。1 つの md を、外のエディタ（Obsidian の本物）で Tab した結果と、中のエディタで Tab した結果で比べるので、「すべての操作」の足りないキーを数える最初の一歩でもある（質問-608）。
+
+**着手の前に確かめること**（成り立たなければ止まり、実装メモに書く）:
+- 依存: ext M75 が Done。markdownEditor M72（TASK-95・96）が Done。markdownEditor M74（TASK-103。ここで editor の dist が作り直される。M72・M73 はビルドしない）が Done で、`grep -c "nestedIndentKeymap" ../markdownEditor-for-mywork/dist/index.js` が 1 以上、`ls -l --time-style=+'%m-%d %H:%M' ../markdownEditor-for-mywork/dist/index.js` が editor の TASK-103 のコミットの時刻より後。**この task の中で editor の dist を作り直さない**（読むだけ）。
+- 「直す前」の main.js を取る方法: `grep -c "nestedIndentKeymap" main.js` が 0 なら、今の `main.js`（2026-12-01 の user commit。M72 より前の作り）がそのまま「直す前」。**`npm run test:obs` は中で `npm run build` を動かして main.js を上書きする**ので、「直す前」の記録は `build` を挟まない `npx wdio run wdio.conf.mts --spec tests/obs-e2e/include-tab.e2e.ts` で取る（`package.json` 11 行 `"test:obs": "npm run build && wdio run wdio.conf.mts"` の `wdio run` の部分）。
+- 実機 E2E は **1 ファイルずつ・同時に動かさない**。動かす前に `ps -eo pid,args | grep "[w]dio run" | wc -l` が 0。
+- 前例: `tests/obs-e2e/include-view.e2e.ts` 70 行（中にフォーカスがあるかを `document.activeElement` の `closest` で見る）・165 行（`browser.keys`）・239 行（`Alt`+`q`）、`include-head.e2e.ts` 10〜20 行（`SOURCE`・`MEMO` の書き方）・98〜117 行（`before`・`after`）・`writeVaultFile`・`openFile`・`installShadowQuery`（`tests/obs-e2e/helpers/`）。
+
+**今の状態**: 差し込み（```` ```include ```` ＋ `[[…]]`）の中のエディタは、`nestedEditorExtensions` を使わず、Tab のキーマップが無い（M72 の前）。Obsidian のコマンドのホットキーを中でも効かせる仕組みは `src/obsidian/nested-keys.ts`（`EDITOR_COMMANDS` の表・`commandTarget`）。Tab は Obsidian の既定ではエディタの「リストの字下げ」に当たる。
+
+**すること**: 新しい `tests/obs-e2e/include-tab.e2e.ts`（既存の spec は変えない）:
+1. 材料（`before` で書き、`after` で消す。Vault は `tests/obs-e2e/vault/` だけ）: 源 `案件/Tab元.md` = `# 元の案件\n## タスク\n- [ ] 親\n  - [ ] 子\n- [ ] 兄弟\n`（**字下げの文字は半角スペース 2 つ**。タブ文字を使わない）。呼ぶ側 `会議/Tab試験.md` = `# Tab 試験\n\n` ＋ ```` ```include ```` ＋ `\n[[Tab元#元の案件#タスク]]\n` ＋ ```` ``` ```` ＋ `\n\n## メモ\n`（`include-head.e2e.ts` の `MEMO_TEXT` と同じ形）。
+2. 場面 A（外のエディタ・基準）: 源 `案件/Tab元.md` を `openFile` し、`app.workspace.activeEditor.editor.setCursor({ line: 4, ch: 0 })`（`- [ ] 兄弟` の行）→ 本物のキー `browser.keys(['Tab'])` → 外のエディタの文字 `editor.getValue()` を `OUTSIDE` として記録する（`1 行目〜` の全文）。そのあと源を元の文字に書き戻す（`writeVaultFile`）。
+3. 場面 B（中のエディタ・Tab）: 呼ぶ側を `openFile`・中身が出るまで待つ（`mw-include-body` に `兄弟` が出る）。中の `.cm-content` の `兄弟` の行を本物のマウスでクリックして（`include-head.e2e.ts` 41 行の `pressAt` の形。中にフォーカスがあるかは `include-view.e2e.ts` 69 行の `focusInner`）、`browser.keys(['Tab'])`。0.5 秒待つ（源への書き戻しの待ち）→ `readVaultFile('案件/Tab元.md')` を `INSIDE` として記録。
+4. 場面 C（Shift+Tab）: 続けて `browser.keys(['Shift', 'Tab'])`（`['Shift','Tab']` は押しっぱなしで送る形。前例は `['Alt','q']`）→ 源が元の文字に戻る。
+5. 記録を取る関数: Tab を押す直前に `document.addEventListener('keydown', e => window.__tab = { target: e.target.className, defaultPrevented: …, phase }, true)`（捕捉段階）と、押した後に `window.__tab2`（泡の段階で `defaultPrevented`）を `browser.execute` で入れておき、**誰が Tab を取ったか**（Obsidian の Scope か中のキーマップか）を実装メモの表に書く。
+6. 外の md（呼ぶ側）の文字: 場面 B の前後で `readVaultFile('会議/Tab試験.md')` が同じ。
+7. 実行順は 1 回目＝直す前（`wdio run` を `build` なしで）→ 実装メモに「落ちた場面・`document.activeElement` の要素・誰が Tab を取ったか」を表で記録。2 回目＝**直した後**（editor の dist が M72 を含み、`npm run build` した main.js で）。直す前に落ちなければ、それも記録（そのときは H2 は外れ）。
+8. `npm run check`。
+
+**データの流れ**: 本物のキー（WebDriver）→ Obsidian のウィンドウ → 中の `.cm-content`（`contenteditable`）の keydown → 中の CodeMirror のキーマップ（`nestedIndentKeymap`）→ 中の文書が変わる → 0.5 秒後に源のファイルへ書く（差し込みの仕組み）→ `readVaultFile` で読む。外のエディタは Obsidian 自身の Tab（リストの字下げ）。
+
+**場合分け**: Tab を押して中のフォーカスが外へ出る（`activeElement` が中の `.cm-content` から出る・ヘッダーの「開く ↗」に移る）→ 直す前の姿。Obsidian が先に奪う（捕捉段階で `defaultPrevented`、または外のエディタの文字が変わる）→ 呼ぶ側の md が変わる＝**不具合**。この場合は直さず、実装メモに表で書き、`## コミュニケーション` に `お知らせ` で「M72 に戻す。直し方の候補: `nested-keys.ts` の `commandTarget` と同じ形で Tab を中のエディタへ渡す」と書いて止まる（Opus には回さない。指揮 AI に戻す）。
+
+**守ること**: 既存の spec・`main.js` を手で書き換えない。`main.js`・`styles.css`・`dist/` をコミットしない・戻さない（`git checkout`・`git restore` を使わない。`npm run build` で `main.js` が変わるのは特例で、そのままにする）。オーナーの Vault を触らない。ほかのリポジトリの `npm run build` を動かさない。`include-tab.e2e.ts` は `describe` の最後に材料を消す。
+
+**範囲の外**: Tab 以外のキー（Enter の続き・Mod+B 等。足りないものは並べ比べの結果を数えて次の計画へ）・見出し（TASK-122）・markdownEditor の直し（M72）。
+
+**実機 E2E の動かし方（1 ファイルずつ。同時に動かさない）**: `ps -eo pid,args | grep "[w]dio run" | wc -l` が 0 であることを確かめてから、`timeout 900 npx wdio run wdio.conf.mts --spec tests/obs-e2e/include-tab.e2e.ts > /tmp/ai-obs.log 2>&1; echo "終了コード $?"; grep -E "passing|failing|Error" /tmp/ai-obs.log | tail -20`（直す前）。直した後は `timeout 900 npm run test:obs -- --spec tests/obs-e2e/include-tab.e2e.ts …`（build が入る）。全件の実機 E2E は M76 の最後（TASK-123 の後）に 1 回だけ（TASK-123 に書く）。
+
+**読むカード**: governance-005 の T4・T5・T6。
+
+**参照**: doc-32 の 1 章・2 章（質問-608）・M76。survey-1201 の 5.2（H2）・5.5（M76 TASK-121 の AC）。モック 6（markdownEditor。Tab の前／後）。markdownEditor doc-32（M72）。20261130 の TASK-115（実機で 21px ずれた教訓）。
+
+**計画 AI の仮定**: ①並べ比べは「同じ md を外で Tab した結果＝基準」。字下げの文字は半角スペース 2 つに固定（Obsidian の「タブを使う」設定の既定は OFF）。②直す前の記録は今の `main.js`（M72 より前）で取る。③「すべての操作」は今回 Tab・Shift+Tab まで（質問-608 A）。
+
+**難易度**: 実装 5 ／ レビュー 6。**推奨モデル**: 実装 Sonnet 5.5（medium）／ レビュー Sonnet 5.5（medium）。**ビルド**: 直した後の実行のときだけ `npm run test:obs` の中の build（`main.js` はコミットしない）。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 [実機 E2E] 直す前（build を挟まない今の main.js）で、利用者の操作「差し込みの中の兄弟の行をクリックして Tab」の結果（document.activeElement・誰が Tab を取ったか・源の文字）が実装メモの表にある（落ちてもよい。記録が AC）
+- [ ] #2 [実機 E2E] 直した後、中で Tab を押すと、源の案件/Tab元.md の 兄弟 の行が半角スペース 2 つ字下げされ（0.5 秒後に vault の文字を読む）、押した後も document.activeElement が中の mw-include-body の中のまま
+- [ ] #3 [実機 E2E] 中で Tab を押す前後で、呼ぶ側の 会議/Tab試験.md の文字が同じ（readVaultFile）
+- [ ] #4 [実機 E2E] 並べ比べ: 同じ源を外のエディタで Tab した文字（OUTSIDE）と、中で Tab した源の文字（INSIDE）が完全に同じ（字下げの文字・子の項目の動き方）。食い違えば表で実装メモに書き M72 へ戻す
+- [ ] #5 [実機 E2E] 続けて Shift+Tab を押すと源が元の文字に戻り、mw-include-head の 開く ↗ にフォーカスが移らない（activeElement が mw-include-head の中でない）
+- [ ] #6 [静的] 既存の spec・main.js 以外の手書きの変更が無く、npm run check が終了コード 0。実行前に ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録が実装メモにあり、main.js・styles.css・dist をコミットしていない（レビュー）
+<!-- AC:END -->

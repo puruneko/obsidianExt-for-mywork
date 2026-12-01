@@ -1,0 +1,84 @@
+---
+id: TASK-127
+title: 実機 E2E で、通知の Notice のクリックで該当の行へ移り既読になること、通知タブの未読・今日の既読・昨日以前・すべて既読・保存を確かめる
+status: To Do
+assignee: []
+created_date: '2026-12-01 06:13'
+labels:
+  - 'implementationDifficulty:5'
+  - 'reviewDifficulty:5'
+  - obsidian
+  - e2e
+  - notify
+milestone: m-41
+dependencies:
+  - TASK-126
+references:
+  - doc-32
+priority: high
+ordinal: 127000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**なぜ必要か**: 要望（2026-12-01 の「## obsidianExt」）の ①通知クリックで該当 md の該当行へジャンプ ②通知の未読一覧のボード（今日の分は既読でも表示）。M75（`inboxOf`・既読の保存・Notice のクリック）と TASK-125（通知タブの配線）と dashboard M69（通知タブの画面）が揃った。この task は、**Obsidian の実機で**一連の流れを確かめる実機 E2E（Notice の本物のクリック・通知タブの行の押下・既読の保存・1 分ごとの描き直し）。OS 通知のクリックは WebDriver で押せないので範囲の外（確認手順の項目 142）。
+
+**着手の前に確かめること**:
+- 依存: TASK-126 が Done。dashboard M69 の dist に通知タブがある: `grep -c "db-inbox-item" ../dashboard-for-mywork/dist/index.js` が 1 以上・`grep -c "db-inbox-markall" ../dashboard-for-mywork/dist/index.js` が 1 以上・`grep -c "db-tab-count" ../dashboard-for-mywork/dist/index.js` が 1 以上。`ls -l --time-style=+'%m-%d %H:%M' ../dashboard-for-mywork/dist/index.js` が dashboard の TASK-40 のコミットの時刻より後。
+- `grep -n "open-inbox" src/bridge/commands.ts` が 1 行（TASK-125）・`grep -n "notifyRead" src/main.ts` が 1 行以上（TASK-118）・`grep -n "mw-notice" src/obsidian/notifier.ts` が 1 行以上（TASK-120）。
+- 実機 E2E は **1 ファイルずつ・同時に動かさない**。動かす前に `ps -eo pid,args | grep "[w]dio run" | wc -l` が 0。
+- 前例: `tests/obs-e2e/reminders.e2e.ts` 1〜60 行（`watchNotices`・次の分に `@実施日時` を書いて 90 秒まで待つ形・`this.timeout(180_000)`）・`dashboard.e2e.ts` 1〜35 行（Shadow DOM の探し方）・`gantt-section.e2e.ts` 15 行（`addDays`）・`include-head.e2e.ts` 41 行（`pressAt`＝本物のマウス）。dashboard の目印: `db-inbox`・`db-inbox-summary`・`db-inbox-part`（`data-part` が `today`／`older`）・`db-inbox-item`（`data-id`・`data-status`・`data-kind`）・`db-inbox-main`（行の本体）・`db-inbox-read`（右の「既読」）・`db-inbox-markall`・`db-tab-count`（`grep -o 'db-inbox[a-z-]*' ../dashboard-for-mywork/dist/index.js | sort -u` で実在を確かめる）。
+
+**すること**: 新しい `tests/obs-e2e/inbox.e2e.ts`（`this.timeout(240_000)`。1 つの `describe`）。
+1. `before`: `installShadowQuery`。`const today = plugin.host.getClock().today`・`yesterday`・`d14`（14 日前）・`d15`（15 日前）を `addDays` で作る。**今が 0:00〜0:01 のときは動かさない**（今日 `T00:00` が「過ぎた」にならない時刻依存。`throw new Error('0:02 以降に動かす')`）。`plugin.notifyRead = {}`（private は型だけ）→ `await plugin.saveAll()` で既読を空にする。`writeVaultFile('通知/一覧試験.md', …)`: 6 つのタスク（`- [ ] <題>` の次に `  - @通知: <日時>`）:
+   - `通知の今日 A`（`<today>T00:00`）・`通知の今日 B`（`<today>T00:00`）・`通知のこれから`（`<today>T23:59`。**今が 23:59 以降なら動かさない**）
+   - `通知の昨日 A`（`<yesterday>T09:00`）・`通知の昨日 B`（`<yesterday>T10:00`）・`通知の 14 日前`（`<d14>T09:00`）・`通知の 15 日前`（`<d15>T09:00`）
+   索引に入るまで待つ（`index.index.paths()` に含まれる）。`after`: ファイルを消す・`notifyRead` を `{}`・`db.tab` を `board`。
+2. 場面（1 つの `it` に 1 つの事実）:
+   - ① コマンド `mywork:open-inbox`（`app.commands.executeCommandById`）で、ダッシュボードの `db-body` の `data-tab` が `inbox`（`db.tab` の memory が `inbox`）。
+   - ② タブの文字の未読の数 `db-tab-count` が `5`（今日の未読 2 ＋ 昨日以前 3）。`db-inbox-summary` が `未読 5 件`。
+   - ③ 今日の部（`data-part="today"`）の `db-inbox-item` が 3 つで、`data-status` が 題ごとに `通知の今日 A`・`B` が `unread`・`通知のこれから` が `upcoming`。時刻の昇順（00:00・00:00・23:59 の順）。
+   - ④ 昨日以前の部（`data-part="older"`）に 3 つ（`通知の昨日 A`・`B`・`通知の 14 日前`。**`通知の 15 日前` は無い**）。日付の新しい順（昨日 → 14 日前）。全部 `unread`。
+   - ⑤ 昨日以前の `通知の昨日 A` の右の `db-inbox-read` を本物のマウスで押す → その行が消える（昨日以前は未読だけ）・`plugin.getRead()` にその id（`通知/一覧試験.md|通知の昨日 A|<yesterday>T09:00`）が `<yesterday>T09:00` で入る・`db-tab-count` が `4`。
+   - ⑥ 今日の `通知の今日 B` の `db-inbox-read` を押す → 行は**残り** `data-status="read"`（今日の分は既読でも出る）・`db-tab-count` が `3`・`db-inbox-summary` が `未読 3 件`。
+   - ⑦ 今日の `通知の今日 A` の行の本体 `db-inbox-main` を押す → アクティブな md の葉が `通知/一覧試験.md`・カーソルの行が `通知の今日 A` のタスクの行（0 始まりで 0 行目）・その行の `data-status` が `read`。
+   - ⑧ 「すべて既読にする」`db-inbox-markall` を押す → `db-inbox-summary` が `未読はありません`・`db-tab-count` が 0 個・昨日以前の部が出ない（未読が 0）・今日の 3 つは残る（`通知のこれから` は `upcoming` のまま）。`db-inbox-markall` が `disabled`。
+   - ⑨ 保存: `app.vault.adapter.read('.obsidian/plugins/mywork/data.json')` を `JSON.parse` した `notifyRead` に、既読にした id（⑤⑥⑦⑧ の分）が全部入っている。14 日前より前（15 日前）の id は無い。
+   - ⑩ 1 分ごとの描き直しと Notice のクリック: 次の分（20 秒以上先。`reminders.e2e.ts` 38〜42 行の作り）の `@通知` を持つタスク `通知のクリック`（**ファイルの 2 つ目のブロックとして末尾に足す。行番号を記録**）を足す。通知タブを開いたまま、`db-inbox-item[data-id="通知/一覧試験.md|通知のクリック|<at>"]` が最初 `upcoming`、その分が来て 90 秒以内に**何も操作せず** `unread` に変わる（`startNowTick`）。同じ時に Notice（`[data-testid="mw-notice"]`）が出て文字が `通知：通知のクリック（H:MM）`。
+   - ⑪ その Notice を本物のマウスで押す → 1 秒以内に Notice が消え、アクティブな md の葉が `通知/一覧試験.md`・カーソルの行が `通知のクリック` のタスクの行（記録した行）・`plugin.getRead()` にその id が入り、通知タブの行が `data-status="read"`。
+3. `npm run check`。実機 E2E: `timeout 900 npm run test:obs -- --spec tests/obs-e2e/inbox.e2e.ts …`（下の動かし方）。**M77 の最後に、実機 E2E の全件を 1 回**（`timeout 1800 npm run test:obs > /tmp/ai-obs.log 2>&1; echo "終了コード $?"; grep -E "passing|failing|Error" /tmp/ai-obs.log | tail -20`）。落ちた spec は単独で通るか、時刻依存と判定して理由（どの時刻の値が重なるか）を実装メモに書く。
+4. 推測 H1（Obsidian の Notice は押すと既定で消える）の結果を実装メモに書く（⑪ の「1 秒以内に消える」が通れば、二重に `hide()` しても問題ない）。
+
+**データの流れ**: 本物のクリック → Notice の `noticeEl` の click → `openReminder`（TASK-120）→ `openAtLine` ＋ `plugin.markRead` → `notifyRead` → `data.json` ／ 通知タブ（Shadow DOM の `db-inbox-*`）→ `onJump`・`onMarkRead`・`onMarkAllRead`（TASK-125）→ `plugin.markRead`・`markAllRead` → `refreshDashboards()` → 部品の描き直し。
+
+**場合分け**: 今日の過去の通知（00:00）が分の頭の確かめで Notice も出す → 余分な Notice が出ても場面は影響しない（⑩ は題で選ぶ）。`notified`（知らせた記録）と `notifyRead`（既読）は別（`notified` が残っていても、既読の判定には使わない）。日付をまたぐ時刻（23:59 の `通知のこれから`・次の分が 0 時をまたぐ）に動かさない。`通知のこれから` はずっと `upcoming`（0 時前に動かす）。
+
+**守ること**: `tests/obs-e2e/vault/` の既存の md を書き換えない（新しい `通知/一覧試験.md` だけ。`after` で消す）。オーナーの Vault を触らない。`main.js`・`styles.css`・`dist/` をコミットしない・戻さない。ほかのリポジトリの `npm run build` を動かさない。
+
+**範囲の外**: OS 通知のクリック（確認手順の項目 142）・通知タブの見た目のピクセル（dashboard のデモ E2E・モック 11）・ステータスバー。
+
+**実機 E2E の動かし方（1 ファイルずつ。同時に動かさない）**: `ps -eo pid,args | grep "[w]dio run" | wc -l` が 0 を確かめてから `timeout 900 npm run test:obs -- --spec tests/obs-e2e/inbox.e2e.ts > /tmp/ai-obs.log 2>&1; echo "終了コード $?"; grep -E "passing|failing|Error" /tmp/ai-obs.log | tail -20`。次のファイルは、終わって 0 を確かめてから。
+
+**読むカード**: governance-005 の T4・T5・T6・T7 の 6（壊して確かめる。マイルストーンの最後）。
+
+**参照**: doc-32 の 1 章・2 章（質問-615〜619）・M77。survey-1201 の 5.5（R11・R12）。dashboard doc-29（M69。モック 11）。モック 12（通知の Notice）。ext の TASK-117〜120・125。
+
+**計画 AI の仮定**: ①全部 1 つの spec（通知タブと Notice を同じファイルで。`notifyRead` の状態を引き継ぐため）。②今日の過去の通知は `T00:00`・これからは `T23:59`（時刻依存。0:00〜0:01 と 23:59 には動かさない）。③14 日前は出て 15 日前は出ない。
+
+**難易度**: 実装 5 ／ レビュー 5。**推奨モデル**: 実装 Sonnet 5.5（low）／ レビュー Sonnet 5.5（medium）。**ビルド**: `npm run test:obs` の中の build だけ（`main.js` はコミットしない）。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 [実機 E2E] コマンド mywork:open-inbox でダッシュボードの db-body の data-tab が inbox になり、タブの db-tab-count が 5・db-inbox-summary が 未読 5 件（今日の未読 2 + 昨日以前 3）
+- [ ] #2 [実機 E2E] 今日の部に 3 つ（今日 A・B が unread・これから が upcoming。時刻の昇順）、昨日以前の部に 3 つ（昨日 A・B・14 日前。15 日前は出ない。新しい日が先・全部 unread）
+- [ ] #3 [実機 E2E] 昨日以前の 昨日 A の「既読」を本物のマウスで押すと行が消え、plugin.getRead() にその id が入り、db-tab-count が 4 になる
+- [ ] #4 [実機 E2E] 今日の 今日 B の「既読」を押すと行は残って data-status が read になり（今日の分は既読でも出る）、db-tab-count が 3・db-inbox-summary が 未読 3 件
+- [ ] #5 [実機 E2E] 今日 A の行の本体を押すと、アクティブな md が 通知/一覧試験.md でカーソルがそのタスクの行（0 行目）になり、その行が read になる
+- [ ] #6 [実機 E2E] 「すべて既読にする」を押すと db-inbox-summary が 未読はありません・db-tab-count が 0 個・昨日以前の部が出ず、今日の 3 つは残り（これからは upcoming のまま）、ボタンが disabled になる
+- [ ] #7 [実機 E2E] data.json の notifyRead に既読にした id が全部入り、15 日前の id は無い
+- [ ] #8 [実機 E2E] 通知タブを開いたまま、次の分の @通知 の行が upcoming から何も操作せず 90 秒以内に unread に変わり、同時に Notice（mw-notice）が 通知：通知のクリック（H:MM） の文字で出る
+- [ ] #9 [実機 E2E] その Notice を本物のマウスで押すと 1 秒以内に消え、アクティブな md の葉が 通知/一覧試験.md でカーソルが通知のクリックのタスクの行になり、notifyRead にその id が入り、通知タブの行が read になる
+- [ ] #10 [全件] M77 の最後に実機 E2E の全件を 1 回動かし、落ちた spec は単独で通ったか、時刻依存と判定した理由が実装メモにある。各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録がある。推測 H1 の結果が実装メモにある。npm run check が終了コード 0
+<!-- AC:END -->
