@@ -166,7 +166,7 @@ function looseRows(index: VaultIndex, path: string, clock: Clock, baseDepth: num
   if (!doc) return []
   const endLine = doc.firstH1Line ?? doc.lines.length
   if (endLine <= 0) return []
-  const range: ProjectNode = { path, heading: -1, name: '', line: -1, endLine, closed: false, goal: null, due: null, people: [], priority: null, priorityMeta: null, order: -1 }
+  const range: ProjectNode = { path, heading: -1, name: '', line: -1, endLine, closed: false, goal: null, due: null, people: [], priority: null, priorityMeta: null, urgency: null, order: -1 }
   return projectRows(index, range, clock, baseDepth, baseParent)
 }
 

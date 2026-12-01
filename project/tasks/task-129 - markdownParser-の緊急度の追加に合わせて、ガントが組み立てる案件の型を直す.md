@@ -1,0 +1,67 @@
+---
+id: TASK-129
+title: markdownParser の緊急度の追加に合わせて、ガントが組み立てる案件の型を直す
+status: Implemented
+assignee: []
+created_date: '2026-12-01 09:20'
+updated_date: '2026-12-01 09:21'
+labels:
+  - 'review:unreviewed'
+milestone: m-41
+dependencies: []
+references:
+  - src/bridge/gantt.ts
+  - node_modules/mywork-md-parser/dist/project/projects.d.ts
+ordinal: 129000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**なぜ必要か**: markdownParser（mywork-md-parser）の ProjectNode に urgency: Urgency | null が増えた（node_modules/mywork-md-parser/dist/project/projects.d.ts:17）。そのため npm run check が型エラーで終了コード 2 になる。
+
+**今の状態（確かめた事実）**: npm run check のエラーは 1 件。src/bridge/gantt.ts の 169 行目 looseRows 関数で、特別なファイル（_その他.md・_calendar.md）の見出し 1 より前の行を表す仮の案件（range: ProjectNode）を作っている。この仮の案件に urgency がない（TS2741）。
+
+**変える場所**: src/bridge/gantt.ts の 169 行目の range の定義だけ。urgency: null を足す。仮の案件は外へ出さない行（endLine までの範囲だけを持つ）なので、緊急度を持たない行として null にする。
+
+**変える前と後**: 前＝ urgency なし（型エラー）。後＝ urgency: null が入り、型が通る。ほかの処理の値は変えない。
+
+**場合分け**: 同じ型のエラーが check に他にあれば、同じ task で同じ方法（null か、md から読んだ値）で直す。今は 1 件だけ。
+
+**範囲の外**: main.js・styles.css・scripts/deploy-obsidian-ext.sh・governance は自分の変更ではないので、直さない・戻さない・消さない・add しない。コミットは src/bridge/gantt.ts と、この task のファイルだけ。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 npm run check が終了コード 0 で終わる（timeout 300 npm run check > /tmp/ai-check.log 2>&1 で確かめる）
+- [ ] #2 npm run test:unit の全件が通る（終了コード 0。失敗が 0 件）
+- [ ] #3 npm run build が終了コード 0 で終わる
+- [ ] #4 src/bridge/gantt.ts の looseRows の仮の案件に urgency: null が入っており、ほかの行の値を変えていない（git diff --stat で src/bridge/gantt.ts の 1 件の追加だけ）
+<!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+**governance-001 の絶対守る 7 か条（そのまま写す）**
+1. テスト・ビルド・E2E のコマンドに、| （パイプ）をつながない。ログのファイルに出し、終了コードを見て、ログの要約の行だけを読む。見えなかった部分を見るために、テストをもう一度動かさない。
+2. ファイルの編集は、編集ツール（edit / write）だけ。sed -i・cat > で書き換えない。編集と検証を 1 つのコマンドにしない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら、再実行をやめる。ログの最初のエラー行を読み、原因を 1 行で書いてから直す。3 周で直らなければ止まる。
+5. 別のプログラムが絡む失敗は、E2E を繰り返さず、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 実装を始めるとき date '+%H:%M' を確かめ、目安 15 分（開始 18:20）。目安の 2 倍を過ぎたら止まる。
+7. 長い出力を、そのまま取り込まない。
+
+**手順**
+1. src/bridge/gantt.ts の 169 行目の range に urgency: null を足す（編集ツール 1 回）。
+2. timeout 300 npm run check > /tmp/ai-check.log 2>&1; echo "終了コード $?"; grep -E "error|Error" /tmp/ai-check.log | tail -20
+3. timeout 300 npm run test:unit > /tmp/ai-unit.log 2>&1; echo "終了コード $?"; grep -E "^(FAIL|ERROR)|Test Files|Tests" /tmp/ai-unit.log | tail -20
+4. timeout 300 npm run build > /tmp/ai-build.log 2>&1; echo "終了コード $?"; tail -5 /tmp/ai-build.log
+5. git diff --stat（main.js などの差分は触らない）。git add は src/bridge/gantt.ts と backlog の task ファイルだけ。git diff --cached --stat で確かめ、Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com> を付けてコミットする。
+6. --final-summary を書き、状態を Implemented、ラベル review:unreviewed を付ける。
+<!-- SECTION:PLAN:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+src/bridge/gantt.ts の looseRows の仮の案件（ProjectNode）に urgency: null を足した。check 終了コード 0、test:unit 38 ファイル 562 件すべて通過、build 終了コード 0。main.js・styles.css は build が生成し直したが、差分は直していない（コミットに含めない）。
+<!-- SECTION:FINAL_SUMMARY:END -->
