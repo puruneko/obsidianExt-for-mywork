@@ -4,6 +4,7 @@ title: 実機 E2E で、通知の Notice のクリックで該当の行へ移り
 status: To Do
 assignee: []
 created_date: '2026-12-01 06:13'
+updated_date: '2026-12-07 02:38'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
@@ -81,4 +82,5 @@ ordinal: 127000
 - [ ] #8 [実機 E2E] 通知タブを開いたまま、次の分の @通知 の行が upcoming から何も操作せず 90 秒以内に unread に変わり、同時に Notice（mw-notice）が 通知：通知のクリック（H:MM） の文字で出る
 - [ ] #9 [実機 E2E] その Notice を本物のマウスで押すと 1 秒以内に消え、アクティブな md の葉が 通知/一覧試験.md でカーソルが通知のクリックのタスクの行になり、notifyRead にその id が入り、通知タブの行が read になる
 - [ ] #10 [全件] M77 の最後に実機 E2E の全件を 1 回動かし、落ちた spec は単独で通ったか、時刻依存と判定した理由が実装メモにある。各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録がある。推測 H1 の結果が実装メモにある。npm run check が終了コード 0
+- [ ] #11 [実機 E2E] TASK-120 の AC #5 から移した: Notice のクリックで、アクティブな md の葉が通知/一覧試験.md でカーソルがそのタスクの行（0 行目）になり、その行が read になる（場面 1・2。#9 と同じ確かめ）
 <!-- AC:END -->

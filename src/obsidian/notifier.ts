@@ -1,12 +1,15 @@
 import { Notice } from 'obsidian'
 import { clockText, dueReminders, markNotified, noticeText, pruneNotified, type DueReminder } from '../features/reminders'
+import { openThenMarkRead } from '../features/inbox'
 import { openAtLine } from './navigate'
 import type MyworkPlugin from '../main'
 
 /** 通知のクリック（Notice・OS 通知の両方）：該当の行へ移り、既読にする。ファイルが無くても既読にする（利用者は通知を見て操作した） */
 async function openReminder(plugin: MyworkPlugin, r: DueReminder): Promise<void> {
-  await openAtLine(plugin.app, r.path, r.line)
-  await plugin.markRead(r.id, r.at)
+  await openThenMarkRead(
+    () => openAtLine(plugin.app, r.path, r.line),
+    () => plugin.markRead(r.id, r.at),
+  )
 }
 
 /** 1 つのリマインド・通知を知らせる：Notice（10 秒。クリックで該当の行へ）と、許可があれば OS の通知（クリックも同じ） */

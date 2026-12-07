@@ -38,6 +38,20 @@ export function pruneRead(read: Record<string, string>, today: string): Record<s
   return out
 }
 
+/**
+ * 通知をクリックしたときの順：先に行へ移し、移れなくても（reject しても）既読にする（TASK-120）。
+ * 利用者は通知を見て操作したので、ファイルが無い等で移れなくても既読の記録は残す。
+ * open・markRead は関数で受け取る（Obsidian に触れない。単体で確かめる）。
+ */
+export async function openThenMarkRead(open: () => Promise<unknown>, markRead: () => Promise<void>): Promise<void> {
+  try {
+    await open()
+  } catch (e) {
+    console.warn('mywork: 通知の行へ移れませんでした（既読には記録する）', e)
+  }
+  await markRead()
+}
+
 /** 未読の一覧の 1 件（通知タブが表示する） */
 export interface InboxEntry {
   id: string

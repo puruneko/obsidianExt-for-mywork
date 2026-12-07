@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { sanitizeRead, withRead, withAllRead, pruneRead, INBOX_DAYS, inboxOf } from '../../src/features/inbox'
+import { describe, it, expect, vi } from 'vitest'
+import { sanitizeRead, withRead, withAllRead, pruneRead, INBOX_DAYS, inboxOf, openThenMarkRead } from '../../src/features/inbox'
 import { VaultIndex, type Clock } from 'mywork-md-parser'
 import { mergeSettings } from '../../src/settings/settings'
 
@@ -160,5 +160,25 @@ describe('pruneRead：14 日より前の既読を捨てる（TASK-118）', () =>
     const read = { drop: '2026-11-16T23:59' }
     pruneRead(read, '2026-12-01')
     expect(read).toEqual({ drop: '2026-11-16T23:59' })
+  })
+})
+
+describe('openThenMarkRead：移れなくても既読にする（TASK-120）', () => {
+  it('open が reject しても markRead を呼ぶ（順は open → markRead）。例外は外へ出さない', async () => {
+    const calls: string[] = []
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await expect(
+      openThenMarkRead(
+        async () => {
+          calls.push('open')
+          throw new Error('ファイルが無い')
+        },
+        async () => {
+          calls.push('markRead')
+        },
+      ),
+    ).resolves.toBeUndefined()
+    expect(calls).toEqual(['open', 'markRead'])
+    warn.mockRestore()
   })
 })
