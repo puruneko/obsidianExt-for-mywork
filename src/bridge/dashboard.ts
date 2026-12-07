@@ -9,6 +9,7 @@ import {
   dueChip,
   firstDate,
   isOverdue,
+  listPickups,
   parseQueryBlock,
   scheduleChip,
   projectStatus,
@@ -33,7 +34,7 @@ import {
   type VaultIndex,
 } from 'mywork-md-parser'
 import { buildTree, type TreeLine } from 'svelte-dashboard-lib'
-import type { InboxItemVM, InboxVM } from 'svelte-dashboard-lib'
+import type { InboxItemVM, InboxVM, PickupItemVM, PickupVM } from 'svelte-dashboard-lib'
 import type { InboxData, InboxEntry } from '../features/inbox'
 import type {
   BoardVM,
@@ -269,6 +270,20 @@ export function toInboxVM(data: InboxData): InboxVM {
 /** 通知の一覧の「印」（今日・昨日以前の id と状態を , で連ねる）。1 分ごとに、これが変わったときだけ描き直す */
 export function inboxSignature(data: InboxData): string {
   return [...data.today, ...data.older].map((e) => `${e.id}:${e.status}`).join(',')
+}
+
+/** ピックアップの一覧（索引の `@pickup`。order の小さい順）を、ダッシュボードの VM にする。id は `<パス>#<行>`（taskKey）。0 件は `{ items: [] }`。題が空なら `（題なし）`（TASK-136） */
+export function toPickupVM(index: VaultIndex): PickupVM {
+  return {
+    items: listPickups(index).map(
+      (e): PickupItemVM => ({
+        id: taskKey(e.path, e.line),
+        kind: e.kind,
+        title: e.title.trim() === '' ? '（題なし）' : e.title,
+        target: { path: e.path, line: e.line },
+      }),
+    ),
+  }
 }
 
 /** 行の文字（前後の空白と頭の `- ` を除く。表示の整形だけ） */

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, boardRow, projectStatus, statusCopyText, boardHint, type Clock } from 'mywork-md-parser'
-import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, projectTaskRefs, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM, urgencyRaw, toInboxVM, inboxSignature } from '../../src/bridge/dashboard'
+import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, projectTaskRefs, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM, urgencyRaw, toInboxVM, inboxSignature, toPickupVM } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
 
 const clock: Clock = { today: '2026-11-10', now: '2026-11-10T10:40' }
@@ -355,5 +355,48 @@ describe('TASK-106：案件の priority・counts・props・preview', () => {
     const p = index.projectsByName('新基幹システム導入')[0]
     expect(projectTaskRefs(index, p).length).toBe(6)
     expect(projectTaskRefs(index, p).every((t) => t.project?.heading === p.heading)).toBe(true)
+  })
+})
+
+describe('ピックアップの VM（toPickupVM。TASK-136）', () => {
+  const build = (files: Record<string, string>) => {
+    const index = new VaultIndex(settings.parser)
+    for (const [p, t] of Object.entries(files)) index.setFile(p, t)
+    return index
+  }
+
+  it('AC1：@pickup のない索引は { items: [] }', () => {
+    expect(toPickupVM(build({ '案件/a.md': '# 案件A\n- [ ] 見積\n' }))).toEqual({ items: [] })
+  })
+
+  it('AC1：order 順に task・section を返す（line は 0 始まり・id は taskKey）', () => {
+    const vm = toPickupVM(build({ '案件/a.md': '# 案件A\n## 要件\n- @pickup: 2\n- [ ] 見積\n  - @pickup: 1\n' }))
+    expect(vm.items).toEqual([
+      { id: '案件/a.md#3', kind: 'task', title: '見積', target: { path: '案件/a.md', line: 3 } },
+      { id: '案件/a.md#1', kind: 'section', title: '要件', target: { path: '案件/a.md', line: 1 } },
+    ])
+  })
+
+  it('AC2：見出し 1 の案件は kind: project・title は案件名', () => {
+    const vm = toPickupVM(build({ '案件/a.md': '# 案件A\n- @pickup: 3\n' }))
+    expect(vm.items).toEqual([{ id: '案件/a.md#0', kind: 'project', title: '案件A', target: { path: '案件/a.md', line: 0 } }])
+  })
+
+  it('AC2：2 つのファイルは order の小さい順（b → a）', () => {
+    const vm = toPickupVM(build({
+      '案件/a.md': '# 案件A\n## 要件\n- @pickup: 2\n',
+      '案件/b.md': '# 案件B\n## 設計\n- @pickup: 1\n',
+    }))
+    expect(vm.items.map((i) => i.id)).toEqual(['案件/b.md#1', '案件/a.md#1'])
+  })
+
+  it('AC2：無効値（abc・空・0）は入らない', () => {
+    const vm = toPickupVM(build({ '案件/a.md': '# 案件A\n## 一\n- @pickup: abc\n## 二\n- @pickup:\n## 三\n- @pickup: 0\n' }))
+    expect(vm.items).toEqual([])
+  })
+
+  it('AC2：題が空のタスクは（題なし）', () => {
+    const vm = toPickupVM(build({ '案件/a.md': '# 案件A\n- [ ] \n  - @pickup: 1\n' }))
+    expect(vm.items.map((i) => i.title)).toEqual(['（題なし）'])
   })
 })

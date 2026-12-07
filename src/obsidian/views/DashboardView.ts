@@ -7,7 +7,7 @@ import { ScopeController } from '../scope-controller'
 import type { EditorView } from '@codemirror/view'
 import { parseDocument, renumberPriorities, resolveUnknown, setProperty, setState, type QueryConditions, type Urgency } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
-import { conditionsFromVM, folderOf, inboxSignature, mergeFolderOrder, parseTaskKey, projectKey, shownBoardOf, toBoardVM, toInboxVM, toMyViewVM, toNowVM, toWeeklyVM, urgencyRaw } from '../../bridge/dashboard'
+import { conditionsFromVM, folderOf, inboxSignature, mergeFolderOrder, parseTaskKey, projectKey, shownBoardOf, toBoardVM, toInboxVM, toMyViewVM, toNowVM, toPickupVM, toWeeklyVM, urgencyRaw } from '../../bridge/dashboard'
 import { inboxOf } from '../../features/inbox'
 import { startNowTick } from '../now-tick'
 import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
@@ -158,6 +158,7 @@ export class MyworkDashboardView extends ItemView {
         this.refresh()
       },
       inbox: toInboxVM(inboxData),
+      pickup: toPickupVM(index),
       onMarkRead: (id: string) => void this.markRead(id),
       onMarkAllRead: () => void this.markAllRead(),
       memory: plugin.memory,

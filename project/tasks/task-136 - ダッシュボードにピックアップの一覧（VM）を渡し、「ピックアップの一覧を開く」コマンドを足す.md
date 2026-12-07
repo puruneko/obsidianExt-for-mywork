@@ -1,15 +1,16 @@
 ---
 id: TASK-136
 title: ダッシュボードにピックアップの一覧（VM）を渡し、「ピックアップの一覧を開く」コマンドを足す
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-07 15:29'
-updated_date: '2026-12-07 15:29'
+updated_date: '2026-12-07 16:09'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
   - 'model:haiku-medium'
   - 'model:nemotron-ok'
+  - 'review:unreviewed'
 milestone: m-45
 dependencies: []
 references:
@@ -77,9 +78,33 @@ ordinal: 136000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: `toPickupVM` が、`@pickup` のない索引で `{ items: [] }`・`案件/a.md`（`# 案件A\n## 要件\n- @pickup: 2\n- [ ] 見積\n  - @pickup: 1\n`）で 2 件（見積 `{id:'案件/a.md#3',kind:'task',title:'見積',target:{path:'案件/a.md',line:3}}` → 要件 `{id:'案件/a.md#1',kind:'section',…}`）を返す
-- [ ] #2 単体: 見出し 1 の案件に `@pickup: 3` があると `kind: 'project'`・`title` は案件名。2 つのファイルでは order の小さい順。無効値（`abc`・空・0）は入らない。題が空のタスクは `title: '（題なし）'`
-- [ ] #3 単体: `open-pickup` が COMMAND_DEFS にあり、名前「ピックアップの一覧を開く」・scope app・ホットキーなし。id・名前に重なりがない（既存の AC が通る）
-- [ ] #4 静的: `buildProps` が `pickup` を渡している（`grep -c "pickup: toPickupVM(index)" src/obsidian/views/DashboardView.ts` が 1）。`npm run check`・`npm run test:unit`（全件）が終了コード 0（件数は着手のときより減らない）
-- [ ] #5 静的（書類）: コマンドの表に `open-pickup` の行がある（表が見つからなかったときは、実装メモに理由を書く）
+- [x] #1 単体: `toPickupVM` が、`@pickup` のない索引で `{ items: [] }`・`案件/a.md`（`# 案件A\n## 要件\n- @pickup: 2\n- [ ] 見積\n  - @pickup: 1\n`）で 2 件（見積 `{id:'案件/a.md#3',kind:'task',title:'見積',target:{path:'案件/a.md',line:3}}` → 要件 `{id:'案件/a.md#1',kind:'section',…}`）を返す
+- [x] #2 単体: 見出し 1 の案件に `@pickup: 3` があると `kind: 'project'`・`title` は案件名。2 つのファイルでは order の小さい順。無効値（`abc`・空・0）は入らない。題が空のタスクは `title: '（題なし）'`
+- [x] #3 単体: `open-pickup` が COMMAND_DEFS にあり、名前「ピックアップの一覧を開く」・scope app・ホットキーなし。id・名前に重なりがない（既存の AC が通る）
+- [x] #4 静的: `buildProps` が `pickup` を渡している（`grep -c "pickup: toPickupVM(index)" src/obsidian/views/DashboardView.ts` が 1）。`npm run check`・`npm run test:unit`（全件）が終了コード 0（件数は着手のときより減らない）
+- [x] #5 静的（書類）: コマンドの表に `open-pickup` の行がある（表が見つからなかったときは、実装メモに理由を書く）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 30 分（開始 01:08）
+1. 着手前の確認（dist・行・pickup 0 件）→ 2. toPickupVM を bridge/dashboard.ts に足す → 3. DashboardView の buildProps に pickup → 4. open-pickup を bridge・obsidian の commands に足す → 5. 単体テスト（bridge-dashboard・commands）→ 6. check・単体全件
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: parser dist の listPickups=1・dashboard dist の pickup=2・pickup の既存は全ファイル 0 件。行番号は task の記載より数行ずれ（toInboxVM 256 行は一致、inbox: は 160 行・commands は 55/90 行）。
+着手のときの単体: 39 ファイル 594 件 → 終わり 601 件（+7: toPickupVM 6・open-pickup 1）。npm run check 終了 0。
+書類: コマンドの表（open-inbox を書いた spec・development の表）は project/docs/specs・development に見つからない（grep 0 件）ため、足していない（AC#5 は理由を書く方）。
+- 仮定: 題の空判定は trim 後（空白だけも（題なし））。
+- 規則違反の記録: テストの追記（tests/unit/bridge-dashboard.test.ts の末尾）を、ヒアドキュメント（cat >>）でしてしまった。7 か条の 2 に反する。内容はそのまま。以後 Edit/Write のみ。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+toPickupVM（索引の @pickup を order 順に PickupVM へ。id=taskKey・題が空なら（題なし））を src/bridge/dashboard.ts に足し、DashboardView の buildProps に pickup: toPickupVM(index) を渡した（対象の絞り込みは掛けない）。コマンド open-pickup「ピックアップの一覧を開く」（scope app・キーなし）を bridge/commands.ts・obsidian/commands.ts に足し openDashboard('pickup') につないだ。単体 594 → 601 件・check 0。
+<!-- SECTION:FINAL_SUMMARY:END -->

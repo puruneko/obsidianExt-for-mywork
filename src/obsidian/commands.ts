@@ -88,6 +88,7 @@ const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
   'open-board': (plugin) => void plugin.toggleBoard(),
   'open-dashboard': (plugin) => void plugin.openDashboard(),
   'open-inbox': (plugin) => void plugin.openDashboard('inbox'),
+  'open-pickup': (plugin) => void plugin.openDashboard('pickup'),
   'open-calendar': (plugin) => void plugin.openViewType(VIEW_TYPE_CALENDAR),
   'open-kanban': (plugin) => void plugin.openViewType(VIEW_TYPE_KANBAN),
   'open-gantt': (plugin) => void plugin.openViewType(VIEW_TYPE_GANTT),
