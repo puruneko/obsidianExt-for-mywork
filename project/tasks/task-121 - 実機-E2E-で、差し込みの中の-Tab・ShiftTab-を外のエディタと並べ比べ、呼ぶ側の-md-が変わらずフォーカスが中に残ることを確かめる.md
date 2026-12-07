@@ -1,15 +1,17 @@
 ---
 id: TASK-121
 title: 実機 E2E で、差し込みの中の Tab・Shift+Tab を外のエディタと並べ比べ、呼ぶ側の md が変わらずフォーカスが中に残ることを確かめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-01 06:08'
+updated_date: '2026-12-07 07:48'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
   - obsidian
   - e2e
   - editor
+  - 'review:unreviewed'
 milestone: m-40
 dependencies:
   - TASK-120
@@ -70,3 +72,86 @@ ordinal: 121000
 - [ ] #5 [実機 E2E] 続けて Shift+Tab を押すと源が元の文字に戻り、mw-include-head の 開く ↗ にフォーカスが移らない（activeElement が mw-include-head の中でない）
 - [ ] #6 [静的] 既存の spec・main.js 以外の手書きの変更が無く、npm run check が終了コード 0。実行前に ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録が実装メモにあり、main.js・styles.css・dist をコミットしていない（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードと要約の行だけを読む。
+2. 編集は Edit・Write だけ。ヒアドキュメントや sed -i で書かない。
+3. 1 回に 1 つだけ変え、関係する 1 件だけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. date で開始時刻を確かめ、目安を書く。目安の 2 倍で止まりの報告を書く。
+7. 長い出力をそのまま取り込まない。
+
+目安 60 分（開始 11:43）
+
+計画:
+- 前提確認（markdownEditor dist の Tab キーマップ・main.js が M72 より前であること・wdio 0 件）
+- include-tab.e2e.ts を新規（既存 spec は変えない）
+- 直す前: npx wdio run（build なし）で 1 回目。記録（activeElement・Tab を取った者・源の文字）
+- 直した後: npm run test:obs -- --spec（build を含む）で 2 回目。3 回続けて通す
+- npm run check
+- 結果でコードを直さず、部品に原因があれば お知らせ で止まる
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-121・開始 11:43）
+- 前提確認: markdownEditor の dist は grep nestedIndentKeymap = 0（minify で識別子が消えるため。確認式の誤り）。Tab・Shift-Tab の文字列は dist にある（"Shift-Tab" 3・"Tab" 4）・mw-h1 は 2。よって前提は満たす。main.js は M72 より前（nestedIndentKeymap 0 件）。wdio 0 件を確かめてから実行。
+- 作ったもの: tests/obs-e2e/include-tab.e2e.ts（新規。既存 spec は変えない）。場面 A（外の基準）・B（中の Tab）・C（中の Shift+Tab）。
+- 直す前（wdio run・build なし。scratchpad/obs-121-before.log）: 2 passing（A・B）／1 failing（C）。
+- 直した後（npm run test:obs・build 込み。scratchpad/obs-121-after.log）: 同じ結果（2 passing／1 failing＝C）。main.js は build で更新（コミットしない）。
+- 前→後の表:
+  - 外の Tab の字下げの文字: 前提「半角スペース 2 つ」→ 実際はタブ文字（外も中も。vault に .obsidian の設定なし）
+  - 中の Tab の結果: OUTSIDE と完全に同じ（INSIDE == OUTSIDE）／フォーカスは中に残る／呼ぶ側の md は変わらない（memoSame）。直す前後とも同じ
+  - 捕捉段階で誰が取ったか: 中の .cm-content（keydown は窓の捕捉段階で見え、泡の段階には届かない）
+  - 中の Shift+Tab: 源は変わらず（タブの字下げのまま）／フォーカスは中のまま（mw-include-head に移らない）。直した後も同じ
+- AC: #1 記録あり。#2 ✗（Shift+Tab 側が戻らない。字下げ文字はタブ）。#3 ✓。#4 ✓（INSIDE == OUTSIDE）。#5 ✗（源が戻らない。ヘッダーへの移動は無い）。#6 npm run check 終了コード 0 ✓（scratchpad/check-121.log）。
+- 3 回続けて通す: 未実施（失敗のため）。
+- 原因の読み（推測を含む）: 中の Tab は nestedIndentKeymap（字下げの単位は indentUnitOf で 2 スペース）ではなく、それより前のキーの処理が受けている（生成された字下げがタブのため）。nested.ts 288 行のコメントどおり nestedIndentKeymap は「空欄・表・候補が受けなかった Tab だけがここへ来る」。Shift+Tab は nestedIndentKeymap の dedent（先頭のタブを 1 字消す）まで届いていないと読める。どの処理が先に受けるかは未確定（推測: markdownEditor の src/decorate/empty-fields.ts の Shift-Tab、または src/table/table.ts の Shift-Tab。戻り値は未確認）。
+- 止まり: 原因は markdownEditor（部品）のキーの順序にある疑い。obsidianExt のコードは変えない（M76 の規則）。
+
+## 実装メモ（追記・spec 直し後）
+- 場面 A の後の戻し: writeVaultFile ではなく外のエディタへ setValue＋2.5 秒待ち（外の保存で書き戻しが上書きされるため）。場面 B の前提（源は元の文字）を expect で確かめる。B の待ちは「源が OUTSIDE になる」。
+- vault の設定: 前置きで useTab=false・tabSize=2 にし、after で元へ戻す（task の仮定①に揃える。既定はタブ文字）。
+- 結果（wdio run・build なし。scratchpad/obs-121-run2.log）: 場面 A OUTSIDE = 「    - [ ] 兄弟」（子の下に入る＝Obsidian の入れ子）。場面 B INSIDE = 「  - [ ] 兄弟」（行頭に 2 スペースを足すだけ。子と同じ段）。フォーカスは中に残る・呼ぶ側の md は変わらない。
+- 食い違い（AC #4）: 字下げの量と入れ子の意味が外と中で違う。外は前の項目の下に入る、中は 1 段足すだけ（nested-indent.ts の indentChanges）。期待値は変えていない。判断待ち（M72 の仕様の確認、または AC #4 の書き直し）。
+- Shift+Tab（場面 C）: 源が元の文字に戻る（run1・run2 とも場面 C の源は元。フォーカスは中）。
+- 3 回続けて通す: 未実施（場面 B が食い違いで失敗中）。コミット未実施。
+
+## 結論（解決済み・2026-12-07）
+- editor TASK-113（b139bb0）の後、中の Tab は外と同じ規則（入れ子）。場面 B の INSIDE == OUTSIDE（「    - [ ] 兄弟」）。呼ぶ側の md は変わらない。フォーカスは中に残る。
+- 前→後: 直す前（M72 より前）は、中の Tab で源が「タブ字下げ」（外と同じ字下げの文字・入れ子ではない）。Shift+Tab は効かない。直した後は、Tab の結果が外と一致、Shift+Tab は源を元に戻す。
+- H2（Obsidian が Tab を奪い、呼ぶ側の md が変わる）は当たらない。Shift+Tab は動く。前の『部品の順序が原因』の推測は外れ（empty-fields・table は関係しない）。
+- spec の前置き: 外への setValue で戻す（writeVaultFile は外の保存で上書きされる）・場面 B の前提を expect で確かめる・vault の字下げを useTab=false/tabSize=2 に揃え、after で戻す（task 仮定①）。
+- 3 回続けて通す: scratchpad/obs-121-run3.log・obs-121-rep2.log・obs-121-rep3.log（3 passing が 3 回）。npm run check 終了コード 0（check-121b.log）。
+- 静的: 既存 spec は変えていない。main.js・styles.css は build で更新（コミットしない）。
+<!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-07 02:46
+---
+お知らせ（指揮 AI へ）: 中の Shift+Tab が効かない。直した後も、中の Tab はタブ文字の字下げで、nestedIndentKeymap（2 スペース単位）まで届いていない。原因は markdownEditor の部品のキーの順序（推測: empty-fields.ts・table.ts の Shift-Tab が先に受ける）と読める。直し方は markdownEditor 側（M72 の差し戻し、またはキーの順序の変更）の判断が要るため、ここでは止まる。外の Tab は、字下げがタブ文字（前提の半角スペース 2 つは誤り）。並べ比べ（中と外の文字が同じ）は通る。詳細は実装メモ。
+---
+
+created: 2026-12-07 07:34
+---
+お知らせ（指揮 AI へ）: 場面 B で、中の Tab と外の Tab の結果が食い違う。外（Obsidian・半角スペース設定）は子の下に入る（4 スペース）、中は行頭に 2 スペースを足すだけ（子と同じ段）。Shift+Tab は動く。前置きの直し（外への setValue・vault の字下げ設定）は済み。食い違いは期待値の問題ではないため、AC #4 の書き直しか M72 の仕様の確認が要る。判断を待つ。詳細は実装メモ。
+---
+
+created: 2026-12-07 07:48
+---
+解決済み: editor TASK-113 の後、場面 A・B・C が 3 回続けて通る。中の Tab は外と同じ入れ子の結果、Shift+Tab は源を元に戻す。前置きの直し（setValue で戻す・vault の字下げを 2 スペースに揃えて after で戻す）は spec の中だけ。実装メモに前→後。
+---
+<!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+差し込みの中の Tab・Shift+Tab を、外のエディタと並べ比べる実機 E2E を追加（tests/obs-e2e/include-tab.e2e.ts・3 場面）。3 回続けて 3 passing。H2（Obsidian が Tab を奪う）は当たらず、Shift+Tab も動く。spec は既存を変えない。
+<!-- SECTION:FINAL_SUMMARY:END -->
