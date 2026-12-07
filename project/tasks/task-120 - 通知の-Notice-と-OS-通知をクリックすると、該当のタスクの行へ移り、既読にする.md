@@ -1,16 +1,16 @@
 ---
 id: TASK-120
 title: 通知の Notice と OS 通知をクリックすると、該当のタスクの行へ移り、既読にする
-status: In Progress
+status: Done
 assignee: []
 created_date: '2026-12-01 06:05'
-updated_date: '2026-12-07 02:39'
+updated_date: '2026-12-07 02:40'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - notify
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-39
 dependencies:
   - TASK-119
@@ -66,8 +66,8 @@ ordinal: 120000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 [単体] noticeText が リマインドで「リマインド：朝会（9:00）」・通知で「通知：B に催促（15:05）」を返す（reminders.test.ts）。文字は移す前と同じ
-- [ ] #2 [静的] notifier.ts の notify が Notice の noticeEl に click・data-testid mw-notice・aria-label を付け、click で openAtLine(plugin.app, r.path, r.line) と plugin.markRead(r.id, r.at) を呼び n.hide() する（レビューが差分で確かめる）
-- [ ] #3 [静的] OS 通知の onclick が window.focus()・同じ openReminder・os.close() を呼び、Notification.permission が granted のときだけ出す今の条件が変わっていない（レビュー）
+- [x] #2 [静的] notifier.ts の notify が Notice の noticeEl に click・data-testid mw-notice・aria-label を付け、click で openAtLine(plugin.app, r.path, r.line) と plugin.markRead(r.id, r.at) を呼び n.hide() する（レビューが差分で確かめる）
+- [x] #3 [静的] OS 通知の onclick が window.focus()・同じ openReminder・os.close() を呼び、Notification.permission が granted のときだけ出す今の条件が変わっていない（レビュー）
 - [x] #4 [静的] src/styles.css に .notice.mw-notice-jump の cursor: pointer があり、新しい色の変数・--mw-* を足していない。npm run check と npm run test:unit の全件が終了コード 0
 <!-- AC:END -->
 
@@ -130,7 +130,8 @@ noticeText（文字は移す前と同じ）を reminders.ts に置き、clockTex
 - 直し方の案: AC #5 を削る（AC は [静的] の #2・#3 を含む 4 件にする）。実機の確かめを TASK-127 に任せる旨は、説明文か `## コミュニケーション` の注記に書く。
 - どうなれば OK: AC の一覧に [実機] の項目が無く、残りの AC がすべてチェック済み。
 - [ ] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
+- 確認（レビュー-002）: AC #5 は TASK-120 の AC から外れ、TASK-127 の AC #11 に移された。残りの AC は #1〜#4 で、#2・#3 は差分で確かめてチェック済み。
 
 #### 002 ジャンプが例外で失敗したとき既読にならないについて（任意）
 
@@ -138,4 +139,12 @@ noticeText（文字は移す前と同じ）を reminders.ts に置き、clockTex
 - 直し方の案: `try { await openAtLine(plugin.app, r.path, r.line) } finally { await plugin.markRead(r.id, r.at) }` にし、`void` の呼び出しには `.catch` を付ける。
 - どうなれば OK: 任意。直さなくても、null で返る失敗（ファイル無し）は既読になるので合否は変わらない。
 - [ ] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
+- 確認（レビュー-002）: 37da4f0 で openThenMarkRead（inbox.ts）を足し、openReminder から使うようにした。open が reject しても markRead を呼ぶ（単体 1 件・順は open → markRead・例外は外へ出さない）。
+
+### レビュー-002（2026-12-07 11:40・M75・再レビュー）
+
+- 判定: 合格（必須 0 件・任意 0 件）。M75 完了
+- 見たもの: 差分 37da4f0（inbox.ts の openThenMarkRead・notifier.ts の openReminder・inbox.test.ts・task-120・task-127）。`npx vitest run tests/unit/reminders.test.ts` 28 件通過・`npx vitest run tests/unit/inbox.test.ts` 23 件通過（どちらも終了コード 0）。inbox.test.ts の既存の期待は変わっていない（追加は import と新しい describe の 1 件だけ）。notifier の Notice のクリック（click → openReminder → n.hide）と OS 通知の onclick（window.focus → openReminder → os.close）と permission の条件は、前回どおり。
+- まとめ: 001（必須）は直った。AC #5 は TASK-120 から外れ、TASK-127 の AC #11 に移った。002（任意）も直った。openThenMarkRead は open が reject しても markRead を呼び、例外を外へ出さない。
+- 確認（TASK-127 の AC #11 の書き方）: 操作は実機で実行できる（Notice を本物のマウスで押す。#9 と同じ確かめ）。ただし参照「場面 1・2」は TASK-127 の場面（①〜⑪）に無い。Notice のクリックは場面 ⑪、行の本体のクリックは場面 ⑦に当たる。「その行が read になる」も、通知タブの行の `data-status="read"` と書くほうが確実。これは TASK-127 のレビューで扱う任意の指摘にする（TASK-127 の文は直していない）。
