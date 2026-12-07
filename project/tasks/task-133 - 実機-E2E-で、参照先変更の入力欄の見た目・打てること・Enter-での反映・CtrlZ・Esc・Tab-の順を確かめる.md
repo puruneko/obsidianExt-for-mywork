@@ -4,12 +4,12 @@ title: 実機 E2E で、参照先変更の入力欄の見た目・打てるこ�
 status: Implemented
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 08:53'
+updated_date: '2026-12-07 09:13'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-44
 dependencies:
   - TASK-132
@@ -91,6 +91,31 @@ ordinal: 133000
 - R2 の枠の色: 期待を「枠がある（幅 1px 以上・透明でない）」に絞った（コーディネーター決定）。実測 rgb(189,189,189)、モック --mw-line-2 は rgb(201,206,214)。差は記録（オーナー確認事項。仮定）。他の R2 の確かめ（行 28px・入力欄 24px・字 12.5px・等幅・枠 1px・影なし・背景 --mw-bg・フォーカス枠 2px --mw-accent）は弱めていない。
 - include-reference.e2e.ts: 11 passing（wdio run・build なし。scratchpad/ref-3.log）。check 終了コード 0（check-133.log）。
 <!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 18:13・M83）
+
+- 判定: 不合格（OK になっていない必須 2 件）
+- 見たもの: 75314c7 の差分（新規 `tests/obs-e2e/include-reference.e2e.ts` の R1〜R11、task）。R1・R3〜R11 は、AC の確かめ（値・全選択・打つ間の md・Enter・保存・Ctrl+Z・Esc・書き方違い・Tab の順・見つからない枠・ソースモード・別名）と対応する。R2 は、行の高さ・入力欄の高さ・字・等幅・枠の太さ・影・背景・フォーカスの枠を期待どおりに確かめる。枠の色だけを「枠がある（幅 1px 以上・透明でない）」に絞った（実装メモ・コーディネーター決定）。
+- まとめ: R1・R3〜R11 は AC#1・3〜10 を満たす。R2 の枠の色は AC#2 を満たしていない（001）。
+
+#### 001 R2 の枠の色を「枠がある」に絞ったことについて（必須）
+
+- 問題: AC#2 は「枠の色が `--mw-line-2`」。実測は rgb(189,189,189)、--mw-line-2 は rgb(201,206,214)。spec は「枠がある」だけを見るので、この不一致が通ってしまう。AC#2 は [x] のまま（文言は --mw-line-2）。
+- 直し方: (a) 枠の色の期待を戻し、editor の CSS（`.mw-include-retarget-input` の枠）が Obsidian の input 既定に負けている原因を直す。または (b) オーナーに「Obsidian 既定の入力欄の枠を許すか」を確認し、AC#2 の文言を書き換えて理由を記録する。どちらでも、AC#2 の [x] を外す。判断はコーディネーター（オーナー）。
+- どうなれば OK: R2 の枠の色が期待（--mw-line-2）で通る、または AC#2 の文言がオーナーの判断どおりに書き換えられ、理由が記録されている。
+
+#### 002 Implementation Plan と Final Summary の節が無いことについて（必須）
+
+- 問題: task に `## Implementation Plan` と `## Final Summary` の節が無い。
+- 直し方: Plan（目安と開始時刻）と Final Summary（件数・AC との対応・R2 の扱い）を書く。
+- どうなれば OK: 2 つの節があり、AC と対応する。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
 
 ## Comments
 
