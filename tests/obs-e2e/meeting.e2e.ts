@@ -44,21 +44,6 @@ async function cursor(): Promise<{ line: string; ch: number }> {
   })
 }
 
-/** Alt+M を押し、件名を入れて「作る」を押す */
-async function startMeeting(title: string): Promise<void> {
-  await browser.keys(['Alt', 'm'])
-  await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-meeting-input"]')), {
-    timeout: 4000,
-    interval: 100,
-    timeoutMsg: '件名の画面が出ない',
-  })
-  await browser.execute((t: string) => {
-    ;((window as unknown as MwWin).mwq('[data-testid="mw-meeting-input"]') as HTMLInputElement).value = t
-    ;((window as unknown as MwWin).mwq('[data-testid="mw-meeting-ok"]') as HTMLElement).click()
-    return null
-  }, title)
-}
-
 /** その行（md の文字に text を含む）を右クリックして、メニューの項目の一覧を返す */
 async function openContextMenu(text: string): Promise<string[]> {
   await browser.execute((t: string) => {
@@ -88,37 +73,29 @@ async function clickMenuItem(title: string): Promise<void> {
   }, title)
 }
 
-describe('会議を始める（Alt+M）', () => {
+describe('会議を始める（Alt+M）は廃止（TASK-139）', () => {
   before(async () => {
     await waitIndex()
   })
 
-  it('Alt+M で件名「定例」を入れると、会議/<今日> 定例.md ができて開き、@EVENT の行がない。カーソルは「- 聞く：」の行の終わり', async () => {
-    const t = await today()
-    await startMeeting('定例')
-    const path = `会議/${t} 定例.md`
-    const text = await waitFile(path)
-    expect(text.split('\n')[0]).toBe(`# ${await md(t)} 定例 ##会議`)
-    expect(text).not.toContain('@EVENT')
-    // 実施日時：15 分刻みで切り下げた時刻から 1 時間
-    const m = text.match(/^- @実施日時: (\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})\/(\d{2}):(\d{2})$/m)
-    expect(m).not.toBeNull()
-    expect(m![1]).toBe(t)
-    expect(['00', '15', '30', '45']).toContain(m![3])
-    expect(text).toContain('- @関係者:\n')
-    expect(text).toContain('## 準備\n- 話す：\n- 聞く：\n')
-    await browser.waitUntil(async () => (await activePath()) === path, { timeout: 4000, interval: 100, timeoutMsg: 'メモが開かない' })
-    await browser.waitUntil(async () => (await cursor()).line === '- 聞く：', { timeout: 4000, interval: 100, timeoutMsg: 'カーソルが 聞く の行に来ない' })
-    expect((await cursor()).ch).toBe('- 聞く：'.length)
+  it('コマンド mywork:start-meeting が登録されていない', async () => {
+    const cmd = await browser.execute(() => (window as any).app.commands.commands['mywork:start-meeting'] ?? null)
+    expect(cmd).toBeNull()
   })
 
-  it('同じ件名でもう一度作ると ` (2)`。件名が空なら「会議」', async () => {
+  it('コマンドパレットの候補に「会議を始める」が出ない（会議のコマンドは「会議メモを置くフォルダを変える」だけ）', async () => {
+    const names = await browser.execute(() => ((window as any).app.commands.listCommands() as { name: string }[]).map((c) => c.name))
+    expect(names).not.toContain('mywork: 会議を始める')
+    expect(names.filter((n) => n.startsWith('mywork:') && n.includes('会議'))).toEqual(['mywork: 会議メモを置くフォルダを変える'])
+  })
+
+  it('Alt+M を押しても、件名の画面（mw-meeting-input）が 1 秒待っても出ない・会議のファイルも作られない', async () => {
     const t = await today()
-    await startMeeting('定例')
-    expect(await waitFile(`会議/${t} 定例 (2).md`)).toContain('定例')
-    await startMeeting('   ')
-    const text = await waitFile(`会議/${t} 会議.md`)
-    expect(text.split('\n')[0]).toBe(`# ${await md(t)} 会議 ##会議`)
+    await browser.keys(['Alt', 'm'])
+    await browser.pause(1000)
+    const shown = await browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-meeting-input"]'))
+    expect(shown).toBe(false)
+    expect(await readVaultFile(`会議/${t} 会議.md`)).toBeNull()
   })
 })
 

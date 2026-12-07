@@ -24,7 +24,6 @@ export const COMMAND_DEFS: readonly CommandDef[] = [
   { id: 'open-property-panel', name: 'プロパティパネルを開く', hotkey: alt('p'), scope: 'editor' },
   { id: 'open-board', name: '案件ボードを開く（もう一度で状況）', hotkey: alt('b'), scope: 'app' },
   { id: 'project-jump', name: '案件へジャンプ', hotkey: alt('j'), scope: 'app' },
-  { id: 'start-meeting', name: '会議を始める', hotkey: alt('m'), scope: 'app' },
   { id: 'toggle-list-task', name: 'リストとタスクを切り替える', hotkey: alt('t'), scope: 'editor' },
   { id: 'lens-all', name: '表示：全部', hotkey: alt('1'), scope: 'editor' },
   { id: 'lens-headings', name: '表示：見出しだけ', hotkey: alt('2'), scope: 'editor' },

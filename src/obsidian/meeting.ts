@@ -4,7 +4,6 @@ import { defaultMeetingSchedule, meetingFileName, meetingNoteText, newEventId, p
 import { FOLDER_KEYS } from '../features/folders'
 import { applyToFile } from './apply'
 import { folderForCreate } from './modals/folder-field'
-import { PromptModal } from './modals/prompt'
 import { openAtLine } from './navigate'
 import { locateLine } from './task-locate'
 import { ensureFolders } from './templates'
@@ -36,27 +35,8 @@ async function openNote(plugin: MyworkPlugin, path: string, text: string): Promi
 }
 
 /**
- * 会議を始める（Alt+M）：件名を聞き、いまの日時で会議フォルダに会議メモを作って開く。
- * `@実施日時` は、いまを 15 分刻みで切り下げた時刻から 1 時間。`@関係者` は空。もとの会議がないので `@EVENT` は書かない。
- */
-export function startMeeting(plugin: MyworkPlugin): void {
-  new PromptModal(
-    plugin.app,
-    { title: '会議を始める', label: '件名', placeholder: '空なら「会議」', okLabel: '作る', testId: 'mw-meeting' },
-    async (raw) => {
-      const title = raw.trim() === '' ? '会議' : raw.trim()
-      const now = plugin.host.getClock().now
-      const schedule = defaultMeetingSchedule(now)
-      const text = meetingNoteText({ title, schedule, people: [], event: null, projectLink: null })
-      const notePath = await createNote(plugin, schedule.slice(0, 10), title, text)
-      if (notePath !== null) await openNote(plugin, notePath, text)
-    },
-  ).open()
-}
-
-/**
  * md の会議の行（`##会議` のタスク）から会議メモを作る。
- * 件名は行の題、日時・参加者は行の `@実施日時`・`@関係者`（なければ Alt+M と同じ時刻・空）、
+ * 件名は行の題、日時・参加者は行の `@実施日時`・`@関係者`（なければ、いまを 15 分刻みで切り下げた時刻から 1 時間・空）、
  * 案件のリンクは、その行のある案件。行に `@EVENT` があればその値を使い、なければ新しい ID を、会議の行とメモの両方に書く。
  * メモを作ってから、会議の行に `@EVENT` を書く（メモが作れなかったら、行は変えない）。
  */

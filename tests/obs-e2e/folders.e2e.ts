@@ -128,7 +128,7 @@ describe('フォルダの設定をやめ、作るときにフォルダを選ぶ'
   })
 
   after(async () => {
-    for (const p of ['メモ/雑記.md', '総務/イベント.md', '総務/行事.md', '総務/完了/行事.md']) await deleteVaultFile(p).catch(() => undefined)
+    for (const p of ['メモ/雑記.md', '総務/イベント.md', '総務/行事.md', '総務/完了/行事.md', '案件/会議の場所試験.md']) await deleteVaultFile(p).catch(() => undefined)
   })
 
   it('AC1: 設定ページに、案件の棚のフォルダ・会議フォルダ・週報のフォルダの行がなく、テンプレートのフォルダの行はある', async () => {
@@ -210,19 +210,30 @@ describe('フォルダの設定をやめ、作るときにフォルダを選ぶ'
   })
 
   it('AC5: 会議メモは、初めて作るときだけフォルダを聞き、2 回目からは聞かずに同じフォルダに作る', async () => {
+    // TASK-139：「会議を始める」（Alt+M）の廃止に合わせ、会議の行の右クリック「会議メモを作る」で確かめる（主張は同じ：聞くのは初めてだけ・覚える・2 回目は同じフォルダ）
+    const MEETING_MD = '案件/会議の場所試験.md'
+    await writeVaultFile(MEETING_MD, '# 会議の場所試験\n- [ ] 一回目 ##会議\n- [ ] 二回目 ##会議\n')
+    await waitIndexed(MEETING_MD, '二回目')
+    await openFile(MEETING_MD)
     await forget('folder.meeting')
     const startMeeting = async (title: string): Promise<void> => {
-      await runCommand('mywork:start-meeting')
-      await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-meeting-input"]')), {
-        timeout: 4000,
-        interval: 100,
-        timeoutMsg: '件名の画面が出ない',
-      })
       await browser.execute((t: string) => {
-        ;((window as unknown as MwWin).mwq('[data-testid="mw-meeting-input"]') as HTMLInputElement).value = t
-        ;((window as unknown as MwWin).mwq('[data-testid="mw-meeting-ok"]') as HTMLElement).click()
+        const editor = (window as any).app.workspace.activeEditor.editor
+        const line = (editor.getValue().split('\n') as string[]).findIndex((l) => l.includes(t))
+        editor.setCursor({ line, ch: 0 })
+        editor.focus()
+        const root = (window as unknown as MwWin).mwq('.workspace-leaf.mod-active') as HTMLElement
+        const el = Array.from(root.querySelectorAll('.cm-line')).find((l) => (l.textContent ?? '').includes(t)) as HTMLElement
+        const r = el.getBoundingClientRect()
+        el.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, cancelable: true, button: 2, clientX: r.left + 40, clientY: r.top + r.height / 2 }))
         return null
       }, title)
+      await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('.menu .menu-item-title').length > 0), { timeout: 3000, interval: 100 })
+      await browser.execute(() => {
+        const item = (window as unknown as MwWin).mwqa('.menu .menu-item').find((e) => (e.querySelector('.menu-item-title')?.textContent ?? '').trim() === '会議メモを作る') as HTMLElement
+        item.click()
+        return null
+      })
     }
     await startMeeting('一回目')
     await chooseSuggestion('打合せ/')
@@ -236,6 +247,8 @@ describe('フォルダの設定をやめ、作るときにフォルダを選ぶ'
     expect(first.length).toBeGreaterThan(0)
 
     // 2 回目は、小窓が出ずに、同じフォルダにできる
+    await openFile(MEETING_MD)
+    await browser.waitUntil(async () => browser.execute(() => (window as any).app.workspace.getActiveFile()?.path === '案件/会議の場所試験.md'), { timeout: 4000, interval: 100 })
     await startMeeting('二回目')
     await browser.waitUntil(async () => browser.execute(() => ((window as any).app.workspace.getActiveFile()?.path ?? '').includes('二回目')), {
       timeout: 5000,

@@ -50,12 +50,18 @@ describe('コマンドの表（doc-20 の 1.3）', () => {
     expect(new Set(keys).size).toBe(keys.length)
   })
 
-  it('表のキー（Alt+P・B・J・M・T・1〜4・S・Shift+S・K、Ctrl+Shift+M）が付いている', () => {
+  it('TASK-139：会議を始める（start-meeting・Alt+M）は廃止。定義・名前・Alt+m のキーがない', () => {
+    expect(COMMAND_DEFS.some((d) => d.id === 'start-meeting')).toBe(false)
+    expect(COMMAND_DEFS.some((d) => d.name === '会議を始める')).toBe(false)
+    expect(COMMAND_DEFS.filter((d) => d.hotkey && hotkeyId(d.hotkey) === 'Alt+m')).toHaveLength(0)
+  })
+
+  it('表のキー（Alt+P・B・J・T・1〜4・S・Shift+S・K、Ctrl+Shift+M）が付いている', () => {
     const byId = Object.fromEntries(COMMAND_DEFS.map((d) => [d.id, d.hotkey ? hotkeyId(d.hotkey) : null]))
     expect(byId['open-property-panel']).toBe('Alt+p')
     expect(byId['open-board']).toBe('Alt+b')
     expect(byId['project-jump']).toBe('Alt+j')
-    expect(byId['start-meeting']).toBe('Alt+m')
+    expect(byId['start-meeting']).toBeUndefined()
     expect(byId['toggle-list-task']).toBe('Alt+t')
     expect(['lens-all', 'lens-headings', 'lens-tasks', 'lens-focus'].map((i) => byId[i])).toEqual(['Alt+1', 'Alt+2', 'Alt+3', 'Alt+4'])
     expect(byId['state-next']).toBe('Alt+s')

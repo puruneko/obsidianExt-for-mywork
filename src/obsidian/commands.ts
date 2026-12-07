@@ -15,7 +15,7 @@ import { VIEW_TYPE_GANTT } from './views/GanttView'
 import { menuEntriesForLine, notifyTargetAt, type MenuAction, type MenuEntry } from '../bridge/menu'
 import { insertTemplate, pickTemplate, runNewProject } from './templates'
 import { archiveProject, ownFile } from './shelf-ops'
-import { createMeetingNote, startMeeting } from './meeting'
+import { createMeetingNote } from './meeting'
 import { openProjectJump } from './jump'
 import { exportWeeklyReport } from './weekly'
 import { FOLDER_KEYS } from '../features/folders'
@@ -78,7 +78,6 @@ const EDITOR_PLUGIN_COMMANDS: Record<string, (plugin: MyworkPlugin, view: Editor
 /** エディタに依らないコマンドのうち、中身があるもの */
 const APP_COMMANDS: Record<string, (plugin: MyworkPlugin) => void> = {
   'new-project': (plugin) => runNewProject(plugin),
-  'start-meeting': (plugin) => startMeeting(plugin),
   'quick-capture': (plugin) => openCapture(plugin),
   'export-weekly-report': (plugin) => void exportWeeklyReport(plugin),
   'change-meeting-folder': (plugin) => void changeFolder(plugin, FOLDER_KEYS.meeting),

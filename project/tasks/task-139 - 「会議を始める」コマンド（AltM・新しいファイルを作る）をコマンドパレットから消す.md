@@ -1,13 +1,15 @@
 ---
 id: TASK-139
 title: 「会議を始める」コマンド（Alt+M・新しいファイルを作る）をコマンドパレットから消す
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-07 15:31'
+updated_date: '2026-12-07 16:14'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
   - 'model:sonnet-low'
+  - 'review:unreviewed'
 milestone: m-46
 dependencies: []
 references:
@@ -66,10 +68,40 @@ ordinal: 139000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: `COMMAND_DEFS` に `id: 'start-meeting'`・名前「会議を始める」がなく、`Alt+m` のホットキーを持つ定義が 0 件。既存の `byId['start-meeting']` の期待は `toBeUndefined()` に置き換わり、ほかの表のキー（Alt+P・B・J・T・1〜4・S・Shift+S・Q・Ctrl+Shift+M）と「id・名前・キーに重なりがない」の AC は置き換えなしで通る
-- [ ] #2 静的: `grep -rn "start-meeting\|startMeeting" src` が 0 件。`createMeetingNote`（会議の行の右クリック）は残っている（`grep -c "createMeetingNote" src/obsidian/commands.ts src/obsidian/meeting.ts` が 1 以上）。`npm run check` が 0（使われなくなった import が残っていない）
-- [ ] #3 実機 E2E（`meeting.e2e.ts`）: `app.commands.commands['mywork:start-meeting']` が `undefined`・コマンドの一覧に「mywork: 会議を始める」がない・Alt+M を押しても `mw-meeting-input` が 1 秒以内に出ない。同じ spec の「md の会議の行から会議メモを作る」（4 件）が置き換えなしで通る
-- [ ] #4 実機 E2E（`folders.e2e.ts`）: 会議の行の右クリック「会議メモを作る」で、初めてのときだけフォルダの小窓が出て（`打合せ/` を選ぶ）、2 つ目の会議の行からは小窓が出ず（`suggestions()` が `[]`）、同じ `打合せ/` の下にできる。`memoryOf('folder.meeting')` が `'打合せ/'`。置き換えた場面の対応（前の `it` の主張 → 今の `it`）を実装メモに表で書いている
-- [ ] #5 静的（書類）: spec doc-20 の 69・309 行の Alt+M の行がなく、178 行が「廃止」の 1 項。`grep -c "Alt+M" "project/docs/specs/doc-20 - spec-001_obsidian-integration.md"` が、着手のときより減っている（787・1061 行の文を直した分）
-- [ ] #6 全件: `npm run test:unit`（全件）が 0（件数は、置き換えと足した 1 件で、着手のときより減らない）。実機 E2E は `meeting.e2e.ts`・`folders.e2e.ts` を 1 ファイルずつ動かして 0 failing（全件は TASK-140 の最後）
+- [x] #1 単体: `COMMAND_DEFS` に `id: 'start-meeting'`・名前「会議を始める」がなく、`Alt+m` のホットキーを持つ定義が 0 件。既存の `byId['start-meeting']` の期待は `toBeUndefined()` に置き換わり、ほかの表のキー（Alt+P・B・J・T・1〜4・S・Shift+S・Q・Ctrl+Shift+M）と「id・名前・キーに重なりがない」の AC は置き換えなしで通る
+- [x] #2 静的: `grep -rn "start-meeting\|startMeeting" src` が 0 件。`createMeetingNote`（会議の行の右クリック）は残っている（`grep -c "createMeetingNote" src/obsidian/commands.ts src/obsidian/meeting.ts` が 1 以上）。`npm run check` が 0（使われなくなった import が残っていない）
+- [x] #3 実機 E2E（`meeting.e2e.ts`）: `app.commands.commands['mywork:start-meeting']` が `undefined`・コマンドの一覧に「mywork: 会議を始める」がない・Alt+M を押しても `mw-meeting-input` が 1 秒以内に出ない。同じ spec の「md の会議の行から会議メモを作る」（4 件）が置き換えなしで通る
+- [x] #4 実機 E2E（`folders.e2e.ts`）: 会議の行の右クリック「会議メモを作る」で、初めてのときだけフォルダの小窓が出て（`打合せ/` を選ぶ）、2 つ目の会議の行からは小窓が出ず（`suggestions()` が `[]`）、同じ `打合せ/` の下にできる。`memoryOf('folder.meeting')` が `'打合せ/'`。置き換えた場面の対応（前の `it` の主張 → 今の `it`）を実装メモに表で書いている
+- [x] #5 静的（書類）: spec doc-20 の 69・309 行の Alt+M の行がなく、178 行が「廃止」の 1 項。`grep -c "Alt+M" "project/docs/specs/doc-20 - spec-001_obsidian-integration.md"` が、着手のときより減っている（787・1061 行の文を直した分）
+- [x] #6 全件: `npm run test:unit`（全件）が 0（件数は、置き換えと足した 1 件で、着手のときより減らない）。実機 E2E は `meeting.e2e.ts`・`folders.e2e.ts` を 1 ファイルずつ動かして 0 failing（全件は TASK-140 の最後）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 40 分（開始 01:12）
+1. 着手前の確認 → 2. src から start-meeting・startMeeting を消す → 3. 単体の置き換え → 4. meeting.e2e.ts・folders.e2e.ts を置き換え（1 ファイルずつ）→ 5. spec doc-20 の Alt+M を直す → 6. check・単体全件
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: start-meeting は bridge/commands.ts 27・obsidian/commands.ts 81・commands.test.ts（58 行。task は 52 行と書いたが前の task で 6 行ずれ）・folders.e2e.ts 215 に有った。PromptModal は meeting.ts では未使用になり import を消した（capture.ts が使うのでファイルは残す）。defaultMeetingSchedule・createNote・openNote は createMeetingNote が使うので残した。
+単体 623 → 624（置き換えの 1 件＋新しい 1 件）・check 0。実機: meeting.e2e.ts 6 passing・folders.e2e.ts 6 passing（1 ファイルずつ。wdio は同時 1 つ。npm run test:obs の build で main.js は作り直された）。
+置き換えた場面の対応（前 → 今）:
+| 前の it（meeting.e2e.ts） | 今 |
+|---|---|
+| Alt+M で件名「定例」→ 会議/<今日> 定例.md ができる・@EVENT なし・実施日時は 15 分刻み・カーソルが 聞く の行 | 「コマンド mywork:start-meeting が登録されていない」「パレットに会議を始めるが出ない」「Alt+M で件名の画面が出ず、ファイルもできない」の 3 件。ファイルを作る道そのものが消えたので、前の主張は消えた機能の主張（実施日時の 15 分刻み・@EVENT なし・カーソル位置は createMeetingNote の「md の会議の行」の 3 件が今も確かめている範囲外のものは、消えた機能のみ）|
+| 同じ件名でもう一度 → (2)・件名が空なら「会議」 | 同上（消えた機能の主張。(2) は md の会議の行の「2 つ目のメモ」の it が別の形で確かめている）|
+| folders.e2e.ts AC5（start-meeting コマンド → 件名 → フォルダの小窓）| 同じ it 名のまま、会議の行（案件/会議の場所試験.md の 2 行）の右クリック「会議メモを作る」→ 小窓 → 打合せ/ を選ぶ → memory folder.meeting が 打合せ/ → 2 つ目の行は小窓が出ず（suggestions が []）同じ 打合せ/ の下に作られる。主張は同じ |
+- task の書き違い: meeting.e2e.ts の「md の会議の行から作る」は 4 件でなく 3 件（実際に通った）。
+- spec doc-20: Alt+M は 6 件 → 3 件（残りは「廃止」と書いた 3 か所。178 行→廃止の 1 項・199 行・787 行）。69・309 行の表の行を消し、1061 行は Ctrl+Space のプリセットに直した。
+- 仮定: 消えた機能にだけ属する主張（実施日時の 15 分刻み・カーソルの位置）の E2E は、置き換え先を作らず消した（createMeetingNote 側の単体・E2E が別に確かめている）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+start-meeting（会議を始める・Alt+M）を COMMAND_DEFS・登録・startMeeting から消した（createMeetingNote・会議の行の右クリックは残した）。単体を置き換え（624 件）。meeting.e2e.ts の該当 describe を「廃止」の 3 件に、folders.e2e.ts の AC5 を会議の行の右クリックに置き換え（各 6 passing）。spec doc-20 の Alt+M を廃止の記述に直した。
+<!-- SECTION:FINAL_SUMMARY:END -->

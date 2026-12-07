@@ -10,7 +10,7 @@ export interface MeetingNoteInput {
   /** `@実施日時` の値の文字（例 `2026-11-12T10:00/11:30`）。見出しの日付は、この始まりの日 */
   schedule: string
   people: string[]
-  /** `@EVENT` の値。なければ null（Alt+M で作った会議メモは `@EVENT` を書かない） */
+  /** `@EVENT` の値。なければ null（もとの会議がない会議メモは `@EVENT` を書かない） */
   event: string | null
   /** 案件へのリンク（`[[社内システム#新基幹システム導入|新基幹システム導入]]`）。なければ null（`- 案件：` だけ） */
   projectLink: string | null
@@ -71,7 +71,7 @@ export function meetingFileName(date: string, title: string, exists: (path: stri
 }
 
 /**
- * Alt+M・実施日時のない会議の行のときの `@実施日時`：いま（'YYYY-MM-DDTHH:MM'）を 15 分刻みで切り下げた時刻から 1 時間
+ * 実施日時のない会議の行のときの `@実施日時`：いま（'YYYY-MM-DDTHH:MM'）を 15 分刻みで切り下げた時刻から 1 時間
  * （例 10:40 → `2026-11-10T10:30/11:30`）。終わりが 24 時を超えるときは 23:59 までにする。
  */
 export function defaultMeetingSchedule(now: string): string {
