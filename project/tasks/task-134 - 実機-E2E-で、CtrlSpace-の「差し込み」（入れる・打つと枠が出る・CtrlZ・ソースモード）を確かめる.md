@@ -1,15 +1,15 @@
 ---
 id: TASK-134
 title: 実機 E2E で、Ctrl+Space の「差し込み」（入れる・打つと枠が出る・Ctrl+Z・ソースモード）を確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 09:17'
+updated_date: '2026-12-07 09:25'
 labels:
   - obsidian
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-44
 dependencies:
   - TASK-133
@@ -107,6 +107,12 @@ Ctrl+Space の一覧の「差し込み」を、利用者の操作どおりに実
 <!-- SECTION:FINAL_SUMMARY:END -->
 
 ## レビュー
+
+### レビュー-002（2026-12-07 18:25・M83。上が新しい）
+
+- 判定: 合格（OK になっていない必須 0 件。任意 002 は合否に数えない）
+- 見たもの: 6432b31 の差分（task の記録のみ。Plan・Final Summary の追加）。
+- まとめ: 前回の必須（Plan・Final Summary）は直った。任意の 002（本文の K2 の文言）は残る。
 
 ### レビュー-001（2026-12-07 18:13・M83）
 
