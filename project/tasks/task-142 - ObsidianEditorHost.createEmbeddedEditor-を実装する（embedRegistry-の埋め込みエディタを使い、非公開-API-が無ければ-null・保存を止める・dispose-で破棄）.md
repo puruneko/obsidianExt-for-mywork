@@ -3,13 +3,15 @@ id: TASK-142
 title: >-
   ObsidianEditorHost.createEmbeddedEditor を実装する（embedRegistry の埋め込みエディタを使い、非公開
   API が無ければ null・保存を止める・dispose で破棄）
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-07 16:07'
+updated_date: '2026-12-07 17:36'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
   - 'model:sonnet-medium'
+  - 'review:unreviewed'
 milestone: m-47
 dependencies: []
 references:
@@ -63,9 +65,33 @@ ordinal: 142000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: 非公開 API が無いとき（`embedRegistry` なし・`embedByExtension.md` が関数でない・TFile が無い）に `createEmbeddedEditor` が `null` を返し、投げない
-- [ ] #2 単体: 作る途中で投げたとき、後始末をして `null` を返す
-- [ ] #3 単体: `dispose` が `embed.unload` と `view.destroy` を 1 回ずつ呼び、2 回呼んでも投げない
-- [ ] #4 単体: 埋め込みの `requestSave`・`save` を呼んでも `vault.modify` が呼ばれない（保存が止まっている）
-- [ ] #5 静的: `npm run check`・`npm run test:unit`（全件）が終了コード 0（件数は着手のときより減らない）。`grep -c createEmbeddedEditor src/obsidian/editor-host.ts` が 1 以上
+- [x] #1 単体: 非公開 API が無いとき（`embedRegistry` なし・`embedByExtension.md` が関数でない・TFile が無い）に `createEmbeddedEditor` が `null` を返し、投げない
+- [x] #2 単体: 作る途中で投げたとき、後始末をして `null` を返す
+- [x] #3 単体: `dispose` が `embed.unload` と `view.destroy` を 1 回ずつ呼び、2 回呼んでも投げない
+- [x] #4 単体: 埋め込みの `requestSave`・`save` を呼んでも `vault.modify` が呼ばれない（保存が止まっている）
+- [x] #5 静的: `npm run check`・`npm run test:unit`（全件）が終了コード 0（件数は着手のときより減らない）。`grep -c createEmbeddedEditor src/obsidian/editor-host.ts` が 1 以上
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 40 分（開始 02:35）
+1. 着手前の確認 → 2. 実機の使い捨て確認（同期で作れるか）→ 3. src/obsidian/embedded-editor.ts → 4. editor-host.ts に口 → 5. 単体 → 6. check・単体全件
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: editor dist の createEmbeddedEditor=1・editor-host.ts に embedRegistry なし・readSourceMode は 46 行付近。
+実機の使い捨て確認（仮定-M94-1。spec を 1 回動かして消した）: app.embedRegistry.embedByExtension.md が関数・showEditor() は同期で editMode と editMode.editor.cm（EditorView）を作る・editMode.set(text) が同期で効く。**loadFile() を後から呼ぶと全文で上書きされるので呼ばない**（これは doc-34 の手順と違う点。口は同期で view を返せる）。元のファイルは set・loadFile のあとも変わらなかった。
+単体 624 → 628（+4）・check 0。実機 E2E は TASK-144。
+- 仮定: 保存は embed.requestSave・embed.save・editMode.requestSave・editMode.save を空にして止める（作る前に差し替え、set が保存を起こさないように）。
+- 仮定: container に付く DOM は embed.unload() が外す（dispose は unload → view.destroy()。2 回目は何もしない）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+src/obsidian/embedded-editor.ts に createEmbeddedEditor（embedRegistry の md の埋め込みを showEditor で同期に作り、保存を止め、req.text を入れる。非公開 API・ファイルが無い・作る途中の例外は後始末して null。dispose は 1 回だけ unload → view.destroy）を足し、ObsidianEditorHost.createEmbeddedEditor から呼ぶ。単体 4 件。624 → 628・check 0。
+<!-- SECTION:FINAL_SUMMARY:END -->

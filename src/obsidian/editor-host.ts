@@ -2,7 +2,8 @@ import { MarkdownView, Notice, TFile, editorInfoField, editorLivePreviewField } 
 import type { EditorState } from '@codemirror/state'
 import type { Clock, VaultIndex } from 'mywork-md-parser'
 import { DEFAULT_EDITOR_SETTINGS, normalizeTimeStep } from 'mywork-md-editor'
-import type { EditorHost, EditorSettings } from 'mywork-md-editor'
+import type { EditorHost, EditorSettings, EmbeddedEditorHandle, EmbeddedEditorRequest } from 'mywork-md-editor'
+import { createEmbeddedEditor } from './embedded-editor'
 import type MyworkPlugin from '../main'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -54,6 +55,11 @@ export class ObsidianEditorHost implements EditorHost {
    */
   isSourceMode(state?: EditorState): boolean {
     return state ? this.readSourceMode(state) : false
+  }
+
+  /** 差し込みの中の編集欄を、Obsidian の埋め込みエディタで出す（M94）。作れないときは null（markdownEditor 自前の中のエディタになる） */
+  createEmbeddedEditor(container: HTMLElement, req: EmbeddedEditorRequest): EmbeddedEditorHandle | null {
+    return createEmbeddedEditor(this.plugin.app, container, req)
   }
 
   getClock(): Clock {
