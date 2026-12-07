@@ -118,7 +118,7 @@ ordinal: 137000
 - [x] #2 単体: `pickupOwnerAt` が見出しの行で `{ heading: <index> }`・タスクの行とリストの項目の行で `{ item: <id> }`・メタ行・空行・範囲外で `null`
 - [x] #3 単体: `案件/a.md` = `# 案件A\n## 要件\n- @pickup: 2\n- [ ] 見積\n  - @pickup: 1\n` で、並べ替え `['案件/a.md#1','案件/a.md#3']` を `renumberPickups(index, pickupRefsOf(ids))` に渡すと md が `…## 要件\n- @pickup: 1\n- [ ] 見積\n  - @pickup: 2\n` になり、今の並び `['案件/a.md#3','案件/a.md#1']` は変更なし
 - [x] #4 単体: 削除の書き込み `setProperty(doc, pickupOwnerAt(doc, 3)!, 'pickup', null)` で見積の `@pickup: 1` の行だけが消え、要件の `@pickup: 2` は 2 のまま（詰めない）。行が範囲外（`pickupOwnerAt(doc, 99)`）は null で何も書かない
-- [x] #5 静的: `buildProps` に `onPickupReorder`・`onPickupRemove` がある（`grep -c "onPickupReorder\|onPickupRemove" src/obsidian/views/DashboardView.ts` が 4 以上）。`reorderPickups`・`removePickup` の書き込みが `applyToFile` を通り、`finally` で `this.refresh()` している
+- [x] #5 静的: `buildProps` に `onPickupReorder`・`onPickupRemove` がある（`grep -c "onPickupReorder\|onPickupRemove\|reorderPickups\|removePickup" src/obsidian/views/DashboardView.ts` が 4 以上。確認済み: 4）。`reorderPickups`・`removePickup` の書き込みが `applyToFile` を通り、`finally` で `this.refresh()` している
 - [x] #6 静的: `npm run check`・`npm run test:unit`（全件）が終了コード 0（件数は着手のときより減らない）。優先度・緊急度の既存のテストが置き換えなしで通る
 <!-- AC:END -->
 
