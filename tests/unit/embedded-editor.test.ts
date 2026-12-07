@@ -7,7 +7,7 @@ const REQ = { path: '案件/a.md', text: '# a\n- 中\n', sourceMode: false }
 /** 偽の埋め込み。showEditor で editMode（set・cm を持つ）を作る。元の save・requestSave は vault.modify を呼ぶ（止まっていることの確かめ用） */
 function fakeEnv(opts: { throwOnShow?: boolean; noCm?: boolean } = {}) {
   const modify = vi.fn()
-  const view = { destroy: vi.fn() }
+  const view = { destroy: vi.fn(), dispatch: vi.fn() }
   const embed: any = {
     editable: false,
     unload: vi.fn(),
@@ -64,6 +64,30 @@ describe('createEmbeddedEditor（TASK-142）', () => {
     h.dispose()
     expect(embed.unload).toHaveBeenCalledTimes(1)
     expect(view.destroy).toHaveBeenCalledTimes(1)
+  })
+
+  it('TASK-143 AC1：setSourceMode(true) で editMode.sourceMode が true・空の取引が 1 回。false で戻る', () => {
+    const c = document.createElement('div')
+    const { app, embed, view } = fakeEnv()
+    const h = createEmbeddedEditor(app, c, REQ)!
+    const before = view.dispatch.mock.calls.length // 印を足す取引
+    h.setSourceMode!(true)
+    expect(embed.editMode.sourceMode).toBe(true)
+    expect(view.dispatch).toHaveBeenCalledTimes(before + 1)
+    expect(view.dispatch).toHaveBeenLastCalledWith({})
+    h.setSourceMode!(false)
+    expect(embed.editMode.sourceMode).toBe(false)
+    expect(view.dispatch).toHaveBeenCalledTimes(before + 2)
+  })
+
+  it('TASK-143 AC3：req.sourceMode が true なら、作った直後からソースモード。false ならライブプレビューのまま', () => {
+    const c = document.createElement('div')
+    const a = fakeEnv()
+    createEmbeddedEditor(a.app, c, { ...REQ, sourceMode: true })
+    expect(a.embed.editMode.sourceMode).toBe(true)
+    const b = fakeEnv()
+    createEmbeddedEditor(b.app, c, REQ)
+    expect(b.embed.editMode.sourceMode).toBeUndefined()
   })
 
   it('AC4：埋め込みの requestSave・save・editMode の保存を呼んでも、元のファイルへ書く処理（modify）は動かない', async () => {

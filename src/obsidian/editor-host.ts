@@ -3,7 +3,7 @@ import type { EditorState } from '@codemirror/state'
 import type { Clock, VaultIndex } from 'mywork-md-parser'
 import { DEFAULT_EDITOR_SETTINGS, normalizeTimeStep } from 'mywork-md-editor'
 import type { EditorHost, EditorSettings, EmbeddedEditorHandle, EmbeddedEditorRequest } from 'mywork-md-editor'
-import { createEmbeddedEditor } from './embedded-editor'
+import { createEmbeddedEditor, isEmbeddedState } from './embedded-editor'
 import type MyworkPlugin from '../main'
 
 const pad = (n: number) => String(n).padStart(2, '0')
@@ -45,7 +45,8 @@ export class ObsidianEditorHost implements EditorHost {
    * 差し込みの中のエディタは、markdownEditor の childHostOf が外のエディタのモードを読むので、この関数は外のエディタだけ（M26）。
    */
   readSourceMode(state: EditorState): boolean {
-    if (!(state.field(editorInfoField, false) instanceof MarkdownView)) return false
+    // 外のエディタ（MarkdownView）と、埋め込みエディタの編集欄（印つき。TASK-143）だけがモードを持つ
+    if (!(state.field(editorInfoField, false) instanceof MarkdownView) && !isEmbeddedState(state)) return false
     return !(state.field(editorLivePreviewField, false) ?? true)
   }
 

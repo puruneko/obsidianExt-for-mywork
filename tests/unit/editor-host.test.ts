@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { DEFAULT_EDITOR_SETTINGS } from 'mywork-md-editor'
 import { ObsidianEditorHost, clockFromDate } from '../../src/obsidian/editor-host'
+import { embeddedEditorMark } from '../../src/obsidian/embedded-editor'
 import { mergeSettings } from '../../src/settings/settings'
 import { MarkdownView, editorInfoField, editorLivePreviewField } from 'obsidian'
 
@@ -55,6 +56,19 @@ describe('readSourceMode：外のエディタ（MarkdownView）だけがモー�
 
   it('AC3: MarkdownView のソースモードは true', () => {
     expect(makeHost().readSourceMode(stateOf(Object.create(MarkdownView.prototype), false) as never)).toBe(true)
+  })
+
+  // TASK-143：埋め込みエディタの編集欄（印の facet つき）は、持ち主が MarkdownView でなくても、ライブプレビューの値で答える
+  const embeddedStateOf = (livePreview: unknown) => ({ ...stateOf({}, livePreview), facet: (f: unknown) => f === embeddedEditorMark })
+  it('TASK-143 AC2: 埋め込みの編集欄は、ライブプレビュー false で true・true で false', () => {
+    expect(makeHost().readSourceMode(embeddedStateOf(false) as never)).toBe(true)
+    expect(makeHost().readSourceMode(embeddedStateOf(true) as never)).toBe(false)
+  })
+  it('TASK-143 AC2: 印のない持ち主なしの state は、ライブプレビュー false でも false のまま（外のエディタの答えは変わらない）', () => {
+    expect(makeHost().readSourceMode({ ...stateOf(undefined, false), facet: () => false } as never)).toBe(false)
+  })
+  it('TASK-143 AC2: 値のない state は false', () => {
+    expect(makeHost().readSourceMode({ field: () => undefined, facet: (f: unknown) => f === embeddedEditorMark } as never)).toBe(false)
   })
 })
 

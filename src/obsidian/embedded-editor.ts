@@ -1,4 +1,5 @@
 import { TFile, type App } from 'obsidian'
+import { Facet, StateEffect, type EditorState } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import type { EmbeddedEditorHandle, EmbeddedEditorRequest } from 'mywork-md-editor'
 
@@ -24,6 +25,14 @@ interface EmbedLike {
 }
 
 const noop = (): void => {}
+
+/** 埋め込みエディタの編集欄の印（TASK-143）。持ち主が MarkdownView でない編集欄でも、ライブプレビューの値（editorLivePreviewField）でモードを答えるために付ける */
+export const embeddedEditorMark = Facet.define<boolean, boolean>({ combine: (values) => values.some(Boolean) })
+
+/** その state が、埋め込みエディタの編集欄のものか（偽の state（facet を持たないもの）は false） */
+export function isEmbeddedState(state: EditorState): boolean {
+  return (state as { facet?: EditorState['facet'] }).facet?.(embeddedEditorMark) ?? false
+}
 
 /** 作った埋め込みを片づける（投げない）。unload は埋め込みの DOM と購読を外す */
 function release(embed: EmbedLike | undefined, view: EditorView | undefined): void {
@@ -65,6 +74,7 @@ export function createEmbeddedEditor(app: App, container: HTMLElement, req: Embe
     editMode.requestSave = noop
     editMode.save = async () => {}
     editMode.set(req.text)
+    view.dispatch({ effects: StateEffect.appendConfig.of(embeddedEditorMark.of(true)) })
   } catch {
     release(embed, view)
     return null
@@ -73,8 +83,17 @@ export function createEmbeddedEditor(app: App, container: HTMLElement, req: Embe
   const owned = embed
   const ownedView = view
   let disposed = false
+  /** ソースモードの切り替え：editMode.sourceMode を変え、空の取引でライブプレビューの装飾を付け替える（実機で確かめた手順。doc-34） */
+  const setSourceMode = (on: boolean): void => {
+    if (disposed || !owned.editMode) return
+    owned.editMode.sourceMode = on
+    ownedView.dispatch({})
+  }
+  // 作った直後の外のモードを反映する（ライブプレビューが初めの状態）
+  if (req.sourceMode) setSourceMode(true)
   return {
     view: ownedView,
+    setSourceMode,
     dispose(): void {
       if (disposed) return
       disposed = true
