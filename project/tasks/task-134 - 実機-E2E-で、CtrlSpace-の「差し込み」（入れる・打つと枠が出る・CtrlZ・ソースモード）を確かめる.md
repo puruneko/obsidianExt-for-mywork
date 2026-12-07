@@ -4,12 +4,12 @@ title: 実機 E2E で、Ctrl+Space の「差し込み」（入れる・打つと
 status: Implemented
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 08:55'
+updated_date: '2026-12-07 09:13'
 labels:
   - obsidian
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-44
 dependencies:
   - TASK-133
@@ -80,3 +80,28 @@ ordinal: 134000
 
 - 補足（前の記録の欠けを補う）: 挿入の結果は、空の行を 3 行（囲みの開始・指定・囲みの終わり）に置き換えたもの。前後の行は変わらない。task 本文の期待（囲みの終わりのあとに空の行）は、この規則と食い違っていた。規則に合わせて期待を直した（前: 囲みの終わりのあとに空行を入れる → 後: 空行なし）。
 <!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 18:13・M83）
+
+- 判定: 不合格（OK になっていない必須 1 件）
+- 見たもの: a18e9a5 の差分（新規 `tests/obs-e2e/include-insert.e2e.ts` の K1〜K7）と dd61065（記録の補足）。K1〜K6 は AC#1〜6 と対応する（一覧の項目・挿入の結果 `getValue`・カーソル `{ line: 4, ch: 2 }`・打つと部品 1・Ctrl+Z 1 回・ソースモード・`[[` と `]]` の間で一覧が出ない）。K7 は記録（Obsidian の `[[` 候補の個数）。K2 の期待の訂正（挿入の後の空行を外す）は、モック 16 の「空の行の 1 行を置き換える。下は付けない」と一致するので、妥当と見る。
+- まとめ: AC#1〜8 の中身は満たす。記録の節が無い（001）。
+
+#### 001 Implementation Plan と Final Summary の節が無いことについて（必須）
+
+- 問題: task に `## Implementation Plan` と `## Final Summary` の節が無い（Implementation Notes のみ）。
+- 直し方: Plan（目安と開始時刻）と Final Summary（件数・AC との対応・K2 の期待の訂正を含む）を書く。
+- どうなれば OK: 2 つの節があり、AC と対応する。
+
+#### 002 task 本文の K2 の期待が古いままであることについて（任意）
+
+- 事実: 本文の K2 は「後の行」の前に空行を残す形のまま（実際の規則・モック 16 とは違う）。実装メモには訂正が書かれている。
+- 直し方: 本文の K2 の期待を、訂正後の値（空行なし）に揃える。
+- どうなれば OK: 本文と spec の期待が一致する。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
