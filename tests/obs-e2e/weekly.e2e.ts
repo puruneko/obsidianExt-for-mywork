@@ -144,7 +144,7 @@ describe('週次タブと週報を書き出す', () => {
       ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
       return null
     })
-    // 入れる日は「11/30」。今日より後の最初の 11/30 になる（今日が 11/30 より後なら翌年）。年は今日の日付から決める
+    // 入れる日は「11/30」。今日以降の最初の 11/30 になる（今日が 11/30 より後なら翌年）。年は今日の日付から決める
     const clock = await today()
     const year = Number(clock.slice(0, 4)) + (clock.slice(5) > '11-30' ? 1 : 0)
     const due = `${year}-11-30`
