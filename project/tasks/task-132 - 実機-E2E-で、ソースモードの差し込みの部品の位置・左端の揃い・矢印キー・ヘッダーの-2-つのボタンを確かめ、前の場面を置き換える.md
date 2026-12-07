@@ -4,7 +4,7 @@ title: 実機 E2E で、ソースモードの差し込みの部品の位置・�
 status: Implemented
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 09:23'
+updated_date: '2026-12-07 09:28'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
@@ -81,6 +81,24 @@ ordinal: 132000
 - [x] #10 [確認] 新しい spec と置き換えた spec が、それぞれ 1 つずつ動かして終了コード 0。`tests/obs-e2e/vault/` の既存の md・`main.js`・`styles.css`・`dist/` を変えて（コミットして）いない
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログに出し、終了コードと要約の行だけを読む。
+2. 編集は Edit・Write だけ。
+3. 1 回に 1 つだけ変え、関係する 1 件だけ動かす。
+4. 同じ失敗が 2 回続いたら、再実行をやめ、原因を 1 行書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. date で開始時刻を確かめ、目安を書く。目安の 2 倍で止まりの報告を書く。
+7. 長い出力をそのまま取り込まない。
+
+計画（記録の補完の時点で書く。実作業は完了済み）:
+- 確認手順の HTML の 4 章・3 章の結果ではなく、N1〜N8 の実機 E2E（include-source.e2e.ts）と、置き換えた既存の場面（include-mode 場面 1・include-head のボタンの高さ）で確かめる。
+- N4 は、editor 側の修正（TASK-114）のあとモックの期待に戻し、build して単独で通す。
+- wdio run は 1 つずつ。build は editor 修正後の 1 回だけ。
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -118,6 +136,12 @@ created: 2026-12-07 09:23
 撤回: 前の「仮定（ソースモードの囲みの行の背景は Obsidian 既定のまま許容）」は撤回する。editor TASK-114（b46f6e0）で囲みの背景は消え、N4 はモックの期待（囲みの行の背景は囲みでない行と同じ）に戻した。ext の build（main.js を 1 回）のあと、include-source.e2e.ts は 8 passing（終了 0）。
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+ソースモードの差し込みを実機 E2E で確かめた（include-source.e2e.ts・8 件通過）。部品はソースモードでも閉じの行の後ろに出て、左端は外の行とそろい（差 0px）、囲みの文字は md のまま見える。LP⇄ソースの往復、矢印キーの行き来（閉じの行⇄中身）、中での編集の保存、ヘッダーの「開く ↗」「参照先変更」の 2 つ（ソースモードでも）を確かめた。囲みの行の背景は、editor TASK-114 のあとモックの期待（背景なし）どおり。置き換えた既存の場面は include-mode（場面 1 ソースモード）と include-head（ボタンの高さ 20px）。仮定（既定色のまま）は撤回。
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## レビュー
 
