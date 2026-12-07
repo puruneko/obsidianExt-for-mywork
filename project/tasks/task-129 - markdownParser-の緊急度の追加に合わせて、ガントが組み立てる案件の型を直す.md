@@ -1,12 +1,12 @@
 ---
 id: TASK-129
 title: markdownParser の緊急度の追加に合わせて、ガントが組み立てる案件の型を直す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-01 09:20'
-updated_date: '2026-12-07 08:39'
+updated_date: '2026-12-07 09:13'
 labels:
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-41
 dependencies: []
 references:
@@ -90,7 +90,13 @@ src/bridge/gantt.ts の looseRows の仮の案件（ProjectNode）に urgency: n
 - 直し方: Final Summary の件数を 39 ファイル・594 件に直す。
 - どうなれば OK: Final Summary と実装メモ・ログの件数が一致する。
 
-- [ ] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
-- 反映:
-- 確認:
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 4426bc1。Final Summary の件数を 39 ファイル・594 件に直した。
+- 確認: 2026-12-07 18:13 に、Final Summary と実装メモ・単体のログ（39 ファイル・594 件）が一致することを読んで確かめた。
+
+### レビュー-002（2026-12-07 18:13・M77）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 4426bc1 の差分（Final Summary の件数 1 行のみ）。
+- まとめ: 前回の必須（件数）は直った。
