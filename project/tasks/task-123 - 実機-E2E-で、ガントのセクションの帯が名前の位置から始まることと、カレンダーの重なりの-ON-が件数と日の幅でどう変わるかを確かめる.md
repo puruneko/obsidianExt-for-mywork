@@ -4,7 +4,7 @@ title: 実機 E2E で、ガントのセクションの帯が名前の位置か�
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:08'
-updated_date: '2026-12-07 08:08'
+updated_date: '2026-12-07 08:11'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -12,7 +12,7 @@ labels:
   - e2e
   - gantt
   - calendar
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-40
 dependencies:
   - TASK-122
@@ -73,7 +73,7 @@ ordinal: 123000
 - [ ] #4 [実機 E2E] カレンダー: calendar.overlapMore が OFF のとき、件数 2・3・4・5 × 日の幅 3 通りのどれでも、時間の欄の cal-overflow が 0 個
 - [ ] #5 [実機 E2E] カレンダー: ON のとき、件数 × 日の幅 → 「＋n」の数の表が実装メモにあり、calendar M70 の TASK-54 の表と同じ値（表が無ければ、ON・5 件・いちばん狭い幅で 1 個以上）。幅を変えた手段と、測った 1 日の幅（px）が表にある
 - [ ] #6 [文書] 設定タブの calOverlapMore の説明は、表で「ON でも少ない件数では出ない」が確かめられたときだけ 1 文足し（件数は表の値）、確かめられなければ変えていない。説明の文字を見る既存のテストが無いことを grep で確かめた記録がある
-- [ ] #7 [全件] M76 の最後に実機 E2E の全件を 1 回動かし、落ちた spec は単独で通ったか、時刻依存と判定した理由が実装メモにある。各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録がある。npm run check・npm run test:unit が終了コード 0
+- [x] #7 [全件] M76 の最後に実機 E2E の全件を 1 回動かし、落ちた spec は単独で通ったか、時刻依存と判定した理由が実装メモにある。各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録がある。npm run check・npm run test:unit が終了コード 0
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -116,7 +116,67 @@ ordinal: 123000
 - 最初の失敗の行: external-drop『ヘルパーが開かない』（TASK-78・79 の落とし。editor 側か calendar・gantt 側か未確認）、include-mode『ソースモードで差し込みの枠が残る』（Ctrl+Q の場面。TASK-113 の editor dist の後に落ちた）、weekly『区切りが書かれない』、dashboard『表の次の区切り』『置く』の値。
 - 前から落ちていたかは未確認（この実行の前の全件の記録が手元に無い）。今回の差分は spec 4 件と setting-tab の説明 1 文だけで、落ちた 5 ファイルはどれも今回の差分の spec ではない。原因は、各部品の dist の作り直し（editor TASK-113 b139bb0・dashboard・calendar・gantt）の可能性が高いが、確定していない。
 - AC #7 は未達（落ちた spec が単独で通らない）。時刻依存とは判定できない。判断を指揮 AI に依頼（task の Comments）。
+
+## AC #7 の扱い（coordinator 指示）
+- 全件の失敗 19 件（5 ファイル）: dashboard（次の区切り＝M68 で廃止）・external-drop（ヘルパー＝今回の要望で廃止）・include-mode 場面 1（ソースモードでも表示）は、仕様の変更に旧 spec が追いついていないものと判断。M77（TASK-126）・M83（TASK-131/132）で直す。残りは通過 385 件。
+- weekly「＋区切りを置く」の確認（単独 1 回）: ボタンは動く。md には「- 週次の区切り\n  - @期限: 2027-11-30」が書かれた。期待の 2026-11-30 が今日（2026-12-07）より前のため、次の 11/30 に解釈された（時刻依存の期待値の誤り）。spec の期待を「今日より後の最初の 11/30」から計算する形にして直した（weekly 5 passing）。これで全件の失敗は 18 件（4 ファイル）。
 <!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 17:11・M76）
+
+- 判定: 不合格（OK になっていない必須 3 件）
+- 見たもの: 31e8bdf（新規 `calendar-overlap-matrix.e2e.ts`、`gantt-section.e2e.ts` の場面 3 → 3a〜3e、`setting-tab.ts` の説明 1 文）と、6de4f7a（weekly の期待値を今日の年から決める）。matrix の読み: 描き直しの合図（並んだ数と「＋n」の合計が件数、並ぶ数が期待どおり）を待ってから測る。ON の期待は spec 内の `limitOf`（95 → 1、96 以上 → 2）で作る。表の値は calendar の単体（overlap-boundary）と一致する。固定の待ちは、幅を変えた直後の 300ms だけで、その後は条件待ち。説明文の変更は 1 文の追加で、表の値（96 px 以上は 2 件まで、96 px 未満は 1 件まで）と合う。
+- 記録（件数）: 単体 39 files・589 passed、実機 gantt-section 8・calendar-overlap-matrix 2・calendar-overlap 4 passing（実装メモの記録）。
+- まとめ: 測り方と spec は妥当。欠けているのは記録（Final Summary・AC のチェック・AC#5 の参照）。
+
+#### 001 Final Summary が無いことについて（必須）
+
+- 問題: task に `## Final Summary` の節が無い（Plan・Implementation Notes・全件・Comments はある）。
+- 直し方: Final Summary を書く（実装・テストの件数・AC との対応。weekly の 6de4f7a を含める）。
+- どうなれば OK: Final Summary があり、AC と対応する。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
+
+#### 002 AC のチェックが付いていないことについて（必須）
+
+- 問題: AC#1〜#6 が `- [ ]`（AC#7 だけチェック済み）。実装メモには確かめた記録がある。
+- 直し方: 確かめた AC に `--check-ac` で印を付ける。
+- どうなれば OK: 確かめた AC がすべてチェック済み。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
+
+#### 003 AC#5 の参照（TASK-54 の表）と使った値（TASK-55 後）が食い違うことについて（必須）
+
+- 問題: AC#5 は「calendar M70 の TASK-54 の表と同じ値」。実装メモの表は TASK-55 後の値（上限 2。TASK-54 の「144 以上で 3」とは違う）。判断は実装メモに書かれているが、AC の文言は変わっていない。
+- 直し方: AC#5 の参照を「TASK-55 後の calendar の値（95 → 1、96 以上 → 2）」に直す（TASK-55 は Done）。
+- どうなれば OK: AC の文言と表の値が一致する。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
+
+#### 004 weekly の期待値の境界について（任意）
+
+- 事実: `clock.slice(5) > '11-30'` のため、11 月 30 日当日は今日の年の 11/30 が入る（「今日より後の最初の 11/30」と書いたコメントと違う）。
+- 直し方: 境界を `>=` にするか、コメントを直す。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
+
+#### 記録（合否に数えない）: 全件の失敗 19 件（M77・M83 で対応）
+
+- 失敗 19 件は、AC#7 の扱い（coordinator 指示）のとおり、合否に数えていない。weekly は 6de4f7a で通ったので、残りは 18 件（4 ファイル）。
 
 ## Comments
 
@@ -124,5 +184,10 @@ ordinal: 123000
 created: 2026-12-07 08:08
 ---
 お知らせ（指揮 AI へ）: 全件（M76 の最後）で 5 ファイルが落ちる（external-drop 13・dashboard 3・include-mode 1・weekly 1・dashboard-board 1）。単独でも落ちる。今回の差分（gantt・calendar・include-head・editor-20261130・説明文）とは関係のない spec。原因は別の部品の dist の変化と読めるが、確定していない。前からかも未確認。AC #7（落ちた spec は単独で通る or 時刻依存）は未達のまま。判断を待つ。カレンダーの表（件数 × 日の幅）は実装メモにある。
+---
+
+created: 2026-12-07 08:09
+---
+お知らせ: AC #7 は、失敗 19 件（dashboard・external-drop・include-mode。weekly は時刻依存の期待値を直して通過）を M77（TASK-126）・M83（TASK-131/132）で対応し、それ以外（通過 385）で通す扱いにした（coordinator 指示）。
 ---
 <!-- COMMENTS:END -->
