@@ -4,14 +4,14 @@ title: 実機 E2E で、案件のカード・リスト・カンバンの切替�
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 08:28'
+updated_date: '2026-12-07 08:39'
 labels:
   - 'implementationDifficulty:6'
   - 'reviewDifficulty:6'
   - obsidian
   - e2e
   - dashboard
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-41
 dependencies:
   - TASK-125
@@ -117,3 +117,34 @@ ordinal: 126000
 - 実機（1 ファイルずつ・各回の前の pgrep -x wdio が 0）: dashboard-views 11 passing（npm run test:obs・build 込み）・dashboard-board 7 passing・dashboard 12 passing（取っ手の scrollIntoView の後）・weekly 5 passing。SHELF は after で元の文字に戻る（git status で Vault に差分なし）。
 - 静的: npm run check 終了コード 0（check-126.log）。
 <!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 17:39・M77）
+
+- 判定: 不合格（OK になっていない必須 2 件）
+- 見たもの: 1ba49db の差分（新規 `dashboard-views.e2e.ts` の ①〜⑪、`dashboard.e2e.ts` の「置く」の場面（表に `db-add-milestone` が 0 個）と「次の区切り」の場面（0 個）、`dashboard-board.e2e.ts` の場面 5）。件数: it() は 3 spec 合計で 24 → 35（増えた）。expect() は `dashboard.e2e.ts` だけ 22 → 20。新しい場面の中身（⑥ の書き込みの位置 @優先度 の後・## タスク の前、⑦ の 1 行のまま、⑧ の無しへ戻す）は、AC#3・#4 と一致する。実機の記録（dashboard-views 11・dashboard-board 7・dashboard 12・weekly 5 passing）は実装メモにある。
+- まとめ: 新しい確かめは AC#1〜5 を満たす。置き換えの 1 つで確かめが失われた（001）。Final Summary が無い（002）。
+
+#### 001 「＋区切りを置く」の日付エラーの確かめが失われたことについて（必須）
+
+- 問題: 旧 `dashboard.e2e.ts` の「置く」の場面は、日付が読めない（「あした以外の謎の日」）と「日付を読めません」が出て、md が変わらないことを確かめていた。新しい場面は表に「置く」が 0 個だけを確かめる。`weekly.e2e.ts` の「＋区切りを置く」（132 行）は、OK（11/30）の経路だけを確かめる。src の `日付を読めません`（`milestone-ops.ts`）と `mw-milestone-error` は今も残っているので、このエラーの経路はどの spec でも確かめられていない。
+- 直し方: `weekly.e2e.ts` の「＋区切りを置く」に、日付が読めないときのエラーと「md が変わらない」の場面を 1 つ足す（同じモーダルを使う）。または、置き換え表の理由に「エラーの経路は確かめない」と書いて、その判断を AC#6 に反映する（オーナーの判断）。
+- どうなれば OK: 日付エラー（`mw-milestone-error`・md が変わらない）を確かめる場面が 1 つ以上ある。
+
+#### 002 Final Summary が無いことについて（必須）
+
+- 問題: task に `## Final Summary` の節が無い。
+- 直し方: Final Summary を書く（置き換えの件数・新しい場面の数・4 spec の結果・001 の直しを含む）。
+- どうなれば OK: Final Summary があり、AC と対応する。
+
+#### 003 ⑨（同じレーンへ離す）の固定の 1 秒待ちについて（任意）
+
+- 事実: ⑨ は「md が変わらない」を、1 秒の固定の待ちのあとで確かめる。書き込みが 1 秒より遅ければ、通ってしまう。
+- 直し方: 同じ操作の後で、既知の変化（例: 次のレーンへ動かした結果）を待ってから、変わらないことを読む。
+- どうなれば OK: 固定の待ちがなくなる、または理由が書かれる。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
