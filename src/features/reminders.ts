@@ -23,13 +23,11 @@ const isTimeValue = (v: unknown): v is TimeValue => typeof v === 'object' && v !
 const isRRule = (v: unknown): v is RRule => typeof v === 'object' && v !== null && !Array.isArray(v) && 'freq' in v
 
 /**
- * いま知らせるもの（リマインドと通知）。どちらも：終わっていない・今日の日付・時刻がいま以前・
- * まだ知らせていない（notified[id] が今の at と違う。日時を変えたら、また知らせる）。
- * - リマインド：種類がリマインドのタスクの、一瞬の実施日時。繰り返し（@繰り返し）があれば、今日の回の時刻で同じ決まりを当てる。
- * - 通知：種類に関係なく、どのタスクの @通知 も（1 つのタスクに何行あってもそれぞれ別に）。
- * 並びは at の早い順 → id の文字コードの順。
+ * 日付が fromDate 以上・今日以下のリマインドと通知を、全部返す（時刻・既知かどうかは見ない。TASK-119 の未読の一覧が使う）。
+ * 終わっていない・空のタスクは飛ばす。繰り返し（@繰り返し）は今日の回だけ。並びは決めない（呼ぶ側が決める）。
+ * 通知の id の数えは、窓の外の通知も含めて上から数える（#2・#3 がずれないように）。
  */
-export function dueReminders(index: VaultIndex, clock: Clock, notified: Record<string, string>): DueReminder[] {
+export function collectReminders(index: VaultIndex, clock: Clock, fromDate: string): DueReminder[] {
   const out: DueReminder[] = []
   // 通知の id の数え（同じ id の 2 つ目以降に #2・#3 を付ける）。同じ索引の中で、上から順に数える
   const seen = new Map<string, number>()
@@ -45,9 +43,8 @@ export function dueReminders(index: VaultIndex, clock: Clock, notified: Record<s
       const k = (seen.get(base) ?? 0) + 1
       seen.set(base, k)
       const id = k === 1 ? base : `${base}#${k}`
-      if (n.at.slice(0, 10) === clock.today && n.at <= clock.now && notified[id] !== n.at) {
-        out.push({ id, title: item.title, at: n.at, kind: 'notify', path: ref.path, line: item.line })
-      }
+      const day = n.at.slice(0, 10)
+      if (day >= fromDate && day <= clock.today) out.push({ id, title: item.title, at: n.at, kind: 'notify', path: ref.path, line: item.line })
     }
 
     // リマインド（##リマインド のタスク）
@@ -62,12 +59,30 @@ export function dueReminders(index: VaultIndex, clock: Clock, notified: Record<s
       : [{ id: base, v: schedule }]
 
     for (const { id, v } of candidates) {
-      if (v.type !== 'instant' || v.date !== clock.today) continue
+      if (v.type !== 'instant' || v.date < fromDate || v.date > clock.today) continue
       const at = `${v.date}T${v.time}`
-      if (at <= clock.now && notified[id] !== at) out.push({ id, title: item.title, at, kind: 'remind', path: ref.path, line: item.line })
+      out.push({ id, title: item.title, at, kind: 'remind', path: ref.path, line: item.line })
     }
   }
-  return out.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
+  return out
+}
+
+/** 並びの決まり：at の早い順 → id の文字コードの順（notifier・dashboard が使う） */
+export function byAtThenId(a: DueReminder, b: DueReminder): number {
+  return a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0
+}
+
+/**
+ * いま知らせるもの（リマインドと通知）。どちらも：終わっていない・今日の日付・時刻がいま以前・
+ * まだ知らせていない（notified[id] が今の at と違う。日時を変えたら、また知らせる）。
+ * - リマインド：種類がリマインドのタスクの、一瞬の実施日時。繰り返し（@繰り返し）があれば、今日の回の時刻で同じ決まりを当てる。
+ * - 通知：種類に関係なく、どのタスクの @通知 も（1 つのタスクに何行あってもそれぞれ別に）。
+ * 並びは at の早い順 → id の文字コードの順。
+ */
+export function dueReminders(index: VaultIndex, clock: Clock, notified: Record<string, string>): DueReminder[] {
+  return collectReminders(index, clock, clock.today)
+    .filter((r) => r.at <= clock.now && notified[r.id] !== r.at)
+    .sort(byAtThenId)
 }
 
 function meta(ref: TaskRef, prop: 'schedule' | 'repeat'): unknown {

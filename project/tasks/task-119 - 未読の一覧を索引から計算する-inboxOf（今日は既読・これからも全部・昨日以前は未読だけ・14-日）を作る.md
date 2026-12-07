@@ -1,15 +1,16 @@
 ---
 id: TASK-119
 title: 未読の一覧を索引から計算する inboxOf（今日は既読・これからも全部・昨日以前は未読だけ・14 日）を作る
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-01 06:05'
-updated_date: '2026-12-01 06:06'
+updated_date: '2026-12-07 02:32'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - notify
+  - 'review:unreviewed'
 milestone: m-39
 dependencies:
   - TASK-118
@@ -88,11 +89,48 @@ ordinal: 119000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [単体] 今日の通知（時刻が今以前・既読でない）が today に unread で 1 件出て、path・line・id（<パス>|<題>|<時刻>）を持ち、unreadCount が 1（表の①）
-- [ ] #2 [単体] 今日の既読の通知が today に status read で残り（今日の分は既読でも出る）、unreadCount が 0。時刻がこれからの通知は upcoming で unreadCount に数えない（表の②③）
-- [ ] #3 [単体] 昨日以前の未読は older に出て、既読は出ない。14 日前（今日 12-01 で 11-17）は出て 15 日前（11-16）は出ない。今 00:01 で昨日 23:59 の通知は older の未読（表の④⑤⑥⑪）
-- [ ] #4 [単体] 終わった・中止のタスク・空の md は出ない。同じ題・同じ時刻の通知 2 つは id が … と …#2 の別の行（表の⑦⑧⑩）
-- [ ] #5 [単体] 繰り返しのリマインドは今日の回だけ（id が a.md#0#2026-11-10）。通知の日時を変えると既読でも未読に戻る（表の⑨⑫）
-- [ ] #6 [単体] today は時刻の昇順、older は新しい日が先で同じ日は時刻の昇順。案件に属すタスクは project に案件の名前が入り、属さないタスクは project の項目が無い（表の⑬⑭）
-- [ ] #7 [単体] 組み替えた dueReminders の既存の単体（reminders.test.ts の全件）が 1 つも期待を変えずに通り、npm run check と npm run test:unit の全件が終了コード 0
+- [x] #1 [単体] 今日の通知（時刻が今以前・既読でない）が today に unread で 1 件出て、path・line・id（<パス>|<題>|<時刻>）を持ち、unreadCount が 1（表の①）
+- [x] #2 [単体] 今日の既読の通知が today に status read で残り（今日の分は既読でも出る）、unreadCount が 0。時刻がこれからの通知は upcoming で unreadCount に数えない（表の②③）
+- [x] #3 [単体] 昨日以前の未読は older に出て、既読は出ない。14 日前（今日 12-01 で 11-17）は出て 15 日前（11-16）は出ない。今 00:01 で昨日 23:59 の通知は older の未読（表の④⑤⑥⑪）
+- [x] #4 [単体] 終わった・中止のタスク・空の md は出ない。同じ題・同じ時刻の通知 2 つは id が … と …#2 の別の行（表の⑦⑧⑩）
+- [x] #5 [単体] 繰り返しのリマインドは今日の回だけ（id が a.md#0#2026-11-10）。通知の日時を変えると既読でも未読に戻る（表の⑨⑫）
+- [x] #6 [単体] today は時刻の昇順、older は新しい日が先で同じ日は時刻の昇順。案件に属すタスクは project に案件の名前が入り、属さないタスクは project の項目が無い（表の⑬⑭）
+- [x] #7 [単体] 組み替えた dueReminders の既存の単体（reminders.test.ts の全件）が 1 つも期待を変えずに通り、npm run check と npm run test:unit の全件が終了コード 0
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001 と同じ）:
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードと要約の行だけを読む。
+2. ファイルの編集は Edit・Write だけ。ヒアドキュメント・sed -i を使わない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行書いてから直す。3 周で直らなければ止まりの報告（TASK-120 に進まない）。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 45 分（開始 11:30）。目安の 2 倍（12:30）を過ぎたら止まりの報告。
+7. 長い出力を取り込まない。
+
+前提の確認: TASK-117・118 は Implemented（8d4b114・54a9c77）。INBOX_DAYS（inbox.ts 5 行）・dueReminders（reminders.ts 32 行）・seen（35 行）を確認済み。reminders.test.ts は今のまま 26 通過。TaskRef.project は ProjectNode | null（name あり）。
+
+変えるファイル:
+- src/features/reminders.ts: collectReminders（窓の日付で選ぶ・notified と時刻は見ない）を抜く。dueReminders は collectReminders の結果を今日・今以前・未通知で絞って今の並びにする。並びの比較を byAtThenId として export する。
+- src/features/inbox.ts: InboxEntry・InboxData の型と inboxOf（今日は既読でも出す・昨日以前は未読だけ・14 日・project は案件の名前）。
+- tests/unit/inbox.test.ts: 表の ①〜⑭ を追加（既存の 8 件は変えない）。
+
+確かめ方: 組み替えの後すぐ reminders.test.ts（26 通過のまま）、inbox.test.ts、npm run check（終了コード）、最後に npm run test:unit（前 572）。ビルドはしない。dueReminders の戻り・id・並びは変えない。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: dueReminders を collectReminders（日付の窓・時刻と notified は見ない）＋絞り込み＋byAtThenId に組み替えた。通知の id の数え（seen）は窓の外も含めて上から数える（元のまま）。
+- 判断: inboxOf の窓は addDays(今日, -14)。繰り返しのリマインドは今日の回だけ（collectReminders の expandOccurrences は今日のまま）。project は path#line で ProjectNode.name を引き、属さないときは項目を作らない。
+- 確かめ: reminders.test.ts は 1 件も変えず 26 通過（組み替えの確かめ）。inbox.test.ts 22 通過（既存 8＋表の ①〜⑭ の 14）。npm run check 終了コード 0。全件単体 586 通過（前 572＋14）。
+- 仮定: 表の ⑭ は案件の見出し「# 社内案件」を使い、案件外のタスクは見出しの前に置いた。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+collectReminders（日付の窓で選ぶ・時刻と notified は見ない）を reminders.ts に抜き、dueReminders はその結果を今日・今以前・未通知で絞って byAtThenId の並びにした（戻り・id・並びは変えない）。inbox.ts に InboxEntry・InboxData・inboxOf を足した（今日は既読でも出す・昨日以前は未読だけ・14 日・案件の名前）。確かめ: reminders.test.ts は変えずに 26 通過・inbox.test.ts 22 通過（新規 14）・npm run check 終了コード 0・全件単体 586 通過（前 572）。範囲の外: InboxVM への変換・配線（TASK-125）・クリック（TASK-120）。
+<!-- SECTION:FINAL_SUMMARY:END -->
