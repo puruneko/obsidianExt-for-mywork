@@ -4,6 +4,7 @@ import { EditorView } from '@codemirror/view'
 import type { TextChange } from 'mywork-md-parser'
 import { myworkEditor, nestedEditorExtensions } from 'mywork-md-editor'
 import { nestedKeymap } from './obsidian/nested-keys'
+import { releaseActiveEditorGuard } from './obsidian/embedded-editor'
 import { planIncludeRename } from './features/include-rename'
 import { syncOpenFiles } from './obsidian/shelf-ops'
 import { ObsidianEditorHost } from './obsidian/editor-host'
@@ -151,6 +152,7 @@ export default class MyworkPlugin extends Plugin {
     // 無効にする・読み込みに失敗したとき、エディタの部品は動きを止める（M18・TASK-63）
     this.host?.deactivate()
     this.index?.unwatch()
+    releaseActiveEditorGuard(this.app?.workspace)
     delete (window as unknown as { __mywork?: unknown }).__mywork
   }
 

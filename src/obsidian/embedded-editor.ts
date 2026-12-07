@@ -35,6 +35,45 @@ const noop = (): void => {}
  */
 const embeddedOwners = new WeakSet<object>()
 
+/**
+ * workspace.activeEditor を、埋め込みエディタに取らせない（TASK-142 の追加）。Obsidian の埋め込みは、作ったとき・フォーカスしたときに自分を activeEditor にし、
+ * getActiveFile()・activeEditor.editor が差し込みの元のファイル・範囲の編集欄を指す（外のメモを開いているのに、利用者のコマンド・ジャンプ・保存が元のファイルへ向く。
+ * 実機で確かめた）。外側の葉の持ち主のまま保つため、activeEditor の代入のうち、埋め込みのものを捨てる。
+ */
+const guardedWorkspaces = new WeakMap<object, () => void>()
+/** 埋め込みを作っている間（同期の間）は、activeEditor へのどの代入も捨てる（作る途中の埋め込みは、まだ見分けの印がない） */
+let suspendActiveEditor = 0
+
+export function guardActiveEditor(workspace: unknown): void {
+  if (typeof workspace !== 'object' || workspace === null || guardedWorkspaces.has(workspace)) return
+  const target = workspace as { activeEditor?: unknown }
+  const original = Object.getOwnPropertyDescriptor(target, 'activeEditor')
+  let current = target.activeEditor
+  Object.defineProperty(target, 'activeEditor', {
+    configurable: true,
+    enumerable: true,
+    get: () => current,
+    set: (value: unknown) => {
+      if (suspendActiveEditor > 0 || isEmbeddedEditor(value, (value as { editMode?: unknown } | null)?.editMode)) return
+      current = value
+    },
+  })
+  guardedWorkspaces.set(workspace, () => {
+    if (original) Object.defineProperty(target, 'activeEditor', 'value' in original ? { ...original, value: current } : original)
+    else {
+      delete target.activeEditor
+      target.activeEditor = current
+    }
+  })
+}
+
+/** プラグインを止めるとき、activeEditor の見張りを外して、元の形に戻す */
+export function releaseActiveEditorGuard(workspace: unknown): void {
+  if (typeof workspace !== 'object' || workspace === null) return
+  guardedWorkspaces.get(workspace)?.()
+  guardedWorkspaces.delete(workspace)
+}
+
 /** editor-change の（editor・info）が、埋め込みエディタのものか */
 export function isEmbeddedEditor(...candidates: unknown[]): boolean {
   return candidates.some((c) => typeof c === 'object' && c !== null && embeddedOwners.has(c))
@@ -77,8 +116,12 @@ export function createEmbeddedEditor(app: App, container: HTMLElement, req: Embe
   const file = app.vault.getAbstractFileByPath(req.path)
   if (!(file instanceof TFile)) return null
 
+  guardActiveEditor((app as unknown as { workspace?: unknown }).workspace)
   let embed: EmbedLike | undefined
   let view: EditorView | undefined
+  // 埋め込みは、作るときにフォーカスを取ることがある（外で打っている最中に枠ができると、続きの文字が中に入ってしまう。実機で確かめた）。作る前のフォーカスを覚えて戻す
+  const previousFocus = typeof document !== 'undefined' ? (document.activeElement as HTMLElement | null) : null
+  suspendActiveEditor += 1
   try {
     embed = create({ app, containerEl: container, state: {}, linktext: req.path }, file, '') as EmbedLike
     embed.editable = true
@@ -95,9 +138,18 @@ export function createEmbeddedEditor(app: App, container: HTMLElement, req: Embe
     editMode.save = async () => {}
     for (const owner of [embed, editMode, editMode.editor]) if (owner) embeddedOwners.add(owner)
     editMode.set(req.text)
-    view.dispatch({ effects: StateEffect.appendConfig.of(embeddedEditorMark.of(true)) })  } catch {
+    view.dispatch({ effects: StateEffect.appendConfig.of(embeddedEditorMark.of(true)) })
+  } catch {
     release(embed, view)
     return null
+  } finally {
+    suspendActiveEditor -= 1
+  }
+  try {
+    const now = typeof document !== 'undefined' ? document.activeElement : null
+    if (previousFocus && previousFocus !== now && now && container.contains(now)) previousFocus.focus()
+  } catch {
+    // フォーカスを戻せなくても続ける
   }
 
   const owned = embed

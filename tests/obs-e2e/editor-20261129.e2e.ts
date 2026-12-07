@@ -242,7 +242,9 @@ describe('エディタの実機（2026-11-29 の要望）', () => {
     expect(p.count).toBe(1)
     expect(p.label).toBe('raw をコピー')
     await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p.x, y: p.y }).down().up().perform()
-    await browser.waitUntil(async () => (await clipboardText()) === '  - 子の一\n  - 子の二', {
+    // 置き換え（TASK-144。markdownEditor M84・TASK-117〜120）：raw の字下げは文字でなく構造になり、コピーは中身だけ（先頭の字下げ 2 つを含めない）。
+    // 前の期待 '  - 子の一\n  - 子の二'（字下げつき）→ 今の期待 '- 子の一\n- 子の二'（中身だけ）。配下が 2 行であること・md が変わらないことの確かめはそのまま
+    await browser.waitUntil(async () => (await clipboardText()) === '- 子の一\n- 子の二', {
       timeout: 5000,
       interval: 100,
       timeoutMsg: `クリップボードが期待と違う: ${await clipboardText()}`,

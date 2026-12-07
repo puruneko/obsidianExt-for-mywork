@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { TFile } from 'obsidian'
-import { createEmbeddedEditor, isEmbeddedEditor } from '../../src/obsidian/embedded-editor'
+import { createEmbeddedEditor, isEmbeddedEditor, releaseActiveEditorGuard } from '../../src/obsidian/embedded-editor'
 
 const REQ = { path: '案件/a.md', text: '# a\n- 中\n', sourceMode: false }
 
@@ -100,6 +100,35 @@ describe('createEmbeddedEditor（TASK-142）', () => {
     expect(isEmbeddedEditor({}, embed.editMode)).toBe(true)
     expect(isEmbeddedEditor({ getValue: () => '' }, { file: 1 })).toBe(false)
     expect(isEmbeddedEditor(undefined, null)).toBe(false)
+  })
+
+  it('TASK-142 追加：埋め込みは workspace.activeEditor を取れない（作る途中・フォーカスのあと）。ほかのエディタの代入は通り、止めると元に戻る', () => {
+    const c = document.createElement('div')
+    const outer = { name: 'outer' }
+    const workspace: { activeEditor: unknown } = { activeEditor: outer }
+    const { app, embed } = fakeEnv()
+    app.workspace = workspace
+    // 作る途中で、埋め込みが自分を activeEditor にする（実機の動き）
+    const show = embed.showEditor
+    embed.showEditor = function (this: typeof embed) {
+      show.call(this)
+      workspace.activeEditor = this
+    }
+    createEmbeddedEditor(app, c, REQ)
+    expect(workspace.activeEditor).toBe(outer)
+    // フォーカスのあとの代入も捨てる
+    workspace.activeEditor = embed
+    expect(workspace.activeEditor).toBe(outer)
+    workspace.activeEditor = embed.editMode
+    expect(workspace.activeEditor).toBe(outer)
+    // ほかのエディタ（外のメモへの切り替え）は通る
+    const other = { name: 'other' }
+    workspace.activeEditor = other
+    expect(workspace.activeEditor).toBe(other)
+    // 止めると、見張りが外れて、ふつうの代入に戻る
+    releaseActiveEditorGuard(workspace)
+    workspace.activeEditor = embed
+    expect(workspace.activeEditor).toBe(embed)
   })
 
   it('AC4：埋め込みの requestSave・save・editMode の保存を呼んでも、元のファイルへ書く処理（modify）は動かない', async () => {

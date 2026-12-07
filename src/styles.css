@@ -385,3 +385,7 @@
 .mw-include-body .markdown-embed-link {
   display: none;
 }
+/* 中の最初の行の左端を、自前の中のエディタと同じ位置（外の行の左端 + 13〜15px）にそろえる（Obsidian の編集欄は 1px 右にずれる） */
+.mw-include-body .mw-nested-embedded {
+  margin-left: -1px;
+}

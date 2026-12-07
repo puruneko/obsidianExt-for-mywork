@@ -6,7 +6,7 @@ title: >-
 status: Implemented
 assignee: []
 created_date: '2026-12-07 16:07'
-updated_date: '2026-12-07 17:54'
+updated_date: '2026-12-07 18:13'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
@@ -78,6 +78,21 @@ ordinal: 144000
 - ファイル（葉）を閉じたとき、入れかけ（0.5 秒以内）の変更は、埋め込みでも自前の中のエディタでも書き出されない（外のエディタごと消えて範囲を引き直せない。markdownEditor 側の既知の挙動）。AC5 は、外のエディタが生きている間の破棄（差し込みの指定の書き換え）で確かめた。
 - 場面の対応: task の AC#4 の「保存が範囲だけ」→ AC2、AC#5（ソースモード往復）→ AC4、AC#5（Ctrl+Z）→ AC3、null の退路→ AC6、破棄→ AC5、行クラス・太字→ AC1・AC2。`[[` の候補と Tab は、実機で安定して確かめられないため入れていない（確認手順 183 の候補）。
 - 仮定: Ctrl+Z は、続けて打った文字をひとまとめに戻すので、**bold** が完全な形で残らないことを確かめる（全部が消えるとは限らない）。
+
+## 追加（全件の実機 E2E で 15 ファイルが落ちた対応。指揮 AI の指示）
+原因と直し（製品側。TASK-142・143 の追加分）:
+1. activeEditor: 埋め込みは作るとき・フォーカスのとき workspace.activeEditor を自分にし、getActiveFile()・activeEditor.editor が差し込みの元のファイル・範囲の編集欄を指した（利用者のコマンド・ジャンプ・保存に影響）。→ embedded-editor.ts の guardActiveEditor で、埋め込みの代入を捨てる（作る間は全部捨てる）。プラグインを止めるとき releaseActiveEditorGuard で元に戻す（main.ts）。単体 1 件。
+2. フォーカス: 外で打っている最中に枠ができると、埋め込みがフォーカスを取り、続きの文字が中に入った（include-insert K3）。→ 作る前のフォーカスを覚えて戻す。
+3. 左端: 埋め込みの最初の行が自前より 1px 右（16px。include-mode 場面 1 は 13〜15px）。→ src/styles.css で .mw-include-body .mw-nested-embedded に margin-left: -1px。
+落ちた 15 ファイルの切り分け（単独実行。wdio は 1 つずつ）:
+| ファイル | 結果 | 原因 |
+|---|---|---|
+| check-cycle・date-helper・editor-20261130・editor-20261201・include・include-head・include-reference・include-source・include-tab・jump・shelf（11） | 通る | activeEditor の直し |
+| include-insert | 通る | フォーカスの直し（activeEditor の直しの後に K3 だけ残っていた） |
+| include-mode | 通る | 左端 1px |
+| editor-20261129 場面 6 | 通る | M84 で raw のコピーが「中身だけ」になった。旧期待 `  - 子の一\n  - 子の二` → 新期待 `- 子の一\n- 子の二` に置き換え（M94 とは無関係） |
+| include-view 場面 1・2 | **落ちる** | 下記 |
+未解決（include-view 場面 1・2。editor 側の直しが要る）: (a) 中の末尾で ↓ を押しても外に出ない: 埋め込みでは markdownEditor の leaveKeymap が Obsidian・CodeMirror の既定のキー（↓ で文書の末尾の装飾の後ろへ動く）より後に回り、先に消費される（keydown が prevented・外のカーソルは動かない）。createEmbedded で leaveKeymap を Prec.highest にする必要がある（markdownEditor の nested.ts 118 行）。(b) Home で中の先頭（col 0）に行かない: Obsidian の Home は記号の後ろ（スマート Home）に動くので、自前の中のエディタ向けの旧期待と違う。外と同じ体験を優先するなら、期待を置き換える（編集の判断を指揮 AI に仰ぐ）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
