@@ -186,27 +186,5 @@ describe('会議メモの縦線と差し込みの見た目の実機（TASK-115�
       expect(r.height).toBeGreaterThanOrEqual(r.lineHeight * 2)
     })
 
-    it('場面 ⑦：「▾ 中身」を押すと高さが 22px ±1px になり、左の線は 3px のまま。もう一度押すと戻る', async () => {
-      const press = async (): Promise<void> => {
-        const p = await browser.execute(() => {
-          const b = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-toggle"]') as HTMLElement
-          const r = b.getBoundingClientRect()
-          return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
-        })
-        await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p.x, y: p.y }).down().up().perform()
-      }
-      const look = async (): Promise<{ h: number; l: string }> =>
-        browser.execute((s: string) => {
-          const el = document.querySelector(s) as HTMLElement
-          return { h: el.getBoundingClientRect().height, l: getComputedStyle(el).borderLeftWidth }
-        }, sel)
-      await press()
-      await browser.waitUntil(async () => Math.abs((await look()).h - 22) <= 1, { timeout: 3000, interval: 100, timeoutMsg: 'たたんでも高さが 22px にならない' })
-      const folded = await look()
-      console.log(`[TASK-115 場面 7] ${JSON.stringify(folded)}`)
-      expect(folded.l).toBe('3px')
-      await press()
-      await browser.waitUntil(async () => (await look()).h > 30, { timeout: 3000, interval: 100, timeoutMsg: '戻らない' })
-    })
   })
 })

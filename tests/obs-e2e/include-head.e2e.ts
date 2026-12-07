@@ -1,8 +1,8 @@
 import { browser, expect } from '@wdio/globals'
 import { deleteVaultFile, openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
-import { installShadowQuery, type MwWin } from './helpers/shadow-query'
+import { installShadowQuery } from './helpers/shadow-query'
 
-// 差し込みのヘッダー行（名前・開く ↗・▾ 中身・変える）を、Obsidian の実機で確かめる（M56・TASK-108）。
+// 差し込みのヘッダー行（名前・開く ↗・参照先変更）を、Obsidian の実機で確かめる（M56・TASK-108。M76・TASK-122 で「中身」「変える」を廃止し、場面 1〜4・6 を置き換えた）。
 // 入口は利用者の操作: ヘッダーのボタンを本物のマウスで押す・Ctrl+Z・Esc。ヘッダーの中身の値は見えている値で測る。
 // 試験用の md は、この spec だけの名前（案件/ヘッダー元.md・会議/ヘッダー試験.md）で書き、after で消す。固定の待ちはしない。
 // 「中身を隠す」の覚えは plugin.memory の include.hidden:<読んでいる側のパス>#<囲みの開始の行>（囲みの開始の行は 2・0 始まり）で、after で戻す。
@@ -25,16 +25,6 @@ async function centerOf(testid: string): Promise<Point | null> {
     const r = el.getBoundingClientRect()
     return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
   }, testid)
-}
-
-/** Shadow DOM の中の要素（浮く部品）の中央。window.mwq で探す（なければ null） */
-async function centerOfShadow(sel: string): Promise<Point | null> {
-  return browser.execute((s: string) => {
-    const el = (window as unknown as MwWin).mwq(s) as HTMLElement | null
-    if (!el) return null
-    const r = el.getBoundingClientRect()
-    return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
-  }, sel)
 }
 
 /** 点を、本物のマウスで押す（mousedown → mouseup） */
@@ -115,13 +105,13 @@ describe('差し込みのヘッダー行（Obsidian の実機）', () => {
     await browser.execute((k: string) => (window as any).app.plugins.plugins['mywork'].memory.set(k, false), HIDE_KEY)
   })
 
-  it('場面 1（ヘッダーの中身）：名前は「元の案件 › タスク」。ボタンは左から「開く ↗」「▾ 中身」「変える」。字は 11px・高さ 22px', async () => {
+  it('場面 1（ヘッダーの中身）：名前は「元の案件 › タスク」。ボタンは左から「開く ↗」「参照先変更」。字は 11px・高さ 22px', async () => {
     const label = await browser.execute(() => {
       const el = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-label"]') as HTMLElement | null
       return (el?.textContent ?? '').trim()
     })
     expect(label).toBe('元の案件 › タスク')
-    expect(await headButtonTexts()).toEqual(['開く ↗', '▾ 中身', '変える'])
+    expect(await headButtonTexts()).toEqual(['開く ↗', '参照先変更'])
     const style = await browser.execute(() => {
       const head = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-head"]') as HTMLElement
       const cs = getComputedStyle(head)
@@ -131,75 +121,59 @@ describe('差し込みのヘッダー行（Obsidian の実機）', () => {
     expect(Math.abs(style.height - 22)).toBeLessThanOrEqual(1)
   })
 
-  it('場面 2（中身を隠す）：「▾ 中身」を押すと中身が隠れ（hidden・aria-expanded="false"・「▸ 中身」）、覚える鍵が true になる', async () => {
-    await pressTestId('mw-include-toggle')
-    await browser.waitUntil(async () => (await bodyHidden()) === true, { timeout: 3000, interval: 100, timeoutMsg: '中身が隠れない' })
-    const toggle = await browser.execute(() => {
-      const b = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-toggle"]') as HTMLElement
-      return { expanded: b.getAttribute('aria-expanded'), text: (b.textContent ?? '').trim() }
-    })
-    expect(toggle).toEqual({ expanded: 'false', text: '▸ 中身' })
-    expect(await memoryOf(HIDE_KEY)).toBe(true)
+  it('場面 2（中身の隠しは無い）：ヘッダーに「中身」（mw-include-toggle）が無く、中身は隠れず、覚えの鍵（include.hidden:*）は true にならない', async () => {
+    const toggles = await browser.execute(() => document.querySelectorAll('.workspace-leaf.mod-active [data-testid="mw-include-toggle"]').length)
+    expect(toggles).toBe(0)
+    expect(await bodyHidden()).toBe(false)
+    expect(await memoryOf(HIDE_KEY)).not.toBe(true)
   })
 
-  it('場面 3（隠したまま開き直す）：別のファイルを開いてから開き直しても中身は隠れたまま。もう一度押すと中身が戻り、覚える鍵が false になる', async () => {
+  it('場面 3（開き直しても隠れない）：別のファイルを開いてから開き直しても、中身は見えたまま（鍵は true にならない）', async () => {
     await openFile(SOURCE)
     await openFile(MEMO)
-    await browser.waitUntil(async () => (await centerOf('mw-include-toggle')) !== null, { timeout: 8000, interval: 200, timeoutMsg: 'ヘッダーが出ない' })
-    expect(await bodyHidden()).toBe(true)
-    await pressTestId('mw-include-toggle')
-    await browser.waitUntil(async () => (await bodyHidden()) === false, { timeout: 3000, interval: 100, timeoutMsg: '中身が戻らない' })
+    await browser.waitUntil(async () => (await centerOf('mw-include-head')) !== null, { timeout: 8000, interval: 200, timeoutMsg: 'ヘッダーが出ない' })
+    expect(await bodyHidden()).toBe(false)
     expect(await bodyText()).toContain('元のタスク')
-    expect(await memoryOf(HIDE_KEY)).toBe(false)
+    expect(await memoryOf(HIDE_KEY)).not.toBe(true)
   })
 
-  it('場面 4（変える）：「変える」で小窓が開き、「社内」と打って「案件/社内システム.md」→「新基幹システム導入」を押すと、囲みが書き換わり名前が変わる', async () => {
-    await pressTestId('mw-include-change')
-    await browser.waitUntil(async () => (await centerOfShadow('[data-testid="mw-include-choose-filter"]')) !== null, {
-      timeout: 5000,
-      interval: 100,
-      timeoutMsg: '差し込み先の小窓が開かない',
+  it('場面 9（参照先を md の文字で変える）：呼ぶ側の囲みの行にカーソルを置くと囲みの行が出て、[[…]] の先を書き換えると、枠の名前が新しい先に変わる', async () => {
+    // 囲みの開始の行（```include。2 始まり）にカーソルを置く → mw-include-fence-line が出る
+    await browser.execute(() => {
+      const ed = (window as any).app.workspace.activeEditor.editor
+      ed.setCursor({ line: 2, ch: 0 })
+      ed.focus()
     })
-    await pressAt((await centerOfShadow('[data-testid="mw-include-choose-filter"]'))!)
-    await browser.keys(Array.from('社内'))
-    await browser.waitUntil(async () => (await centerOfShadow('[data-path="案件/社内システム.md"]')) !== null, {
-      timeout: 5000,
-      interval: 100,
-      timeoutMsg: '小窓に案件/社内システム.md が出ない',
-    })
-    await pressAt((await centerOfShadow('[data-path="案件/社内システム.md"]'))!)
     await browser.waitUntil(
       async () =>
         browser.execute(() =>
-          Array.from((window as unknown as MwWin).mwqa('[data-testid="mw-include-choose-heading"]')).some((e) => (e.textContent ?? '').includes('新基幹システム導入')),
+          Array.from(document.querySelectorAll('.workspace-leaf.mod-active .cm-line.mw-include-fence-line')).some((l) => (l.textContent ?? '').includes('```include')),
         ),
-      { timeout: 5000, interval: 100, timeoutMsg: '見出しの行が出ない' },
+      { timeout: 5000, interval: 100, timeoutMsg: '囲みの行が出ない（mw-include-fence-line）' },
     )
-    await pressAt((await browser.execute(() => {
-      const el = (window as unknown as MwWin).mwqa('[data-testid="mw-include-choose-heading"]').find((e) => (e.textContent ?? '').includes('新基幹システム導入')) as HTMLElement
-      const r = el.getBoundingClientRect()
-      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
-    })) as Point)
-    await browser.waitUntil(async () => (await centerOfShadow('[data-testid="mw-include-choose-filter"]')) === null, {
-      timeout: 5000,
-      interval: 100,
-      timeoutMsg: '選んだあとも小窓が閉じない',
-    })
-    // 名前が Vault の中で一意なら「社内システム」、一意でなければパス（markdownEditor の TASK-87 の決まり）。どちらかを見る
-    await browser.waitUntil(async () => /\[\[(案件\/)?社内システム#新基幹システム導入/.test((await readVaultFile(MEMO)) ?? ''), {
-      timeout: 5000,
-      interval: 100,
-      timeoutMsg: '囲みの中の行が書き換わらない',
-    })
-    const written = (await readVaultFile(MEMO)) ?? ''
-    console.log(`[TASK-108 場面 4] 囲みの行: ${written.split('\n')[3]}`)
+    // 指定の行（3 始まり）の [[…]] の先を、見出しだけの先に書き換える（同じ源の「元の案件」）
+    await browser.execute((oldText: string) => {
+      const ed = (window as any).app.workspace.activeEditor.editor
+      ed.replaceRange('[[ヘッダー元#元の案件]]', { line: 3, ch: 0 }, { line: 3, ch: oldText.length })
+    }, INCLUDE_LINE)
     await browser.waitUntil(
       async () => browser.execute(() => {
         const el = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-label"]') as HTMLElement | null
-        return (el?.textContent ?? '').includes('新基幹システム導入')
+        return (el?.textContent ?? '').trim() === 'ヘッダー元 › 元の案件'
       }),
-      { timeout: 5000, interval: 100, timeoutMsg: 'ヘッダーの名前に新基幹システム導入が入らない' },
-    )
+      { timeout: 5000, interval: 100 },
+    ).catch(() => undefined)
+    // md への保存は少し遅れる（Obsidian が書く）。書かれるまで待ってから読む
+    await browser.waitUntil(async () => ((await readVaultFile(MEMO)) ?? '').includes('[[ヘッダー元#元の案件]]'), {
+      timeout: 5000,
+      interval: 100,
+    }).catch(() => undefined)
+    const label = await browser.execute(() => (document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-label"]') as HTMLElement | null)?.textContent ?? '')
+    const written = (await readVaultFile(MEMO)) ?? ''
+    console.log('[TASK-122 場面 9] label=' + JSON.stringify(label) + ' 囲みの行=' + JSON.stringify(written.split('\n')[3]))
+    // 見出しが 1 段だけの先は「ファイル名 › 見出し」（実機の表示。「元の案件 › タスク」とは別の名前）
+    expect(label.trim()).toBe('ヘッダー元 › 元の案件')
+    expect(written).toContain('[[ヘッダー元#元の案件]]')
   })
 
   it('場面 5（変えたのを戻す）：外のエディタで Ctrl+Z を 1 回押すと、囲みの中の行が前（[[ヘッダー元#元の案件#タスク]]）に戻る', async () => {
@@ -212,19 +186,21 @@ describe('差し込みのヘッダー行（Obsidian の実機）', () => {
     })
   })
 
-  it('場面 6（Esc で閉じる）：「変える」を開いて Esc で閉じると、小窓が消え、md は変わらない', async () => {
+  it('場面 6（参照先変更の入力欄）：「参照先変更」を押すと md の文字の入力欄が出て、Esc で閉じる。md は変わらない。小窓（mw-include-choose*）は 0 個', async () => {
     const before = await readVaultFile(MEMO)
-    await pressTestId('mw-include-change')
-    await browser.waitUntil(async () => (await centerOfShadow('[data-testid="mw-include-choose-filter"]')) !== null, {
+    await pressTestId('mw-include-retarget')
+    await browser.waitUntil(async () => (await centerOf('mw-include-retarget-row')) !== null, {
       timeout: 5000,
       interval: 100,
-      timeoutMsg: '差し込み先の小窓が開かない',
+      timeoutMsg: '参照先変更の入力欄が出ない',
     })
+    const choosers = await browser.execute(() => document.querySelectorAll('[data-testid^="mw-include-choose"]').length)
+    expect(choosers).toBe(0)
     await browser.keys(['Escape'])
-    await browser.waitUntil(async () => (await centerOfShadow('[data-testid="mw-include-choose-filter"]')) === null, {
+    await browser.waitUntil(async () => (await centerOf('mw-include-retarget-row')) === null, {
       timeout: 5000,
       interval: 100,
-      timeoutMsg: 'Esc で小窓が閉じない',
+      timeoutMsg: 'Esc で入力欄が閉じない',
     })
     expect(await readVaultFile(MEMO)).toBe(before)
   })

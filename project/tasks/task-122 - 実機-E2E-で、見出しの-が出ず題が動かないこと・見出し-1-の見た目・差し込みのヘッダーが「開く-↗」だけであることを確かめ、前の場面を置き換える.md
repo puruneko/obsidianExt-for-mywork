@@ -1,15 +1,17 @@
 ---
 id: TASK-122
 title: '実機 E2E で、見出しの # が出ず題が動かないこと・見出し 1 の見た目・差し込みのヘッダーが「開く ↗」だけであることを確かめ、前の場面を置き換える'
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-01 06:08'
+updated_date: '2026-12-07 07:53'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
   - editor
+  - 'review:unreviewed'
 milestone: m-40
 dependencies:
   - TASK-121
@@ -82,3 +84,48 @@ ordinal: 122000
 - [ ] #7 [置き換え] editor-20261130.e2e.ts の場面 ⑦ と include-head.e2e.ts の場面 1〜4・6 の置き換えの対応（前 → 後・消した理由）が実装メモに表であり、消した確かめの数より新しい確かめの数が少なくなっていない（レビューが数える）
 - [ ] #8 [静的] 3 つの spec（editor-20261201・editor-20261130・include-head）が 1 つずつ単独で通り、各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録が実装メモにある。npm run check が終了コード 0
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログに出し、終了コードと要約の行だけを読む。
+2. 編集は Edit・Write だけ。
+3. 1 回に 1 つだけ変え、関係する 1 件だけ動かす。全件は M76 の最後に 1 回。
+4. 同じ失敗が 2 回続いたら、再実行をやめ、原因を 1 行書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. date で開始時刻を確かめ、目安を書く。目安の 2 倍で止まりの報告を書く。
+7. 長い出力をそのまま取り込まない。
+
+目安 60 分（開始 16:50）
+
+計画: 前提確認（dist の mw-h1・mw-include-toggle が 0・retarget）→ editor-20261201.e2e.ts（見出しの ①〜⑤・ヘッダー ⑥⑧・⑦・⑨）→ include-head.e2e.ts と editor-20261130.e2e.ts の場面を置き換え（前→後の表を実装メモに）→ 3 つの spec を 1 つずつ動かす → npm run check → 1 コミット。
+- 注: ヘッダーのボタンは「開く ↗」と「参照先変更」の 2 つ（coordinator 指示。参照先変更の test id は mw-include-retarget）。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-122・16:48 開始）
+- 前提確認: markdownEditor dist: mw-h1 2・mw-include-toggle 0（廃止の確認 OK）・mw-include-fence-line 2・mw-include-label 2・mw-include-choose 0・mw-include-change 0。参照先変更の test id は mw-include-retarget（入力欄 mw-include-retarget-row）。dist は TASK-113 の build（16:44）。
+- 新規: tests/obs-e2e/editor-20261201.e2e.ts（7 場面: ①カーソルが題の中で # が出ない ②題の左端が 0.5px 以内で動かない（2 秒後も）③見出し 1 の行だけ mw-h1・背景が --mw-accent の 12%（同じ式の probe と一致）④Ctrl+Q のソースモードで # が見え、戻すと消える ⑤差し込みの中の見出しの # が出ない（見出しの行があることを先に確かめる）⑥⑧ヘッダーは「開く ↗」「参照先変更」の 2 つ・11px・22px ⑦ mw-include-toggle・mw-include-change・mw-include-choose* が 0 個）。
+- 置き換え（前 → 後）:
+  | 前 | 後 |
+  | editor-20261130 場面 ⑦（「▾ 中身」で 22px・左の線 3px・戻る） | 削除（機能の廃止）。22px は editor-20261201 ⑥⑧、左の線 3px は editor-20261130 場面 ⑤ が引き続き測る |
+  | include-head 場面 1（ボタン「開く ↗」「▾ 中身」「変える」・11px・22px） | 場面 1（ボタン「開く ↗」「参照先変更」・11px・22px） |
+  | include-head 場面 2（中身を隠す・覚えの鍵 true） | 場面 2（トグルが 0 個・中身は見えたまま・鍵は true にならない） |
+  | include-head 場面 3（隠したまま開き直す・押すと戻る・鍵 false） | 場面 3（開き直しても見えたまま・鍵は true にならない） |
+  | include-head 場面 4（「変える」の小窓で先を選ぶ） | 場面 9（呼ぶ側の囲みの行 → mw-include-fence-line → [[…]] を replaceRange → ラベルが「ヘッダー元 › 元の案件」に変わる・md にも書かれる） |
+  | include-head 場面 5（Ctrl+Z で戻る） | 残す（場面 9 の変更を Ctrl+Z で戻る） |
+  | include-head 場面 6（Esc で小窓を閉じる） | 場面 6（「参照先変更」で入力欄が出る・Esc で閉じる・md は変わらない・mw-include-choose* 0 個） |
+- 実機の値（記録）: 場面 9 のラベルは「ヘッダー元 › 元の案件」（見出しが 1 段の先はファイル名が付く。前の「元の案件 › タスク」とは別）。md への書き出しは少し遅れる（待ってから読む）。見出し 1 の背景は color(srgb … / 0.12)。
+- 数: 消した確かめ（場面 1〜4・6・editor-20261130 ⑦）に対し、新しい確かめは editor-20261201 の 7 場面と include-head の場面 6（参照先変更）と場面 9。レビューで数えること。
+- 単独の実行（wdio は各回の前に pgrep -x wdio が 0）: editor-20261201 7 passing（obs-122-a.log）・editor-20261130 6 passing（obs-122-b.log）・include-head 6 passing（obs-122-g.log）。npm run check 終了コード 0（check-122b.log）。
+- main.js・styles.css は build で更新（コミットしない）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+見出し（# が出ない・題が動かない・見出し 1 の帯・ソースモード・差し込み内）とヘッダー（開く ↗・参照先変更の 2 つ）を実機 E2E で確かめる。editor-20261201 を新規（7 場面）。廃止した「中身」「変える」の確かめを editor-20261130 場面 ⑦・include-head の場面 1〜4・6 から外し、新しい確かめに置き換えた。3 つの spec は単独で通る。
+<!-- SECTION:FINAL_SUMMARY:END -->
