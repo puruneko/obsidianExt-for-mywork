@@ -6,7 +6,7 @@ title: >-
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 08:39'
+updated_date: '2026-12-07 08:41'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
@@ -69,12 +69,12 @@ ordinal: 124000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [単体] toBoardVM の案件の urgency が、@緊急度 が 高 で 'high'・中 で 'mid'・低 で 'low'・行なしと高中低以外（急ぎ）で null（bridge-dashboard.test.ts）
-- [ ] #2 [単体] projectProps の行が ゴール・期限・ファイル の 3 行で、次の区切り・優先度・緊急度の行が出ない（@緊急度: 高 を書いても）。前の AC2（次の区切りが出る）の置き換えの対応（前 → 後・理由）が実装メモにある
-- [ ] #3 [単体] urgencyRaw が high → 高・mid → 中・low → 低・null → null を返す
-- [ ] #4 [静的] DashboardView の onUrgencyChange が changeUrgency を呼び、changeUrgency が案件の id → 開いているエディタの文字 → setProperty(…'urgency', urgencyRaw(level)) → applyToFile の順で、案件・ファイルが見つからないときは何も書かず refresh() する（レビューが差分で確かめる）
-- [ ] #5 [静的] ProjectVM.nextMilestone・nextMilestoneText・onReorder・reorder が変わっておらず、npm run check と npm run test:unit の全件が終了コード 0。着手前の dist の確かめ（grep -c の値と ls -l の時刻）が実装メモにある
-- [ ] #6 [実機] カードを別のレーンへ落として md に @緊急度 が書かれることは TASK-126 で確かめる（この task ではビルド・実機 E2E を動かさない）
+- [x] #1 [単体] toBoardVM の案件の urgency が、@緊急度 が 高 で 'high'・中 で 'mid'・低 で 'low'・行なしと高中低以外（急ぎ）で null（bridge-dashboard.test.ts）
+- [x] #2 [単体] projectProps の行が ゴール・期限・ファイル の 3 行で、次の区切り・優先度・緊急度の行が出ない（@緊急度: 高 を書いても）。前の AC2（次の区切りが出る）の置き換えの対応（前 → 後・理由）が実装メモにある
+- [x] #3 [単体] urgencyRaw が high → 高・mid → 中・low → 低・null → null を返す
+- [x] #4 [静的] DashboardView の onUrgencyChange が changeUrgency を呼び、changeUrgency が案件の id → 開いているエディタの文字 → setProperty(…'urgency', urgencyRaw(level)) → applyToFile の順で、案件・ファイルが見つからないときは何も書かず refresh() する（レビューが差分で確かめる）
+- [x] #5 [静的] ProjectVM.nextMilestone・nextMilestoneText・onReorder・reorder が変わっておらず、npm run check と npm run test:unit の全件が終了コード 0。着手前の dist の確かめ（grep -c の値と ls -l の時刻）が実装メモにある
+- [x] #6 [実機] カードを別のレーンへ落として md に @緊急度 が書かれることは TASK-126 で確かめる（この task ではビルド・実機 E2E を動かさない）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -103,6 +103,10 @@ ordinal: 124000
 - 置き換え（AC2）: 前「props は ゴール・期限・次の区切り・ファイル の 4 行」→ 後「ゴール・期限・ファイル の 3 行」（次の区切りは要望で不要。優先度・緊急度の行も無い）。緊急度の 3 件（AC1・AC3）を足した。
 - 単体: bridge-dashboard.test.ts 34 passed（終了コード 0）。npm run test:unit 39 files・591 passed（0）。npm run check 0。ビルドはしない。
 - nextMilestone・nextMilestoneText・onReorder・reorder は変えていない。
+
+## AC の確認（記録の補完）
+- #1〜#3: bridge-dashboard.test.ts（AC1・AC2・AC3。34 passed）。#4: DashboardView.changeUrgency（差分で確認）。#5: nextMilestone・nextMilestoneText・onReorder・reorder は変えていない。check 0・test:unit 全件 0（d960f25 の時点）。
+- #6（実機）: TASK-126 の dashboard-views ⑥（カードを高へ落とすと SHELF に @緊急度: 高）と ⑦〜⑨（低・無し・同じレーン）で確かめた（11 passing・TASK-126 の実装メモ）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
