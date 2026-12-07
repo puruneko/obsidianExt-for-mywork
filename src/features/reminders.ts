@@ -13,6 +13,10 @@ export interface DueReminder {
   at: string
   /** remind：リマインドのタスク。notify：@通知（Notice の文字を変える） */
   kind: 'remind' | 'notify'
+  /** 知らせるタスクのファイルのパス（Vault の中のパス） */
+  path: string
+  /** そのタスクの行（0 始まり。タスクの題のある行。@通知・@実施日時のメタ行ではない。openAtLine にそのまま渡す） */
+  line: number
 }
 
 const isTimeValue = (v: unknown): v is TimeValue => typeof v === 'object' && v !== null && !Array.isArray(v) && 'type' in v
@@ -42,7 +46,7 @@ export function dueReminders(index: VaultIndex, clock: Clock, notified: Record<s
       seen.set(base, k)
       const id = k === 1 ? base : `${base}#${k}`
       if (n.at.slice(0, 10) === clock.today && n.at <= clock.now && notified[id] !== n.at) {
-        out.push({ id, title: item.title, at: n.at, kind: 'notify' })
+        out.push({ id, title: item.title, at: n.at, kind: 'notify', path: ref.path, line: item.line })
       }
     }
 
@@ -60,7 +64,7 @@ export function dueReminders(index: VaultIndex, clock: Clock, notified: Record<s
     for (const { id, v } of candidates) {
       if (v.type !== 'instant' || v.date !== clock.today) continue
       const at = `${v.date}T${v.time}`
-      if (at <= clock.now && notified[id] !== at) out.push({ id, title: item.title, at, kind: 'remind' })
+      if (at <= clock.now && notified[id] !== at) out.push({ id, title: item.title, at, kind: 'remind', path: ref.path, line: item.line })
     }
   }
   return out.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : a.id < b.id ? -1 : a.id > b.id ? 1 : 0))

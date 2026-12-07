@@ -1,15 +1,16 @@
 ---
 id: TASK-117
 title: リマインド・通知の項目（DueReminder）に、タスクのファイルのパス path と行 line（0 始まり）を足す
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-01 06:05'
-updated_date: '2026-12-01 06:06'
+updated_date: '2026-12-07 02:28'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:2'
   - obsidian
   - notify
+  - 'review:unreviewed'
 milestone: m-39
 dependencies: []
 references:
@@ -64,8 +65,38 @@ ordinal: 117000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [単体] リマインド（fixture の _その他.md の 5 行目のタスク）の DueReminder が path が _その他.md・line が 5 を持つ（reminders.test.ts の既存の期待に足した。消して弱めていない）
-- [ ] #2 [単体] 通知（md の 2 つ目のタスクに @通知）の DueReminder が line 1（タスクの題の行。@通知の行ではない）・path a.md を持つ
-- [ ] #3 [単体] 繰り返しのリマインド（id が a.md#0#2026-11-10）が line 0・path a.md を持ち、2 つ目のタスクのリマインドが line 1 を持つ
-- [ ] #4 [静的] npm run check が終了コード 0、npm run test:unit の全件が終了コード 0。id・並び・notified の選び方の既存の期待は変わっていない（レビューが差分で確かめる）
+- [x] #1 [単体] リマインド（fixture の _その他.md の 5 行目のタスク）の DueReminder が path が _その他.md・line が 5 を持つ（reminders.test.ts の既存の期待に足した。消して弱めていない）
+- [x] #2 [単体] 通知（md の 2 つ目のタスクに @通知）の DueReminder が line 1（タスクの題の行。@通知の行ではない）・path a.md を持つ
+- [x] #3 [単体] 繰り返しのリマインド（id が a.md#0#2026-11-10）が line 0・path a.md を持ち、2 つ目のタスクのリマインドが line 1 を持つ
+- [x] #4 [静的] npm run check が終了コード 0、npm run test:unit の全件が終了コード 0。id・並び・notified の選び方の既存の期待は変わっていない（レビューが差分で確かめる）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001 と同じ）:
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードと要約の行だけを読む。
+2. ファイルの編集は Edit・Write だけ。ヒアドキュメント・sed -i を使わない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 25 分（開始 11:27）。目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力を取り込まない（grep -c・grep -n・sed -n で範囲を読む）。
+
+変えるファイル: src/features/reminders.ts（DueReminder に path・line を足す・push の 2 か所）、tests/unit/reminders.test.ts（既存の期待 5 か所に path・line を足す・新しい 2 件を足す）。
+確かめ方: npx vitest run tests/unit/reminders.test.ts、npm run check、最後に npm run test:unit（基準 562 件・着手時に 562 通過を確認済み）。ビルドはしない。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 行は ref.item.line（タスクの題の行・0 始まり）をそのまま入れた。@通知・@実施日時のメタ行は使わない（質問-615 の決め）。
+- 確かめ: 着手時 単体 562 通過（ai-unit-base.log）。実装後 reminders.test.ts 26 通過・check 終了コード 0・全件単体 564 通過（562＋新規 2）。既存の期待 5 か所は項目（path・line）を足しただけで、消していない。
+- 仮定: 既存のテスト 5 か所の line は 5（fixture の _その他.md の 5 行目）・0（a.md の 1 つ目のタスク）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+DueReminder に path（Vault の中のパス）と line（タスクの題の行・0 始まり）を足し、通知・リマインドの push の 2 か所で入れた。markNotified・id・並び・dueReminders の選び方は変えていない。既存の単体の期待 5 か所に path・line を足し、新しい 2 件（2 つ目のタスクの通知・リマインド）を足した。確かめ: reminders.test.ts 26 通過・npm run check 終了コード 0・npm run test:unit 564 通過（基準 562 ＋ 2）。残り: クリックの処理（TASK-120）・既読（TASK-118）・未読の一覧（TASK-119）は範囲の外。
+<!-- SECTION:FINAL_SUMMARY:END -->

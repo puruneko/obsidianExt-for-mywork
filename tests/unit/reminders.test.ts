@@ -27,7 +27,7 @@ describe('dueReminders：fixture', () => {
 
   it('15:00 ちょうど：部長に予算を確認 を返す（id は <path>#<行>）', () => {
     expect(dueReminders(index, at('2026-11-10T15:00'), {})).toEqual([
-      { id: '_その他.md#5', title: '部長に予算を確認', at: '2026-11-10T15:00', kind: 'remind' },
+      { id: '_その他.md#5', title: '部長に予算を確認', at: '2026-11-10T15:00', kind: 'remind', path: '_その他.md', line: 5 },
     ])
   })
 
@@ -44,7 +44,7 @@ describe('dueReminders：fixture', () => {
     changed.setFile('_その他.md', readFileSync(resolve(vault, '_その他.md'), 'utf8').replace('2026-11-10T15:00', '2026-11-10T16:00'))
     const notified = { '_その他.md#5': '2026-11-10T15:00' }
     expect(dueReminders(changed, at('2026-11-10T15:30'), notified)).toEqual([])
-    expect(dueReminders(changed, at('2026-11-10T16:00'), notified)).toEqual([{ id: '_その他.md#5', title: '部長に予算を確認', at: '2026-11-10T16:00', kind: 'remind' }])
+    expect(dueReminders(changed, at('2026-11-10T16:00'), notified)).toEqual([{ id: '_その他.md#5', title: '部長に予算を確認', at: '2026-11-10T16:00', kind: 'remind', path: '_その他.md', line: 5 }])
   })
 })
 
@@ -76,7 +76,7 @@ describe('dueReminders：返さない場合', () => {
 describe('dueReminders：繰り返し・並び・同じ分', () => {
   it('毎日 9:00 のリマインド（2026-11-01 から）は、いま 11/10 9:05 で今日の回を返す（id は <path>#<行>#<日付>）', () => {
     const idx = indexOf('- [ ] 毎朝 ##リマインド\n  - @実施日時: 2026-11-01T09:00\n  - @繰り返し: FREQ=DAILY\n')
-    expect(dueReminders(idx, at('2026-11-10T09:05'), {})).toEqual([{ id: 'a.md#0#2026-11-10', title: '毎朝', at: '2026-11-10T09:00', kind: 'remind' }])
+    expect(dueReminders(idx, at('2026-11-10T09:05'), {})).toEqual([{ id: 'a.md#0#2026-11-10', title: '毎朝', at: '2026-11-10T09:00', kind: 'remind', path: 'a.md', line: 0 }])
   })
 
   it('繰り返しの今日の回を知らせたら、同じ日はもう返さない', () => {
@@ -105,7 +105,7 @@ describe('dueReminders：@通知（TASK-57。いま 2026-11-17 10:00）', () => 
 
   it('作業のタスクの @通知（今日 09:00）は 1 件。kind は notify、id は <パス>#<タスクの行>@<通知の行>', () => {
     const index = indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n')
-    expect(dueReminders(index, now, {})).toEqual([{ id: 'a.md|作業A|2026-11-17T09:00', title: '作業A', at: '2026-11-17T09:00', kind: 'notify' }])
+    expect(dueReminders(index, now, {})).toEqual([{ id: 'a.md|作業A|2026-11-17T09:00', title: '作業A', at: '2026-11-17T09:00', kind: 'notify', path: 'a.md', line: 0 }])
   })
 
   it('同じタスクに 09:00 と 15:00 の @通知：10:00 の時点では 09:00 の 1 件だけ。15:00 は行が別の id で、その時刻に 1 回', () => {
@@ -168,10 +168,26 @@ describe('dueReminders：@通知（TASK-57。いま 2026-11-17 10:00）', () => 
   })
 })
 
+describe('dueReminders：path と line（TASK-117。タスクの題の行。0 始まり）', () => {
+  it('2 つ目のタスクに @通知：line は 1（タスクの題の行。@通知の行の 2 ではない）・path は a.md', () => {
+    const index = indexOf('- [ ] 先\n- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n')
+    expect(dueReminders(index, at('2026-11-17T10:00'), {})).toEqual([
+      { id: 'a.md|作業A|2026-11-17T09:00', title: '作業A', at: '2026-11-17T09:00', kind: 'notify', path: 'a.md', line: 1 },
+    ])
+  })
+
+  it('2 つ目のタスクのリマインド：line は 1・path は a.md', () => {
+    const index = indexOf('- [ ] 先\n- [ ] 後 ##リマインド\n  - @実施日時: 2026-11-10T09:00\n')
+    expect(dueReminders(index, at('2026-11-10T09:05'), {})).toEqual([
+      { id: 'a.md#1', title: '後', at: '2026-11-10T09:00', kind: 'remind', path: 'a.md', line: 1 },
+    ])
+  })
+})
+
 describe('markNotified・pruneNotified', () => {
   it('markNotified は新しいオブジェクトを返し、元は変えない', () => {
     const before = { x: '2026-11-10T09:00' }
-    const after = markNotified(before, [{ id: 'y', title: 't', at: '2026-11-10T10:00', kind: 'remind' }])
+    const after = markNotified(before, [{ id: 'y', title: 't', at: '2026-11-10T10:00', kind: 'remind', path: 'a.md', line: 0 }])
     expect(after).toEqual({ x: '2026-11-10T09:00', y: '2026-11-10T10:00' })
     expect(before).toEqual({ x: '2026-11-10T09:00' })
   })
