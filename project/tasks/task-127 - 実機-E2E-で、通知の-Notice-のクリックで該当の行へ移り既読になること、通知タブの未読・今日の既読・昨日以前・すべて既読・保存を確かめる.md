@@ -4,14 +4,14 @@ title: 実機 E2E で、通知の Notice のクリックで該当の行へ移り
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 08:35'
+updated_date: '2026-12-07 08:39'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
   - notify
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-41
 dependencies:
   - TASK-126
@@ -106,3 +106,23 @@ ordinal: 127000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 通知の未読一覧（通知タブ）の数・既読（1 件・今日の分は残る・すべて既読）・行の本体・保存・1 分ごとの描き直し・Notice のクリック（既読と該当行へのジャンプ）を実機 E2E で確かめた（inbox.e2e.ts・11 場面、全部通過）。推測 H1（Notice は押すと消える）は確かめた。全件は M83 の最後。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 17:39・M77）
+
+- 判定: 不合格（OK になっていない必須 1 件）
+- 見たもの: d7542f3 の差分（新規 `tests/obs-e2e/inbox.e2e.ts` の ①〜⑪、task）。spec の読み: 待ちはすべて条件待ち（固定の `pause` は無い）。時刻依存（0:00〜0:01・23:58 以降）は `throw` で止まり、偽の合格にはならない。⑩ は次の分の `@通知` を足し、upcoming → unread と Notice の出現を条件で待つ。⑪ は押した「通知のクリック」の Notice が 1 秒以内に消えること、md の行（カーソル）・既読・行の read を確かめる。AC#11 は場面 ⑪（と ⑦）に対応する。
+- 記録: 実装メモは 11 場面がすべて通ったと書く。`inbox-5.log` は spec 単位の要約（1 passed）で、場面ごとの結果は実装メモの記録による。
+- まとめ: AC#1〜9・11 を満たす（AC#10 は M83 の最後まで未達のまま。合否に数えない）。`## Implementation Plan` の節が無い（001）。
+
+#### 001 Implementation Plan の節が無いことについて（必須）
+
+- 問題: task に `## Implementation Plan` の節が無い（Implementation Notes と Final Summary はある）。
+- 直し方: 目安と開始時刻の行を含む Implementation Plan を書く（記録の補完。コードは変えない）。
+- どうなれば OK: 節があり、AC と対応する。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
