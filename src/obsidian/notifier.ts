@@ -1,19 +1,32 @@
 import { Notice } from 'obsidian'
-import { dueReminders, markNotified, pruneNotified, type DueReminder } from '../features/reminders'
+import { clockText, dueReminders, markNotified, noticeText, pruneNotified, type DueReminder } from '../features/reminders'
+import { openAtLine } from './navigate'
 import type MyworkPlugin from '../main'
 
-/** 'YYYY-MM-DDTHH:MM' → 'H:MM'（9:00・15:00） */
-const clockText = (at: string): string => `${Number(at.slice(11, 13))}:${at.slice(14, 16)}`
+/** 通知のクリック（Notice・OS 通知の両方）：該当の行へ移り、既読にする。ファイルが無くても既読にする（利用者は通知を見て操作した） */
+async function openReminder(plugin: MyworkPlugin, r: DueReminder): Promise<void> {
+  await openAtLine(plugin.app, r.path, r.line)
+  await plugin.markRead(r.id, r.at)
+}
 
-/** 知らせの言葉（種類で変える。リマインドは「リマインド：」、@通知は「通知：」） */
-const LABEL: Record<DueReminder['kind'], string> = { remind: 'リマインド', notify: '通知' }
-
-/** 1 つのリマインド・通知を知らせる：Notice（10 秒）と、許可があれば OS の通知 */
-function notify(r: DueReminder): void {
-  const time = clockText(r.at)
-  new Notice(`${LABEL[r.kind]}：${r.title}（${time}）`, 10_000)
+/** 1 つのリマインド・通知を知らせる：Notice（10 秒。クリックで該当の行へ）と、許可があれば OS の通知（クリックも同じ） */
+function notify(r: DueReminder, plugin: MyworkPlugin): void {
+  const n = new Notice(noticeText(r), 10_000)
+  const el = n.noticeEl
+  el.addClass('mw-notice-jump')
+  el.setAttribute('data-testid', 'mw-notice')
+  el.setAttribute('aria-label', 'クリックで該当の行へ移る')
+  el.addEventListener('click', () => {
+    void openReminder(plugin, r)
+    n.hide()
+  })
   if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
-    new Notification(r.title, { body: time })
+    const os = new Notification(r.title, { body: clockText(r.at) })
+    os.onclick = () => {
+      window.focus()
+      void openReminder(plugin, r)
+      os.close()
+    }
   }
 }
 
@@ -27,7 +40,7 @@ export function registerNotifier(plugin: MyworkPlugin): void {
     const clock = plugin.host.getClock()
     const pruned = pruneNotified(plugin.getNotified(), clock.today)
     const due = dueReminders(plugin.index.index, clock, pruned)
-    for (const r of due) notify(r)
+    for (const r of due) notify(r, plugin)
     const next = markNotified(pruned, due)
     // 変わったときだけ保存する
     if (due.length > 0 || Object.keys(next).length !== Object.keys(plugin.getNotified()).length) void plugin.setNotified(next)

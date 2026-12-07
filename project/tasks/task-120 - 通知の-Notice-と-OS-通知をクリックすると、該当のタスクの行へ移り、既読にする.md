@@ -1,15 +1,16 @@
 ---
 id: TASK-120
 title: 通知の Notice と OS 通知をクリックすると、該当のタスクの行へ移り、既読にする
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-01 06:05'
-updated_date: '2026-12-01 06:06'
+updated_date: '2026-12-07 02:34'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - notify
+  - 'review:unreviewed'
 milestone: m-39
 dependencies:
   - TASK-119
@@ -64,9 +65,48 @@ ordinal: 120000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [単体] noticeText が リマインドで「リマインド：朝会（9:00）」・通知で「通知：B に催促（15:05）」を返す（reminders.test.ts）。文字は移す前と同じ
+- [x] #1 [単体] noticeText が リマインドで「リマインド：朝会（9:00）」・通知で「通知：B に催促（15:05）」を返す（reminders.test.ts）。文字は移す前と同じ
 - [ ] #2 [静的] notifier.ts の notify が Notice の noticeEl に click・data-testid mw-notice・aria-label を付け、click で openAtLine(plugin.app, r.path, r.line) と plugin.markRead(r.id, r.at) を呼び n.hide() する（レビューが差分で確かめる）
 - [ ] #3 [静的] OS 通知の onclick が window.focus()・同じ openReminder・os.close() を呼び、Notification.permission が granted のときだけ出す今の条件が変わっていない（レビュー）
-- [ ] #4 [静的] src/styles.css に .notice.mw-notice-jump の cursor: pointer があり、新しい色の変数・--mw-* を足していない。npm run check と npm run test:unit の全件が終了コード 0
+- [x] #4 [静的] src/styles.css に .notice.mw-notice-jump の cursor: pointer があり、新しい色の変数・--mw-* を足していない。npm run check と npm run test:unit の全件が終了コード 0
 - [ ] #5 [実機] Notice のクリックで該当の行へ移り既読になることは、実機 E2E（TASK-127 の場面 1・2）で確かめる。この task ではビルド・実機 E2E を動かさない（レビューが確かめる）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001 と同じ）:
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードと要約の行だけを読む。
+2. ファイルの編集は Edit・Write だけ。ヒアドキュメント・sed -i を使わない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 35 分（開始 11:33）。目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力を取り込まない。
+
+前提の確認: TASK-117・118・119 は Implemented（8d4b114・54a9c77・98af395）。markRead（main.ts 250 行）・path（reminders.ts 17 行）・notify（notifier.ts 12 行）・notify(r)（30 行）・noticeEl（obsidian.d.ts 1 件）・openAtLine（navigate.ts 8 行）を確認済み。
+
+変えるファイル:
+- src/features/reminders.ts: noticeText（LABEL・clockText を移す）
+- src/obsidian/notifier.ts: notify(r, plugin)・openReminder（openAtLine → markRead の順。失敗しても既読）・Notice の noticeEl にクリックと属性・OS 通知の onclick
+- src/styles.css: .notice.mw-notice-jump の cursor: pointer（色の変数は作らない）
+- tests/unit/reminders.test.ts: noticeText の 2 件
+
+確かめ方: npx vitest run tests/unit/reminders.test.ts、npm run check（終了コード）、最後に npm run test:unit（前 586）。ビルドしない。実機は TASK-127。Notice の文字・10 秒・OS 通知の条件・notified は変えない。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: noticeText（reminders.ts）に文字を移した。clockText は export して OS 通知の本文でも使う（同じ文字）。LABEL は reminders.ts に移した。
+- 判断: openReminder は openAtLine → markRead の順。ジャンプが失敗（null）しても既読にする（仮定どおり）。
+- 判断: CSS は src/styles.css に足した（ルートの styles.css はビルド出力のためコミットしない）。色の変数は作っていない。
+- 確かめ: reminders.test.ts 28 通過（既存 26＋noticeText 2）・npm run check 終了コード 0・全件単体 588 通過（前 586＋2）。クリックの確かめは差分のレビューと実機 E2E（TASK-127）。
+- 仮定: Notice の既定のクリック（押すと消える）と二重になっても hide は安全（推測 H1。実機で確かめる）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+noticeText（文字は移す前と同じ）を reminders.ts に置き、clockText は export した。notifier.ts は Notice の noticeEl に mw-notice・aria-label・クリック（openAtLine → markRead → hide）を付け、OS 通知は onclick（window.focus → 同じ openReminder → close）を付けた。出す条件・10 秒・notified は変えていない。src/styles.css に .notice.mw-notice-jump の cursor: pointer を足した。確かめ: reminders.test.ts 28 通過・npm run check 終了コード 0・全件単体 588 通過（前 586）。クリックの実機の確かめは TASK-127（ビルドと実機 E2E はこの task でしていない）。
+<!-- SECTION:FINAL_SUMMARY:END -->

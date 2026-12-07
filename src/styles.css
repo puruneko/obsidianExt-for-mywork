@@ -54,6 +54,11 @@
   text-decoration: underline;
 }
 
+/* 通知の Notice：クリックで該当の行へ移る（TASK-120）。Notice は body 直下に出るので、この指定がそのまま効く */
+.notice.mw-notice-jump {
+  cursor: pointer;
+}
+
 /* ステータスバー：リマインド n（--mw-remind の文字）と 超過 n ・ 今日 n。どちらも押せる */
 .mw-statusbar .mw-status-reminder,
 .mw-statusbar .mw-status-main {

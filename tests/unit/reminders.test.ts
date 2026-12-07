@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, type Clock } from 'mywork-md-parser'
-import { dueReminders, markNotified, pruneNotified } from '../../src/features/reminders'
+import { dueReminders, markNotified, noticeText, pruneNotified } from '../../src/features/reminders'
 import { mergeSettings } from '../../src/settings/settings'
 
 const settings = mergeSettings(undefined).settings
@@ -181,6 +181,18 @@ describe('dueReminders：path と line（TASK-117。タスクの題の行。0 �
     expect(dueReminders(index, at('2026-11-10T09:05'), {})).toEqual([
       { id: 'a.md#1', title: '後', at: '2026-11-10T09:00', kind: 'remind', path: 'a.md', line: 1 },
     ])
+  })
+})
+
+describe('noticeText：Notice と OS 通知の文字（TASK-120。文字は移す前と同じ）', () => {
+  it('リマインドは「リマインド：朝会（9:00）」', () => {
+    expect(noticeText({ id: 'a.md#0', title: '朝会', at: '2026-11-10T09:00', kind: 'remind', path: 'a.md', line: 0 })).toBe('リマインド：朝会（9:00）')
+  })
+
+  it('通知は「通知：B に催促（15:05）」（時刻は 0 を付けない）', () => {
+    expect(noticeText({ id: 'a.md|B に催促|2026-11-10T15:05', title: 'B に催促', at: '2026-11-10T15:05', kind: 'notify', path: 'a.md', line: 0 })).toBe(
+      '通知：B に催促（15:05）',
+    )
   })
 })
 

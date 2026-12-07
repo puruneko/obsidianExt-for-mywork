@@ -19,6 +19,17 @@ export interface DueReminder {
   line: number
 }
 
+/** 'YYYY-MM-DDTHH:MM' → 'H:MM'（9:00・15:00） */
+export const clockText = (at: string): string => `${Number(at.slice(11, 13))}:${at.slice(14, 16)}`
+
+/** 知らせの言葉（種類で変える。リマインドは「リマインド：」、@通知は「通知：」） */
+const LABEL: Record<DueReminder['kind'], string> = { remind: 'リマインド', notify: '通知' }
+
+/** Notice と OS 通知の文字（「種類：題（時刻）」） */
+export function noticeText(r: DueReminder): string {
+  return `${LABEL[r.kind]}：${r.title}（${clockText(r.at)}）`
+}
+
 const isTimeValue = (v: unknown): v is TimeValue => typeof v === 'object' && v !== null && !Array.isArray(v) && 'type' in v
 const isRRule = (v: unknown): v is RRule => typeof v === 'object' && v !== null && !Array.isArray(v) && 'freq' in v
 
