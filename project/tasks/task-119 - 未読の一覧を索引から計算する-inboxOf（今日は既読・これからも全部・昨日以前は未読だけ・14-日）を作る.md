@@ -1,16 +1,16 @@
 ---
 id: TASK-119
 title: 未読の一覧を索引から計算する inboxOf（今日は既読・これからも全部・昨日以前は未読だけ・14 日）を作る
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-01 06:05'
-updated_date: '2026-12-07 02:32'
+updated_date: '2026-12-07 02:37'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - notify
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-39
 dependencies:
   - TASK-118
@@ -134,3 +134,27 @@ ordinal: 119000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 collectReminders（日付の窓で選ぶ・時刻と notified は見ない）を reminders.ts に抜き、dueReminders はその結果を今日・今以前・未通知で絞って byAtThenId の並びにした（戻り・id・並びは変えない）。inbox.ts に InboxEntry・InboxData・inboxOf を足した（今日は既読でも出す・昨日以前は未読だけ・14 日・案件の名前）。確かめ: reminders.test.ts は変えずに 26 通過・inbox.test.ts 22 通過（新規 14）・npm run check 終了コード 0・全件単体 586 通過（前 572）。範囲の外: InboxVM への変換・配線（TASK-125）・クリック（TASK-120）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 11:36・M75）
+
+- 判定: 合格（必須 0 件・任意 2 件）
+- 見たもの: 差分 98af395（inbox.ts の inboxOf・reminders.ts の collectReminders と byAtThenId・dueReminders の組み替え・inbox.test.ts）。reminders.test.ts はこの commit で変わっていない（既存の期待は無変更）。`npx vitest run tests/unit/inbox.test.ts` 22 件・`npx vitest run tests/unit/reminders.test.ts` 28 件とも通過（終了コード 0）。`npm run check` 終了コード 0。task の表 ①〜⑭ を単体と照らした（⑥ 14 日の境・⑩ 空・⑧ 同じ id の #2・⑪ 日またぎ・⑫ 日時の変更・⑬ 並び・⑭ 案件）。
+- まとめ: 表どおり。判定は task の例と一致する（今日は既読でも出す・時刻がこれからは upcoming で数えない・昨日以前は未読だけ・窓の始まりは今日の 14 日前・未来の日は窓の外）。dueReminders は collectReminders(clock.today) を「今以前・未通知」で絞っただけで、旧条件と同じ。
+
+#### 001 明日以降が出ない単体が無いについて（任意）
+
+- 問題（場所と事実）: task-119 の場合分け「明日以降 → 出ない」に対応する単体が inbox.test.ts に無い。実装は collectReminders の `day <= clock.today` で正しく除いている（確かめた）。
+- 直し方の案: `at('2026-11-17T10:00')` の索引に 11-18 09:00 の通知を置き、today・older のどちらにも出ないことを 1 件足す。
+- どうなれば OK: 1 件足されていれば OK。足さなくても合否は変わらない。
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
+#### 002 時刻がちょうど今の通知の単体が無いについて（任意）
+
+- 問題（場所と事実）: 「時刻が今以前」の境（通知の時刻が now と同じ）の単体が無い。実装は `r.at > clock.now` だけを upcoming にするので、ちょうど今は unread になる（コードは正しい）。
+- 直し方の案: now が 10:00 のとき、10:00 の通知が today に unread で出る単体を 1 件足す。
+- どうなれば OK: 1 件足されていれば OK。足さなくても合否は変わらない。
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
