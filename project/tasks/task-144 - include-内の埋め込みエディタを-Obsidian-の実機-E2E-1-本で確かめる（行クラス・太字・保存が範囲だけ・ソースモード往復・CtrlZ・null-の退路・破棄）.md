@@ -6,7 +6,7 @@ title: >-
 status: Implemented
 assignee: []
 created_date: '2026-12-07 16:07'
-updated_date: '2026-12-07 18:13'
+updated_date: '2026-12-07 18:35'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
@@ -93,6 +93,11 @@ ordinal: 144000
 | editor-20261129 場面 6 | 通る | M84 で raw のコピーが「中身だけ」になった。旧期待 `  - 子の一\n  - 子の二` → 新期待 `- 子の一\n- 子の二` に置き換え（M94 とは無関係） |
 | include-view 場面 1・2 | **落ちる** | 下記 |
 未解決（include-view 場面 1・2。editor 側の直しが要る）: (a) 中の末尾で ↓ を押しても外に出ない: 埋め込みでは markdownEditor の leaveKeymap が Obsidian・CodeMirror の既定のキー（↓ で文書の末尾の装飾の後ろへ動く）より後に回り、先に消費される（keydown が prevented・外のカーソルは動かない）。createEmbedded で leaveKeymap を Prec.highest にする必要がある（markdownEditor の nested.ts 118 行）。(b) Home で中の先頭（col 0）に行かない: Obsidian の Home は記号の後ろ（スマート Home）に動くので、自前の中のエディタ向けの旧期待と違う。外と同じ体験を優先するなら、期待を置き換える（編集の判断を指揮 AI に仰ぐ）。
+
+## 最終（editor TASK-133 の後）
+- include-view 場面 2（中の末尾で ↓）: editor の leaveKeymap が Prec.highest になり、ext の変更なしで通った（npm run test:obs で build 込み・単独 6 passing 1 failing → 場面 1 の置き換え後 7 passing）。
+- 場面 1（Home）の置き換え（前 → 後）: 前「Home で中の先頭の行の col 0」→ 後「Home で中の先頭の行（index 0）の、記号の後ろ（col が 0 より大きい）」。Obsidian の Home は行頭記号（- [>] ）の後ろへ動く（外のエディタと同じ）。↑ で外の直前の行の行末に戻る確かめはそのまま。
+- 全件の実機 E2E 1 回: 63 ファイル中 63 通る（終了 0）。include-view 単独も 7 passing。AC は全て満たす。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

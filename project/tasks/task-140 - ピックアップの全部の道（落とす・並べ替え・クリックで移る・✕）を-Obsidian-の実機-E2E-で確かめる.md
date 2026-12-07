@@ -4,7 +4,7 @@ title: ピックアップの全部の道（落とす・並べ替え・クリッ�
 status: Implemented
 assignee: []
 created_date: '2026-12-07 15:32'
-updated_date: '2026-12-07 17:34'
+updated_date: '2026-12-07 18:35'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
@@ -75,7 +75,7 @@ ordinal: 140000
 - [x] #6 実機 E2E: 本物のマウスで「リスト三」のカードの題を押すと、`案件/ピックアップ試験.md` が開き、カーソルの行が `- リスト三` の行。`@pickup` の番号は変わらない
 - [x] #7 実機 E2E: 本物のマウスで「タスク一」のカードの ✕ を押すと、カードが 1 枚減り、md からその子の `@pickup` の行だけが消え、ほかの `@pickup` の番号は変わらない。エディタで Ctrl+Z を 1 回で、その行が戻る
 - [x] #8 静的: `npm run check` が 0。ほかの実機 E2E の spec を変えていない（`git diff --stat` の変更は `tests/obs-e2e/pickup.e2e.ts` の追加だけ。task の記録を除く）
-- [ ] #9 全件: `tests/obs-e2e/pickup.e2e.ts` が単独で 0 failing（実行の回数・終了コード・`passing` の件数を実装メモに書く）。全件の実機 E2E（`npm run test:obs`）を最後に 1 回動かし、failing があれば spec 名と「この task が原因でない」根拠（単独で通る・時間依存など）を実装メモに書く
+- [x] #9 全件: `tests/obs-e2e/pickup.e2e.ts` が単独で 0 failing（実行の回数・終了コード・`passing` の件数を実装メモに書く）。全件の実機 E2E（`npm run test:obs`）を最後に 1 回動かし、failing があれば spec 名と「この task が原因でない」根拠（単独で通る・時間依存など）を実装メモに書く
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -100,6 +100,8 @@ ordinal: 140000
 2. ext の handlePickupDrop: 次の番号を索引（nextPickupOrder）から取る。保存の待ち（refreshDelayMs）の前に続けて落とすと、番号が重なる（同じ番号が 2 つ付く）。重なりは並べ替えで詰まるので害は小さいが、現在の文字から決める案もある。
 - 仮定: 本物のマウスでのエディタからの drop は WebDriver で再現できないため dispatchEvent（task の範囲の外どおり）。
 - 全件の実機 E2E（AC#9 の後半）は、指揮 AI の指示で M94 の後に 1 回行う（そこで結果を追記する）。
+
+- 全件の実機 E2E（M94 のあと）: 63 ファイル全部通る（終了 0・pickup.e2e.ts は 7 passing）。全件の前に落ちていた分は TASK-144 の実装メモの表を参照。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

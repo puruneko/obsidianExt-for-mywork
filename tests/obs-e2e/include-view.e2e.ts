@@ -176,12 +176,15 @@ describe('差し込みの中と外を、矢印キーで行き来し、囲みの�
   it('場面 1（戻る）：中の先頭で ↑ → 外のカーソルが直前の行の行末に戻る', async () => {
     await clickInnerTask('見る元のタスク')
     await browser.keys(['Home'])
+    // 置き換え（TASK-144。M94：中が Obsidian の埋め込みエディタ＝外と同じ体験）：前の期待は「Home で行の先頭（col 0）」。
+    // Obsidian の Home は、行頭の記号（- [>] ）の後ろ（文字の先頭）へ動く（外のエディタと同じ）。今の期待は「先頭の行（index 0）で、col が 0 より大きい（記号の後ろ）」。
+    // 先頭の行にいること・そこから ↑ で外へ戻ることの確かめはそのまま
     await browser.waitUntil(
       async () => {
         const c = await innerCaret()
-        return c !== null && c.index === 0 && c.col === 0
+        return c !== null && c.index === 0 && c.col > 0
       },
-      { timeout: 3000, interval: 100, timeoutMsg: 'Home で中の先頭に行かない' },
+      { timeout: 3000, interval: 100, timeoutMsg: `Home で中の先頭の行（記号の後ろ）に行かない（今: ${JSON.stringify(await innerCaret())}）` },
     )
     await browser.keys(['ArrowUp'])
     await browser.waitUntil(async () => !(await focusInner()), { timeout: 3000, interval: 100, timeoutMsg: '中の先頭で ↑ を押しても外に戻らない' })
