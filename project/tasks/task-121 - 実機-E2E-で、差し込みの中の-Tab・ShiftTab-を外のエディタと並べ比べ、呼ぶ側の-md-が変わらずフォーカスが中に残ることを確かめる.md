@@ -1,17 +1,17 @@
 ---
 id: TASK-121
 title: 実機 E2E で、差し込みの中の Tab・Shift+Tab を外のエディタと並べ比べ、呼ぶ側の md が変わらずフォーカスが中に残ることを確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-01 06:08'
-updated_date: '2026-12-07 08:11'
+updated_date: '2026-12-07 08:36'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
   - obsidian
   - e2e
   - editor
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-40
 dependencies:
   - TASK-120
@@ -146,7 +146,7 @@ ordinal: 121000
 - どうなれば OK: AC#2 の文言が、spec の検査（OUTSIDE との一致）と同じことを言っている。
 
 - [x] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
 - 反映: AC#2 を「源が、外のエディタで同じ行を Tab した結果（OUTSIDE）と完全に同じになる」に直した（字下げの量は書かない。実際は子の下の 4 スペース）。spec の待ちは「源が OUTSIDE になるまで」（条件待ち・最大 3 秒）で、検査と同じことを言う。
 - 確認:
 
@@ -157,9 +157,15 @@ ordinal: 121000
 - どうなれば OK: 確かめた AC がすべてチェック済み。
 
 - [x] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
 - 反映: 確かめた AC（#1・#3〜#6。#2 は 001 の直しのあと）にチェックを付けた。
 - 確認:
+
+### レビュー-002（2026-12-07 17:36・M76）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 6583458 の差分（task の AC#2 の文言と AC のチェック。コードは変えていない）。AC#2 は、spec の検査（OUTSIDE との一致・条件待ち）と同じことを言うようになった。AC#1〜6 にチェックが付いた。
+- まとめ: 前回の必須 001・002 は直った。
 
 ## Comments
 
