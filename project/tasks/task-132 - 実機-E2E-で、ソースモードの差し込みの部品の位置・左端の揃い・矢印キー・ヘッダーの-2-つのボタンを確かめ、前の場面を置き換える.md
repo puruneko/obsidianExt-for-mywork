@@ -4,12 +4,12 @@ title: 実機 E2E で、ソースモードの差し込みの部品の位置・�
 status: Implemented
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 08:50'
+updated_date: '2026-12-07 09:13'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-44
 dependencies:
   - TASK-131
@@ -101,6 +101,32 @@ ordinal: 132000
 - 置き換え（include-mode 場面 1（ソースモード）・include-head 場面 1 のボタン高さ）は前の記録どおり（10 passing・6 passing）。
 - 静的: npm run check 終了コード 0（check-132.log）。
 <!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 18:13・M83）
+
+- 判定: 不合格（OK になっていない必須 2 件）
+- 見たもの: 86e136f の差分（新規 `tests/obs-e2e/include-source.e2e.ts` の N1〜N8、`include-mode.e2e.ts` の場面 1（ソースモード）、`include-head.e2e.ts` のボタン高さ）。N1〜N3・N5〜N8 は、spec の期待（部品の数・位置・左端・矢印キーのフォーカス・追記・ヘッダーのボタン）と実測が一致する。N4 について：spec の N4 は背景を期待にせず、`console.log` で記録するだけになっている（`include-source.e2e.ts` の 191〜202 行。assert が 1 つも無い）。
+- 判断の評価（コーディネーターの N4 の (b)）: 妥当ではない。モック 14 の文は「囲みの 3 行は…（背景なし・色なし。mw-include-fence-line の薄い背景も付けない）」で、実機は囲みの 3 行が rgb(250,250,250)、前の行は透明。背景を期待から外すと、モックと違う見た目が確かめられずに通る。「Obsidian 既定の背景」は推測のままで、直し方（ソースモードで囲みの行だけ背景を消す CSS）も見えている。
+- まとめ: 位置・揃い・矢印キー・ヘッダーは AC#1〜3・5〜8 を満たす。N4（AC#4）は満たしていない。AC#4 は [x] のまま。記録の節が無い（002）。
+
+#### 001 N4（囲みの行の背景）の期待を外したことについて（必須）
+
+- 問題: AC#4 は「囲みの 3 行の background-color が、囲みでない行と同じ」。実装は期待を外し、背景の値を記録するだけにした（仮定）。モック 14 は背景なしと書く。実機の背景 rgb(250,250,250) はその文と違う。
+- 直し方: (a) N4 の期待を戻し、ソースモードで囲みの 3 行の背景を消す CSS を入れる（直した後に確かめる）。または (b) オーナーに「ソースモードで Obsidian の既定の背景を許すか」を確認し、AC#4 の文言を書き換えて理由を記録する。どちらにしても、AC#4 の [x] を外す。判断はコーディネーター（オーナー）。
+- どうなれば OK: N4 が期待（背景の一致）で通る、または AC#4 の文言がオーナーの判断どおりに書き換えられ、理由が記録されている。
+
+#### 002 Implementation Plan と Final Summary の節が無いことについて（必須）
+
+- 問題: task に `## Implementation Plan` と `## Final Summary` の節が無い。
+- 直し方: Plan（目安と開始時刻）と Final Summary（件数・AC との対応・置き換え表の要点・N4 の扱い）を書く。
+- どうなれば OK: 2 つの節があり、AC と対応する。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
 
 ## Comments
 
