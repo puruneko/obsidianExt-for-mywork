@@ -11,6 +11,7 @@ import { registerCommands, registerEditorMenu } from './obsidian/commands'
 import { registerEscape } from './obsidian/escape'
 import { registerDragMemory } from './obsidian/external-drop'
 import { DragMemoryStore } from './features/external-drop'
+import { pruneRead, sanitizeRead, withAllRead, withRead } from './features/inbox'
 import { registerStatusBar } from './obsidian/statusbar'
 import { registerPaste } from './obsidian/paste'
 import { registerNotifier } from './obsidian/notifier'
@@ -51,6 +52,8 @@ export default class MyworkPlugin extends Plugin {
   private readonly cursorListeners = new Set<() => void>()
   private remember: Record<string, unknown> = {}
   private notified: Record<string, string> = {}
+  /** 読んだ通知の記録（id → 通知の日時）。14 日より前は保存のたびに捨てる（TASK-118） */
+  private notifyRead: Record<string, string> = {}
   /**
    * エディタの部品の入れ物。空の配列を先に登録し、中身はあとから入れる（TASK-63）。
    * 読み込みが途中で失敗したら、配列を空にして外す。Obsidian は、登録した配列の中身を失敗のあとも残すため。
@@ -96,6 +99,7 @@ export default class MyworkPlugin extends Plugin {
     for (const e of errors) console.warn(`mywork: 設定を読めなかった項目（既定のまま）: ${e}`)
     this.remember = isRecord(saved.remember) ? saved.remember : {}
     this.notified = isRecord(saved.notified) ? (saved.notified as Record<string, string>) : {}
+    this.notifyRead = sanitizeRead(saved.notifyRead)
     this.memory = new Memory(this.remember, () => void this.saveAll())
     // 並びの既定の移行（TASK-71）をしたら、1 回だけ保存する（次からは migrated が false になる）
     if (migrated) void this.saveAll()
@@ -237,9 +241,36 @@ export default class MyworkPlugin extends Plugin {
     await this.saveAll()
   }
 
+  /** 読んだ通知の記録（id → 通知の日時） */
+  getRead(): Record<string, string> {
+    return this.notifyRead
+  }
+
+  /** 1 件の通知を既読にして保存し、開いているダッシュボードを描き直す（TASK-118） */
+  async markRead(id: string, at: string): Promise<void> {
+    this.notifyRead = pruneRead(withRead(this.notifyRead, id, at), this.host.getClock().today)
+    await this.saveAll()
+    this.refreshDashboards()
+  }
+
+  /** 一覧のすべてを既読にして保存し、開いているダッシュボードを描き直す（TASK-118） */
+  async markAllRead(list: { id: string; at: string }[]): Promise<void> {
+    this.notifyRead = pruneRead(withAllRead(this.notifyRead, list), this.host.getClock().today)
+    await this.saveAll()
+    this.refreshDashboards()
+  }
+
+  /** 開いているダッシュボードだけを描き直す（既読を反映するため。ほかのビューは触らない） */
+  private refreshDashboards(): void {
+    for (const leaf of this.app.workspace.getLeavesOfType(VIEW_TYPE_DASHBOARD)) {
+      const view = leaf.view as { refresh?: () => void }
+      view.refresh?.()
+    }
+  }
+
   /** 設定・覚えておく値・通知の記録を、プラグインのデータにまとめて保存する */
   async saveAll(): Promise<void> {
-    const data: PluginData = { settings: this.settings, remember: this.remember, notified: this.notified }
+    const data: PluginData = { settings: this.settings, remember: this.remember, notified: this.notified, notifyRead: this.notifyRead }
     await this.saveData(data)
   }
 

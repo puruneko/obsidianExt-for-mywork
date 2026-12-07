@@ -3,15 +3,16 @@ id: TASK-118
 title: >-
   通知の既読の記録 notifyRead（id → 日時）を PluginData に足し、読み書き・14
   日で捨てる関数・開いているダッシュボードの描き直しを作る
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-01 06:05'
-updated_date: '2026-12-01 06:06'
+updated_date: '2026-12-07 02:30'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
   - obsidian
   - notify
+  - 'review:unreviewed'
 milestone: m-39
 dependencies:
   - TASK-117
@@ -72,10 +73,48 @@ ordinal: 118000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [単体] sanitizeRead が、undefined・null・配列で {} を返し、文字列でない値の項目を捨てる（inbox.test.ts）
-- [ ] #2 [単体] withRead・withAllRead が新しいオブジェクトを返し、元のオブジェクトは変わらない
-- [ ] #3 [単体] pruneRead が、今日 2026-12-01 で 14 日前（11/17）の通知を残し 15 日前（11/16）を捨てる。年またぎ（今日 2027-01-05 で 12/22 は残り 12/21 は消える）も同じ
-- [ ] #4 [型] PluginData に notifyRead があり、main.ts の loadData が sanitizeRead で読み、saveAll が notifyRead を保存し、getRead・markRead・markAllRead がある。npm run check が終了コード 0
-- [ ] #5 [挙動] markRead・markAllRead が保存のあと開いているダッシュボードの refresh() だけを呼び、カレンダー・カンバン・ガントを描き直さない（レビューが main.ts の差分で確かめる。実機は TASK-127）
-- [ ] #6 [静的] notified・setNotified・pruneNotified と設定（MyworkSettings）が変わっておらず、npm run test:unit の全件が終了コード 0（レビュー）
+- [x] #1 [単体] sanitizeRead が、undefined・null・配列で {} を返し、文字列でない値の項目を捨てる（inbox.test.ts）
+- [x] #2 [単体] withRead・withAllRead が新しいオブジェクトを返し、元のオブジェクトは変わらない
+- [x] #3 [単体] pruneRead が、今日 2026-12-01 で 14 日前（11/17）の通知を残し 15 日前（11/16）を捨てる。年またぎ（今日 2027-01-05 で 12/22 は残り 12/21 は消える）も同じ
+- [x] #4 [型] PluginData に notifyRead があり、main.ts の loadData が sanitizeRead で読み、saveAll が notifyRead を保存し、getRead・markRead・markAllRead がある。npm run check が終了コード 0
+- [x] #5 [挙動] markRead・markAllRead が保存のあと開いているダッシュボードの refresh() だけを呼び、カレンダー・カンバン・ガントを描き直さない（レビューが main.ts の差分で確かめる。実機は TASK-127）
+- [x] #6 [静的] notified・setNotified・pruneNotified と設定（MyworkSettings）が変わっておらず、npm run test:unit の全件が終了コード 0（レビュー）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001 と同じ）:
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログのファイルに出し、終了コードと要約の行だけを読む。
+2. ファイルの編集は Edit・Write だけ。ヒアドキュメント・sed -i を使わない。
+3. 1 回に 1 つだけ変えて、関係する 1 件のテストだけ動かす。全件は完了の前に 1 回。
+4. 同じ失敗が 2 回続いたら再実行をやめ、原因を 1 行書いてから直す。3 周で直らなければ止まりの報告。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを一時フォルダで直接動かして確かめる。
+6. 目安 25 分（開始 11:28）。目安の 2 倍を過ぎたら止まりの報告。
+7. 長い出力を取り込まない。
+
+前提の確認: TASK-117 は Implemented（8d4b114。path・line あり）。notified の位置（types.ts 9 行・main.ts 53・98・231・235・242）・addDays（markdownParser calendar.ts 33 行）を確認済み。inbox.ts は無い。
+
+変えるファイル:
+- src/types.ts: PluginData に notifyRead を足す
+- src/features/inbox.ts（新）: INBOX_DAYS・sanitizeRead・withRead・withAllRead・pruneRead（純粋）
+- src/main.ts: notifyRead のフィールド・loadData の読み込み・getRead・markRead・markAllRead・refreshDashboards（開いているダッシュボードだけ）・saveAll に notifyRead
+- tests/unit/inbox.test.ts（新）
+
+確かめ方: npx vitest run tests/unit/inbox.test.ts、npm run check（終了コード）、最後に npm run test:unit。ビルドはしない。notified・setNotified・pruneNotified と設定は変えない。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+- 判断: 14 日は定数 INBOX_DAYS（設定にしない・仮定どおり）。pruneRead は通知の日付（at の先頭 10 字）と、今日から 14 日前の日（addDays）を比べ、14 日前の日は残す。
+- 判断: markRead・markAllRead は保存のあと refreshDashboards（開いているダッシュボードだけ）を呼ぶ。ほかのビューは触らない。
+- 確かめ: inbox.test.ts 8 通過（新規）・npm run check 終了コード 0・全件単体 572 通過（564＋8）。notified・setNotified・pruneNotified と設定は変えていない（main.ts の差分は saveAll の 1 行の置き換えと追加のみ）。
+- 仮定: loadData では pruneRead をかけない（捨てるのは保存のとき。task どおり）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+PluginData に notifyRead（id → 通知の日時）を足し、src/features/inbox.ts（新）に sanitizeRead・withRead・withAllRead・pruneRead と INBOX_DAYS（14）を置いた。main.ts は loadData で sanitizeRead、saveAll で保存、getRead・markRead・markAllRead を足し、保存のあと開いているダッシュボードだけを描き直す（refreshDashboards）。確かめ: inbox.test.ts 8 通過・npm run check 終了コード 0・全件単体 572 通過（前 564）。残り: 未読の計算（TASK-119）・クリック（TASK-120）は範囲の外。
+<!-- SECTION:FINAL_SUMMARY:END -->

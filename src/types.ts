@@ -7,4 +7,6 @@ export interface PluginData {
   remember: Record<string, unknown>
   /** 通知を出した記録（キー → 日時）。TASK-9 で使う */
   notified: Record<string, string>
+  /** 読んだ通知の記録（id → 通知の日時 'YYYY-MM-DDTHH:MM'）。14 日より前は保存のたびに捨てる。notified（知らせた記録）とは別 */
+  notifyRead: Record<string, string>
 }
