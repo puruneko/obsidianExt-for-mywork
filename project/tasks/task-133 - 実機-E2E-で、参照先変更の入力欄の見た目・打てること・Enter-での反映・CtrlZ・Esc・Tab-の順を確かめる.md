@@ -1,7 +1,7 @@
 ---
 id: TASK-133
 title: 実機 E2E で、参照先変更の入力欄の見た目・打てること・Enter での反映・Ctrl+Z・Esc・Tab の順を確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-07 01:50'
 updated_date: '2026-12-07 09:28'
@@ -9,7 +9,7 @@ labels:
   - obsidian
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-44
 dependencies:
   - TASK-132
@@ -139,6 +139,12 @@ created: 2026-12-07 09:23
 <!-- SECTION:FINAL_SUMMARY:END -->
 
 ## レビュー
+
+### レビュー-003（2026-12-07 18:28・M83。上が新しい）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 49f39be の差分（task の記録のみ。Plan・Final Summary の追加）。
+- まとめ: 前回の必須（Plan・Final Summary）は直った。
 
 ### レビュー-002（2026-12-07 18:25・M83。上が新しい）
 
