@@ -73,7 +73,7 @@ ordinal: 129000
 ## Final Summary
 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
-src/bridge/gantt.ts の looseRows の仮の案件（ProjectNode）に urgency: null を足した。check 終了コード 0、test:unit 38 ファイル 562 件すべて通過、build 終了コード 0。main.js・styles.css は build が生成し直したが、差分は直していない（コミットに含めない）。
+src/bridge/gantt.ts の looseRows の仮の案件（ProjectNode）に urgency: null を足した。check 終了コード 0、test:unit 39 ファイル 594 件すべて通過（実測。unit-129.log）、build 終了コード 0。main.js・styles.css は build が生成し直したが、差分は直していない（コミットに含めない）。
 <!-- SECTION:FINAL_SUMMARY:END -->
 
 ## レビュー
