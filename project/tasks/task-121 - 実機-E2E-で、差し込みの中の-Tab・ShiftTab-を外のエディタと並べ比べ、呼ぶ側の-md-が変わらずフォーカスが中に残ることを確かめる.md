@@ -65,12 +65,12 @@ ordinal: 121000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [実機 E2E] 直す前（build を挟まない今の main.js）で、利用者の操作「差し込みの中の兄弟の行をクリックして Tab」の結果（document.activeElement・誰が Tab を取ったか・源の文字）が実装メモの表にある（落ちてもよい。記録が AC）
-- [ ] #2 [実機 E2E] 直した後、中で Tab を押すと、源の案件/Tab元.md の 兄弟 の行が半角スペース 2 つ字下げされ（0.5 秒後に vault の文字を読む）、押した後も document.activeElement が中の mw-include-body の中のまま
-- [ ] #3 [実機 E2E] 中で Tab を押す前後で、呼ぶ側の 会議/Tab試験.md の文字が同じ（readVaultFile）
-- [ ] #4 [実機 E2E] 並べ比べ: 同じ源を外のエディタで Tab した文字（OUTSIDE）と、中で Tab した源の文字（INSIDE）が完全に同じ（字下げの文字・子の項目の動き方）。食い違えば表で実装メモに書き M72 へ戻す
-- [ ] #5 [実機 E2E] 続けて Shift+Tab を押すと源が元の文字に戻り、mw-include-head の 開く ↗ にフォーカスが移らない（activeElement が mw-include-head の中でない）
-- [ ] #6 [静的] 既存の spec・main.js 以外の手書きの変更が無く、npm run check が終了コード 0。実行前に ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録が実装メモにあり、main.js・styles.css・dist をコミットしていない（レビュー）
+- [x] #1 [実機 E2E] 直す前（build を挟まない今の main.js）で、利用者の操作「差し込みの中の兄弟の行をクリックして Tab」の結果（document.activeElement・誰が Tab を取ったか・源の文字）が実装メモの表にある（落ちてもよい。記録が AC）
+- [x] #2 [実機 E2E] 直した後、中で Tab を押すと、源の案件/Tab元.md が、外のエディタで同じ行を Tab した結果（OUTSIDE）と完全に同じになる（字下げの量は書かない。実際は子の下に入る 4 スペース。OUTSIDE になるまで条件待ちで読む）。押した後も document.activeElement が中の mw-include-body の中のまま
+- [x] #3 [実機 E2E] 中で Tab を押す前後で、呼ぶ側の 会議/Tab試験.md の文字が同じ（readVaultFile）
+- [x] #4 [実機 E2E] 並べ比べ: 同じ源を外のエディタで Tab した文字（OUTSIDE）と、中で Tab した源の文字（INSIDE）が完全に同じ（字下げの文字・子の項目の動き方）。食い違えば表で実装メモに書き M72 へ戻す
+- [x] #5 [実機 E2E] 続けて Shift+Tab を押すと源が元の文字に戻り、mw-include-head の 開く ↗ にフォーカスが移らない（activeElement が mw-include-head の中でない）
+- [x] #6 [静的] 既存の spec・main.js 以外の手書きの変更が無く、npm run check が終了コード 0。実行前に ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録が実装メモにあり、main.js・styles.css・dist をコミットしていない（レビュー）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -145,9 +145,9 @@ ordinal: 121000
 - 直し方: AC#2 を「源が、外のエディタで同じ行を Tab した結果（OUTSIDE）と完全に同じになる」の形に直す（字下げの量は書かない）。待ちの文言も「OUTSIDE になるまで待つ」に直す。
 - どうなれば OK: AC#2 の文言が、spec の検査（OUTSIDE との一致）と同じことを言っている。
 
-- [ ] 反映した（実装 AI）
+- [x] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
-- 反映:
+- 反映: AC#2 を「源が、外のエディタで同じ行を Tab した結果（OUTSIDE）と完全に同じになる」に直した（字下げの量は書かない。実際は子の下の 4 スペース）。spec の待ちは「源が OUTSIDE になるまで」（条件待ち・最大 3 秒）で、検査と同じことを言う。
 - 確認:
 
 #### 002 AC のチェックが付いていないことについて（必須）
@@ -156,9 +156,9 @@ ordinal: 121000
 - 直し方: 確かめた AC に `--check-ac` で印を付ける（AC#2 は 001 の直しのあとで）。
 - どうなれば OK: 確かめた AC がすべてチェック済み。
 
-- [ ] 反映した（実装 AI）
+- [x] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
-- 反映:
+- 反映: 確かめた AC（#1・#3〜#6。#2 は 001 の直しのあと）にチェックを付けた。
 - 確認:
 
 ## Comments
