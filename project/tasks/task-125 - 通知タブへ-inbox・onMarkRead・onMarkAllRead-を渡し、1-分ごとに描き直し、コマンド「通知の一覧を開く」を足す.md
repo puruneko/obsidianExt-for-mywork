@@ -4,7 +4,7 @@ title: 通知タブへ inbox・onMarkRead・onMarkAllRead を渡し、1 分ご�
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 08:39'
+updated_date: '2026-12-07 08:41'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
@@ -71,6 +71,29 @@ ordinal: 125000
 - [x] #5 [静的] onOpen の startNowTick が、印が変わったときだけ refresh() を呼び、閉じると止まる。既存の 4 つのタブの VM・コールバック・reorder・statusbar.ts が変わっていない
 - [x] #6 [静的] npm run check と npm run test:unit の全件が終了コード 0。着手前の dashboard の dist の確かめ（grep -c の値と ls -l の時刻）が実装メモにある。ビルド・実機 E2E は動かしていない（実機は TASK-127）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログに出し、終了コードと要約の行だけを読む。
+2. 編集は Edit・Write だけ。
+3. 1 回に 1 つだけ変え、関係する 1 件だけ動かす。
+4. 同じ失敗が 2 回続いたら、再実行をやめ、原因を 1 行書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. date で開始時刻を確かめ、目安を書く。目安の 2 倍で止まりの報告を書く。
+7. 長い出力をそのまま取り込まない。
+
+目安 60 分（開始 17:00 頃）
+
+計画:
+- 前提確認: dashboard dist（onMarkRead 1・InboxVM 2・'inbox' 1・時刻 11:15）、startNowTick（now-tick.ts）、open-dashboard の位置、plugin.getRead・markRead・markAllRead（main.ts）。
+- src/bridge/dashboard.ts: toInboxVM（InboxData → InboxVM）と inboxSignature（id:status の印）を足す。
+- src/obsidian/views/DashboardView.ts: buildProps に inbox・onMarkRead・onMarkAllRead（通知は narrow で絞らない）。onOpen で startNowTick → tickInbox（印が変わったときだけ refresh）。markRead は一覧から id を引いて plugin.markRead(id, at)。markAllRead は未読の全部。
+- src/bridge/commands.ts・src/obsidian/commands.ts: open-inbox（名前「通知の一覧を開く」・hotkey なし）。
+- 単体: bridge-dashboard.test.ts（toInboxVM・inboxSignature）・commands.test.ts（open-inbox の 1 件）。
+- ビルドはしない。npm run check と npm run test:unit（全件）。1 コミット。
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
