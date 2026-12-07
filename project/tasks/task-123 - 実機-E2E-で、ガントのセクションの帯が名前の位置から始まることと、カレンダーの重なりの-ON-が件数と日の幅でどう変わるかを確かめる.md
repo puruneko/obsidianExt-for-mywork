@@ -1,10 +1,10 @@
 ---
 id: TASK-123
 title: 実機 E2E で、ガントのセクションの帯が名前の位置から始まることと、カレンダーの重なりの ON が件数と日の幅でどう変わるかを確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-01 06:08'
-updated_date: '2026-12-07 08:11'
+updated_date: '2026-12-07 08:36'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -12,7 +12,7 @@ labels:
   - e2e
   - gantt
   - calendar
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-40
 dependencies:
   - TASK-122
@@ -138,7 +138,7 @@ ordinal: 123000
 - どうなれば OK: Final Summary があり、AC と対応する。
 
 - [x] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
 - 反映: Final Summary を追加した（下の「## Final Summary」。実装・件数・AC との対応・weekly の 6de4f7a を含む）。
 - 確認:
 
@@ -149,7 +149,7 @@ ordinal: 123000
 - どうなれば OK: 確かめた AC がすべてチェック済み。
 
 - [x] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
 - 反映: AC の確認済みの印を、#1〜#6 にすべて付けた（#7 は前からチェック済み）。
 - 確認:
 
@@ -160,7 +160,7 @@ ordinal: 123000
 - どうなれば OK: AC の文言と表の値が一致する。
 
 - [x] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
 - 反映: AC#5 の参照を「TASK-55 後の calendar の値（上限は日の幅 95px 以下で 1、96px 以上で 2）」に直した。TASK-54 の表は TASK-55 で変わったと明記した。
 - 確認:
 
@@ -170,13 +170,19 @@ ordinal: 123000
 - 直し方: 境界を `>=` にするか、コメントを直す。
 
 - [x] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
 - 反映: 境界を揃えた。コメントを「今日以降の最初の 11/30（今日が 11/30 より後なら翌年）」に直し、判定は今日が 11/30 のとき同じ年（`>`）。
 - 確認:
 
 #### 記録（合否に数えない）: 全件の失敗 19 件（M77・M83 で対応）
 
 - 失敗 19 件は、AC#7 の扱い（coordinator 指示）のとおり、合否に数えていない。weekly は 6de4f7a で通ったので、残りは 18 件（4 ファイル）。
+
+### レビュー-002（2026-12-07 17:36・M76）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 01f4b82 の差分（Final Summary の追加・AC のチェック・AC#5 の参照の直し・weekly の境界のコメントと判定。weekly.e2e.ts は 1 行の比較の直し）。
+- まとめ: 前回の必須 001〜003 は直った。任意 004（境界）は、判定を `>` にして揃えたので直った。
 
 ## Comments
 
@@ -197,4 +203,3 @@ created: 2026-12-07 08:09
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 ガントのセクションの帯を、名前の位置から右端までに変えたことを実機で確かめ、場面 3 を 3a〜3e に置き換えた（gantt-section.e2e.ts・8 passing）。カレンダーの重なりは、件数 2〜5 × 日の幅 71・114・157px × OFF・ON の表を calendar-overlap-matrix.e2e.ts で作った（2 passing）。OFF は全部「＋n」0。ON の上限は 71px で 1、114・157px で 2 で、TASK-55 後の calendar の値と一致（TASK-54 の 144 以上で 3 は TASK-55 で変わった）。設定の説明に、表で確かめた 1 文を足した（src/obsidian/setting-tab.ts）。weekly の期待値は時刻依存だったので、今日から決まる年にした（6de4f7a・weekly 5 passing）。単体 589 件（通過）。全件（M76 の最後）は 385 通過・19 失敗で、失敗は M77・M83 で対応（AC#7）。
 <!-- SECTION:FINAL_SUMMARY:END -->
-
