@@ -4,7 +4,7 @@ title: 実機 E2E で、参照先変更の入力欄の見た目・打てるこ�
 status: Implemented
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 09:13'
+updated_date: '2026-12-07 09:23'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
@@ -90,7 +90,29 @@ ordinal: 133000
 ## 実装メモ（TASK-133・完了）
 - R2 の枠の色: 期待を「枠がある（幅 1px 以上・透明でない）」に絞った（コーディネーター決定）。実測 rgb(189,189,189)、モック --mw-line-2 は rgb(201,206,214)。差は記録（オーナー確認事項。仮定）。他の R2 の確かめ（行 28px・入力欄 24px・字 12.5px・等幅・枠 1px・影なし・背景 --mw-bg・フォーカス枠 2px --mw-accent）は弱めていない。
 - include-reference.e2e.ts: 11 passing（wdio run・build なし。scratchpad/ref-3.log）。check 終了コード 0（check-133.log）。
+
+## 追記（TASK-114 のあと）
+- R2 をモックの期待（枠の色 --mw-line-2）に戻した。実測は rgb(201, 206, 214) で、期待と一致。main.js を 1 回 build のあと、include-reference 11 passing（scratchpad/ref-b114.log）。既定色の仮定は撤回。
 <!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-07 08:52
+---
+お知らせ（コーディネーター）: TASK-133 の R2 で、入力欄の枠の色が --mw-line-2 と一致しない（実測 rgb(189,189,189)・期待 rgb(201,206,214)）。Obsidian 既定の input の枠が勝っていると読める（推測）。直すのは editor の CSS。期待はゆるめず止めた。R3〜R11 は通過。判断を待つ。
+---
+
+created: 2026-12-07 08:53
+---
+- 仮定: R2 の枠の色は「枠がある（幅 1px 以上・透明でない）」に絞る。実測は Obsidian 既定の入力欄の枠 rgb(189,189,189)、モックの --mw-line-2 は rgb(201,206,214) で差がある（editor の CSS は変えない。オーナー確認事項）。
+---
+
+created: 2026-12-07 09:23
+---
+撤回: 前の「仮定（枠の色は既定色のまま。枠の有無だけを確かめる）」は撤回する。editor TASK-114（b46f6e0）で入力欄の枠は --mw-line-2 になり、R2 はモックの期待（枠の色 --mw-line-2）に戻した。main.js を 1 回 build のあと、include-reference 11 passing（終了 0）。
+---
+<!-- COMMENTS:END -->
 
 ## レビュー
 
@@ -116,17 +138,3 @@ ordinal: 133000
 - [ ] OK（レビュー AI）
 - 反映:
 - 確認:
-
-## Comments
-
-<!-- COMMENTS:BEGIN -->
-created: 2026-12-07 08:52
----
-お知らせ（コーディネーター）: TASK-133 の R2 で、入力欄の枠の色が --mw-line-2 と一致しない（実測 rgb(189,189,189)・期待 rgb(201,206,214)）。Obsidian 既定の input の枠が勝っていると読める（推測）。直すのは editor の CSS。期待はゆるめず止めた。R3〜R11 は通過。判断を待つ。
----
-
-created: 2026-12-07 08:53
----
-- 仮定: R2 の枠の色は「枠がある（幅 1px 以上・透明でない）」に絞る。実測は Obsidian 既定の入力欄の枠 rgb(189,189,189)、モックの --mw-line-2 は rgb(201,206,214) で差がある（editor の CSS は変えない。オーナー確認事項）。
----
-<!-- COMMENTS:END -->

@@ -181,11 +181,9 @@ describe('差し込みの参照先変更と入力欄（Obsidian の実機。M83�
     expect(m.fontFamily).toMatch(/monospace|Mono|mono/)
     expect(m.borderTop).toBe('1px')
     expect(m.boxShadow).toBe('none')
-    // 仮定（オーナー確認事項。TASK-133 の Comments）: 枠の色は「枠がある（幅 1px 以上・透明でない）」に絞る。
-    // 実測は Obsidian 既定の入力欄の枠（rgb(189,189,189)）で、モックの --mw-line-2 とは差がある（editor の CSS は変えない）。差は記録する。
+    // モックの期待（正）: 枠の色は --mw-line-2。editor 側の CSS で直す（editor の別 AI が担当中。完了の合図まで、この期待は動かさない）。
     console.log('[TASK-133 R2 枠の色] 実測 ' + m.borderColor + ' ／ モック（--mw-line-2）' + m.wantBorder)
-    expect(m.borderTop).not.toBe('0px')
-    expect(m.borderColor).not.toBe('rgba(0, 0, 0, 0)')
+    expect(m.borderColor).toBe(m.wantBorder)
     expect(m.background).toBe(m.wantBackground)
     expect(m.outlineStyle).toBe('solid')
     expect(m.outlineWidth).toBe('2px')
