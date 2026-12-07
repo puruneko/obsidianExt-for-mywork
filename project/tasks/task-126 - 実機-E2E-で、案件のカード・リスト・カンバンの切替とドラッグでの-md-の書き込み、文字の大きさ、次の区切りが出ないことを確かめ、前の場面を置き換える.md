@@ -1,17 +1,17 @@
 ---
 id: TASK-126
 title: 実機 E2E で、案件のカード・リスト・カンバンの切替とドラッグでの md の書き込み、文字の大きさ、次の区切りが出ないことを確かめ、前の場面を置き換える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 08:41'
+updated_date: '2026-12-07 09:13'
 labels:
   - 'implementationDifficulty:6'
   - 'reviewDifficulty:6'
   - obsidian
   - e2e
   - dashboard
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-41
 dependencies:
   - TASK-125
@@ -154,7 +154,13 @@ ordinal: 126000
 - 直し方: 同じ操作の後で、既知の変化（例: 次のレーンへ動かした結果）を待ってから、変わらないことを読む。
 - どうなれば OK: 固定の待ちがなくなる、または理由が書かれる。
 
-- [ ] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
-- 反映:
-- 確認:
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 906657b。`## Final Summary` を書いた。日付エラーの確かめは weekly.e2e.ts の「＋区切りを置く」の場面に移し、番兵（同じ窓で正しい日付が書けること）を足した。003 の固定の待ちは、任意として残す。
+- 確認: 2026-12-07 18:13 に、weekly.e2e.ts の場面（エラーの表示・md 不変・番兵）と Final Summary を読んで確かめた。
+
+### レビュー-002（2026-12-07 18:13・M77）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 906657b の差分（weekly.e2e.ts の日付エラーの場面 1 件・Final Summary）。
+- まとめ: 前回の必須（日付エラーの確かめ・Final Summary）は直った。日付エラーの場面は番兵つきで、置き換えの弱まりを補っている。003 は任意のまま。
