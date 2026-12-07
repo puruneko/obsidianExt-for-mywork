@@ -3,15 +3,15 @@ id: TASK-131
 title: >-
   main.js を 1 回作り、落としの実機 E2E（external-drop.e2e.ts）を、ヘルパーが開かない・Ctrl+Z 1
   回で戻る形に置き換える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 09:17'
+updated_date: '2026-12-07 09:25'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:4'
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-44
 dependencies:
   - TASK-130
@@ -143,6 +143,12 @@ external-drop.e2e.ts を、日時ヘルパーの自動表示と取り消しを�
 
 ## レビュー
 
+### レビュー-002（2026-12-07 18:25・M83。上が新しい）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 3465246 の差分（task の記録のみ。Plan・Final Summary の追加）。
+- まとめ: 前回の必須（Plan・Final Summary の節）は直った。
+
 ### レビュー-001（2026-12-07 18:13・M83）
 
 - 判定: 不合格（OK になっていない必須 1 件）
@@ -155,7 +161,7 @@ external-drop.e2e.ts を、日時ヘルパーの自動表示と取り消しを�
 - 直し方: 目安と開始時刻の行を含む Implementation Plan と、Final Summary（件数・AC との対応・置き換え表の要点）を書く。
 - どうなれば OK: 2 つの節があり、AC と対応する。
 
-- [ ] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
-- 反映:
-- 確認:
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 3465246。`## Implementation Plan` と `## Final Summary` を書いた。
+- 確認: 2026-12-07 18:25 に、2 つの節があり AC と対応することを読んで確かめた。
