@@ -6,7 +6,7 @@ title: >-
 status: Implemented
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 09:13'
+updated_date: '2026-12-07 09:17'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
@@ -88,6 +88,25 @@ ordinal: 131000
 - [x] #10 [確認] 実装メモに、上の置き換えの表（旧の場面 → 新の場面）が 1 行ずつあり、場面の数が前より減っていない。`external-drop.e2e.ts` が 1 回で終了コード 0
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログに出し、終了コードと要約の行だけを読む。
+2. 編集は Edit・Write だけ。
+3. 1 回に 1 つだけ変え、関係する 1 件だけ動かす。
+4. 同じ失敗が 2 回続いたら、再実行をやめ、原因を 1 行書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. date で開始時刻を確かめ、目安を書く。目安の 2 倍で止まりの報告を書く。
+7. 長い出力をそのまま取り込まない。
+
+計画（記録の補完の時点で書く。実作業は完了済み）:
+- 最初に 1 回だけ build（特例）し、main.js を作る。
+- external-drop.e2e.ts の場面を、表（旧 → 新）どおりに書き換える（TASK-78 の 8 場面・TASK-79 の 12 場面を同じ数に保つ）。
+- 日時ヘルパーの自動表示と Esc の取り消しをやめた仕様（TASK-130）に合わせ、Ctrl+Z・1.5 秒の不表示・Ctrl+Shift+Space（@実施日時 の行の末尾）で確かめる。
+- wdio run で 1 回（build は作り直さない）。npm run check。1 コミット。
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -115,6 +134,12 @@ ordinal: 131000
 - 実機: external-drop.e2e.ts 20 passing（wdio run・build は 1 回目だけ）。npm run check 0（check-131.log）。
 - 場面の数: 20（前と同じ）。
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+external-drop.e2e.ts を、日時ヘルパーの自動表示と取り消しをやめた仕様に置き換えた（20 件を同じ数に保つ）。落としたあとは、エディタが前に出て、1.5 秒の間ヘルパーが開かず、Ctrl+Z 1 回で戻る。Ctrl+Shift+Space（@実施日時 の行の末尾）でヘルパーが開き、Enter で決められる。main.js は、この task の最初に 1 回だけ作った（build 終了 0・error 0）。wdio run で 20 passing、npm run check 終了 0。
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## レビュー
 
