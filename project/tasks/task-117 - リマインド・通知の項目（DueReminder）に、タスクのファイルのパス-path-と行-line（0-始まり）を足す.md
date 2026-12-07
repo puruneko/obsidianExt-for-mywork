@@ -1,16 +1,16 @@
 ---
 id: TASK-117
 title: リマインド・通知の項目（DueReminder）に、タスクのファイルのパス path と行 line（0 始まり）を足す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-01 06:05'
-updated_date: '2026-12-07 02:28'
+updated_date: '2026-12-07 02:37'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:2'
   - obsidian
   - notify
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-39
 dependencies: []
 references:
@@ -100,3 +100,11 @@ ordinal: 117000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 DueReminder に path（Vault の中のパス）と line（タスクの題の行・0 始まり）を足し、通知・リマインドの push の 2 か所で入れた。markNotified・id・並び・dueReminders の選び方は変えていない。既存の単体の期待 5 か所に path・line を足し、新しい 2 件（2 つ目のタスクの通知・リマインド）を足した。確かめ: reminders.test.ts 26 通過・npm run check 終了コード 0・npm run test:unit 564 通過（基準 562 ＋ 2）。残り: クリックの処理（TASK-120）・既読（TASK-118）・未読の一覧（TASK-119）は範囲の外。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 11:36・M75）
+
+- 判定: 合格（必須 0 件・任意 0 件）
+- 見たもの: 差分 8d4b114（reminders.ts の型と push の 2 か所・reminders.test.ts）。AC #1〜#4 を 1 件ずつ。`npx vitest run tests/unit/reminders.test.ts` 終了コード 0（現在 28 件通過。117 の時点の 26 件に TASK-120 の 2 件が増えた）。`npm run check` 終了コード 0。`item.line` は markdownParser の `line.index`（0 始まり）。既存の期待の変更は path・line の追加だけで、消した・弱めた期待はない。
+- まとめ: 期待（_その他.md の 5・繰り返しの a.md の 0・2 つ目のタスクの 1）が AC どおり。id・並び・notified・markNotified は変わっていない。
