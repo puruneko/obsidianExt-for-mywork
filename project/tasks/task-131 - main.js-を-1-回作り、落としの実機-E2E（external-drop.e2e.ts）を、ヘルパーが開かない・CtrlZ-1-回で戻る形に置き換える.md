@@ -6,12 +6,12 @@ title: >-
 status: Implemented
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 08:47'
+updated_date: '2026-12-07 09:13'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:4'
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-44
 dependencies:
   - TASK-130
@@ -115,3 +115,22 @@ ordinal: 131000
 - 実機: external-drop.e2e.ts 20 passing（wdio run・build は 1 回目だけ）。npm run check 0（check-131.log）。
 - 場面の数: 20（前と同じ）。
 <!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 18:13・M83）
+
+- 判定: 不合格（OK になっていない必須 1 件）
+- 見たもの: 0a3d3e0 の差分（`tests/obs-e2e/external-drop.e2e.ts`・task）。場面の数は 16 → 16 で同じ（`it(` の数）。ヘルパーの確かめは「ヘルパー 0 個（開かない）」に置き換わっている。`pickerStaysClosed`（1.5 秒のあいだ、ヘルパーが 1 個でも開けば即座に throw）、`undoOnce`（Ctrl+Z 1 回）、`openPickerByKey`（Ctrl+Shift+Space）を読んだ。旧「Esc で戻る」は、自動で開かない仕様に合わせて消し、置き換え表がある。build は `t131-build.log` でエラー 0・完了。
+- まとめ: 確かめは弱まっていない（ヘルパーが開かないことを、待ちの中で連続して見る）。記録の節が無い（001）。
+
+#### 001 Implementation Plan と Final Summary の節が無いことについて（必須）
+
+- 問題: task に `## Implementation Plan` と `## Final Summary` の節が無い（Implementation Notes のみ）。
+- 直し方: 目安と開始時刻の行を含む Implementation Plan と、Final Summary（件数・AC との対応・置き換え表の要点）を書く。
+- どうなれば OK: 2 つの節があり、AC と対応する。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
