@@ -186,24 +186,26 @@ describe('差し込みをソースモードで見る（Obsidian の実機。M83�
     expect(Math.abs((m.headHeight ?? 0) - 22)).toBeLessThanOrEqual(1)
   })
 
-  // 仮定（オーナー確認事項。TASK-132 の Comments）: ソースモードの囲みの行の背景は、Obsidian 既定のコードブロック背景（rgb(250,250,250)）のまま許容する。
-  // 背景の一致は期待から外した（囲みでない行とは違って見えてよい）。ここでは、囲みの 3 行が外の行として文字で見えることだけを確かめる。
-  it('N4（囲みの行の見え方）：囲みの 3 行（```include・[[…]]・```）が、外の行として文字で見える（背景は Obsidian 既定のまま。仮定）', async () => {
-    const r = await browser.execute((js: string) => {
+  // モックの期待（正）: 囲みの 3 行の背景は、囲みでない行（前の行）と同じ（薄い囲みの背景が付かない）。
+  // editor 側の CSS で直す（editor の別 AI が担当中。完了の合図まで、この期待は動かさない）。
+  it('N4（囲みの行の見た目）：囲みの 3 行の背景色が、囲みでない「前の行」と同じ（薄い囲みの背景が付かない）', async () => {
+    const bg = await browser.execute((js: string) => {
       const lines = eval(js) as HTMLElement[]
-      const texts = lines.map((x) => (x.textContent ?? '').trim())
-      const bgOf = (s: string) => {
-        const l = lines.find((x) => (x.textContent ?? '').trim() === s || (s === '[[ソース元' && (x.textContent ?? '').trim().startsWith('[[ソース元')))
+      const of = (t: (s: string) => boolean) => {
+        const l = lines.find((x) => t((x.textContent ?? '').trim()))
         return l ? getComputedStyle(l).backgroundColor : null
       }
-      return { texts, open: bgOf('```include'), ref: bgOf('[[ソース元'), close: bgOf('```') }
+      return {
+        before: of((s) => s === '前の行'),
+        open: of((s) => s === '```include'),
+        ref: of((s) => s.startsWith('[[ソース元')),
+        close: of((s) => s === '```'),
+      }
     }, outerLineJs())
-    // 背景は記録だけ（期待にしない）
-    console.log('[TASK-132 N4 記録（背景は期待にしない）] ' + JSON.stringify({ open: r.open, ref: r.ref, close: r.close }))
-    expect(r.texts).toContain('```include')
-    expect(r.texts.some((t) => t.startsWith('[[ソース元#元の案件#タスク]]'))).toBe(true)
-    expect(r.texts).toContain('```')
-    expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
+    console.log('[TASK-132 N4] ' + JSON.stringify(bg))
+    expect(bg.open).toBe(bg.before)
+    expect(bg.ref).toBe(bg.before)
+    expect(bg.close).toBe(bg.before)
   })
 
   it('N5（往復）：Ctrl+Q を 2 回押して LP → ソース → LP と戻っても、部品は毎回 1 個で、中身（元のタスク）が出る', async () => {

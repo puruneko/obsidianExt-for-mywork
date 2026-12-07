@@ -4,7 +4,7 @@ title: 実機 E2E で、ソースモードの差し込みの部品の位置・�
 status: Implemented
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 09:13'
+updated_date: '2026-12-07 09:23'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
@@ -100,7 +100,24 @@ ordinal: 132000
 - 新規 tests/obs-e2e/include-source.e2e.ts: 8 passing（wdio run・build なし。scratchpad/src-3.log）。N1〜N8 の内容は前の記録どおり。
 - 置き換え（include-mode 場面 1（ソースモード）・include-head 場面 1 のボタン高さ）は前の記録どおり（10 passing・6 passing）。
 - 静的: npm run check 終了コード 0（check-132.log）。
+
+## 追記（TASK-114 のあと）
+- N4 をモックの期待（背景なし）に戻した。editor TASK-114（b46f6e0）のあと、main.js を 1 回 build（終了 0・error 0）、include-source 8 passing（scratchpad/src-b114.log）。既定色の仮定は撤回。
 <!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-07 08:50
+---
+- 仮定: ソースモードの囲みの行（囲みの開始・指定・閉じ）の背景は Obsidian 既定のコードブロック背景（rgb(250,250,250)）のまま許容する（オーナー確認事項。コーディネーター決定 (b)）。N4 は、囲みの文字が外の行として見えることと md が変わらないことに絞った。AC #4 の背景の一致は期待から外した（理由: 囲みの閉じの行は Obsidian が既定でコードブロックとして描く）。
+---
+
+created: 2026-12-07 09:23
+---
+撤回: 前の「仮定（ソースモードの囲みの行の背景は Obsidian 既定のまま許容）」は撤回する。editor TASK-114（b46f6e0）で囲みの背景は消え、N4 はモックの期待（囲みの行の背景は囲みでない行と同じ）に戻した。ext の build（main.js を 1 回）のあと、include-source.e2e.ts は 8 passing（終了 0）。
+---
+<!-- COMMENTS:END -->
 
 ## レビュー
 
@@ -127,12 +144,3 @@ ordinal: 132000
 - [ ] OK（レビュー AI）
 - 反映:
 - 確認:
-
-## Comments
-
-<!-- COMMENTS:BEGIN -->
-created: 2026-12-07 08:50
----
-- 仮定: ソースモードの囲みの行（囲みの開始・指定・閉じ）の背景は Obsidian 既定のコードブロック背景（rgb(250,250,250)）のまま許容する（オーナー確認事項。コーディネーター決定 (b)）。N4 は、囲みの文字が外の行として見えることと md が変わらないことに絞った。AC #4 の背景の一致は期待から外した（理由: 囲みの閉じの行は Obsidian が既定でコードブロックとして描く）。
----
-<!-- COMMENTS:END -->
