@@ -97,3 +97,21 @@ tags:
 - **実装の注意**: 実機 E2E は 1 ファイルずつ・同時に動かさない・`main.js` は TASK-140 の最初の 1 回だけ作り直す。E2E で見つけた製品の不具合は、直さず `## コミュニケーション` に書く。確認手順は 170 番台（別の計画 AI の 161〜169 と重ねない）。
 - **完了の条件**: 3 つの task が Done。`pickup.e2e.ts` が単独で 0 failing。全件の実機 E2E を最後に 1 回（落ちた既知の spec は理由つき）。確認手順に項目 170〜178。
 - **レビューで見ること**: E2E が本当に `@pickup` の文字を見ている・`meeting.e2e.ts`・`folders.e2e.ts` の置き換えで主張が弱まっていない（対応表）・確認手順の既存の項目が変わっていない・署名。
+
+### M94 include 内を Obsidian の埋め込みエディタに（ext 側。m-47）
+
+- **目的**: markdownEditor の口 `EditorHost.createEmbeddedEditor?`（editor M86。契約は editor の doc-21 の 3.1、実機で測った手順は editor の doc-34 の 2・4 章）を `ObsidianEditorHost` が実装し、include の中でも外と同じ Obsidian の編集機能（ライブプレビュー・`[[` の候補・Ctrl+Z・ホットキー）を使えるようにする。
+- **issue と順**: TASK-142（口の実装）→ TASK-143（ソースモード）→ TASK-144（実機 E2E 1 本）。
+- **難易度**: 実装 4・3・4／レビュー 4・3・4。推奨モデル: Sonnet 5.5（medium・low・medium）。
+- **決めたこと**:
+  - 処理は `src/obsidian/embedded-editor.ts`（新規）に置き、`editor-host.ts` の `createEmbeddedEditor` は呼ぶだけ（unit で Obsidian なしに feature detect を確かめるため）。
+  - `app.embedRegistry.embedByExtension.md` が関数でない・TFile が無い・作る途中で例外のときは `null`（markdownEditor 自前の中のエディタに戻る。古い Obsidian・非公開 API の変更への退路）。
+  - 保存（`requestSave`・`save`）は空にする。元のファイルへの書き戻しは markdownEditor の `syncWithSource` だけ。
+  - `dispose` は 1 回だけ `embed.unload()` → `view.destroy()`。
+  - `setSourceMode(on)` は `editMode.sourceMode = on` ＋空の dispatch。`readSourceMode` は埋め込みの編集欄でも `editorLivePreviewField` を読む（外のエディタの答えは変えない）。
+  - `nestedKeymap` は口の編集欄には渡されないので触らない。
+- **仮定**:
+  - 仮定-M94-1: 口は同期で `view` を返す必要があるが、`loadFile()` は非同期。TASK-142 の最初に実機の使い捨て確認で、同期で `editMode.editor.cm` が得られるかを確かめ、結果を実装メモに書く（得られなければ呼び出し側の契約との食い違いとして `## コミュニケーション` に書き、`null` 退路で進める）。
+  - 仮定-M94-2: `[[` の候補と Tab の同一性は実機で安定して確かめられる範囲だけ TASK-144 に入れ、入れない分は確認手順の候補とする。
+- **完了の条件**: 3 つの task が Done。`include-embedded.e2e.ts` が単独で 0 failing。`npm run check`・`npm run test:unit` が 0。全件の実機 E2E を最後に 1 回。
+- **レビューで見ること**: 口が無い・null のときの退路・保存が止まっていること・`dispose` が 1 回・外のエディタの `readSourceMode` が変わっていない・E2E が元のファイルの範囲を実際に読んでいること・署名。
