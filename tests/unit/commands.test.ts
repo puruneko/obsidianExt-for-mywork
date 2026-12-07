@@ -33,6 +33,12 @@ describe('コマンドの表（doc-20 の 1.3）', () => {
     expect(new Set(COMMAND_DEFS.map((d) => d.name)).size).toBe(COMMAND_DEFS.length)
   })
 
+  it('AC3（TASK-125）：通知の一覧を開く（open-inbox）は名前「通知の一覧を開く」・scope app・ホットキーなし', () => {
+    const def = COMMAND_DEFS.find((d) => d.id === 'open-inbox')
+    expect(def).toMatchObject({ name: '通知の一覧を開く', scope: 'app' })
+    expect(def!.hotkey).toBeUndefined()
+  })
+
   it('既定のキーが、mywork のコマンドの間でぶつかっていない', () => {
     const keys = COMMAND_DEFS.filter((d) => d.hotkey).map((d) => hotkeyId(d.hotkey!))
     expect(new Set(keys).size).toBe(keys.length)

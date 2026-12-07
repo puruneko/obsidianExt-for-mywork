@@ -7,7 +7,9 @@ import { ScopeController } from '../scope-controller'
 import type { EditorView } from '@codemirror/view'
 import { parseDocument, renumberPriorities, resolveUnknown, setProperty, setState, type QueryConditions, type Urgency } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
-import { conditionsFromVM, folderOf, mergeFolderOrder, parseTaskKey, projectKey, shownBoardOf, toBoardVM, toMyViewVM, toNowVM, toWeeklyVM, urgencyRaw } from '../../bridge/dashboard'
+import { conditionsFromVM, folderOf, inboxSignature, mergeFolderOrder, parseTaskKey, projectKey, shownBoardOf, toBoardVM, toInboxVM, toMyViewVM, toNowVM, toWeeklyVM, urgencyRaw } from '../../bridge/dashboard'
+import { inboxOf } from '../../features/inbox'
+import { startNowTick } from '../now-tick'
 import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
 import { applyToFile, readCurrentText } from '../apply'
 import { clearSchedules, pickDayFor } from '../carry-ops'
@@ -60,6 +62,9 @@ export class MyworkDashboardView extends ItemView {
     return 'layout-dashboard'
   }
 
+  /** 通知の一覧の印（前回描いたときの値）。1 分ごとの確かめで、変わったときだけ描き直す（TASK-125） */
+  private inboxSig = ''
+
   async onOpen(): Promise<void> {
     this.contentEl.addClass('mw-dashboard-host')
     // 1 段上の「対象」の行（ビューの部品の外。4 つのタブに共通）。部品の入れ物は、その下の bar.body に作る（TASK-52）
@@ -68,6 +73,8 @@ export class MyworkDashboardView extends ItemView {
     this.stopWatching = this.plugin.index.onChange(() => this.refresh())
     this.stopFile = this.scopeCtl.watchFile(() => this.refresh())
     this.refresh()
+    // 1 分ごと（分の境目にそろえる）。時刻をまたぐと「これから」が「未読」に変わるので、通知の印を確かめる。ビューを閉じると止まる
+    startNowTick(this, () => this.tickInbox())
   }
 
   async onClose(): Promise<void> {
@@ -129,6 +136,9 @@ export class MyworkDashboardView extends ItemView {
     const now = toNowVM(index, clock, plugin.settings)
     const myView = toMyViewVM(index, clock, plugin.settings, this.working)
     const weekly = toWeeklyVM(index, clock, plugin.settings)
+    // 通知は「対象」で絞らない（見落とさないための面。仮定）。既読の記録は plugin.getRead()
+    const inboxData = inboxOf(index, clock, plugin.getRead())
+    this.inboxSig = inboxSignature(inboxData)
     const groupByFolder = plugin.settings.dashboard.groupByFolder
     const narrowed = sc === 'all' ? board : narrowBoardVM(board, index, sc, clock)
     // フォルダごとにまとめるとき：フォルダの名前の順 → その中は今の並び。並べ替えはまとめの中だけで、受け取りは reorder（TASK-72）
@@ -147,6 +157,9 @@ export class MyworkDashboardView extends ItemView {
         void plugin.saveAll()
         this.refresh()
       },
+      inbox: toInboxVM(inboxData),
+      onMarkRead: (id: string) => void this.markRead(id),
+      onMarkAllRead: () => void this.markAllRead(),
       memory: plugin.memory,
       renderMarkdown: (el: HTMLElement, md: string, sourcePath: string) => {
         void MarkdownRenderer.render(this.app, md, el, sourcePath, this)
@@ -285,6 +298,27 @@ export class MyworkDashboardView extends ItemView {
       // 書き換えがなくても・失敗しても、カードの見た目を今の値に戻す（部品は、受けた側が並びを差し替えるまで、動かしたカードを戻さない）
       this.refresh()
     }
+  }
+
+  /** 1 分ごと：通知の印が変わったときだけ描き直す */
+  private tickInbox(): void {
+    const data = inboxOf(this.plugin.index.index, this.plugin.host.getClock(), this.plugin.getRead())
+    if (inboxSignature(data) !== this.inboxSig) this.refresh()
+  }
+
+  /** 既読にする：通知の行の id を今の一覧から引いて記録する（一覧にない id は何もせず描き直す） */
+  private async markRead(id: string): Promise<void> {
+    const data = inboxOf(this.plugin.index.index, this.plugin.host.getClock(), this.plugin.getRead())
+    const entry = [...data.today, ...data.older].find((e) => e.id === id)
+    if (entry) await this.plugin.markRead(entry.id, entry.at)
+    else this.refresh()
+  }
+
+  /** 全部既読にする：今の一覧の未読の全部を記録する（未読がなければ何もしない） */
+  private async markAllRead(): Promise<void> {
+    const data = inboxOf(this.plugin.index.index, this.plugin.host.getClock(), this.plugin.getRead())
+    const list = [...data.today, ...data.older].filter((e) => e.status === 'unread').map((e) => ({ id: e.id, at: e.at }))
+    if (list.length > 0) await this.plugin.markAllRead(list)
   }
 
   /** 区切りを置く：名前と日付を聞き、案件の「## タスク」の最後に足す */

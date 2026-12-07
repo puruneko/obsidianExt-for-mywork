@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, boardRow, projectStatus, statusCopyText, boardHint, type Clock } from 'mywork-md-parser'
-import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, projectTaskRefs, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM, urgencyRaw } from '../../src/bridge/dashboard'
+import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, projectTaskRefs, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM, urgencyRaw, toInboxVM, inboxSignature } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
 
 const clock: Clock = { today: '2026-11-10', now: '2026-11-10T10:40' }
@@ -251,6 +251,32 @@ describe('TASK-106：案件の priority・counts・props・preview', () => {
     expect(make('').urgency).toBeNull()
     expect(make('- @緊急度: 急ぎ\n').urgency).toBeNull()
     expect(make('- @緊急度: 高\n').props!.some((r) => r.name === '緊急度')).toBe(false)
+  })
+
+  it('AC1（通知）: toInboxVM は target を { path, line } にし、project は案件のある項目だけ持つ。unreadCount と status はそのまま。空は空の形', () => {
+    const data = {
+      today: [
+        { id: 'a', kind: 'remind' as const, title: '確認', at: '2026-11-10T09:00', path: '案件/a.md', line: 3, status: 'unread' as const, project: '新基幹' },
+        { id: 'b', kind: 'notify' as const, title: '連絡', at: '2026-11-10T08:00', path: '会議/b.md', line: 5, status: 'read' as const },
+      ],
+      older: [{ id: 'c', kind: 'remind' as const, title: '昨日の分', at: '2026-11-09T18:00', path: '案件/c.md', line: 1, status: 'unread' as const }],
+      unreadCount: 2,
+    }
+    const vm = toInboxVM(data)
+    expect(vm.unreadCount).toBe(2)
+    expect(vm.today[0]).toEqual({ id: 'a', kind: 'remind', title: '確認', at: '2026-11-10T09:00', target: { path: '案件/a.md', line: 3 }, project: '新基幹', status: 'unread' })
+    expect('project' in vm.today[1]).toBe(false)
+    expect(vm.today[1].status).toBe('read')
+    expect(vm.older[0].target).toEqual({ path: '案件/c.md', line: 1 })
+    expect(toInboxVM({ today: [], older: [], unreadCount: 0 })).toEqual({ today: [], older: [], unreadCount: 0 })
+  })
+
+  it('AC2（通知）: inboxSignature は id:status を , で連ねる（今日・昨日以前の順）。空は ""。status が変わると文字も変わる', () => {
+    const base = { today: [{ id: 'a', kind: 'remind' as const, title: 'x', at: '2026-11-10T09:00', path: 'p.md', line: 0, status: 'unread' as const }], older: [{ id: 'b', kind: 'notify' as const, title: 'y', at: '2026-11-09T09:00', path: 'q.md', line: 0, status: 'unread' as const }], unreadCount: 2 }
+    expect(inboxSignature(base)).toBe('a:unread,b:unread')
+    expect(inboxSignature({ today: [], older: [], unreadCount: 0 })).toBe('')
+    const read = { ...base, today: [{ ...base.today[0], status: 'read' as const }], unreadCount: 1 }
+    expect(inboxSignature(read)).not.toBe(inboxSignature(base))
   })
 
   it('AC3（緊急度）: urgencyRaw は high・mid・low を 高・中・低 にし、無し（null）は null（行を消す）', () => {

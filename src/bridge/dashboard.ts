@@ -33,6 +33,8 @@ import {
   type VaultIndex,
 } from 'mywork-md-parser'
 import { buildTree, type TreeLine } from 'svelte-dashboard-lib'
+import type { InboxItemVM, InboxVM } from 'svelte-dashboard-lib'
+import type { InboxData, InboxEntry } from '../features/inbox'
 import type {
   BoardVM,
   ConditionKey,
@@ -248,6 +250,25 @@ export function projectProps(index: VaultIndex, p: ProjectNode, clock: Clock): P
 /** カンバンの緊急度（高・中・低・無し）を md の `@緊急度` の文字にする。無し（null）は行を消す */
 export function urgencyRaw(level: Urgency | null): string | null {
   return level === null ? null : URGENCY_MD[level]
+}
+
+/** 通知の一覧（features/inbox の InboxData）を、ダッシュボードの VM にする（項目の値はそのまま。project は案件のある項目だけ） */
+export function toInboxVM(data: InboxData): InboxVM {
+  const item = (e: InboxEntry): InboxItemVM => ({
+    id: e.id,
+    kind: e.kind,
+    title: e.title,
+    at: e.at,
+    target: { path: e.path, line: e.line },
+    ...(e.project ? { project: e.project } : {}),
+    status: e.status,
+  })
+  return { today: data.today.map(item), older: data.older.map(item), unreadCount: data.unreadCount }
+}
+
+/** 通知の一覧の「印」（今日・昨日以前の id と状態を , で連ねる）。1 分ごとに、これが変わったときだけ描き直す */
+export function inboxSignature(data: InboxData): string {
+  return [...data.today, ...data.older].map((e) => `${e.id}:${e.status}`).join(',')
 }
 
 /** 行の文字（前後の空白と頭の `- ` を除く。表示の整形だけ） */

@@ -1,15 +1,17 @@
 ---
 id: TASK-125
 title: 通知タブへ inbox・onMarkRead・onMarkAllRead を渡し、1 分ごとに描き直し、コマンド「通知の一覧を開く」を足す
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
+updated_date: '2026-12-07 08:14'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - dashboard
   - notify
+  - 'review:unreviewed'
 milestone: m-41
 dependencies:
   - TASK-124
@@ -62,10 +64,26 @@ ordinal: 125000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [単体] toInboxVM が InboxData を InboxVM に変え、target が { path, line }・project がある項目にだけ project・unreadCount と status がそのまま。空のデータは { today: [], older: [], unreadCount: 0 }（bridge-dashboard.test.ts）
-- [ ] #2 [単体] inboxSignature が id:status を連ねた文字（'a:unread,b:unread'）を返し、空で ''、status が変わると文字が変わる
-- [ ] #3 [単体] COMMAND_DEFS に open-inbox（名前 通知の一覧を開く・scope app・hotkey なし）があり、commands.test.ts の id・名前が重複しない件が通る（件数を固定で見る件があれば 1 件足した形に直し、前 → 後を実装メモに書く）
-- [ ] #4 [静的] DashboardView の buildProps が inbox・onMarkRead・onMarkAllRead を渡し、onMarkRead が inboxOf の結果から id を引いて plugin.markRead(id, at) を、onMarkAllRead が未読の全部で plugin.markAllRead を呼ぶ。通知は narrow*VM で絞っていない（レビューが差分で確かめる）
-- [ ] #5 [静的] onOpen の startNowTick が、印が変わったときだけ refresh() を呼び、閉じると止まる。既存の 4 つのタブの VM・コールバック・reorder・statusbar.ts が変わっていない
-- [ ] #6 [静的] npm run check と npm run test:unit の全件が終了コード 0。着手前の dashboard の dist の確かめ（grep -c の値と ls -l の時刻）が実装メモにある。ビルド・実機 E2E は動かしていない（実機は TASK-127）
+- [x] #1 [単体] toInboxVM が InboxData を InboxVM に変え、target が { path, line }・project がある項目にだけ project・unreadCount と status がそのまま。空のデータは { today: [], older: [], unreadCount: 0 }（bridge-dashboard.test.ts）
+- [x] #2 [単体] inboxSignature が id:status を連ねた文字（'a:unread,b:unread'）を返し、空で ''、status が変わると文字が変わる
+- [x] #3 [単体] COMMAND_DEFS に open-inbox（名前 通知の一覧を開く・scope app・hotkey なし）があり、commands.test.ts の id・名前が重複しない件が通る（件数を固定で見る件があれば 1 件足した形に直し、前 → 後を実装メモに書く）
+- [x] #4 [静的] DashboardView の buildProps が inbox・onMarkRead・onMarkAllRead を渡し、onMarkRead が inboxOf の結果から id を引いて plugin.markRead(id, at) を、onMarkAllRead が未読の全部で plugin.markAllRead を呼ぶ。通知は narrow*VM で絞っていない（レビューが差分で確かめる）
+- [x] #5 [静的] onOpen の startNowTick が、印が変わったときだけ refresh() を呼び、閉じると止まる。既存の 4 つのタブの VM・コールバック・reorder・statusbar.ts が変わっていない
+- [x] #6 [静的] npm run check と npm run test:unit の全件が終了コード 0。着手前の dashboard の dist の確かめ（grep -c の値と ls -l の時刻）が実装メモにある。ビルド・実機 E2E は動かしていない（実機は TASK-127）
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-125）
+- 着手前の確かめ: dashboard dist（types.d.ts）: onMarkRead 1・InboxVM 2・'inbox' 1。時刻 12-07 11:15（TASK-40 のコミット 11:14 の後）。startNowTick は src/obsidian/now-tick.ts 24 行（CalendarView 99 行が使う）。open-dashboard は bridge/commands.ts 54 行・obsidian/commands.ts 89 行。inboxOf は features/inbox.ts 86 行。plugin.getRead・markRead・markAllRead は main.ts 245〜257 行。
+- 変えた所: src/bridge/dashboard.ts（toInboxVM・inboxSignature を足す。import は svelte-dashboard-lib の型と features/inbox の型）、src/obsidian/views/DashboardView.ts（buildProps に inbox・onMarkRead・onMarkAllRead。通知は narrow で絞らない。onOpen で startNowTick → tickInbox。印が変わったときだけ refresh。markRead は一覧から id を引いて plugin.markRead(id, at)。markAllRead は未読の全部を plugin.markAllRead）、src/bridge/commands.ts と src/obsidian/commands.ts（open-inbox・通知の一覧を開く・hotkey なし・openDashboard('inbox')）。
+- テスト: bridge-dashboard.test.ts に toInboxVM と inboxSignature、commands.test.ts に open-inbox の 1 件を足した（件数を固定で見る件は無い。前 → 後の置き換えは無し）。
+- 結果: npm run check 終了コード 0（check-125.log）。npm run test:unit 39 files・594 passed（終了コード 0。unit-125.log）。ビルドも実機もしていない。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+通知タブの配線（InboxVM・既読の 2 操作・1 分ごとの描き直し（印が変わったときだけ））と、コマンド「通知の一覧を開く」（open-inbox）を足した。単体 594 件・check 0。実機は TASK-127。
+<!-- SECTION:FINAL_SUMMARY:END -->
