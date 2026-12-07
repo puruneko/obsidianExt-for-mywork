@@ -144,7 +144,11 @@ describe('週次タブと週報を書き出す', () => {
       ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
       return null
     })
-    await browser.waitUntil(async () => ((await readVaultFile(PROJECT)) ?? '').includes('- 週次の区切り\n  - @期限: 2026-11-30'), { timeout: 5000, interval: 200, timeoutMsg: '区切りが書かれない' })
+    // 入れる日は「11/30」。今日より後の最初の 11/30 になる（今日が 11/30 より後なら翌年）。年は今日の日付から決める
+    const clock = await today()
+    const year = Number(clock.slice(0, 4)) + (clock.slice(5) > '11-30' ? 1 : 0)
+    const due = `${year}-11-30`
+    await browser.waitUntil(async () => ((await readVaultFile(PROJECT)) ?? '').includes(`- 週次の区切り\n  - @期限: ${due}`), { timeout: 5000, interval: 200, timeoutMsg: '区切りが書かれない' })
   })
 
   it('わからない を右クリックして「解決にする」で、md の「わからない」が「わかった」になる', async () => {
