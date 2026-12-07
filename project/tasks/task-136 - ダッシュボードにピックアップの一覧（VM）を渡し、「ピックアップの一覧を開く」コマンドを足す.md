@@ -4,7 +4,7 @@ title: ダッシュボードにピックアップの一覧（VM）を渡し、�
 status: Implemented
 assignee: []
 created_date: '2026-12-07 15:29'
-updated_date: '2026-12-07 16:09'
+updated_date: '2026-12-07 16:12'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'

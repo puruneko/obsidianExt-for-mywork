@@ -4,7 +4,7 @@ title: ピックアップの並べ替え（@pickup の振り直し）と ✕（@
 status: Implemented
 assignee: []
 created_date: '2026-12-07 15:30'
-updated_date: '2026-12-07 16:10'
+updated_date: '2026-12-07 16:12'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
