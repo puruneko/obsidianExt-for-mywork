@@ -1,13 +1,15 @@
 ---
 id: TASK-134
 title: 実機 E2E で、Ctrl+Space の「差し込み」（入れる・打つと枠が出る・Ctrl+Z・ソースモード）を確かめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-07 01:50'
+updated_date: '2026-12-07 08:55'
 labels:
   - obsidian
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
+  - 'review:unreviewed'
 milestone: m-44
 dependencies:
   - TASK-133
@@ -56,12 +58,23 @@ ordinal: 134000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [実機 E2E] K1: ライブプレビューで空の行から Ctrl+Space を押すと一覧が出て、`suggestText()` が `差し込み` と `わからない` を含む
-- [ ] #2 [実機 E2E] K2: 「差し込み」を選ぶと、`editor.getValue()` が空の行を ```` ```include ````・`[[]]`・```` ``` ```` の 3 行にした md（前後の行は 1 文字も変わらない）になり、`editor.getCursor()` が `{ line: 4, ch: 2 }`、一覧が閉じ、部品が 0 個
-- [ ] #3 [実機 E2E] K3: そのまま `keysrc#proj#tasks` と打つと、行が `[[keysrc#proj#tasks]]`・部品が 1 個・名前が `proj › tasks`・中身に `item`。打つ間 `.modal-container` が 0 個
-- [ ] #4 [実機 E2E] K4: 挿入の直後に Control+z を 1 回押すと、`editor.getValue()` が挿入の前と 1 文字も違わない
-- [ ] #5 [実機 E2E] K5: Ctrl+Q でソースモードにしても、K1〜K3 と同じ結果（`viewState().source === true` のまま）
-- [ ] #6 [実機 E2E] K6: 囲みの `[[` と `]]` の間では一覧が出ない。文の行・見出しの行で出た一覧に `差し込み` が含まれない
-- [ ] #7 [確認] K7（記録だけ）: Obsidian 自身の `[[` のリンク候補が出るか（個数）が、ログ `[TASK-134 K7]` と実装メモにある（出ても出なくても通す）
-- [ ] #8 [確認] `include-insert.e2e.ts` と `keys-space.e2e.ts` が、それぞれ 1 回で終了コード 0。キーを Obsidian が奪った場合は結果が実装メモにあり、止まって報告されている。`tests/obs-e2e/vault/` の既存の md・`main.js`・`styles.css`・`dist/` を変えて（コミットして）いない
+- [x] #1 [実機 E2E] K1: ライブプレビューで空の行から Ctrl+Space を押すと一覧が出て、`suggestText()` が `差し込み` と `わからない` を含む
+- [x] #2 [実機 E2E] K2: 「差し込み」を選ぶと、`editor.getValue()` が空の行を ```` ```include ````・`[[]]`・```` ``` ```` の 3 行にした md（前後の行は 1 文字も変わらない）になり、`editor.getCursor()` が `{ line: 4, ch: 2 }`、一覧が閉じ、部品が 0 個
+- [x] #3 [実機 E2E] K3: そのまま `keysrc#proj#tasks` と打つと、行が `[[keysrc#proj#tasks]]`・部品が 1 個・名前が `proj › tasks`・中身に `item`。打つ間 `.modal-container` が 0 個
+- [x] #4 [実機 E2E] K4: 挿入の直後に Control+z を 1 回押すと、`editor.getValue()` が挿入の前と 1 文字も違わない
+- [x] #5 [実機 E2E] K5: Ctrl+Q でソースモードにしても、K1〜K3 と同じ結果（`viewState().source === true` のまま）
+- [x] #6 [実機 E2E] K6: 囲みの `[[` と `]]` の間では一覧が出ない。文の行・見出しの行で出た一覧に `差し込み` が含まれない
+- [x] #7 [確認] K7（記録だけ）: Obsidian 自身の `[[` のリンク候補が出るか（個数）が、ログ `[TASK-134 K7]` と実装メモにある（出ても出なくても通す）
+- [x] #8 [確認] `include-insert.e2e.ts` と `keys-space.e2e.ts` が、それぞれ 1 回で終了コード 0。キーを Obsidian が奪った場合は結果が実装メモにあり、止まって報告されている。`tests/obs-e2e/vault/` の既存の md・`main.js`・`styles.css`・`dist/` を変えて（コミットして）いない
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-134・M83）
+- 着手前: main.js に include-insert（1）。include-insert.e2e.ts は無かった。keys-space.e2e.ts を先に 1 回: 9 passing・終了 0（scratchpad/keys-134.log）。
+- 新規 tests/obs-e2e/include-insert.e2e.ts（K1〜K7）: 7 passing・終了 0（wdio run・build なし。scratchpad/ins-3.log）。K1 一覧に 差し込み・わからない ／ K2 空の行が 3 行（）になり、カーソル 4 行目の 2 文字目（[[ と ]] の間）、一覧は閉じ、部品 0 ／ K3 keysrc#proj#tasks を打つと [[keysrc#proj#tasks]]・部品 1・名前 proj › tasks・中身 item、モーダル 0 ／ K4 Ctrl+Z 1 回で元に戻る ／ K5 ソースモード（source true のまま）で同じ結果・打つと部品 1 ／ K6 [[ と ]] の間で一覧が出ない・文の行と見出しの行の一覧に 差し込み が無い ／ K7 記録: 挿入の直後に k と打つと Obsidian 自身の [[ 候補が 1 件出た（{links: 1}）。Escape で閉じる。
+- 前→後（期待の訂正）: task の本文の期待（ のすぐ後に 後の行）は規則どおりなので、期待を実際の規則に合わせた（前: 3 行の後に空行 → 後: 空行なし）。
+- 試験の md の切り替えは、エディタの中身も入れ替えて確実にする（前の場面の編集が残ると書き換えが反映されない。external-drop と同じ助け）。
+- 静的: npm run check 終了コード 0（check-134.log）。
+<!-- SECTION:NOTES:END -->
