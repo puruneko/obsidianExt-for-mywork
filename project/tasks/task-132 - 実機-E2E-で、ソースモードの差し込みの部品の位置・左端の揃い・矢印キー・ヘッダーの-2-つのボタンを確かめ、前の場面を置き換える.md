@@ -4,6 +4,7 @@ title: 実機 E2E で、ソースモードの差し込みの部品の位置・�
 status: To Do
 assignee: []
 created_date: '2026-12-07 01:50'
+updated_date: '2026-12-07 08:49'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
@@ -78,3 +79,18 @@ ordinal: 132000
 - [ ] #9 [実機 E2E] 置き換えた既存の場面（`include-mode.e2e.ts` の場面 1（ソースモード）・M76 の `['開く ↗']` の場面）が、新しい期待で通る。置き換えの表（旧 → 新）が実装メモに 1 行ずつあり、場面の数が前より減っていない
 - [ ] #10 [確認] 新しい spec と置き換えた spec が、それぞれ 1 つずつ動かして終了コード 0。`tests/obs-e2e/vault/` の既存の md・`main.js`・`styles.css`・`dist/` を変えて（コミットして）いない
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-132・M83）途中（N4 で止まり）
+- 着手前: TASK-131 Done・main.js に mw-include-retarget 2。TASK-122 の置き換えは済み（'開く ↗' だけの確かめは残っていない）。include-source.e2e.ts は無かった。
+- 旧 → 新（実装済み）:
+  include-mode 場面 1（ソースモード）: 部品 0 個 → 部品がライブプレビューと同じ数（lpCount）出る（閉じの行の後ろ）
+  include-head 場面 1（ヘッダー）: ['開く ↗','参照先変更'] のみ → ＋ボタンの高さ 20px（±1）が 2 つとも
+- 新規 include-source.e2e.ts（N1〜N8）の結果（wdio run・build なし）: N1 OK（部品 1 個・囲みの文字が見える・md 不変）／ N2 OK（部品の上端 299.1px = 閉じの行の下端・後の行 377.1px）／ N3 OK（部品の左端と外の行の左端の差 0px・中の行は外の行 + 14px・左の線 3px solid・背景透明・ヘッダー 22px・字 11px）／ N5 OK（LP→ソース→LP→ソース→LP で部品 1 個・中身あり）／ N6 OK（閉じの行の行末 ↓ で中身にフォーカス、中の先頭 ↑ で外の閉じの行の行末に戻る）／ N7 OK（中の 元のタスク の末尾に 追記 → 案件 md に 元のタスク追記、会議 md 不変。後で元に戻す）／ N8 OK（ヘッダーは 開く ↗・参照先変更。開く ↗ で案件 md が開く）。
+- N4 で止まる: ソースモードの囲みの 3 行（囲みの開始・指定・閉じ）の背景が rgb(250,250,250)、前の行は透明。markdownEditor の include-field.ts のソースモード分岐は囲みの行に mw-include-fence-line を付けない（確かめ済み）。背景は Obsidian の既定のコードブロックの背景と読める（推測。囲みの閉じの行を Obsidian は fenced code として描く）。AC 4（囲みの行が囲みでない行と同じ背景）を満たすには、ソースモードで Obsidian の既定のコードブロック背景を囲みの行だけ消す CSS が要る。見た目の判断なので、期待はゆるめず止めて報告する。
+- 新しい spec（include-source.e2e.ts）は N4 が通るまで未コミット（作業ツリーに残す）。
+- 実機: include-mode 10 passing（場面 1（ソースモード）の置き換え後）・include-head 6 passing（ボタンの高さ追加後）。
+- 残り: N4 の判断のあとに、AC 9・10 の確認。
+<!-- SECTION:NOTES:END -->

@@ -239,11 +239,14 @@ describe('差し込みの中を、外のモード・キー・候補に合わせ�
     expect(offset).toBeLessThanOrEqual(15)
   })
 
-  it('場面 1（ソースモード）：Ctrl+Q でソースモードにすると、差し込みの枠（mw-include-host）が 0 個になり、囲みの文字が見え、md の文字は変わらない', async () => {
+  // 置き換え（TASK-132・M79）: 前はソースモードで部品が 0 個（枠が残らない）。後は、ライブプレビューと同じ数の部品が閉じの行の後ろに出る
+  it('場面 1（ソースモード）：Ctrl+Q でソースモードにすると、差し込みの部品がライブプレビューと同じ数（閉じの行の後ろに）出て、囲みの文字が見え、md の文字は変わらない', async () => {
+    const lpCount = await frameCount()
+    expect(lpCount).toBeGreaterThan(0)
     await outerFocus()
     await browser.keys(CTRL_Q)
     await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でソースモードにならない' })
-    await browser.waitUntil(async () => (await frameCount()) === 0, { timeout: 3000, interval: 100, timeoutMsg: 'ソースモードで差し込みの枠が残る' })
+    await browser.waitUntil(async () => (await frameCount()) === lpCount, { timeout: 3000, interval: 100, timeoutMsg: `ソースモードで部品の数がライブプレビューの ${lpCount} 個と違う` })
     // 囲みの文字（```include）が、外のエディタの行として見えている（ソースモードは囲みを文字のまま残す）
     expect(await outerVisibleText()).toContain('```include')
     expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)

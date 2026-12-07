@@ -113,6 +113,13 @@ describe('差し込みのヘッダー行（Obsidian の実機）', () => {
     })
     expect(label).toBe('元の案件 › タスク')
     expect(await headButtonTexts()).toEqual(['開く ↗', '参照先変更'])
+    // M83・TASK-132：ボタンの高さ 20px（±1）が 2 つとも
+    const btnHeights = await browser.execute(() => {
+      const head = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-head"]') as HTMLElement
+      return Array.from(head.querySelectorAll('button')).map((b) => b.getBoundingClientRect().height)
+    })
+    expect(btnHeights.length).toBe(2)
+    for (const h of btnHeights) expect(Math.abs(h - 20)).toBeLessThanOrEqual(1)
     const style = await browser.execute(() => {
       const head = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-head"]') as HTMLElement
       const cs = getComputedStyle(head)
