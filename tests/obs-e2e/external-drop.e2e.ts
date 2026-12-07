@@ -2,14 +2,17 @@ import { browser, expect } from '@wdio/globals'
 import { deleteVaultFile, openFile, writeVaultFile } from './helpers/obsidian-helpers'
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
-// エディタで選んだ文字をカレンダー・ガントへ落とす（TASK-78）。
+// エディタで選んだ文字をカレンダー・ガントへ落とす（TASK-78。M83・TASK-131 で、落としのあとの日時ヘルパーの自動表示・Esc の取消・「戻せません」の知らせを廃止した）。
 // テスト用の md は、テストの中で作って消す（Vault の md を書き換えない）。
 // エディタの選択は editor.setSelection、dragstart は .cm-content に DragEvent、落とすのはカレンダー・ガントの Shadow DOM の中へ
-// dragover・drop（text/plain を入れた DataTransfer と座標）を送る。
+// dragover・drop（text/plain を入れた DataTransfer と座標）を送る。落としたあとの取り消しは、エディタで Ctrl+Z を 1 回押す（通常の履歴）。
 const FILE = '落とし先の確かめ.md'
 const HOUR = 48 // 時間の欄の 1 時間の高さ（px。calendar の既定）
 const ACTIVE = '.workspace-leaf.mod-active'
 const BASE = ['# 落とし先の確かめ', '- [ ] 見積もりを出す', '- [ ] 資料を作る', '  - @実施日時: 2026-11-20', ''].join('\n')
+const MSG_NO_DRAG = 'エディタで文字を選んで、そのままドラッグしてください'
+const MSG_NOT_TASK = 'タスクの行を選んでください'
+const MSG_LOCKED = 'ロックされているので書けません'
 
 async function runCommand(id: string): Promise<void> {
   await browser.execute((c: string) => {
@@ -149,8 +152,8 @@ async function dropOnCalendarTime(date: string, hour: number): Promise<void> {
   await dropOn(col, pt.x, pt.y)
 }
 
-/** 日時ヘルパーの欄の値と、フォーカスのある欄が開始の日付の欄か */
-async function pickerState(): Promise<{ count: number; startDate: string; startTime: string; endTime: string; focusOnStartDate: boolean }> {
+/** 日時ヘルパーの欄の値（開いているときだけ。確かめは count が 0 のままかどうか） */
+async function pickerState(): Promise<{ count: number; startDate: string; startTime: string; endTime: string }> {
   return browser.execute(() => {
     const w = window as unknown as MwWin
     const sd = w.mwq('[data-testid="mw-picker-date"][data-row="start"]') as HTMLInputElement | null
@@ -161,17 +164,48 @@ async function pickerState(): Promise<{ count: number; startDate: string; startT
       startDate: sd?.value ?? '',
       startTime: st?.value ?? '',
       endTime: et?.value ?? '',
-      focusOnStartDate: !!sd && (sd.getRootNode() as ShadowRoot).activeElement === sd,
     }
   })
 }
 
-async function pickerClosed(): Promise<void> {
-  await browser.waitUntil(async () => (await pickerState()).count === 0, { timeout: 3000, interval: 100, timeoutMsg: 'ヘルパーが閉じない' })
+/** 日時ヘルパーが 1.5 秒のあいだ一度も開かない（落としのあとに自動で開かないことを、待ちつきで確かめる） */
+async function pickerStaysClosed(): Promise<void> {
+  const started = Date.now()
+  while (Date.now() - started < 1500) {
+    const n = (await pickerState()).count
+    if (n !== 0) throw new Error(`日時ヘルパーが開いた（${n} 個）`)
+    await browser.pause(200)
+  }
 }
 
 async function noticeTexts(): Promise<string[]> {
   return browser.execute(() => Array.from(document.querySelectorAll('.notice')).map((e) => e.textContent ?? ''))
+}
+
+/** エディタにフォーカスを置いてから、Ctrl+Z を 1 回押す（落としの 1 回の変更を戻す） */
+async function undoOnce(): Promise<void> {
+  await browser.execute((p: string) => {
+    const leaf = (window as any).app.workspace.getLeavesOfType('markdown').find((l: any) => l.view.file?.path === p)
+    ;(window as any).app.workspace.setActiveLeaf(leaf, { focus: true })
+    leaf.view.editor.cm.focus()
+    return null
+  }, FILE)
+  await browser.keys(['Control', 'z'])
+}
+
+/** 行 line の末尾にカーソルを置いてエディタにフォーカスし、Ctrl+Shift+Space（カーソルの場所の補助。@実施日時 の行で日付の欄）を押す */
+async function openPickerByKey(line: number): Promise<void> {
+  await browser.execute((p: string, l: number) => {
+    const leaf = (window as any).app.workspace.getLeavesOfType('markdown').find((l2: any) => l2.view.file?.path === p)
+    ;(window as any).app.workspace.setActiveLeaf(leaf, { focus: true })
+    const ed = leaf.view.editor
+    ed.setCursor({ line: l, ch: ed.getLine(l).length })
+    ed.cm.focus()
+    return null
+  }, FILE, line)
+  await browser.keys(['Control', 'Shift', ' '])
+  await browser.waitUntil(async () => (await pickerState()).count === 1, { timeout: 5000, interval: 100 }).catch(() => undefined)
+  expect((await pickerState()).count).toBe(1)
 }
 
 describe('エディタの文字をカレンダー・ガントへ落とす（TASK-78）', () => {
@@ -184,7 +218,6 @@ describe('エディタの文字をカレンダー・ガントへ落とす（TASK
   })
 
   after(async () => {
-    await browser.keys(['Escape'])
     await dragEnd()
     await deleteVaultFile(FILE)
   })
@@ -195,7 +228,7 @@ describe('エディタの文字をカレンダー・ガントへ落とす（TASK
     await runCommand('mywork:open-calendar')
     await waitFor(`${ACTIVE} [data-testid="cal-day"][data-date="${day}"]`)
     await dropOnCalendarTime(day, 11)
-    await browser.waitUntil(async () => (await noticeTexts()).some((t) => t.includes('エディタで文字を選んで、そのままドラッグしてください')), {
+    await browser.waitUntil(async () => (await noticeTexts()).some((t) => t.includes(MSG_NO_DRAG)), {
       timeout: 3000,
       interval: 100,
       timeoutMsg: '知らせが出ない',
@@ -204,7 +237,7 @@ describe('エディタの文字をカレンダー・ガントへ落とす（TASK
   })
 
   for (const [name, source] of [['ライブプレビュー', false], ['ソースモード', true]] as const) {
-    it(`AC2〜5：${name}。時間の欄に落とすと 30 分の @実施日時 が足され、ヘルパーが開き、文字は消えず、Esc で元に戻る`, async () => {
+    it(`AC2〜3：${name}。時間の欄に落とすと 30 分の @実施日時 が 1 行足され、エディタが前に出て、日時ヘルパーは開かず、文字は消えず、Ctrl+Z 1 回で元に戻る`, async () => {
       await reset(BASE)
       await setSource(source)
       await pick('見積もりを出す')
@@ -215,40 +248,37 @@ describe('エディタの文字をカレンダー・ガントへ落とす（TASK
       await browser.waitUntil(async () => (await fileText()) === expected, { timeout: 5000, interval: 100, timeoutMsg: `@実施日時 が書かれない（今の中身: ${await fileText()}）` })
       // エディタのタブが前に出ている
       expect(await browser.execute(() => (window as any).app.workspace.activeEditor?.file?.path)).toBe(FILE)
-      // ヘルパーが開き、開始の日付の欄にフォーカスがあり、値は書いた値
-      await browser.waitUntil(async () => (await pickerState()).count === 1, { timeout: 4000, interval: 100, timeoutMsg: 'ヘルパーが開かない' })
-      const st = await pickerState()
-      expect(st.focusOnStartDate).toBe(true)
-      expect(st.startDate.startsWith(day)).toBe(true) // 欄には曜日も付く（2026-11-26(木)）
-      expect(st.startTime).toBe('11:00')
-      expect(st.endTime).toBe('11:30')
+      // 1.5 秒のあいだ、日時ヘルパーは開かない
+      await pickerStaysClosed()
       // 選んだ文字は消えていない（足した行の差だけ違う）
       expect(await fileText()).toContain('- [ ] 見積もりを出す')
-      // 取消（Esc）で、落とす前に戻る
-      await browser.keys(['Escape'])
-      await pickerClosed()
-      expect(await fileText()).toBe(BASE)
+      // Ctrl+Z 1 回で、落とす前に戻る
+      await undoOnce()
+      await browser.waitUntil(async () => (await fileText()) === BASE, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Z で元に戻らない' })
       await dragEnd()
     })
   }
 
-  it('AC4：決定（Enter）すると @実施日時 が 1 行のまま（メタ行が増えない）', async () => {
+  it('AC5：落としたあと、Ctrl+Shift+Space で日時ヘルパーが開き、Enter で決めると @実施日時 が 1 行のまま T14:00/14:30 になる', async () => {
     await reset(BASE)
     await setSource(false)
     await pick('見積もりを出す')
     await runCommand('mywork:open-calendar')
     await waitFor(`${ACTIVE} [data-testid="cal-day"][data-date="${day}"]`)
     await dropOnCalendarTime(day, 14)
-    await browser.waitUntil(async () => (await pickerState()).count === 1, { timeout: 5000, interval: 100, timeoutMsg: 'ヘルパーが開かない' })
+    await browser.waitUntil(async () => (await fileText()).includes(`  - @実施日時: ${day}T14:00/14:30`), { timeout: 5000, interval: 100, timeoutMsg: '14 時の @実施日時 が書かれない' })
+    await pickerStaysClosed()
+    // 落としで足した @実施日時 の行（2 行目）の末尾にカーソルを置いてから、Ctrl+Shift+Space（補助は日付の行で開く）
+    await openPickerByKey(2)
     await browser.keys(['Enter'])
-    await pickerClosed()
+    await browser.waitUntil(async () => (await pickerState()).count === 0, { timeout: 3000, interval: 100, timeoutMsg: 'Enter のあと、ヘルパーが閉じない' })
     const text = await fileText()
     expect(text.split('\n').filter((l) => l.includes('@実施日時')).length).toBe(2) // 見積もり 1 つ・資料 1 つ
     expect(text).toContain(`  - @実施日時: ${day}T14:00/14:30`)
     await dragEnd()
   })
 
-  it('AC2・4：すでに @実施日時 があるタスクは、その行が置き換わり、取消で元の値に戻る', async () => {
+  it('AC4：すでに @実施日時 があるタスクは、その行が置き換わり（メタ行が増えず）、Ctrl+Z 1 回で元の値に戻る', async () => {
     await reset(BASE)
     await setSource(false)
     await pick('資料を作る')
@@ -257,14 +287,13 @@ describe('エディタの文字をカレンダー・ガントへ落とす（TASK
     await dropOnCalendarTime(day, 9)
     const replaced = BASE.replace('2026-11-20', `${day}T09:00/09:30`)
     await browser.waitUntil(async () => (await fileText()) === replaced, { timeout: 5000, interval: 100, timeoutMsg: `置き換わらない（今の中身: ${await fileText()}）` })
-    await browser.waitUntil(async () => (await pickerState()).count === 1, { timeout: 4000, interval: 100 })
-    await browser.keys(['Escape'])
-    await pickerClosed()
-    expect(await fileText()).toBe(BASE)
+    await pickerStaysClosed()
+    await undoOnce()
+    await browser.waitUntil(async () => (await fileText()) === BASE, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Z で元の値に戻らない' })
     await dragEnd()
   })
 
-  it('AC2：終日欄に落とすと、日付だけの @実施日時 が足される', async () => {
+  it('AC4：終日欄に落とすと、日付だけの @実施日時 が足され、Ctrl+Z 1 回で元に戻る', async () => {
     await reset(BASE)
     await setSource(false)
     await pick('見積もりを出す')
@@ -279,38 +308,37 @@ describe('エディタの文字をカレンダー・ガントへ落とす（TASK
     }, `${ACTIVE} [data-testid="cal-day"][data-date="${day}"]`, `${ACTIVE} [data-sec="allday"]`)
     await dropOn(`${ACTIVE} [data-sec="allday"]`, pt.x, pt.y)
     await browser.waitUntil(async () => (await fileText()).includes(`  - @実施日時: ${day}\n`), { timeout: 5000, interval: 100, timeoutMsg: `日付だけの @実施日時 が書かれない（今の中身: ${await fileText()}）` })
-    await browser.waitUntil(async () => (await pickerState()).count === 1, { timeout: 4000, interval: 100 })
-    await browser.keys(['Escape'])
-    await pickerClosed()
-    expect(await fileText()).toBe(BASE)
+    await pickerStaysClosed()
+    await undoOnce()
+    await browser.waitUntil(async () => (await fileText()) === BASE, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Z で元に戻らない' })
     await dragEnd()
   })
 
-  it('AC4：取消のとき、書いた直後から文書が変わっていれば、戻さずに知らせる', async () => {
+  it('AC6：落としたあとに間の編集をして Ctrl+Z 1 回を押すと、間の編集だけが戻り @実施日時 は残る。「戻せませんでした」の知らせは出ない', async () => {
     await reset(BASE)
     await setSource(false)
     await pick('見積もりを出す')
     await runCommand('mywork:open-calendar')
     await waitFor(`${ACTIVE} [data-testid="cal-day"][data-date="${day}"]`)
     await dropOnCalendarTime(day, 11)
-    await browser.waitUntil(async () => (await pickerState()).count === 1, { timeout: 5000, interval: 100, timeoutMsg: 'ヘルパーが開かない' })
+    await browser.waitUntil(async () => (await fileText()).includes(`@実施日時: ${day}T11:00/11:30`), { timeout: 5000, interval: 100, timeoutMsg: '落としが書かれない' })
     // 間に編集する（文書の末尾に 1 行足す）
     await browser.execute((p: string) => {
       const leaf = (window as any).app.workspace.getLeavesOfType('markdown').find((l: any) => l.view.file?.path === p)
       const cm = leaf.view.editor.cm
-      cm.dispatch({ changes: { from: cm.state.doc.length, insert: '- 間の編集\n' } })
+      cm.dispatch({ changes: { from: cm.state.doc.length, insert: '- 間の編集\n' }, userEvent: 'input.type' })
       return null
     }, FILE)
-    await browser.keys(['Escape'])
-    await pickerClosed()
+    await browser.waitUntil(async () => (await fileText()).includes('- 間の編集'), { timeout: 3000, interval: 100, timeoutMsg: '間の編集が入らない' })
+    await undoOnce()
+    await browser.waitUntil(async () => !(await fileText()).includes('- 間の編集'), { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Z で間の編集が戻らない' })
     const text = await fileText()
-    expect(text).toContain('- 間の編集')
     expect(text).toContain(`@実施日時: ${day}T11:00/11:30`)
-    await browser.waitUntil(async () => (await noticeTexts()).some((t) => t.includes('落とした日時を戻せませんでした')), { timeout: 3000, interval: 100, timeoutMsg: '戻せない知らせが出ない' })
+    expect((await noticeTexts()).some((t) => t.includes('落とした日時を戻せませんでした'))).toBe(false)
     await dragEnd()
   })
 
-  it('AC6：ガントに落としても、カレンダーと同じ結果になる（落とした位置の日付が @実施日時 に入る）', async () => {
+  it('AC7：ガントに落とすと、落とした位置の日付が @実施日時 に入り、ヘルパーは開かず、Ctrl+Z 1 回で戻る', async () => {
     await reset(BASE)
     await setSource(false)
     await pick('見積もりを出す')
@@ -332,10 +360,9 @@ describe('エディタの文字をカレンダー・ガントへ落とす（TASK
       interval: 100,
       timeoutMsg: `ガントの落としで書かれない（今の中身: ${await fileText()}、セル: ${info.start}）`,
     })
-    await browser.waitUntil(async () => (await pickerState()).count === 1, { timeout: 4000, interval: 100, timeoutMsg: 'ヘルパーが開かない' })
-    await browser.keys(['Escape'])
-    await pickerClosed()
-    expect(await fileText()).toBe(BASE)
+    await pickerStaysClosed()
+    await undoOnce()
+    await browser.waitUntil(async () => (await fileText()) === BASE, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Z で元に戻らない' })
     await dragEnd()
   })
 })
@@ -403,7 +430,6 @@ describe('書けない場合の知らせと場合分け（TASK-79）', () => {
   })
 
   after(async () => {
-    await browser.keys(['Escape'])
     await dragEnd()
     await deleteVaultFile(FILE)
   })
@@ -414,85 +440,84 @@ describe('書けない場合の知らせと場合分け（TASK-79）', () => {
     ['引用', '引用です'],
   ]
   for (const [name, text] of notTask) {
-    it(`AC1：${name}を落としても、md が変わらず、ヘルパーも開かず、「タスクの行を選んでください」が出る`, async () => {
+    it(`AC1：${name}を落としても、md が変わらず、ヘルパーも開かず、「${MSG_NOT_TASK}」が出る`, async () => {
       await reset(MIX)
       await setSource(false)
       await clearNotices()
       await pick(text)
       await dropToday11(day)
-      await expectNotice('タスクの行を選んでください')
+      await expectNotice(MSG_NOT_TASK)
       expect(await fileText()).toBe(MIX)
       expect((await pickerState()).count).toBe(0)
       await dragEnd()
     })
   }
 
-  it('AC2：ロックされたタスクを落としても、md が変わらず、ヘルパーも開かず、「ロックされているので書けません」が出る', async () => {
+  it(`AC2：ロックされたタスクを落としても、md が変わらず、ヘルパーも開かず、「${MSG_LOCKED}」が出る`, async () => {
     await reset(MIX)
     await clearNotices()
     await pick('ロックのタスク')
     await dropToday11(day)
-    await expectNotice('ロックされているので書けません')
+    await expectNotice(MSG_LOCKED)
     expect(await fileText()).toBe(MIX)
     expect((await pickerState()).count).toBe(0)
     await dragEnd()
   })
 
-  it('AC3：##raw の配下の行を落としても、md が変わらず、ヘルパーも開かず、「タスクの行を選んでください」が出る', async () => {
+  it(`AC3：##raw の配下の行を落としても、md が変わらず、ヘルパーも開かず、「${MSG_NOT_TASK}」が出る`, async () => {
     await reset(MIX)
     await clearNotices()
     await pick('生のタスク')
     await dropToday11(day)
-    await expectNotice('タスクの行を選んでください')
+    await expectNotice(MSG_NOT_TASK)
     expect(await fileText()).toBe(MIX)
     expect((await pickerState()).count).toBe(0)
     await dragEnd()
   })
 
-  it('AC4：見出し 1（会議メモ）を落とすと、見出しの直下のメタ行が書かれ、見出しの行でヘルパーが開き、取消で戻る', async () => {
+  it('AC4：見出し 1（会議メモ）を落とすと、見出しの直下のメタ行が書かれ（置き換え）、ヘルパーは開かず、カーソルは見出しの行、Ctrl+Z 1 回で戻る', async () => {
     await reset(MIX)
     await pick('11/12 会議')
     await dropToday11(day)
     const expected = MIX.replace('2026-11-12T10:00/11:30', `${day}T11:00/11:30`)
     await browser.waitUntil(async () => (await fileText()) === expected, { timeout: 5000, interval: 100, timeoutMsg: `見出しのメタ行が書かれない（今の中身: ${await fileText()}）` })
-    await browser.waitUntil(async () => (await pickerState()).count === 1, { timeout: 4000, interval: 100, timeoutMsg: 'ヘルパーが開かない' })
-    // ヘルパーは見出しの行（0 始まりの 10 行目）で開いている：カーソルがその行にある
+    await pickerStaysClosed()
+    // カーソルは見出しの行（0 始まりの 10 行目）
     expect(await browser.execute((p: string) => {
       const leaf = (window as any).app.workspace.getLeavesOfType('markdown').find((l: any) => l.view.file?.path === p)
       return leaf.view.editor.getCursor().line as number
     }, FILE)).toBe(10)
-    await browser.keys(['Escape'])
-    await pickerClosed()
-    expect(await fileText()).toBe(MIX)
+    await undoOnce()
+    await browser.waitUntil(async () => (await fileText()) === MIX, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Z で元に戻らない' })
     await dragEnd()
   })
 
-  it('AC5：複数のタスクにまたがる選択は、始まりの行のタスクにだけ書かれ、ほかは変わらない', async () => {
+  it('AC5：複数のタスクにまたがる選択は、始まりの行のタスクにだけ書かれ、ほかは変わらない（Ctrl+Z 1 回で戻る）', async () => {
     await reset(MIX)
     await pickRange('一つ目のタスク', '二つ目のタスク')
     await dropToday11(day)
     const expected = MIX.replace('- [ ] 一つ目のタスク\n', `- [ ] 一つ目のタスク\n  - @実施日時: ${day}T11:00/11:30\n`)
     await browser.waitUntil(async () => (await fileText()) === expected, { timeout: 5000, interval: 100, timeoutMsg: `始まりの行のタスクだけに書かれない（今の中身: ${await fileText()}）` })
-    await browser.keys(['Escape'])
-    await pickerClosed()
-    expect(await fileText()).toBe(MIX)
+    await pickerStaysClosed()
+    await undoOnce()
+    await browser.waitUntil(async () => (await fileText()) === MIX, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Z で元に戻らない' })
     await dragEnd()
   })
 
   for (const [name, text] of [['完了（[x]）', '終わったタスク'], ['中止（[-]）', '中止したタスク']] as const) {
-    it(`AC6：状態が${name}のタスクの行にも @実施日時 が書かれる`, async () => {
+    it(`AC6：状態が${name}のタスクの行にも @実施日時 が書かれ、Ctrl+Z 1 回で戻る`, async () => {
       await reset(MIX)
       await pick(text)
       await dropToday11(day)
       await browser.waitUntil(async () => (await fileText()).includes(`  - @実施日時: ${day}T11:00/11:30`), { timeout: 5000, interval: 100, timeoutMsg: '書かれない' })
-      await browser.keys(['Escape'])
-      await pickerClosed()
-      expect(await fileText()).toBe(MIX)
+      await pickerStaysClosed()
+      await undoOnce()
+      await browser.waitUntil(async () => (await fileText()) === MIX, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Z で元に戻らない' })
       await dragEnd()
     })
   }
 
-  it('AC7：読む画面の文字をドラッグした（記憶が空のまま）あとの落としは、「エディタで文字を選んで、そのままドラッグしてください」で何も書かない', async () => {
+  it(`AC7：読む画面の文字をドラッグした（記憶が空のまま）あとの落としは、「${MSG_NO_DRAG}」で何も書かない`, async () => {
     await reset(MIX)
     await dragEnd()
     await clearNotices()
@@ -509,12 +534,12 @@ describe('書けない場合の知らせと場合分け（TASK-79）', () => {
     })
     expect(await memory()).toBeNull()
     await dropToday11(day)
-    await expectNotice('エディタで文字を選んで、そのままドラッグしてください')
+    await expectNotice(MSG_NO_DRAG)
     await setSource(false)
     expect(await fileText()).toBe(MIX)
   })
 
-  it('分割した別のエディタのサジェストの一覧は、落としで閉じない（先の落としのヘルパーだけを閉じる）', async () => {
+  it('分割した別のエディタのサジェストの一覧は、落としで閉じない（先の落としの書き込みだけに関わる）。ヘルパーは開かない', async () => {
     const OTHER = '落とし先の別のエディタ.md'
     await writeVaultFile(OTHER, '# 別\n##\n')
     await reset(MIX)
@@ -533,10 +558,9 @@ describe('書けない場合の知らせと場合分け（TASK-79）', () => {
     await browser.waitUntil(async () => browser.execute(() => (window as unknown as MwWin).mwqa('[data-testid="mw-suggest"]').length > 0), { timeout: 3000, interval: 100, timeoutMsg: '別のエディタの候補が出ない' })
     await pick('一つ目のタスク')
     await dropToday11(day)
-    await browser.waitUntil(async () => (await pickerState()).count === 1, { timeout: 5000, interval: 100, timeoutMsg: 'ヘルパーが開かない' })
+    await browser.waitUntil(async () => (await fileText()).includes(`  - @実施日時: ${day}T11:00/11:30`), { timeout: 5000, interval: 100, timeoutMsg: '落としが書かれない' })
+    await pickerStaysClosed()
     expect(await browser.execute(() => (window as unknown as MwWin).mwqa('[data-testid="mw-suggest"]').length)).toBeGreaterThan(0)
-    await browser.keys(['Escape'])
-    await pickerClosed()
     await dragEnd()
     await browser.execute(async (o: string) => {
       const app = (window as any).app
@@ -546,22 +570,26 @@ describe('書けない場合の知らせと場合分け（TASK-79）', () => {
     await deleteVaultFile(OTHER)
   })
 
-  it('続けて落とす：ヘルパーが開いている間に別の落としが来ると、先の分が取り消されて（戻って）から、新しい落としが書かれる', async () => {
+  it('続けて 2 回落とす：2 つとも書かれ（先の分は戻らない）、ヘルパーは開かず、Ctrl+Z 1 回で後の落としだけ戻る', async () => {
     await reset(MIX)
     await setSource(false)
     await pick('一つ目のタスク')
     await dropToday11(day)
-    await browser.waitUntil(async () => (await pickerState()).count === 1, { timeout: 5000, interval: 100, timeoutMsg: 'ヘルパーが開かない' })
-    // 2 回目：別のタスクを選んで、別の時刻へ落とす（先のヘルパーは開いたまま）
+    await browser.waitUntil(async () => (await fileText()).includes(`  - @実施日時: ${day}T11:00/11:30`), { timeout: 5000, interval: 100, timeoutMsg: '1 つ目が書かれない' })
+    // 2 回目：別のタスクを選んで、別の時刻へ落とす
     await pick('二つ目のタスク')
     await runCommand('mywork:open-calendar')
     await waitFor(`${ACTIVE} [data-testid="cal-day"][data-date="${day}"]`)
     await dropOnCalendarTime(day, 15)
-    const expected = MIX.replace('- [ ] 二つ目のタスク\n', `- [ ] 二つ目のタスク\n  - @実施日時: ${day}T15:00/15:30\n`)
-    await browser.waitUntil(async () => (await fileText()) === expected, { timeout: 5000, interval: 100, timeoutMsg: `先の分が戻らない／新しい分が書かれない（今の中身: ${await fileText()}、知らせ: ${(await noticeTexts()).join('／')}、記憶: ${JSON.stringify(await memory())}、ヘルパー: ${(await pickerState()).count}）` })
-    await browser.keys(['Escape'])
-    await pickerClosed()
-    expect(await fileText()).toBe(MIX)
+    const both = MIX.replace('- [ ] 一つ目のタスク\n', `- [ ] 一つ目のタスク\n  - @実施日時: ${day}T11:00/11:30\n`).replace(
+      '- [ ] 二つ目のタスク\n',
+      `- [ ] 二つ目のタスク\n  - @実施日時: ${day}T15:00/15:30\n`,
+    )
+    await browser.waitUntil(async () => (await fileText()) === both, { timeout: 5000, interval: 100, timeoutMsg: `2 つとも書かれない（今の中身: ${await fileText()}）` })
+    await pickerStaysClosed()
+    await undoOnce()
+    const onlyFirst = MIX.replace('- [ ] 一つ目のタスク\n', `- [ ] 一つ目のタスク\n  - @実施日時: ${day}T11:00/11:30\n`)
+    await browser.waitUntil(async () => (await fileText()) === onlyFirst, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Z で後の落としだけ戻らない' })
     await dragEnd()
   })
 })
