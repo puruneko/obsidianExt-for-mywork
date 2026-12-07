@@ -3,15 +3,15 @@ id: TASK-144
 title: >-
   include 内の埋め込みエディタを Obsidian の実機 E2E 1
   本で確かめる（行クラス・太字・保存が範囲だけ・ソースモード往復・Ctrl+Z・null の退路・破棄）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-07 16:07'
-updated_date: '2026-12-07 18:35'
+updated_date: '2026-12-07 18:38'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
   - 'model:sonnet-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-47
 dependencies:
   - TASK-143
@@ -74,7 +74,7 @@ ordinal: 144000
 4. 破棄: markdownEditor は child.destroy を dispose を呼ぶだけの関数に差し替える。そのため view.destroy() では本物の destroy が呼ばれず、ViewPlugin の destroy（入れかけの書き出し）が動かない。→ EditorView の本物の destroy（prototype）を呼ぶ。
 5. 見た目: 埋め込みの右上に「元のファイルを開く」の印（.markdown-embed-link）が出て、押すと葉が元のファイルに移る。→ src/styles.css で .mw-include-body .markdown-embed-link を非表示。
 ## コミュニケーション（製品への指摘。直していない）
-- 埋め込みエディタがあると、app.workspace.activeEditor と getActiveFile() が差し込みの元のファイルになる（メモを開いただけで、フォーカスの前から）。getActiveFile() を使うコマンド・spec（helpers の openFile など）に影響しうる。全件の実機 E2E で確かめる。
+- 【直した（記録の更新。レビュー AI。2026-12-08）】埋め込みエディタがあると、app.workspace.activeEditor と getActiveFile() が差し込みの元のファイルになっていた（メモを開いただけで、フォーカスの前から）。c4775a6 の guardActiveEditor（埋め込みの activeEditor の代入を捨てる。プラグインを止めるとき releaseActiveEditorGuard で戻す）で直した。全件の実機 E2E（63 ファイル通過）で確かめた。
 - ファイル（葉）を閉じたとき、入れかけ（0.5 秒以内）の変更は、埋め込みでも自前の中のエディタでも書き出されない（外のエディタごと消えて範囲を引き直せない。markdownEditor 側の既知の挙動）。AC5 は、外のエディタが生きている間の破棄（差し込みの指定の書き換え）で確かめた。
 - 場面の対応: task の AC#4 の「保存が範囲だけ」→ AC2、AC#5（ソースモード往復）→ AC4、AC#5（Ctrl+Z）→ AC3、null の退路→ AC6、破棄→ AC5、行クラス・太字→ AC1・AC2。`[[` の候補と Tab は、実機で安定して確かめられないため入れていない（確認手順 183 の候補）。
 - 仮定: Ctrl+Z は、続けて打った文字をひとまとめに戻すので、**bold** が完全な形で残らないことを確かめる（全部が消えるとは限らない）。
@@ -105,3 +105,17 @@ ordinal: 144000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 tests/obs-e2e/include-embedded.e2e.ts（6 つの it）を足し、単独で 6 passing。実機で見つけた 5 つの不具合（索引の破損・全文の上書き・ソースモードの付け替え・破棄時の書き出し・埋め込みの「開く」印）を、TASK-142・143 の実装の直しとして embedded-editor.ts・index-service.ts・src/styles.css に入れた。単体 633 → 635・check 0。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-08 02:10・M94）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: d7a4b77・c4775a6・42a188d の差分（`tests/obs-e2e/include-embedded.e2e.ts` 新規（6 場面・固定の待ちなし・条件待ち 16 件）、既存 spec の置き換え 2 件）。場面は AC#1〜5 と対応する（AC1 行クラス・太字、AC2 範囲だけの書き換えと外の不変、AC3 Ctrl+Z、AC4 ソース往復（題名は AC の番号と 1 つずれている。記録の小さな差。直さない）、AC5 破棄時の書き出し、AC6 null の退路）。`editor-20261129` 場面 6 の期待は、`  - 子の一\n  - 子の二` から `- 子の一\n- 子の二` に変わった。M84 の仕様（コピーは構造の字下げ 2 つを除いて中身だけ）どおりで、配下 2 行・md 不変の確かめは残っている（合う）。`include-view` 場面 1 の Home は、「col 0」から「先頭の行で col > 0（記号の後ろ）」に変わった（Obsidian の実測の動き）。弱め: `col > 0` は正確な列を見ない（任意。次の計画で、記号の後ろの正確な列に締めてもよい）。
+- 製品の指摘（直していない）: 埋め込みの元のファイル・activeEditor（直した。c4775a6 の guardActiveEditor）・葉を閉じた時の入れかけ（`## コミュニケーション` の 2 件目）は、オーナーの確認事項として書かれている（AC#5 は外のエディタが生きている間の破棄で確かめた）。記録の古さ（1 件目が「直していない」のまま）は、レビュー AI が注記した。
+- まとめ: AC#1〜5 を満たす（AC4 の題名の番号の小さな差は、記録のみ）。合格。
+
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 対象外（合格）
+- 確認: 合格のため指摘なし。
