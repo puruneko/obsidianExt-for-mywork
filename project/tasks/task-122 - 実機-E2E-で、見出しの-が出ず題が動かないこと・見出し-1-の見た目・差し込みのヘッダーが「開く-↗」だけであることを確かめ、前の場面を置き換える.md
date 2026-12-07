@@ -75,14 +75,14 @@ ordinal: 122000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [実機 E2E] ライブプレビューで見出し 2 の行にカーソルを置いても（0.3 秒後）その行の .cm-formatting-header が DOM に無いか offsetWidth 0 で、# が見えない
-- [ ] #2 [実機 E2E] 見出し 2 の題の左端が、カーソルが別の行にあるときと置いたときで 0.5px 以内に同じで、2 秒後も動かない
-- [ ] #3 [実機 E2E] 見出し 1 の行にだけ mw-h1 が付き、背景の計算値が --mw-accent の 12% の混色で、見出し 2・3 の行には mw-h1 が無い
-- [ ] #4 [実機 E2E] Ctrl+Q のソースモードでは # が見える（.cm-formatting-header の offsetWidth が 0 より大きい）。差し込みの中の見出しの行でも、ライブプレビューで # が見えない
-- [ ] #5 [実機 E2E] 差し込みのヘッダーのボタンが 開く ↗ だけで、mw-include-toggle・mw-include-change・mw-include-choose* が 0 個、高さ 22px ±1px・字 11px
-- [ ] #6 [実機 E2E] 呼ぶ側の囲みの行にカーソルを置くと mw-include-fence-line が出て、[[…]] の文字を別の先に書き換えると mw-include-label が新しい先に変わり、Ctrl+Z で囲みの行が戻る
-- [ ] #7 [置き換え] editor-20261130.e2e.ts の場面 ⑦ と include-head.e2e.ts の場面 1〜4・6 の置き換えの対応（前 → 後・消した理由）が実装メモに表であり、消した確かめの数より新しい確かめの数が少なくなっていない（レビューが数える）
-- [ ] #8 [静的] 3 つの spec（editor-20261201・editor-20261130・include-head）が 1 つずつ単独で通り、各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録が実装メモにある。npm run check が終了コード 0
+- [x] #1 [実機 E2E] ライブプレビューで見出し 2 の行にカーソルを置いても（0.3 秒後）その行の .cm-formatting-header が DOM に無いか offsetWidth 0 で、# が見えない
+- [x] #2 [実機 E2E] 見出し 2 の題の左端が、カーソルが別の行にあるときと置いたときで 0.5px 以内に同じで、2 秒後も動かない
+- [x] #3 [実機 E2E] 見出し 1 の行にだけ mw-h1 が付き、背景の計算値が --mw-accent の 12% の混色で、見出し 2・3 の行には mw-h1 が無い
+- [x] #4 [実機 E2E] Ctrl+Q のソースモードでは # が見える（.cm-formatting-header の offsetWidth が 0 より大きい）。差し込みの中の見出しの行でも、ライブプレビューで # が見えない
+- [x] #5 [実機 E2E] 差し込みのヘッダーのボタンが 開く ↗ だけで、mw-include-toggle・mw-include-change・mw-include-choose* が 0 個、高さ 22px ±1px・字 11px
+- [x] #6 [実機 E2E] 呼ぶ側の囲みの行にカーソルを置くと mw-include-fence-line が出て、[[…]] の文字を別の先に書き換えると mw-include-label が新しい先に変わり、Ctrl+Z で囲みの行が戻る
+- [x] #7 [置き換え] editor-20261130.e2e.ts の場面 ⑦ と include-head.e2e.ts の場面 1〜4・6 の置き換えの対応（前 → 後・消した理由）が実装メモに表であり、消した確かめの数より新しい確かめの数が少なくなっていない（レビューが数える）
+- [x] #8 [静的] 3 つの spec（editor-20261201・editor-20261130・include-head）が 1 つずつ単独で通り、各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録が実装メモにある。npm run check が終了コード 0
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -146,9 +146,9 @@ ordinal: 122000
 - 直し方: 確かめた AC に `--check-ac` で印を付ける。
 - どうなれば OK: 確かめた AC がすべてチェック済み。
 
-- [ ] 反映した（実装 AI）
+- [x] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
-- 反映:
+- 反映: 確かめた AC（#1〜#8）にチェックを付けた。#8 の待ち前の確かめは、ps の式でなく pgrep -x wdio で記録した（同じ目的）。
 - 確認:
 
 #### 002 場面 9 の書き換えがプログラム操作であることについて（任意）
@@ -157,7 +157,7 @@ ordinal: 122000
 - 直し方: 冒頭の説明を直すか、場面 9 を利用者のキー操作（選んで打つ）に替える。
 - どうなれば OK: 説明と場面の入口が一致する。
 
-- [ ] 反映した（実装 AI）
+- [x] 反映した（実装 AI）
 - [ ] OK（レビュー AI）
-- 反映:
+- 反映: 冒頭の説明に、場面 9 の `[[…]]` の書き換えは editor.replaceRange（プログラムによる編集。利用者の打鍵ではない）と書き足した（include-head.e2e.ts 冒頭）。場面 9 の入口は変えていない。
 - 確認:
