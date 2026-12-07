@@ -1,16 +1,16 @@
 ---
 id: TASK-136
 title: ダッシュボードにピックアップの一覧（VM）を渡し、「ピックアップの一覧を開く」コマンドを足す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-07 15:29'
-updated_date: '2026-12-07 16:12'
+updated_date: '2026-12-07 17:33'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
   - 'model:haiku-medium'
   - 'model:nemotron-ok'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-45
 dependencies: []
 references:
@@ -108,3 +108,17 @@ ordinal: 136000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 toPickupVM（索引の @pickup を order 順に PickupVM へ。id=taskKey・題が空なら（題なし））を src/bridge/dashboard.ts に足し、DashboardView の buildProps に pickup: toPickupVM(index) を渡した（対象の絞り込みは掛けない）。コマンド open-pickup「ピックアップの一覧を開く」（scope app・キーなし）を bridge/commands.ts・obsidian/commands.ts に足し openDashboard('pickup') につないだ。単体 594 → 601 件・check 0。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-08 01:20）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 07a2d00 の差分（`src/bridge/dashboard.ts` の toPickupVM、`src/bridge/commands.ts`・`src/obsidian/commands.ts` のコマンド 1 件、`src/obsidian/views/DashboardView.ts` の 3 行、単体）。単体 `pickup` 11 passed・`bridge-dashboard` 42 passed・`commands` 13 passed（各 1 件・終了コード 0）。toPickupVM の id は `taskKey`（`<パス>#<行>`）で、137・138 の `parseTaskKey` で読み戻せる（形が合う）。題が空なら「（題なし）」。
+- 記録の確認（heredoc）: task の記録にあるヒアドキュメント違反は、コミットの差分を読んで、内容（VM の組み立て・コマンドの 1 行）に問題がないことを確かめた。結果は覆さない（記録のみ）。
+- まとめ: AC を満たす。合格。
+
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 対象外（合格）
+- 確認: 合格のため指摘なし。
