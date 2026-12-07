@@ -4,14 +4,14 @@ title: 通知タブへ inbox・onMarkRead・onMarkAllRead を渡し、1 分ご�
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 08:14'
+updated_date: '2026-12-07 08:39'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - dashboard
   - notify
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-41
 dependencies:
   - TASK-124
@@ -87,3 +87,22 @@ ordinal: 125000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 通知タブの配線（InboxVM・既読の 2 操作・1 分ごとの描き直し（印が変わったときだけ））と、コマンド「通知の一覧を開く」（open-inbox）を足した。単体 594 件・check 0。実機は TASK-127。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 17:39・M77）
+
+- 判定: 不合格（OK になっていない必須 1 件）
+- 見たもの: d114f89 の差分（`src/bridge/dashboard.ts` の `toInboxVM`・`inboxSignature`、`src/obsidian/views/DashboardView.ts` の `onOpen` の `startNowTick` → `tickInbox`・`markRead`・`markAllRead`、`open-inbox` の定義）。単体 `bridge-dashboard.test.ts` 36 passed・`commands.test.ts` 11 passed（単独・終了コード 0）。AC#4（`inboxOf` から id を引いて `plugin.markRead(id, at)`、未読の全部で `plugin.markAllRead`、絞らない）と AC#5（印が変わったときだけ `refresh()`、閉じると止まる＝既存の `startNowTick`）は、差分で一致を確かめた。
+- まとめ: 実装と単体は AC#1〜6 を満たす。`## Implementation Plan` の節が無い（001）。
+
+#### 001 Implementation Plan の節が無いことについて（必須）
+
+- 問題: task に `## Implementation Plan` の節が無い（Implementation Notes と Final Summary はある）。
+- 直し方: 目安と開始時刻の行を含む Implementation Plan を書く（記録の補完。コードは変えない）。
+- どうなれば OK: 節があり、AC と対応する。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
