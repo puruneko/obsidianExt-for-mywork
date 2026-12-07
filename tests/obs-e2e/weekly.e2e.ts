@@ -151,6 +151,38 @@ describe('週次タブと週報を書き出す', () => {
     await browser.waitUntil(async () => ((await readVaultFile(PROJECT)) ?? '').includes(`- 週次の区切り\n  - @期限: ${due}`), { timeout: 5000, interval: 200, timeoutMsg: '区切りが書かれない' })
   })
 
+  // 旧 dashboard.e2e.ts の「置く」場面にあった確かめ（TASK-126 で「置く」が表から週次へ移ったので、ここへ移す）
+  it('「＋区切りを置く」で日付が読めないと「日付を読めません」が出て、md は変わらない', async () => {
+    await openWeekly()
+    const before = (await readVaultFile(PROJECT)) as string
+    await browser.execute(() => {
+      const rows = ((window as unknown as MwWin).mwqa('[data-testid="db-weekly"][data-part="needMilestone"] [data-testid="db-weekly-row"]'))
+      const row = rows.find((r) => (r.textContent ?? '').includes('週次試験案件')) as HTMLElement
+      ;(row.querySelector('.db-add-milestone') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-milestone-name"]')), { timeout: 3000, interval: 100 })
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-name"]') as HTMLInputElement).value = '設計'
+      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-date"]') as HTMLInputElement).value = 'あした以外の謎の日'
+      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(
+      async () => browser.execute(() => ((window as unknown as MwWin).mwq('[data-testid="mw-milestone-error"]')?.textContent ?? '').includes('日付を読めません')),
+      { timeout: 3000, interval: 100, timeoutMsg: '日付が読めないのに、エラーが出ない' },
+    )
+    // 書かれていないことを確かめる。番兵: 同じ窓で正しい日付（11/30）を入れると、書けることを見る（書けないなら、窓が壊れている）
+    await browser.pause(1000)
+    expect(await readVaultFile(PROJECT)).toBe(before)
+    await browser.execute(() => {
+      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-date"]') as HTMLInputElement).value = '11/30'
+      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
+      return null
+    })
+    await browser.waitUntil(async () => ((await readVaultFile(PROJECT)) ?? '').includes('- 設計\n  - @期限:'), { timeout: 5000, interval: 200, timeoutMsg: '番兵（正しい日付）でも書かれない' })
+  })
+
   it('わからない を右クリックして「解決にする」で、md の「わからない」が「わかった」になる', async () => {
     // 前の確かめの書き込みが索引に入り、タブが描き直されたあとで開く（描き直しでメニューが消えないように）
     await waitDoc(PROJECT, '週次の区切り')

@@ -4,7 +4,7 @@ title: 実機 E2E で、案件のカード・リスト・カンバンの切替�
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 08:39'
+updated_date: '2026-12-07 08:41'
 labels:
   - 'implementationDifficulty:6'
   - 'reviewDifficulty:6'
@@ -116,7 +116,17 @@ ordinal: 126000
 - 途中で直したこと（テストの仕組み。期待は変えていない）: dashboard.e2e.ts の取っ手のドラッグ（既存）は、行が画面の外だと move target out of bounds で落ちた。取っ手を scrollIntoView してから座標を取る 1 行を足した（一度落ちた。原因＝行が画面の外。直した後 12 passing）。dashboard-views の取っ手は 1 本の操作の鎖（pause を挟む）で動かす（2 回に分けると押したままが切れて動かない）。カンバンのカードは中央（名前のボタン）を押すと動かず、カードの左下の余白を押すと動く（ボタンの上の押し始めは効かない）。
 - 実機（1 ファイルずつ・各回の前の pgrep -x wdio が 0）: dashboard-views 11 passing（npm run test:obs・build 込み）・dashboard-board 7 passing・dashboard 12 passing（取っ手の scrollIntoView の後）・weekly 5 passing。SHELF は after で元の文字に戻る（git status で Vault に差分なし）。
 - 静的: npm run check 終了コード 0（check-126.log）。
+
+## 記録の補完（M77 指摘）
+- 旧 dashboard.e2e.ts の「置く」場面にあった『日付が読めない→「日付を読めません」・md が変わらない』は、置き換え先の weekly.e2e.ts に同じ確かめとして足した（「＋区切りを置く」で 謎の日を入れ、エラーが出て、PROJECT の文字が変わらない。番兵: 同じ窓で 11/30 を入れて、書けることを見る）。単独 1 回: weekly 6 passing（ログ: scratchpad/weekly-m77.log）。
+- 任意の ⑨（固定 1 秒待ち）は、同じレーンへ離す場面の『起きない』の確かめなので、番兵を足すのは別の task（M83 の確認手順）で扱う。ここでは据え置き（1 秒の猶予）。
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+案件タブのビュー（カード・リスト・カンバン）の切替と覚え、リストの取っ手の振り直し、カンバンのレーンで @緊急度 を書く・動かす・無しへ戻す・同じレーンで変えない、文字の大きさ（.db-root と本文の一致・11px 以上・--font-text-size への追従）を実機 E2E で確かめた（dashboard-views.e2e.ts 11 件）。次の区切りの行と表の「置く」の確かめは、dashboard-board・dashboard で置き換えた。旧「置く」の『日付が読めない→エラー・md が変わらない』は weekly.e2e.ts（「＋区切りを置く」の日付が読めない場面。番兵つき・単独 6 passing）へ移した。
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## レビュー
 
