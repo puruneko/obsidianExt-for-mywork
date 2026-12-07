@@ -4,13 +4,13 @@ title: 通知の Notice と OS 通知をクリックすると、該当のタス�
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:05'
-updated_date: '2026-12-07 02:34'
+updated_date: '2026-12-07 02:37'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
   - obsidian
   - notify
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-39
 dependencies:
   - TASK-119
@@ -66,8 +66,8 @@ ordinal: 120000
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
 - [x] #1 [単体] noticeText が リマインドで「リマインド：朝会（9:00）」・通知で「通知：B に催促（15:05）」を返す（reminders.test.ts）。文字は移す前と同じ
-- [ ] #2 [静的] notifier.ts の notify が Notice の noticeEl に click・data-testid mw-notice・aria-label を付け、click で openAtLine(plugin.app, r.path, r.line) と plugin.markRead(r.id, r.at) を呼び n.hide() する（レビューが差分で確かめる）
-- [ ] #3 [静的] OS 通知の onclick が window.focus()・同じ openReminder・os.close() を呼び、Notification.permission が granted のときだけ出す今の条件が変わっていない（レビュー）
+- [x] #2 [静的] notifier.ts の notify が Notice の noticeEl に click・data-testid mw-notice・aria-label を付け、click で openAtLine(plugin.app, r.path, r.line) と plugin.markRead(r.id, r.at) を呼び n.hide() する（レビューが差分で確かめる）
+- [x] #3 [静的] OS 通知の onclick が window.focus()・同じ openReminder・os.close() を呼び、Notification.permission が granted のときだけ出す今の条件が変わっていない（レビュー）
 - [x] #4 [静的] src/styles.css に .notice.mw-notice-jump の cursor: pointer があり、新しい色の変数・--mw-* を足していない。npm run check と npm run test:unit の全件が終了コード 0
 - [ ] #5 [実機] Notice のクリックで該当の行へ移り既読になることは、実機 E2E（TASK-127 の場面 1・2）で確かめる。この task ではビルド・実機 E2E を動かさない（レビューが確かめる）
 <!-- AC:END -->
@@ -110,3 +110,28 @@ ordinal: 120000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 noticeText（文字は移す前と同じ）を reminders.ts に置き、clockText は export した。notifier.ts は Notice の noticeEl に mw-notice・aria-label・クリック（openAtLine → markRead → hide）を付け、OS 通知は onclick（window.focus → 同じ openReminder → close）を付けた。出す条件・10 秒・notified は変えていない。src/styles.css に .notice.mw-notice-jump の cursor: pointer を足した。確かめ: reminders.test.ts 28 通過・npm run check 終了コード 0・全件単体 588 通過（前 586）。クリックの実機の確かめは TASK-127（ビルドと実機 E2E はこの task でしていない）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 11:36・M75）
+
+- 判定: 不合格（必須 1 件・任意 1 件）
+- 見たもの: 差分 5dec502（notifier.ts・reminders.ts の noticeText と clockText・src/styles.css・reminders.test.ts）。AC #1〜#5 を 1 件ずつ。`npx vitest run tests/unit/reminders.test.ts` 28 件通過（終了コード 0）。`npm run check` 終了コード 0。AC #2・#3 は差分で確かめた（Notice の noticeEl に click・data-testid・aria-label。click で openAtLine → markRead → hide。OS 通知の onclick で window.focus → 同じ openReminder → close。Notification.permission の条件は変わっていない）。チェック済みにした。
+- まとめ: noticeText の文字は移す前と同じ。クリックの配線は仕様どおり。残りは AC #5 の扱い（必須）と、ジャンプが例外で失敗したときの既読（任意）。
+
+#### 001 AC #5（[実機]）が TASK-120 の AC に残っていることについて（必須）
+
+- 問題（場所と事実）: task-120 の `## Acceptance Criteria` の #5 が「[実機] Notice のクリックで該当の行へ移り既読になることは、実機 E2E（TASK-127 の場面 1・2）で確かめる。この task ではビルド・実機 E2E を動かさない」。この task の中では満たせない項目で、AC が全部チェックされないため Done にできない。
+- 根拠: doc-32 の 4 章の表は「noticeText・クリックの配線 | 単体＋レビュー | クリックの実際は実機」とし、実機は TASK-127 に分けている。
+- 直し方の案: AC #5 を削る（AC は [静的] の #2・#3 を含む 4 件にする）。実機の確かめを TASK-127 に任せる旨は、説明文か `## コミュニケーション` の注記に書く。
+- どうなれば OK: AC の一覧に [実機] の項目が無く、残りの AC がすべてチェック済み。
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+
+#### 002 ジャンプが例外で失敗したとき既読にならないについて（任意）
+
+- 問題（場所と事実）: openReminder は `await openAtLine(...)` のあとに `markRead`。openAtLine は、ファイルが無い（Notice を出して null を返す）・行が末尾を超える（丸める）場合は例外を投げず、既読になることを確かめた。しかし `leaf.openFile` が reject すると markRead に届かず、呼び出し元の `void openReminder(...)` は未処理の reject になる。task の仮定「ジャンプに失敗しても既読にする」と、この例外の場合は合わない。
+- 直し方の案: `try { await openAtLine(plugin.app, r.path, r.line) } finally { await plugin.markRead(r.id, r.at) }` にし、`void` の呼び出しには `.catch` を付ける。
+- どうなれば OK: 任意。直さなくても、null で返る失敗（ファイル無し）は既読になるので合否は変わらない。
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
