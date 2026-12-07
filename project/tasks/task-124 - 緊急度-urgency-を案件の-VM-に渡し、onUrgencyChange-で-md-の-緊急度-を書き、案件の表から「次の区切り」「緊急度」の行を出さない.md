@@ -3,16 +3,16 @@ id: TASK-124
 title: >-
   緊急度 urgency を案件の VM に渡し、onUrgencyChange で md の @緊急度
   を書き、案件の表から「次の区切り」「緊急度」の行を出さない
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 08:41'
+updated_date: '2026-12-07 09:13'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - dashboard
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-41
 dependencies:
   - TASK-123
@@ -129,7 +129,13 @@ ordinal: 124000
 - 直し方: 確かめた AC（#1〜#5）に `--check-ac` で印を付ける。#6 は TASK-126 で確かめる旨が本文にあるので、そのまま残すか、TASK-126 の記録を参照する形にする。
 - どうなれば OK: 確かめた AC がチェック済み。
 
-- [ ] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
-- 反映:
-- 確認:
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: f0124cb。AC のチェックを付けた（#1〜#6。#6 は TASK-126 の範囲と本文にある）。
+- 確認: 2026-12-07 18:13 に、AC のチェックと本文を読んで確かめた。
+
+### レビュー-002（2026-12-07 18:13・M77）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: f0124cb の差分（task の記録のみ。src・tests は変えていない）。
+- まとめ: 前回の必須（AC のチェック）は直った。
