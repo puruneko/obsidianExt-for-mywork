@@ -1,15 +1,15 @@
 ---
 id: TASK-137
 title: ピックアップの並べ替え（@pickup の振り直し）と ✕（@pickup の行を消す）を md に書く
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-07 15:30'
-updated_date: '2026-12-07 16:12'
+updated_date: '2026-12-07 17:33'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - 'model:haiku-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-45
 dependencies:
   - TASK-136
@@ -145,3 +145,17 @@ ordinal: 137000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 src/features/pickup.ts（pickupRefsOf・pickupOwnerAt）を足し、DashboardView に onPickupReorder → reorderPickups（renumberPickups をファイルごとに applyToFile）と onPickupRemove → removePickup（持ち主の @pickup を setProperty で消す。詰めない）を配線した。どちらも finally で refresh。tests/unit/pickup.test.ts 11 件。単体 601 → 612・check 0。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-08 01:20）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: e000612 の差分（`src/features/pickup.ts` の pickupRefsOf・pickupOwnerAt、`src/obsidian/views/DashboardView.ts` の reorderPickups・removePickup）。単体 `pickup` 11 passed（単独・終了コード 0）。並べ替えは `renumberPickups`（重なった数も詰める）を通し、ファイルごとに applyToFile、finally で refresh。✕ は持ち主（見出し優先）の `@pickup` 行を `setProperty(…, null)` で消し、持ち主がなければ書かない。
+- AC#5 の名前: 実物と一致する（`onPickupReorder`・`onPickupRemove`・`reorderPickups`・`removePickup` の grep 件数 4、`buildProps` の中。書き違いは直されている）。
+- まとめ: AC を満たす。合格。
+
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 対象外（合格）
+- 確認: 合格のため指摘なし。
