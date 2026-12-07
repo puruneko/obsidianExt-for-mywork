@@ -1,15 +1,15 @@
 ---
 id: TASK-139
 title: 「会議を始める」コマンド（Alt+M・新しいファイルを作る）をコマンドパレットから消す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-07 15:31'
-updated_date: '2026-12-07 16:14'
+updated_date: '2026-12-07 17:33'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
   - 'model:sonnet-low'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-46
 dependencies: []
 references:
@@ -105,3 +105,16 @@ ordinal: 139000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 start-meeting（会議を始める・Alt+M）を COMMAND_DEFS・登録・startMeeting から消した（createMeetingNote・会議の行の右クリックは残した）。単体を置き換え（624 件）。meeting.e2e.ts の該当 describe を「廃止」の 3 件に、folders.e2e.ts の AC5 を会議の行の右クリックに置き換え（各 6 passing）。spec doc-20 の Alt+M を廃止の記述に直した。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-08 01:20）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: fc404a3 の差分（`src/obsidian/commands.ts`・`src/bridge/commands.ts` の start-meeting 削除、`src/features/meeting.ts` の注釈、E2E `meeting.e2e.ts`・`folders.e2e.ts`、doc-20、単体 `commands` 13 passed・`meeting` 19 passed（各 1 件・終了コード 0））。消えた E2E は、Alt+M で件名を入れて会議ファイルを作る場面（件名・同名の ` (2)`・空の件名・キーの表）。これは廃止した機能の確かめなので、消してよい。置き換えの 3 場面（コマンドが登録されない・パレットに出ない・Alt+M で件名が出ない）が廃止を確かめる。会議ファイルの中身（`## 準備` など）は、単体 `meeting`・`templates` が引き続き確かめている。「md の会議の行から会議メモを作る」の 4 件・`folders` の会議メモの場面は残っている。E2E の実行は実装 AI の記録による（レビュー AI は実機を動かしていない）。
+- まとめ: AC を満たす。合格。
+
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 対象外（合格）
+- 確認: 合格のため指摘なし。
