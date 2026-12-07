@@ -3,15 +3,15 @@ id: TASK-142
 title: >-
   ObsidianEditorHost.createEmbeddedEditor を実装する（embedRegistry の埋め込みエディタを使い、非公開
   API が無ければ null・保存を止める・dispose で破棄）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-07 16:07'
-updated_date: '2026-12-07 17:54'
+updated_date: '2026-12-07 18:38'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
   - 'model:sonnet-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-47
 dependencies: []
 references:
@@ -97,3 +97,17 @@ ordinal: 142000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 src/obsidian/embedded-editor.ts に createEmbeddedEditor（embedRegistry の md の埋め込みを showEditor で同期に作り、保存を止め、req.text を入れる。非公開 API・ファイルが無い・作る途中の例外は後始末して null。dispose は 1 回だけ unload → view.destroy）を足し、ObsidianEditorHost.createEmbeddedEditor から呼ぶ。単体 4 件。624 → 628・check 0。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-08 02:10・M94）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 5807b64 の差分（`src/obsidian/embedded-editor.ts` 新規・`src/obsidian/editor-host.ts`・単体 `embedded-editor.test.ts` 8 passed（単独・終了コード 0））。読んだ: 保存の停止（`embed.save`・`embed.requestSave`・`editMode.save`・`editMode.requestSave` を空に、`embed.loadFile` を空に。元のファイルへの全文の書き戻しはない）。`null` の退路（`embedRegistry`・`embedByExtension.md` が関数でない・TFile でない・作る途中の例外 → 後始末して null。editor-host は null のとき markdownEditor の自前の中のエディタに戻る）。`dispose` は 1 回だけ（unload → 本物の `view.destroy`）。
+- 見たもの（activeEditor）: `guardActiveEditor` は、埋め込みの代入を捨てる。解除は main.ts の `releaseActiveEditorGuard`（プラグインを止めるとき）で元に戻す（c4775a6 で追加）。
+- まとめ: AC#1〜5 を満たす。合格。
+
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 対象外（合格）
+- 確認: 合格のため指摘なし。
