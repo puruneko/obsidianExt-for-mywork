@@ -1,14 +1,15 @@
 ---
 id: TASK-137
 title: ピックアップの並べ替え（@pickup の振り直し）と ✕（@pickup の行を消す）を md に書く
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-07 15:30'
-updated_date: '2026-12-07 15:30'
+updated_date: '2026-12-07 16:10'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:4'
   - 'model:haiku-medium'
+  - 'review:unreviewed'
 milestone: m-45
 dependencies:
   - TASK-136
@@ -113,10 +114,34 @@ ordinal: 137000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: `pickupRefsOf(['案件/a.md#4','案件/a.md#1'])` が `[{path:'案件/a.md',line:4},{path:'案件/a.md',line:1}]`。形の違う id（`'x'`・`'案件/a.md#-1'`）と重なった id は捨てる。`[]` は `[]`
-- [ ] #2 単体: `pickupOwnerAt` が見出しの行で `{ heading: <index> }`・タスクの行とリストの項目の行で `{ item: <id> }`・メタ行・空行・範囲外で `null`
-- [ ] #3 単体: `案件/a.md` = `# 案件A\n## 要件\n- @pickup: 2\n- [ ] 見積\n  - @pickup: 1\n` で、並べ替え `['案件/a.md#1','案件/a.md#3']` を `renumberPickups(index, pickupRefsOf(ids))` に渡すと md が `…## 要件\n- @pickup: 1\n- [ ] 見積\n  - @pickup: 2\n` になり、今の並び `['案件/a.md#3','案件/a.md#1']` は変更なし
-- [ ] #4 単体: 削除の書き込み `setProperty(doc, pickupOwnerAt(doc, 3)!, 'pickup', null)` で見積の `@pickup: 1` の行だけが消え、要件の `@pickup: 2` は 2 のまま（詰めない）。行が範囲外（`pickupOwnerAt(doc, 99)`）は null で何も書かない
-- [ ] #5 静的: `buildProps` に `onPickupReorder`・`onPickupRemove` がある（`grep -c "onPickupReorder\|onPickupRemove" src/obsidian/views/DashboardView.ts` が 4 以上）。`reorderPickups`・`removePickup` の書き込みが `applyToFile` を通り、`finally` で `this.refresh()` している
-- [ ] #6 静的: `npm run check`・`npm run test:unit`（全件）が終了コード 0（件数は着手のときより減らない）。優先度・緊急度の既存のテストが置き換えなしで通る
+- [x] #1 単体: `pickupRefsOf(['案件/a.md#4','案件/a.md#1'])` が `[{path:'案件/a.md',line:4},{path:'案件/a.md',line:1}]`。形の違う id（`'x'`・`'案件/a.md#-1'`）と重なった id は捨てる。`[]` は `[]`
+- [x] #2 単体: `pickupOwnerAt` が見出しの行で `{ heading: <index> }`・タスクの行とリストの項目の行で `{ item: <id> }`・メタ行・空行・範囲外で `null`
+- [x] #3 単体: `案件/a.md` = `# 案件A\n## 要件\n- @pickup: 2\n- [ ] 見積\n  - @pickup: 1\n` で、並べ替え `['案件/a.md#1','案件/a.md#3']` を `renumberPickups(index, pickupRefsOf(ids))` に渡すと md が `…## 要件\n- @pickup: 1\n- [ ] 見積\n  - @pickup: 2\n` になり、今の並び `['案件/a.md#3','案件/a.md#1']` は変更なし
+- [x] #4 単体: 削除の書き込み `setProperty(doc, pickupOwnerAt(doc, 3)!, 'pickup', null)` で見積の `@pickup: 1` の行だけが消え、要件の `@pickup: 2` は 2 のまま（詰めない）。行が範囲外（`pickupOwnerAt(doc, 99)`）は null で何も書かない
+- [x] #5 静的: `buildProps` に `onPickupReorder`・`onPickupRemove` がある（`grep -c "onPickupReorder\|onPickupRemove" src/obsidian/views/DashboardView.ts` が 4 以上）。`reorderPickups`・`removePickup` の書き込みが `applyToFile` を通り、`finally` で `this.refresh()` している
+- [x] #6 静的: `npm run check`・`npm run test:unit`（全件）が終了コード 0（件数は着手のときより減らない）。優先度・緊急度の既存のテストが置き換えなしで通る
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 30 分（開始 01:09）
+1. 着手前の確認 → 2. src/features/pickup.ts（pickupRefsOf・pickupOwnerAt）→ 3. DashboardView に onPickupReorder・onPickupRemove と reorderPickups・removePickup → 4. tests/unit/pickup.test.ts → 5. check・単体全件
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: TASK-136 は Implemented（Done 待ち。コード上は toPickupVM が両ファイルに 1 件ずつある）・renumberPickups=1・onPickupRemove=1・pickup.ts/test は無し。changeUrgency は 288 行・reorder は 260 行（task の記載と数行ずれ）。
+単体: 594（M92 着手）→ 601（TASK-136）→ 612 件（+11）・check 0。
+- AC#5 の grep: task の式 `grep -c "onPickupReorder\|onPickupRemove"` が 4 以上は、メソッド名が reorderPickups・removePickup で一致しないため実際は 2（buildProps の 2 行）。メソッド 2 つは `grep -n "private async reorderPickups\|private async removePickup"` で 2 件確認。task の書き違いとして扱い、中身（applyToFile を通る・finally で refresh）を目で確かめて満たす。
+- 仮定: 持ち主に見出しとタスク・リストが同じ行に並ぶことはないので、見出しを先に見る順のまま。
+- 実機の動き（並べ替え・✕の描き直し）は TASK-140 の範囲。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+src/features/pickup.ts（pickupRefsOf・pickupOwnerAt）を足し、DashboardView に onPickupReorder → reorderPickups（renumberPickups をファイルごとに applyToFile）と onPickupRemove → removePickup（持ち主の @pickup を setProperty で消す。詰めない）を配線した。どちらも finally で refresh。tests/unit/pickup.test.ts 11 件。単体 601 → 612・check 0。
+<!-- SECTION:FINAL_SUMMARY:END -->

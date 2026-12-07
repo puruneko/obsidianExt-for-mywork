@@ -5,10 +5,11 @@ import { narrowBoardVM, narrowMyViewVM, narrowNowVM, narrowWeeklyVM } from '../.
 import { mountScopeBar, type ScopeBar } from '../scope-bar'
 import { ScopeController } from '../scope-controller'
 import type { EditorView } from '@codemirror/view'
-import { parseDocument, renumberPriorities, resolveUnknown, setProperty, setState, type QueryConditions, type Urgency } from 'mywork-md-parser'
+import { parseDocument, renumberPickups, renumberPriorities, resolveUnknown, setProperty, setState, type QueryConditions, type Urgency } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
 import { conditionsFromVM, folderOf, inboxSignature, mergeFolderOrder, parseTaskKey, projectKey, shownBoardOf, toBoardVM, toInboxVM, toMyViewVM, toNowVM, toPickupVM, toWeeklyVM, urgencyRaw } from '../../bridge/dashboard'
 import { inboxOf } from '../../features/inbox'
+import { pickupOwnerAt, pickupRefsOf } from '../../features/pickup'
 import { startNowTick } from '../now-tick'
 import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
 import { applyToFile, readCurrentText } from '../apply'
@@ -174,6 +175,8 @@ export class MyworkDashboardView extends ItemView {
       },
       onReorder: (ids: string[]) => void this.reorder(ids),
       onUrgencyChange: (id: string, level: Urgency | null) => void this.changeUrgency(id, level),
+      onPickupReorder: (ids: string[]) => void this.reorderPickups(ids),
+      onPickupRemove: (id: string) => void this.removePickup(id),
       onAddMilestone: (projectId: string) => this.askMilestone(projectId),
       onWriteGoal: (projectId: string) => void this.writeGoal(projectId),
       onCopy: (text: string) => void this.copy(text),
@@ -297,6 +300,34 @@ export class MyworkDashboardView extends ItemView {
       await applyToFile(this.app, project.path, setProperty(doc, { heading }, 'urgency', urgencyRaw(level)))
     } finally {
       // 書き換えがなくても・失敗しても、カードの見た目を今の値に戻す（部品は、受けた側が並びを差し替えるまで、動かしたカードを戻さない）
+      this.refresh()
+    }
+  }
+
+  /** ピックアップのカードを並べ替えたあと：@pickup を 1…n に振り直し、ファイルごとに書き換える（重なった数も詰める） */
+  private async reorderPickups(ids: string[]): Promise<void> {
+    try {
+      for (const [path, changes] of renumberPickups(this.plugin.index.index, pickupRefsOf(ids))) {
+        await applyToFile(this.app, path, changes)
+      }
+    } finally {
+      // 書き換えがなくても・失敗しても、並びを今の md の値に描き直す（部品は、受けた側が差し替えるまで滑った並びを戻さない）
+      this.refresh()
+    }
+  }
+
+  /** ピックアップの ✕：その持ち主の @pickup の行を消す（ほかの @pickup の番号は詰めない）。持ち主が見つからなければ何も書かない */
+  private async removePickup(id: string): Promise<void> {
+    try {
+      const ref = parseTaskKey(id)
+      if (!ref) return
+      const text = await readCurrentText(this.app, ref.path)
+      if (text === null) return
+      const doc = parseDocument(text, ref.path)
+      const owner = pickupOwnerAt(doc, ref.line)
+      if (!owner) return
+      await applyToFile(this.app, ref.path, setProperty(doc, owner, 'pickup', null))
+    } finally {
       this.refresh()
     }
   }
