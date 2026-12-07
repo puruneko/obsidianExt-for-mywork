@@ -1,15 +1,15 @@
 ---
 id: TASK-140
 title: ピックアップの全部の道（落とす・並べ替え・クリックで移る・✕）を Obsidian の実機 E2E で確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-07 15:32'
-updated_date: '2026-12-07 18:35'
+updated_date: '2026-12-07 18:38'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - 'model:sonnet-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-46
 dependencies:
   - TASK-138
@@ -109,3 +109,17 @@ ordinal: 140000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 tests/obs-e2e/pickup.e2e.ts（7 つの it）を足した。ダッシュボード左・md 右の split で、落とす（タスク・見出し 2・リスト・見出し 1）・すでに入っている・記憶なし・本物のマウスの並べ替えと Ctrl+Z・重なりの詰め直し・題のクリックで md の行へ・✕ と Ctrl+Z を確かめる。単独で 7 passing。製品の不具合の疑い 2 件を実装メモに記録（直していない）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-08 02:10・M93）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: f97ed46 の差分（新規 `tests/obs-e2e/pickup.e2e.ts`・記録）。spec を読んだ: 判定はすべて `waitFor`（条件待ち）。固定の `pause(150)` は、`pointerDrag` の途中の動き（ドラッグの間隔）だけ。AC1〜3 は、md の `@pickup` の行・Notice・カード（札と題）を、AC4・5 は並びと md の番号（詰め直し）を、AC6 は開いた行、AC7 は ✕ で消えた行と番号が動かないこと、Ctrl+Z の戻りを確かめる。AC と対応している。
+- 記録: 単独で 7 passing（終了 0）、全件 63 ファイル通過（実装メモ）。E2E は、レビュー AI は動かしていない（記録による）。製品の不具合の疑い 2 件（PickupTab の settle・続けて落とす番号の重なり）は、「直していない」として `## Implementation Notes` のコミュニケーションに書かれている（オーナー確認事項）。
+- まとめ: AC#1〜9 を満たす。合格。
+
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 対象外（合格）
+- 確認: 合格のため指摘なし。
