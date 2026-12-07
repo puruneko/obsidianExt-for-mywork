@@ -4,14 +4,14 @@ title: '実機 E2E で、見出しの # が出ず題が動かないこと・見�
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:08'
-updated_date: '2026-12-07 07:53'
+updated_date: '2026-12-07 08:11'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
   - editor
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-40
 dependencies:
   - TASK-121
@@ -129,3 +129,35 @@ ordinal: 122000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 見出し（# が出ない・題が動かない・見出し 1 の帯・ソースモード・差し込み内）とヘッダー（開く ↗・参照先変更の 2 つ）を実機 E2E で確かめる。editor-20261201 を新規（7 場面）。廃止した「中身」「変える」の確かめを editor-20261130 場面 ⑦・include-head の場面 1〜4・6 から外し、新しい確かめに置き換えた。3 つの spec は単独で通る。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 17:11・M76）
+
+- 判定: 不合格（OK になっていない必須 1 件）
+- 見たもの: f5d2bec の差分（新規 `editor-20261201.e2e.ts`、`include-head.e2e.ts` の場面 1・2・3・4→9・6、`editor-20261130.e2e.ts` の場面 ⑦ の削除）。spec の読み: 見出しの # は `offsetWidth > 0` の `.cm-formatting-header` の数で測る。要素が無いときは -1 を返すので、0 件の期待を偽に通さない。題の左端は `Range` の矩形、背景は計算値。待ちは条件待ち（見出し・囲みの行・ヘッダーの出現）で、固定の待ちは AC の指定どおり 0.3 秒後・2 秒後の確かめだけ。場面 9 の md の書き出しは、待ってから読む。
+- 件数（AC#7）: 消した確かめは 6（editor-20261130 の ⑦ 1 件、include-head の場面 1・2・3・4・6 の 5 件）。新しい確かめは editor-20261201 の 7 件と、include-head の書き直し（1・2・3・9・6）。全体は spec の it() で 13 → 19。減っていない。
+- 実行ログ（記録）: `obs-122-a.log` 7 passing・`obs-122-b.log` 6 passing・`obs-122-g.log` 6 passing（3 つを 1 つずつ）。`dist` は TASK-113 の build（16:44）で、TASK-113 の変更を含む。
+- まとめ: AC#1〜#7 の中身は spec に対応し、件数も減っていない。AC#8 の wdio 前の確かめは `pgrep -x wdio` で記録されている（AC の `ps … grep` と違う。同じ目的。任意）。
+
+#### 001 AC のチェックが付いていないことについて（必須）
+
+- 問題: AC#1〜#8 がすべて `- [ ]`。実装メモ・ログには確かめた記録がある。
+- 直し方: 確かめた AC に `--check-ac` で印を付ける。
+- どうなれば OK: 確かめた AC がすべてチェック済み。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
+
+#### 002 場面 9 の書き換えがプログラム操作であることについて（任意）
+
+- 事実: 場面 9 は `replaceRange`（外のエディタへのプログラム操作）で `[[…]]` を書き換えている。ファイル冒頭の説明は「入口は利用者の操作」と書いている。
+- 直し方: 冒頭の説明を直すか、場面 9 を利用者のキー操作（選んで打つ）に替える。
+- どうなれば OK: 説明と場面の入口が一致する。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
