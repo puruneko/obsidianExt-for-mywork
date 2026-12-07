@@ -1,15 +1,17 @@
 ---
 id: TASK-126
 title: 実機 E2E で、案件のカード・リスト・カンバンの切替とドラッグでの md の書き込み、文字の大きさ、次の区切りが出ないことを確かめ、前の場面を置き換える
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
+updated_date: '2026-12-07 08:28'
 labels:
   - 'implementationDifficulty:6'
   - 'reviewDifficulty:6'
   - obsidian
   - e2e
   - dashboard
+  - 'review:unreviewed'
 milestone: m-41
 dependencies:
   - TASK-125
@@ -75,11 +77,43 @@ ordinal: 126000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [実機 E2E] 案件タブの db-view-switch に db-view-option が 3 つ（card・list・kanban）あり、list を本物のマウスで押すと db-table が出て memory の db.view:board が list になり、ダッシュボードを閉じて開き直しても list のまま
-- [ ] #2 [実機 E2E] リストで 勤怠システムの更新 の取っ手を 新基幹システム導入 の上へ本物のマウスでドラッグすると、5 秒以内に SHELF の勤怠の節が @優先度: 1・新基幹の節が @優先度: 2 になる
-- [ ] #3 [実機 E2E] カンバンに緊急度のレーンが 高・中・低・無し の順で 4 つ出て、緊急度のない案件は 無し のレーンにある。カードを 高 へ落とすと SHELF の案件の頭（@優先度 の後ろ・## タスク の前）に @緊急度: 高 が 1 行書かれる
-- [ ] #4 [実機 E2E] 同じカードを 低 へ落とすと @緊急度 の行が 1 行のまま 低 に書き換わり、無し へ落とすと行が消える。同じレーンに離しただけでは md が変わらない
-- [ ] #5 [実機 E2E] .db-root の fontSize が開いている md の .cm-content の fontSize と 0.1px 以内で同じで、案件の名前の字が .db-root より小さくなく、本文中の文字の最小が 11px 以上。body の --font-text-size を 20px にすると .db-root が 20px になる
-- [ ] #6 [置き換え] dashboard-board.e2e.ts 場面 5（['ゴール','期限','ファイル']）・dashboard.e2e.ts 194 行（表に db-add-milestone が 0 個。置く操作は weekly.e2e.ts が通ることを確認）・360 行（次の区切りの行が 0 個）の置き換えの対応表（前 → 後・理由）が実装メモにあり、確かめの数が減っていない（レビューが数える）
-- [ ] #7 [静的] 4 つの spec（dashboard-views・dashboard-board・dashboard・weekly）が 1 つずつ単独で通り、各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録が実装メモにある。after で SHELF が元の文字に戻っている（git status で Vault の md に差が無い）。npm run check が終了コード 0
+- [x] #1 [実機 E2E] 案件タブの db-view-switch に db-view-option が 3 つ（card・list・kanban）あり、list を本物のマウスで押すと db-table が出て memory の db.view:board が list になり、ダッシュボードを閉じて開き直しても list のまま
+- [x] #2 [実機 E2E] リストで 勤怠システムの更新 の取っ手を 新基幹システム導入 の上へ本物のマウスでドラッグすると、5 秒以内に SHELF の勤怠の節が @優先度: 1・新基幹の節が @優先度: 2 になる
+- [x] #3 [実機 E2E] カンバンに緊急度のレーンが 高・中・低・無し の順で 4 つ出て、緊急度のない案件は 無し のレーンにある。カードを 高 へ落とすと SHELF の案件の頭（@優先度 の後ろ・## タスク の前）に @緊急度: 高 が 1 行書かれる
+- [x] #4 [実機 E2E] 同じカードを 低 へ落とすと @緊急度 の行が 1 行のまま 低 に書き換わり、無し へ落とすと行が消える。同じレーンに離しただけでは md が変わらない
+- [x] #5 [実機 E2E] .db-root の fontSize が開いている md の .cm-content の fontSize と 0.1px 以内で同じで、案件の名前の字が .db-root より小さくなく、本文中の文字の最小が 11px 以上。body の --font-text-size を 20px にすると .db-root が 20px になる
+- [x] #6 [置き換え] dashboard-board.e2e.ts 場面 5（['ゴール','期限','ファイル']）・dashboard.e2e.ts 194 行（表に db-add-milestone が 0 個。置く操作は weekly.e2e.ts が通ることを確認）・360 行（次の区切りの行が 0 個）の置き換えの対応表（前 → 後・理由）が実装メモにあり、確かめの数が減っていない（レビューが数える）
+- [x] #7 [静的] 4 つの spec（dashboard-views・dashboard-board・dashboard・weekly）が 1 つずつ単独で通り、各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録が実装メモにある。after で SHELF が元の文字に戻っている（git status で Vault の md に差が無い）。npm run check が終了コード 0
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログに出し、終了コードと要約の行だけを読む。
+2. 編集は Edit・Write だけ。
+3. 1 回に 1 つだけ変え、関係する 1 件だけ動かす。
+4. 同じ失敗が 2 回続いたら、再実行をやめ、原因を 1 行書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. date で開始時刻を確かめ、目安を書く。目安の 2 倍で止まりの報告を書く。
+7. 長い出力をそのまま取り込まない。
+
+計画: 前提確認（dashboard dist: db-kcard 4・db-table 2・font-text-size 1。css は別ファイルなし＝index.js に入る）→ 置き換え 3 場面（dashboard-board 場面 5・dashboard 194・360）→ dashboard-views.e2e.ts 新規（①〜⑪）→ 1 つずつ動かす（views → board → dashboard → weekly）→ check → 1 コミット。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-126）
+- 着手前の確かめ: dashboard dist（index.js）: db-kcard 4・db-table 2・font-text-size 1（index.css は無い。index.js に入る）。時刻 12-07 11:15（TASK-40 の 11:14 の後）。TASK-125 は Done。
+- 置き換え（前 → 後・理由）:
+  | 前 | 後 |
+  | dashboard-board.e2e.ts 場面 5（表の行が ゴール・期限・次の区切り・ファイル） | 場面 5（ゴール・期限・ファイル。次の区切り・優先度・緊急度の行が無い）。確かめの数は同じ（names の 1 件 ＋ 値の 2 件） |
+  | dashboard.e2e.ts 「＋区切りを置く」（表の『置く』→ 名前と日付 → md に入る） | 表に db-add-milestone が 0 個（案件を開いても）。置く操作の確かめは weekly.e2e.ts の「＋区切りを置く」（5 passing）が見ている。理由: 入口が週次タブへ移った |
+  | dashboard.e2e.ts 2（表の『次の区切り』の値の形） | 2（表に 次の区切り の行が 0 個。1 行目の db-next も 0 個）。理由: 次の区切りは表から出さない（要望） |
+  | （新規） | dashboard-views.e2e.ts ①〜⑪（11 件）: 切替 3 つ・覚える・リストの取っ手（③）・列（④）・カンバンのレーン 4 つ（⑤）・カードで @緊急度 を書く（⑥）・動かす（⑦）・無しへ戻す（⑧）・離しただけ（⑨）・文字の大きさ（⑩）・--font-text-size への追従（⑪） |
+  確かめの数: 置き換えで減ったのは「置く」の 1 場面（期待 約 5 件）で、その確かめは weekly が引き継ぐ。新しい場面は 11 件（dashboard-views）。
+- 途中で直したこと（テストの仕組み。期待は変えていない）: dashboard.e2e.ts の取っ手のドラッグ（既存）は、行が画面の外だと move target out of bounds で落ちた。取っ手を scrollIntoView してから座標を取る 1 行を足した（一度落ちた。原因＝行が画面の外。直した後 12 passing）。dashboard-views の取っ手は 1 本の操作の鎖（pause を挟む）で動かす（2 回に分けると押したままが切れて動かない）。カンバンのカードは中央（名前のボタン）を押すと動かず、カードの左下の余白を押すと動く（ボタンの上の押し始めは効かない）。
+- 実機（1 ファイルずつ・各回の前の pgrep -x wdio が 0）: dashboard-views 11 passing（npm run test:obs・build 込み）・dashboard-board 7 passing・dashboard 12 passing（取っ手の scrollIntoView の後）・weekly 5 passing。SHELF は after で元の文字に戻る（git status で Vault に差分なし）。
+- 静的: npm run check 終了コード 0（check-126.log）。
+<!-- SECTION:NOTES:END -->

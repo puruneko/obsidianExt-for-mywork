@@ -158,6 +158,8 @@ describe('ダッシュボード（案件タブ）', () => {
       (a: string, b: string) => {
         const handle = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${a}"] [data-testid="db-handle"]`) as HTMLElement
         const target = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${b}"]`) as HTMLElement
+        // 行が画面の外にあると、押す位置が画面の外になる。先に、取っ手を画面の中へ出す（スクロールの準備だけ。押す操作は下のマウス）
+        handle.scrollIntoView({ block: 'center' })
         const h = handle.getBoundingClientRect()
         const t = target.getBoundingClientRect()
         return { fromX: h.left + h.width / 2, fromY: h.top + h.height / 2, toY: t.top + 2 }
@@ -191,48 +193,14 @@ describe('ダッシュボード（案件タブ）', () => {
     await browser.waitUntil(async () => (await projectNames())[0] === '勤怠システムの更新', { timeout: 3000, interval: 100 })
   })
 
-  it('「＋区切りを置く」で名前と日付を聞き、「設計」「11/30」で案件の「## タスク」の最後に入る（表の『置く』から）', async () => {
+  // 置き換え（TASK-126）: 表の「置く」は出さない（区切りを置く操作は週次タブの「＋区切りを置く」へ移った）。前: 表の「置く」→ 名前と日付 → md に入る → 後: 表に「置く」が 0 個。
+  // 置く操作そのものの確かめは weekly.e2e.ts（「＋区切りを置く」）が見ている
+  it('表に「置く」（db-add-milestone）が 0 個（案件を開いても。区切りを置く入口は週次タブへ移った）', async () => {
     await openDashboard()
-    // 表の「置く」は、案件を開いたときに出る（TASK-109）。次の区切りのない案件（勤怠）を開いてから探す
     await openProject('勤怠システムの更新')
-    const target = await browser.execute(() => {
-      const rows = ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]'))
-      // 案件ファイル（SHELF）の案件だけを対象にする（古い書き方.md の「旧案件」は別のファイル）
-      const row = rows.find((r) => r.querySelector('[data-testid="db-add-milestone"]') && (r.querySelector('.db-project-name')?.textContent ?? '').trim() !== '旧案件')
-      return row ? (row.querySelector('.db-project-name')?.textContent ?? '').trim() : null
-    })
-    expect(target).not.toBeNull()
-    const before = (await readVaultFile(SHELF)) as string
-    await clickIn(target as string, '[data-testid="db-add-milestone"]')
-    await browser.waitUntil(async () => browser.execute(() => !!(window as unknown as MwWin).mwq('[data-testid="mw-milestone-name"]')), { timeout: 3000, interval: 100 })
-
-    // 日付が読めなければ、画面に出る
-    await browser.execute(() => {
-      const n = (window as unknown as MwWin).mwq('[data-testid="mw-milestone-name"]') as HTMLInputElement
-      const d = (window as unknown as MwWin).mwq('[data-testid="mw-milestone-date"]') as HTMLInputElement
-      n.value = '設計'
-      d.value = 'あした以外の謎の日'
-      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
-      return null
-    })
-    await browser.waitUntil(
-      async () => browser.execute(() => ((window as unknown as MwWin).mwq('[data-testid="mw-milestone-error"]')?.textContent ?? '').includes('日付を読めません')),
-      { timeout: 3000, interval: 100 },
-    )
-    expect(await readVaultFile(SHELF)).toBe(before)
-
-    await browser.execute(() => {
-      const d = (window as unknown as MwWin).mwq('[data-testid="mw-milestone-date"]') as HTMLInputElement
-      d.value = '11/30'
-      ;((window as unknown as MwWin).mwq('[data-testid="mw-milestone-ok"]') as HTMLElement).click()
-      return null
-    })
-    await browser.waitUntil(async () => ((await readVaultFile(SHELF)) as string).includes('- 設計\n  - @期限: 2026-11-30'), {
-      timeout: 5000,
-      interval: 200,
-      timeoutMsg: '区切りが書かれない',
-    })
-    await closeProject('勤怠システムの更新') // 開いた置く（表）を閉じ、開く前の値に戻す
+    const count = await browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-add-milestone"]').length)
+    expect(count).toBe(0)
+    await closeProject('勤怠システムの更新')
   })
 
   it('表の『ゴール まだ空です ・ 書く』で、案件の見出しにカーソルが移り、プロパティパネルが開く', async () => {
@@ -356,18 +324,13 @@ describe('ダッシュボード：置き場所・次の区切りの言葉・フ�
     await closeProject('勤怠システムの更新') // 開く前の値（閉じている）に戻す
   })
 
-  // 置き換え（2026-11-29）: 次の区切りは 1 行目から外れ、表の「次の区切り」の行に出る
-  it('2（AC5・置き換え 2026-11-29）: 区切りのある案件を開くと、表の『次の区切り』の値が「<区切りの名前> ・ M/D ・ <あと n 日|あした|今日|n 日超過>」。1 行目に db-next が 0 個', async () => {
+  // 置き換え（TASK-126・2026-12-01 の要望「次の区切りは不要」）: 前: 表の『次の区切り』の値が「<名前> ・ M/D ・ <あと n 日…>」→ 後: 表に『次の区切り』の行が出ない（1 行目の db-next も 0 個）
+  it('2（AC5・TASK-126）: 区切りのある案件を開いても、表に 次の区切り の行（data-name）が 0 個。1 行目に db-next が 0 個', async () => {
     const firstLineNext = await browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-next"]').length)
     expect(firstLineNext).toBe(0)
     await openProject('新基幹システム導入')
-    const texts = await browser.execute(() =>
-      ((window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-name="次の区切り"] .db-prop-value')).map((e) => (e.textContent ?? '').trim()),
-    )
-    expect(texts.length).toBeGreaterThan(0)
-    for (const t of texts) {
-      expect(t).toMatch(/^.+ ・ \d+\/\d+ ・ (あと \d+ 日|あした|今日|\d+ 日超過)$/)
-    }
+    const nextRows = await browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-name="次の区切り"]').length)
+    expect(nextRows).toBe(0)
   })
 
   it('3（AC6）: 「見え方 ▾」→「フォルダごとにまとめる」→ フォルダの見出しが出る。設定に覚えられ、開き直しても同じ', async () => {
