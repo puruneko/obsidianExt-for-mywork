@@ -1,17 +1,17 @@
 ---
 id: TASK-125
 title: 通知タブへ inbox・onMarkRead・onMarkAllRead を渡し、1 分ごとに描き直し、コマンド「通知の一覧を開く」を足す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 08:41'
+updated_date: '2026-12-07 09:13'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - dashboard
   - notify
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-41
 dependencies:
   - TASK-124
@@ -125,7 +125,13 @@ ordinal: 125000
 - 直し方: 目安と開始時刻の行を含む Implementation Plan を書く（記録の補完。コードは変えない）。
 - どうなれば OK: 節があり、AC と対応する。
 
-- [ ] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
-- 反映:
-- 確認:
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 1c63cc0。`## Implementation Plan` の節を足した。
+- 確認: 2026-12-07 18:13 に、節があり AC と対応することを読んで確かめた。
+
+### レビュー-002（2026-12-07 18:13・M77）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 1c63cc0 の差分（task の記録のみ）。
+- まとめ: 前回の必須（Implementation Plan の節）は直った。
