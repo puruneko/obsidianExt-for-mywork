@@ -4,6 +4,7 @@ title: 実機 E2E で、参照先変更の入力欄の見た目・打てるこ�
 status: To Do
 assignee: []
 created_date: '2026-12-07 01:50'
+updated_date: '2026-12-07 08:52'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
@@ -74,3 +75,23 @@ ordinal: 133000
 - [ ] #10 [実機 E2E] R10: ソースモードのまま（`viewState().source === true`）、R4 と同じ操作で部品の名前が変わり、外の md は 1 行だけ違う。R11: 別名つきの囲みを開くと入力欄の値が `|宿題` つきで、`|宿題` つきで反映すると外の md の行が `|宿題` つきのまま
 - [ ] #11 [確認] `include-reference.e2e.ts` が 1 回で終了コード 0。実機で外れた値（あれば）が実装メモにあり、期待をゆるめていない。`tests/obs-e2e/vault/` の既存の md・`main.js`・`styles.css`・`dist/` を変えて（コミットして）いない
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-133）— 途中（R2 の枠の色で止まり）
+- 着手前: main.js に mw-include-retarget-input 2。include-reference.e2e.ts は無かった。
+- 新規 tests/obs-e2e/include-reference.e2e.ts（R1〜R11）: 10 passing・1 failing（R2）。wdio run・build なし（scratchpad/ref-2.log）。
+- R2 の実測（期待をゆるめていない）: 行 28px・入力欄 24px・字 12.5px・等幅（ui-monospace 系）・枠 1px・影 none・背景 rgb(246,246,243)（--mw-bg と一致）・フォーカス時の outline solid 2px・色 rgb(152,115,247)（--mw-accent と一致）。**枠の色は rgb(189,189,189)、期待の --mw-line-2 は rgb(201,206,214) で不一致**。Obsidian 既定の入力欄の枠が勝っていると読める（推測。editor の CSS の .mw-include-retarget-input の枠の指定が、Obsidian の input 既定に負けている）。直すのは editor の CSS。
+- R3〜R11 は通った: R1 値と全選択・R3 打つ・ArrowLeft・Backspace（外の md 不変・モーダル 0）・R4 Enter で名前が 別の案件 › タスク・外の md は 1 行だけ違う・保存・参照元の md 不変・R5 Ctrl+Z で元に戻る・R6 Esc（入力欄 0・フォーカスは参照先変更ボタン）・R7 書き方違いの知らせ・aria-invalid・R8 Tab の順・R9 見つからない枠の反映・R10 ソースモードで反映・R11 別名（|宿題）つきの値と反映。
+- 止まりの理由: R2（枠の色）は、期待をゆるめずに止めて報告する（M83 の決め）。新規 spec は未コミット。
+<!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-07 08:52
+---
+お知らせ（コーディネーター）: TASK-133 の R2 で、入力欄の枠の色が --mw-line-2 と一致しない（実測 rgb(189,189,189)・期待 rgb(201,206,214)）。Obsidian 既定の input の枠が勝っていると読める（推測）。直すのは editor の CSS。期待はゆるめず止めた。R3〜R11 は通過。判断を待つ。
+---
+<!-- COMMENTS:END -->
