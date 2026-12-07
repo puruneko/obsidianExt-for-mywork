@@ -1,16 +1,17 @@
 ---
 id: TASK-127
 title: 実機 E2E で、通知の Notice のクリックで該当の行へ移り既読になること、通知タブの未読・今日の既読・昨日以前・すべて既読・保存を確かめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 02:38'
+updated_date: '2026-12-07 08:35'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
   - notify
+  - 'review:unreviewed'
 milestone: m-41
 dependencies:
   - TASK-126
@@ -72,15 +73,36 @@ ordinal: 127000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [実機 E2E] コマンド mywork:open-inbox でダッシュボードの db-body の data-tab が inbox になり、タブの db-tab-count が 5・db-inbox-summary が 未読 5 件（今日の未読 2 + 昨日以前 3）
-- [ ] #2 [実機 E2E] 今日の部に 3 つ（今日 A・B が unread・これから が upcoming。時刻の昇順）、昨日以前の部に 3 つ（昨日 A・B・14 日前。15 日前は出ない。新しい日が先・全部 unread）
-- [ ] #3 [実機 E2E] 昨日以前の 昨日 A の「既読」を本物のマウスで押すと行が消え、plugin.getRead() にその id が入り、db-tab-count が 4 になる
-- [ ] #4 [実機 E2E] 今日の 今日 B の「既読」を押すと行は残って data-status が read になり（今日の分は既読でも出る）、db-tab-count が 3・db-inbox-summary が 未読 3 件
-- [ ] #5 [実機 E2E] 今日 A の行の本体を押すと、アクティブな md が 通知/一覧試験.md でカーソルがそのタスクの行（0 行目）になり、その行が read になる
-- [ ] #6 [実機 E2E] 「すべて既読にする」を押すと db-inbox-summary が 未読はありません・db-tab-count が 0 個・昨日以前の部が出ず、今日の 3 つは残り（これからは upcoming のまま）、ボタンが disabled になる
-- [ ] #7 [実機 E2E] data.json の notifyRead に既読にした id が全部入り、15 日前の id は無い
-- [ ] #8 [実機 E2E] 通知タブを開いたまま、次の分の @通知 の行が upcoming から何も操作せず 90 秒以内に unread に変わり、同時に Notice（mw-notice）が 通知：通知のクリック（H:MM） の文字で出る
-- [ ] #9 [実機 E2E] その Notice を本物のマウスで押すと 1 秒以内に消え、アクティブな md の葉が 通知/一覧試験.md でカーソルが通知のクリックのタスクの行になり、notifyRead にその id が入り、通知タブの行が read になる
+- [x] #1 [実機 E2E] コマンド mywork:open-inbox でダッシュボードの db-body の data-tab が inbox になり、タブの db-tab-count が 5・db-inbox-summary が 未読 5 件（今日の未読 2 + 昨日以前 3）
+- [x] #2 [実機 E2E] 今日の部に 3 つ（今日 A・B が unread・これから が upcoming。時刻の昇順）、昨日以前の部に 3 つ（昨日 A・B・14 日前。15 日前は出ない。新しい日が先・全部 unread）
+- [x] #3 [実機 E2E] 昨日以前の 昨日 A の「既読」を本物のマウスで押すと行が消え、plugin.getRead() にその id が入り、db-tab-count が 4 になる
+- [x] #4 [実機 E2E] 今日の 今日 B の「既読」を押すと行は残って data-status が read になり（今日の分は既読でも出る）、db-tab-count が 3・db-inbox-summary が 未読 3 件
+- [x] #5 [実機 E2E] 今日 A の行の本体を押すと、アクティブな md が 通知/一覧試験.md でカーソルがそのタスクの行（0 行目）になり、その行が read になる
+- [x] #6 [実機 E2E] 「すべて既読にする」を押すと db-inbox-summary が 未読はありません・db-tab-count が 0 個・昨日以前の部が出ず、今日の 3 つは残り（これからは upcoming のまま）、ボタンが disabled になる
+- [x] #7 [実機 E2E] data.json の notifyRead に既読にした id が全部入り、15 日前の id は無い
+- [x] #8 [実機 E2E] 通知タブを開いたまま、次の分の @通知 の行が upcoming から何も操作せず 90 秒以内に unread に変わり、同時に Notice（mw-notice）が 通知：通知のクリック（H:MM） の文字で出る
+- [x] #9 [実機 E2E] その Notice を本物のマウスで押すと 1 秒以内に消え、アクティブな md の葉が 通知/一覧試験.md でカーソルが通知のクリックのタスクの行になり、notifyRead にその id が入り、通知タブの行が read になる
 - [ ] #10 [全件] M77 の最後に実機 E2E の全件を 1 回動かし、落ちた spec は単独で通ったか、時刻依存と判定した理由が実装メモにある。各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録がある。推測 H1 の結果が実装メモにある。npm run check が終了コード 0
-- [ ] #11 [実機 E2E] TASK-120 の AC #5 から移した: Notice のクリックで、アクティブな md の葉が通知/一覧試験.md でカーソルがそのタスクの行（0 行目）になり、その行が read になる（場面 1・2。#9 と同じ確かめ）
+- [x] #11 [実機 E2E] TASK-120 の AC #5 から移した（場面 ⑪。行の本体の確かめは場面 ⑦）: Notice のクリックで、アクティブな md の葉が 通知/一覧試験.md でカーソルが「通知のクリック」のタスクの行になり、その行が read になる（場面 1・2。#9 と同じ確かめ）
 <!-- AC:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-127）
+- 着手前の確かめ: dashboard dist: db-inbox-item・db-inbox-markall・db-tab-count・db-inbox-summary・db-inbox-read・db-inbox-main（class）・db-inbox-part がある。時刻 12-07 11:15 は TASK-40 の後。open-inbox（bridge/commands.ts 55 行）・notifyRead（main.ts 56 行）・mw-notice（notifier.ts 20 行）を確かめた。
+- 新規 tests/obs-e2e/inbox.e2e.ts（11 場面）。通知/一覧試験.md（今日 A・B は 00:00・これからは 23:59・昨日 A・B・14 日前・15 日前）。
+- 結果（npm run test:obs --spec・build 込み。一回目 8/11、直した後 11 passing）: ①〜⑪ すべて通過（ログ: scratchpad/inbox-5.log）。
+- 直した所（テストの仕組み。期待は変えていない）: ⑦ の行の本体は class の .db-inbox-main（testid ではない）。⑧ の前に、通知の一覧をもう一度アクティブにする（⑦ で md を開いて、ダッシュボードの葉が隠れた。隠れた葉のボタンは (0,0) で押せない）。⑪ の行の既読の確かめの前にも一覧を開く。⑪ の Notice の消えるのは「通知のクリック」の Notice だけを見る（ほかの Notice が 2 つ出ている）。
+- 推測 H1 の結果: Notice は押すと既定で消える。notifier.ts の click ハンドラが n.hide() を呼ぶ。⑪（押してから 1 秒以内に消える）が通ったので、二重の hide() でも問題ない（押したあとの消えない Notice は無かった）。
+- ⑩ の時刻: 次の分（20 秒以上先）に 通知のクリック を末尾に足す。Notice の文字は「通知：通知のクリック（17:32）」（H:MM。先頭の 0 は付けない）。最初の試行の 90 秒以内に unread になった。
+- 時刻依存: 0:00〜0:01 と 23:58 以降は before で止める（throw）。
+- 静的: npm run check 終了コード 0（check-127.log）。
+- 全件: M83 の最後に 1 回（coordinator 指示）。このタスクでは全件は動かしていない。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+通知の未読一覧（通知タブ）の数・既読（1 件・今日の分は残る・すべて既読）・行の本体・保存・1 分ごとの描き直し・Notice のクリック（既読と該当行へのジャンプ）を実機 E2E で確かめた（inbox.e2e.ts・11 場面、全部通過）。推測 H1（Notice は押すと消える）は確かめた。全件は M83 の最後。
+<!-- SECTION:FINAL_SUMMARY:END -->
