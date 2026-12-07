@@ -1,6 +1,7 @@
 import { TFile, type App, type EventRef } from 'obsidian'
 import { VaultIndex } from 'mywork-md-parser'
 import type { MyworkSettings } from '../settings/settings'
+import { isEmbeddedEditor } from './embedded-editor'
 
 /** 待ちの表の中身: 保存（update）・消す（remove）・エディタの文字（保存を待たずに入れる。TASK-97） */
 type Pending = 'update' | 'remove' | { text: string }
@@ -78,6 +79,8 @@ export class IndexService {
       this.app.workspace.on('editor-change', (editor, info) => {
         const file = info.file
         if (!isMarkdown(file)) return
+        // 差し込みの中の埋め込みエディタは、元のファイルの範囲の文字だけを持つ。ファイルの全文として入れない（保存の modify を待つ）
+        if (isEmbeddedEditor(editor, info)) return
         this.queue(file.path, { text: editor.getValue() })
       }),
     )

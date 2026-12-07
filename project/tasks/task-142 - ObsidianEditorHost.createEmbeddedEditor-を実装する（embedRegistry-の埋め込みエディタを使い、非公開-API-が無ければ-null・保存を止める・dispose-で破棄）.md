@@ -6,7 +6,7 @@ title: >-
 status: Implemented
 assignee: []
 created_date: '2026-12-07 16:07'
-updated_date: '2026-12-07 17:36'
+updated_date: '2026-12-07 17:54'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
@@ -88,6 +88,8 @@ ordinal: 142000
 単体 624 → 628（+4）・check 0。実機 E2E は TASK-144。
 - 仮定: 保存は embed.requestSave・embed.save・editMode.requestSave・editMode.save を空にして止める（作る前に差し替え、set が保存を起こさないように）。
 - 仮定: container に付く DOM は embed.unload() が外す（dispose は unload → view.destroy()。2 回目は何もしない）。
+
+- TASK-144 の実機で見つかった直し（loadFile を空に・索引が埋め込みの editor-change を読まない・破棄で本物の destroy・「開く」印を隠す）を TASK-144 のコミットで入れた。詳しくは TASK-144 の実装メモ。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

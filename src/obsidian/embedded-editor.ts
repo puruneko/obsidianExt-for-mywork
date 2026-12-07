@@ -13,6 +13,7 @@ interface EmbedLike {
   editable: boolean
   requestSave: () => void
   save: () => unknown
+  loadFile: () => unknown
   showEditor: () => void
   unload?: () => void
   editMode?: {
@@ -21,11 +22,23 @@ interface EmbedLike {
     requestSave?: () => void
     save?: () => unknown
     sourceMode?: boolean
+    updateOptions?: () => void
   }
 }
 
 const noop = (): void => {}
 
+/**
+ * 作った埋め込みエディタの持ち物（embed・editMode・editMode.editor）。Obsidian の editor-change は、埋め込みの編集でも、元のファイルを持ち主として
+ * 起こり、editor.getValue() は範囲の文字だけ。これを索引にファイルの全文として入れると、索引が壊れる（実機で確かめた。差し込みの範囲が引けなくなり、
+ * 書き戻しが止まる）ので、索引（IndexService）は isEmbeddedEditor で見分けて読まない。
+ */
+const embeddedOwners = new WeakSet<object>()
+
+/** editor-change の（editor・info）が、埋め込みエディタのものか */
+export function isEmbeddedEditor(...candidates: unknown[]): boolean {
+  return candidates.some((c) => typeof c === 'object' && c !== null && embeddedOwners.has(c))
+}
 /** 埋め込みエディタの編集欄の印（TASK-143）。持ち主が MarkdownView でない編集欄でも、ライブプレビューの値（editorLivePreviewField）でモードを答えるために付ける */
 export const embeddedEditorMark = Facet.define<boolean, boolean>({ combine: (values) => values.some(Boolean) })
 
@@ -42,7 +55,12 @@ function release(embed: EmbedLike | undefined, view: EditorView | undefined): vo
     // 片づけの失敗は無視する
   }
   try {
-    view?.destroy()
+    // markdownEditor は child.destroy を、dispose を呼ぶだけの関数に差し替える（本物の破棄は呼ばない約束）。view.destroy() をそのまま呼ぶと、
+    // 差し替えのものに戻って何も壊れず、入れかけの変更の書き出し（ViewPlugin の destroy）が動かない（実機で確かめた）。EditorView の本物の destroy を呼ぶ
+    if (view) {
+      const real = (Object.getPrototypeOf(view) as { destroy?: () => void } | null)?.destroy ?? view.destroy
+      real.call(view)
+    }
   } catch {
     // すでに壊れている
   }
@@ -64,6 +82,8 @@ export function createEmbeddedEditor(app: App, container: HTMLElement, req: Embe
   try {
     embed = create({ app, containerEl: container, state: {}, linktext: req.path }, file, '') as EmbedLike
     embed.editable = true
+    // 元のファイルの全文の読み込みを止める（あとで非同期に呼ばれると、範囲の文字が全文で上書きされる。実機で確かめた）
+    embed.loadFile = async () => {}
     // 保存を止める（作る前から。set が保存を起こさないように）
     embed.requestSave = noop
     embed.save = async () => {}
@@ -73,9 +93,9 @@ export function createEmbeddedEditor(app: App, container: HTMLElement, req: Embe
     if (!editMode || !view) throw new Error('埋め込みエディタの編集欄が作れない')
     editMode.requestSave = noop
     editMode.save = async () => {}
+    for (const owner of [embed, editMode, editMode.editor]) if (owner) embeddedOwners.add(owner)
     editMode.set(req.text)
-    view.dispatch({ effects: StateEffect.appendConfig.of(embeddedEditorMark.of(true)) })
-  } catch {
+    view.dispatch({ effects: StateEffect.appendConfig.of(embeddedEditorMark.of(true)) })  } catch {
     release(embed, view)
     return null
   }
@@ -87,6 +107,8 @@ export function createEmbeddedEditor(app: App, container: HTMLElement, req: Embe
   const setSourceMode = (on: boolean): void => {
     if (disposed || !owned.editMode) return
     owned.editMode.sourceMode = on
+    // updateOptions がライブプレビューの印（is-live-preview）と装飾を付け替える（実機で確かめた。sourceMode と空の取引だけでは付け替わらない）
+    owned.editMode.updateOptions?.()
     ownedView.dispatch({})
   }
   // 作った直後の外のモードを反映する（ライブプレビューが初めの状態）

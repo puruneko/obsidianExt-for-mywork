@@ -1,6 +1,7 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { TFile } from 'obsidian'
 import { IndexService } from '../../src/obsidian/index-service'
+import { createEmbeddedEditor } from '../../src/obsidian/embedded-editor'
 import { mergeSettings, type MyworkSettings } from '../../src/settings/settings'
 
 type Ref = { owner: 'vault' | 'workspace'; name: string; cb: (...args: unknown[]) => void }
@@ -92,6 +93,24 @@ describe('IndexService（Vault の変化とエディタの変更を、設定の�
     await vi.advanceTimersByTimeAsync(150)
     expect(fake.cachedRead).not.toHaveBeenCalled()
     expect(index.index.doc('a.md')?.text).toBe('エディタの文字\n')
+  })
+
+  it('TASK-144: 差し込みの中の埋め込みエディタの editor-change は、ファイルの全文でなく範囲の文字だけなので、索引に入れない', async () => {
+    const fake = fakeApp({ 'a.md': '# A\n## B\n- [ ] 中\n' })
+    const index = new IndexService(fake.app, () => s)
+    index.watch()
+    const cb = vi.fn()
+    index.onChange(cb)
+    // 埋め込みエディタを 1 つ作る（editMode.editor が見分けの印になる）
+    const editor = { cm: { dispatch: vi.fn(), destroy: vi.fn(), dom: document.createElement('div') }, getValue: () => '- [ ] 中\n' }
+    const editMode = { set: vi.fn(), editor }
+    const embed = { editable: false, requestSave: () => {}, save: async () => {}, loadFile: async () => {}, showEditor() { (this as never as { editMode: unknown }).editMode = editMode } }
+    const host = { embedRegistry: { embedByExtension: { md: () => embed } }, vault: { getAbstractFileByPath: () => tfile('a.md') } }
+    expect(createEmbeddedEditor(host as never, document.createElement('div'), { path: 'a.md', text: '- [ ] 中\n', sourceMode: false })).not.toBeNull()
+    fake.emit('workspace', 'editor-change', editor, { file: tfile('a.md') })
+    await vi.advanceTimersByTimeAsync(200)
+    expect(cb).not.toHaveBeenCalled()
+    expect(index.index.doc('a.md')?.text ?? '').not.toBe('- [ ] 中\n')
   })
 
   it('TASK-97 AC3b: 同じ待ちの中で「エディタの文字 → delete」の順に来たら、delete が勝って文書は null', async () => {

@@ -6,7 +6,7 @@ title: >-
 status: Implemented
 assignee: []
 created_date: '2026-12-07 16:07'
-updated_date: '2026-12-07 17:38'
+updated_date: '2026-12-07 17:54'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
@@ -81,6 +81,8 @@ ordinal: 143000
 置き換えの対応: 既存の readSourceMode の 3 つの it（editor-host.test.ts の AC3）は変更なし・通る（外のエディタの答えは変えていない。facet を持たない偽の state は false に倒す）。
 - 仮定: setSourceMode は disposed 後は何もしない・作った直後は req.sourceMode が true のときだけ反映する。
 - 仮定: 印の Facet は state ごとに有効（appendConfig は破棄まで残る）。
+
+- 実機で、sourceMode と空の取引だけでは付け替わらず、editMode.updateOptions() が必要だった（TASK-144 のコミットで直した）。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary

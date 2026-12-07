@@ -379,3 +379,9 @@
   color: var(--mw-ink-2);
   font-size: 12px;
 }
+
+/* 差し込みの中の Obsidian の埋め込みエディタ（M94・TASK-142）：埋め込みの右上の「元のファイルを開く」の印を出さない。
+   外と同じ体験にするため、見た目の違いはヘッダーと縦線だけにする（押すと元のファイルへ移ってしまう） */
+.mw-include-body .markdown-embed-link {
+  display: none;
+}

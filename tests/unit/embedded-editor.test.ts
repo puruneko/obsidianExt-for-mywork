@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from 'vitest'
 import { TFile } from 'obsidian'
-import { createEmbeddedEditor } from '../../src/obsidian/embedded-editor'
+import { createEmbeddedEditor, isEmbeddedEditor } from '../../src/obsidian/embedded-editor'
 
 const REQ = { path: '案件/a.md', text: '# a\n- 中\n', sourceMode: false }
 
@@ -17,6 +17,7 @@ function fakeEnv(opts: { throwOnShow?: boolean; noCm?: boolean } = {}) {
       if (opts.throwOnShow) throw new Error('壊れた')
       this.editMode = {
         set: vi.fn(),
+        updateOptions: vi.fn(),
         editor: opts.noCm ? {} : { cm: view },
         requestSave: () => modify('editMode.requestSave'),
         save: async () => modify('editMode.save'),
@@ -73,6 +74,7 @@ describe('createEmbeddedEditor（TASK-142）', () => {
     const before = view.dispatch.mock.calls.length // 印を足す取引
     h.setSourceMode!(true)
     expect(embed.editMode.sourceMode).toBe(true)
+    expect(embed.editMode.updateOptions).toHaveBeenCalledTimes(1)
     expect(view.dispatch).toHaveBeenCalledTimes(before + 1)
     expect(view.dispatch).toHaveBeenLastCalledWith({})
     h.setSourceMode!(false)
@@ -88,6 +90,16 @@ describe('createEmbeddedEditor（TASK-142）', () => {
     const b = fakeEnv()
     createEmbeddedEditor(b.app, c, REQ)
     expect(b.embed.editMode.sourceMode).toBeUndefined()
+  })
+
+  it('TASK-144：作った埋め込みの editor・editMode・embed は isEmbeddedEditor で見分けられる（editor-change を索引に入れないため）', () => {
+    const c = document.createElement('div')
+    const { app, embed } = fakeEnv()
+    createEmbeddedEditor(app, c, REQ)
+    expect(isEmbeddedEditor(embed.editMode.editor)).toBe(true)
+    expect(isEmbeddedEditor({}, embed.editMode)).toBe(true)
+    expect(isEmbeddedEditor({ getValue: () => '' }, { file: 1 })).toBe(false)
+    expect(isEmbeddedEditor(undefined, null)).toBe(false)
   })
 
   it('AC4：埋め込みの requestSave・save・editMode の保存を呼んでも、元のファイルへ書く処理（modify）は動かない', async () => {
