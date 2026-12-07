@@ -1,17 +1,17 @@
 ---
 id: TASK-122
 title: '実機 E2E で、見出しの # が出ず題が動かないこと・見出し 1 の見た目・差し込みのヘッダーが「開く ↗」だけであることを確かめ、前の場面を置き換える'
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-01 06:08'
-updated_date: '2026-12-07 08:11'
+updated_date: '2026-12-07 08:36'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - e2e
   - editor
-  - 'review:changes-requested'
+  - 'review:approved'
 milestone: m-40
 dependencies:
   - TASK-121
@@ -147,7 +147,7 @@ ordinal: 122000
 - どうなれば OK: 確かめた AC がすべてチェック済み。
 
 - [x] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
 - 反映: 確かめた AC（#1〜#8）にチェックを付けた。#8 の待ち前の確かめは、ps の式でなく pgrep -x wdio で記録した（同じ目的）。
 - 確認:
 
@@ -158,6 +158,12 @@ ordinal: 122000
 - どうなれば OK: 説明と場面の入口が一致する。
 
 - [x] 反映した（実装 AI）
-- [ ] OK（レビュー AI）
+- [x] OK（レビュー AI）
 - 反映: 冒頭の説明に、場面 9 の `[[…]]` の書き換えは editor.replaceRange（プログラムによる編集。利用者の打鍵ではない）と書き足した（include-head.e2e.ts 冒頭）。場面 9 の入口は変えていない。
 - 確認:
+
+### レビュー-002（2026-12-07 17:36・M76）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 47be178 の差分（task の AC#1〜8 のチェック・AC#8 の記録・include-head.e2e.ts 冒頭の説明 1 行。コードは変えていない）。
+- まとめ: 前回の必須（AC のチェック）は直った。AC#8 の確かめは pgrep で記録されている（ps の式との違いは、同じ目的として任意の扱いのまま）。
