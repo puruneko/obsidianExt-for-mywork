@@ -1,15 +1,15 @@
 ---
 id: TASK-138
 title: ダッシュボードのタブへ落とされたエディタの行の持ち主に @pickup を足す（onPickupDrop の受け口）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-07 15:30'
-updated_date: '2026-12-07 16:12'
+updated_date: '2026-12-07 17:33'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
   - 'model:sonnet-low'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-45
 dependencies:
   - TASK-137
@@ -125,3 +125,16 @@ ordinal: 138000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 features/pickup.ts に pickupOwnerOfLine（全レベルの見出し・項目・raw 除外）と decidePickupDrop（記憶なし→持ち主なし→すでに有り→書く）・知らせの文 4 つ、obsidian/pickup-drop.ts に handlePickupDrop（記憶を読み直した行の持ち主へ applyToFile 1 回・Notice）を足し、DashboardView に onPickupDrop を配線した。ヘルパーは開かず選択も動かさない。tests/unit/pickup-drop.test.ts 11 件。単体 612 → 623・check 0。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-08 01:20）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 0a59051 の差分（`src/features/pickup.ts` の pickupOwnerOfLine・decidePickupDrop、`src/obsidian/pickup-drop.ts` の handlePickupDrop、DashboardView の onPickupDrop）。単体 `pickup-drop` 11 passed（単独・終了コード 0）。判定の順（覚えたドラッグなし → 持ち主なし → すでに @pickup → 書く）は task どおり。覚えた行は、選んだ文字が同じ場所にあればその行を使い、違えば覚えた行を使う。書くのは 1 回の変更（applyToFile）で、日時ヘルパーや選択は動かさない。
+- まとめ: AC を満たす。合格。
+
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 対象外（合格）
+- 確認: 合格のため指摘なし。
