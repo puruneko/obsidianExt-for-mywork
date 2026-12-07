@@ -3,14 +3,16 @@ id: TASK-124
 title: >-
   緊急度 urgency を案件の VM に渡し、onUrgencyChange で md の @緊急度
   を書き、案件の表から「次の区切り」「緊急度」の行を出さない
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
+updated_date: '2026-12-07 08:11'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - dashboard
+  - 'review:unreviewed'
 milestone: m-41
 dependencies:
   - TASK-123
@@ -74,3 +76,37 @@ ordinal: 124000
 - [ ] #5 [静的] ProjectVM.nextMilestone・nextMilestoneText・onReorder・reorder が変わっておらず、npm run check と npm run test:unit の全件が終了コード 0。着手前の dist の確かめ（grep -c の値と ls -l の時刻）が実装メモにある
 - [ ] #6 [実機] カードを別のレーンへ落として md に @緊急度 が書かれることは TASK-126 で確かめる（この task ではビルド・実機 E2E を動かさない）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログに出し、終了コードと要約の行だけを読む。
+2. 編集は Edit・Write だけ。
+3. 1 回に 1 つだけ変え、関係する 1 件だけ動かす。
+4. 同じ失敗が 2 回続いたら、再実行をやめ、原因を 1 行書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. date で開始時刻を確かめ、目安を書く。目安の 2 倍で止まりの報告を書く。
+7. 長い出力をそのまま取り込まない。
+
+目安 60 分（開始 17:10）
+
+計画: 前提確認（parser の URGENCY_MD は index.d.ts が model/props を再公開。dist の時刻は TASK-37 の build）→ bridge/dashboard.ts（urgency を VM に・次の区切りを props から外す・urgencyRaw）→ DashboardView.ts（onUrgencyChange・changeUrgency）→ bridge-dashboard.test.ts（AC2 を置き換え・新しい件）→ check・vitest → 1 コミット。ビルドしない。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-124）
+- 着手前の確かめ: parser dist: grep -c URGENCY_MD dist/index.d.ts は 0 だが、index.d.ts が model/props を再公開（export * from './model/props'）しており、URGENCY_MD・Urgency はパッケージから使える（確かめの grep の対象が違った。dist/model/props.d.ts に 1 件）。parser dist の時刻 12-01 17:38 は TASK-37 のコミット（17:41）の前（build → commit の順）。dashboard dist: onUrgencyChange 1・urgency 1、時刻 12-07 11:15 は TASK-40 のコミット（11:14）の後。src の行: 312（priority）→ 315 付近に urgency、231（priority の continue）、242（nm）、161（onReorder）— いずれも目印どおり。
+- 変えた所: src/bridge/dashboard.ts（urgency を VM に・projectProps から row と「次の区切り」を外す・urgencyRaw を足す）・src/obsidian/views/DashboardView.ts（onUrgencyChange → changeUrgency: 案件 id → 開いているエディタの文字（readCurrentText）→ 見出しを行で引き直す → setProperty(…'urgency', urgencyRaw(level)) → applyToFile・finally で refresh）・tests/unit/bridge-dashboard.test.ts。
+- 置き換え（AC2）: 前「props は ゴール・期限・次の区切り・ファイル の 4 行」→ 後「ゴール・期限・ファイル の 3 行」（次の区切りは要望で不要。優先度・緊急度の行も無い）。緊急度の 3 件（AC1・AC3）を足した。
+- 単体: bridge-dashboard.test.ts 34 passed（終了コード 0）。npm run test:unit 39 files・591 passed（0）。npm run check 0。ビルドはしない。
+- nextMilestone・nextMilestoneText・onReorder・reorder は変えていない。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+案件の緊急度（urgency）を VM に渡し、カンバンのレーン移動で @緊急度 を書く（onUrgencyChange → changeUrgency）。案件のプロパティから「次の区切り」を外す。単体 591 件・check 0。
+<!-- SECTION:FINAL_SUMMARY:END -->

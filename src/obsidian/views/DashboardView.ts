@@ -5,9 +5,9 @@ import { narrowBoardVM, narrowMyViewVM, narrowNowVM, narrowWeeklyVM } from '../.
 import { mountScopeBar, type ScopeBar } from '../scope-bar'
 import { ScopeController } from '../scope-controller'
 import type { EditorView } from '@codemirror/view'
-import { parseDocument, renumberPriorities, resolveUnknown, setState, type QueryConditions } from 'mywork-md-parser'
+import { parseDocument, renumberPriorities, resolveUnknown, setProperty, setState, type QueryConditions, type Urgency } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
-import { conditionsFromVM, folderOf, mergeFolderOrder, parseTaskKey, projectKey, shownBoardOf, toBoardVM, toMyViewVM, toNowVM, toWeeklyVM } from '../../bridge/dashboard'
+import { conditionsFromVM, folderOf, mergeFolderOrder, parseTaskKey, projectKey, shownBoardOf, toBoardVM, toMyViewVM, toNowVM, toWeeklyVM, urgencyRaw } from '../../bridge/dashboard'
 import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
 import { applyToFile, readCurrentText } from '../apply'
 import { clearSchedules, pickDayFor } from '../carry-ops'
@@ -159,6 +159,7 @@ export class MyworkDashboardView extends ItemView {
         this.refresh()
       },
       onReorder: (ids: string[]) => void this.reorder(ids),
+      onUrgencyChange: (id: string, level: Urgency | null) => void this.changeUrgency(id, level),
       onAddMilestone: (projectId: string) => this.askMilestone(projectId),
       onWriteGoal: (projectId: string) => void this.writeGoal(projectId),
       onCopy: (text: string) => void this.copy(text),
@@ -262,6 +263,26 @@ export class MyworkDashboardView extends ItemView {
       }
     } finally {
       // 書き換えがなくても・途中で書き込みが失敗しても、並びを差し替える（部品は、受けた側が並びを差し替えるまで、滑った行を戻さない）
+      this.refresh()
+    }
+  }
+
+  /**
+   * 緊急度を書く（カンバンでカードを別のレーンへ落とした）：案件の見出し 1 の直下の @緊急度 を書き換える。無し（null）は行を消す。
+   * 見出しは行で引き直す（保存前の編集で番号がずれても、案件の見出しの行を探す）。案件・ファイル・見出しが見つからなければ何も書かず、並びを描き直す。
+   */
+  private async changeUrgency(projectId: string, level: Urgency | null): Promise<void> {
+    try {
+      const project = this.plugin.index.index.projects().find((p) => projectKey(p) === projectId)
+      if (!project) return
+      const text = await readCurrentText(this.app, project.path)
+      if (text === null) return
+      const doc = parseDocument(text, project.path)
+      const heading = doc.headings.findIndex((h) => h.line === project.line)
+      if (heading < 0) return
+      await applyToFile(this.app, project.path, setProperty(doc, { heading }, 'urgency', urgencyRaw(level)))
+    } finally {
+      // 書き換えがなくても・失敗しても、カードの見た目を今の値に戻す（部品は、受けた側が並びを差し替えるまで、動かしたカードを戻さない）
       this.refresh()
     }
   }

@@ -17,6 +17,7 @@ import {
   statusCopyText,
   todayEntries,
   unownedTasks,
+  URGENCY_MD,
   weeklyMaterials,
   type BoardRow,
   type Clock,
@@ -28,6 +29,7 @@ import {
   type TaskRef,
   type TimeValue,
   type UnownedGroup,
+  type Urgency,
   type VaultIndex,
 } from 'mywork-md-parser'
 import { buildTree, type TreeLine } from 'svelte-dashboard-lib'
@@ -221,14 +223,14 @@ export function projectCounts(refs: TaskRef[], clock: Clock): ProjectCounts {
 }
 
 /**
- * 案件のプロパティの表。見出し 1 のメタ行を md の順に出し（優先度は除く）、次の区切り・ファイルを後ろに足す。
- * 期限は dueChip（過ぎたら tone: 'overdue'）、想定期間・実施日時は scheduleChip、ほかは md の値そのまま（raw）。
+ * 案件のプロパティの表。見出し 1 のメタ行を md の順に出し（優先度・緊急度は除く。どちらも専用の列がある）、ファイルを後ろに足す。
+ * 「次の区切り」は出さない（2026-12-01 の要望）。期限は dueChip（過ぎたら tone: 'overdue'）、想定期間・実施日時は scheduleChip、ほかは md の値そのまま（raw）。
  */
-export function projectProps(index: VaultIndex, p: ProjectNode, row: BoardRow, clock: Clock): ProjectPropVM[] {
+export function projectProps(index: VaultIndex, p: ProjectNode, clock: Clock): ProjectPropVM[] {
   const metas = index.doc(p.path)?.headings[p.heading]?.metas ?? []
   const out: ProjectPropVM[] = []
   for (const m of metas) {
-    if (m.prop === 'priority') continue
+    if (m.prop === 'priority' || m.prop === 'urgency') continue
     const v = m.value
     if (m.prop === 'due' && isTimeValue(v)) {
       const chip = dueChip(v, clock)
@@ -239,13 +241,13 @@ export function projectProps(index: VaultIndex, p: ProjectNode, row: BoardRow, c
       out.push({ name: m.name, value: m.raw })
     }
   }
-  const nm = row.nextMilestone
-  if (nm) {
-    const when = nextMilestoneText(firstDate(nm.due), clock.today).replace(/^次の区切り /, '')
-    out.push({ name: '次の区切り', value: `${nm.title} ・ ${when}`, ...(nm.overdue ? { tone: 'overdue' as const } : {}) })
-  }
   out.push({ name: 'ファイル', value: p.path })
   return out
+}
+
+/** カンバンの緊急度（高・中・低・無し）を md の `@緊急度` の文字にする。無し（null）は行を消す */
+export function urgencyRaw(level: Urgency | null): string | null {
+  return level === null ? null : URGENCY_MD[level]
 }
 
 /** 行の文字（前後の空白と頭の `- ` を除く。表示の整形だけ） */
@@ -310,8 +312,9 @@ function toProjectVM(index: VaultIndex, row: BoardRow, clock: Clock, settings: M
     id: projectKey(p),
     name: p.name,
     priority: p.priority,
+    urgency: p.urgency,
     counts: projectCounts(refs, clock),
-    props: projectProps(index, p, row, clock),
+    props: projectProps(index, p, clock),
     preview: projectPreview(index, p, refs, clock),
     target: target(p.path, p.line),
     // 置き場所（Vault からのパス。押すとそのファイルを開く）とフォルダ（Vault の直下は ''）

@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, boardRow, projectStatus, statusCopyText, boardHint, type Clock } from 'mywork-md-parser'
-import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, projectTaskRefs, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM } from '../../src/bridge/dashboard'
+import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, projectTaskRefs, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM, urgencyRaw } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
 
 const clock: Clock = { today: '2026-11-10', now: '2026-11-10T10:40' }
@@ -227,14 +227,37 @@ describe('TASK-106：案件の priority・counts・props・preview', () => {
     expect(other.priority).toBeNull()
   })
 
-  it('AC2: props は ゴール・期限（dueChip の値）・次の区切り（区切りの名前 ・ M/D ・ あと n 日）・ファイル の 4 行。優先度の行がない', () => {
+  // 前の AC2（props に「次の区切り」の行が出る）は、2026-12-01 の要望（次の区切りは不要）で置き換えた。
+  // 前: ゴール・期限・次の区切り・ファイル の 4 行 → 後: ゴール・期限・ファイル の 3 行（次の区切り・優先度・緊急度の行は出ない）
+  it('AC2: props は ゴール・期限（dueChip の値）・ファイル の 3 行。次の区切り・優先度・緊急度の行がない', () => {
     expect(main.props!).toEqual([
       { name: 'ゴール', value: '3 月に新システムで受注が回っている' },
       { name: '期限', value: '2027/3/31 ・ あと 141 日' },
-      { name: '次の区切り', value: '設計フェーズ ・ 11/20 ・ あと 10 日' },
       { name: 'ファイル', value: '案件/社内システム.md' },
     ])
     expect(main.props!.some((r) => r.name === '優先度')).toBe(false)
+    expect(main.props!.some((r) => r.name === '次の区切り')).toBe(false)
+  })
+
+  it('AC1・AC2（緊急度）: @緊急度 の 高・中・低 は urgency の high・mid・low。行がない・高中低以外は null。props に緊急度の行を出さない', () => {
+    const make = (line: string) => {
+      const idx = new VaultIndex(settings.parser)
+      idx.setFile('案件/u.md', `# P\n${line}- [ ] x\n`)
+      return toBoardVM(idx, clock, settings).projects.find((x) => x.name === 'P')!
+    }
+    expect(make('- @緊急度: 高\n').urgency).toBe('high')
+    expect(make('- @緊急度: 中\n').urgency).toBe('mid')
+    expect(make('- @緊急度: 低\n').urgency).toBe('low')
+    expect(make('').urgency).toBeNull()
+    expect(make('- @緊急度: 急ぎ\n').urgency).toBeNull()
+    expect(make('- @緊急度: 高\n').props!.some((r) => r.name === '緊急度')).toBe(false)
+  })
+
+  it('AC3（緊急度）: urgencyRaw は high・mid・low を 高・中・低 にし、無し（null）は null（行を消す）', () => {
+    expect(urgencyRaw('high')).toBe('高')
+    expect(urgencyRaw('mid')).toBe('中')
+    expect(urgencyRaw('low')).toBe('低')
+    expect(urgencyRaw(null)).toBeNull()
   })
 
   it('AC3: preview は説明の 13 行（深さ・種類・題）の順。1 行目は超過・todo・4 日超過・行 11', () => {
