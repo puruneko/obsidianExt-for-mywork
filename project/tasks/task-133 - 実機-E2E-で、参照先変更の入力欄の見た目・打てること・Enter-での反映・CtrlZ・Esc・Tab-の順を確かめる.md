@@ -1,0 +1,76 @@
+---
+id: TASK-133
+title: 実機 E2E で、参照先変更の入力欄の見た目・打てること・Enter での反映・Ctrl+Z・Esc・Tab の順を確かめる
+status: To Do
+assignee: []
+created_date: '2026-12-07 01:50'
+labels:
+  - obsidian
+  - 'implementationDifficulty:5'
+  - 'reviewDifficulty:5'
+milestone: m-44
+dependencies:
+  - TASK-132
+references:
+  - doc-33
+priority: medium
+ordinal: 133000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**なぜ必要か**: markdownEditor の M80 で、差し込みのヘッダーに「参照先変更」と、md の文字の入力欄（1 行の `<input>`）が足される。デモ E2E は通るが、**Obsidian の実機でしか分からないもの**がある: ①Obsidian の `input[type='text']` の CSS（背景・枠・高さ 30px・フォーカスの影）に editor の CSS が負けていないか ②入力欄に打った `[`・`#`・空白・Backspace・Ctrl+A・Esc を Obsidian のホットキーが奪わないか ③反映のあと外のエディタに戻るフォーカスと Ctrl+Z ④Obsidian の保存（md がディスクに書かれる）。これらを実機 E2E で数値で確かめる。変換中（IME）の確かめは WebDriver で再現できないので、確認手順（TASK-135）に回す。見た目の正はモック 15。
+
+**着手の前に確かめること**（成り立たなければ止まり、実装メモに書く）:
+- TASK-131・132 が Done（main.js が新しい editor を取り込んでいる）。`grep -c "mw-include-retarget-input" main.js` が 1 以上。`ps -eo pid,args | grep "[w]dio run" | wc -l` が 0。
+- `ls tests/obs-e2e/include-reference.e2e.ts` が「無い」。
+- 助けの場所: `include-head.e2e.ts` の `centerOf`・`pressAt`・`pressTestId`（本物のマウスで押す）・`headButtonTexts`・`bodyText`（52 行あたり）。`include-mode.e2e.ts` の `outerFocus`・`viewState`・`CTRL_Q`。`helpers/obsidian-helpers.ts` の `writeVaultFile`・`readVaultFile`・`openFile`・`deleteVaultFile`。
+
+**今の状態（2026-12-07 に確かめた事実）**:
+- editor の `IncludeFrame.svelte`（M80 後）のヘッダーに `data-testid="mw-include-retarget"` のボタン。押すと `mw-include-retarget-row` の中に `mw-include-retarget-input`（値＝囲みの `[[…]]`・フォーカス・全選択）と、ヒント「Enter で反映 ・ Esc で閉じる」。Enter → 外の文書の囲みの 1 行だけを置き換える（`input.mywork.include-retarget`。フォーカスは外のエディタ）。Esc → 閉じてフォーカスを「参照先変更」ボタンへ。書き方が違えば `mw-include-retarget-error` に「[[ファイル#見出し]] の形で書いてください」・入力欄の `aria-invalid` が `true`。値は CSS: 行の高さ 28px・入力欄の高さ 24px・字 12.5px・等幅・枠 1px `--mw-line-2`・背景 `--mw-bg`・フォーカスで outline 2px `--mw-accent`・影なし。
+- 入力欄は `ignoreEvent() === true` の部品の中にあるので、CodeMirror のキーは効かない。Obsidian のアプリの層のホットキーが先に取るかは**未確認**（推測。確かめ方は下の R3）。
+
+**すること**（新しい実機 E2E `tests/obs-e2e/include-reference.e2e.ts`。試験用の md は spec だけの名前で書いて after で消す。固定の待ちをしない）:
+- 試験用の md: `案件/参照元A.md`＝`# 元の案件\n## タスク\n- [ ] 元のタスク\n`、`案件/参照先B.md`＝`# 別の案件\n## タスク\n- [ ] 別のタスク\n`、`会議/参照試験.md`＝`# 参照試験\n\n前の行\n` ＋ ```` ```include\n[[参照元A#元の案件#タスク]]\n``` ```` ＋ `\n\n` ＋ ```` ```include\n[[存在しない#見出し]]\n``` ```` ＋ `\n\n## メモ\n`（囲みが 2 つ。2 つ目は見つからない）。索引に入るまで待つ（`include-head.e2e.ts` の before の `waitUntil` と同じ）。
+- **R1（開く）**: 1 つ目のヘッダーの「参照先変更」を本物のマウスで押す → `mw-include-retarget-input` が 1 個で、値が `[[参照元A#元の案件#タスク]]`、`document.activeElement` が入力欄、選択が全部（`selectionStart` 0・`selectionEnd` が文字数）、ボタンの `aria-expanded` が `true`。
+- **R2（見た目・実機の数値）**: 開いた行の高さ 28px（±1）、入力欄の高さ 24px（±1）・`font-size` 12.5px・`font-family` に monospace を含む・`border-top-width` 1px・`box-shadow` が none。入力欄の枠の色が `--mw-line-2`・背景が `--mw-bg` の解決した色（ヘッダーの子に `style="color: var(--mw-line-2)"` の見本の span を作って `getComputedStyle(...).color` と比べる）。フォーカス中の `outline-style` が solid・`outline-width` が 2px・色が `--mw-accent`。**Obsidian の既定の入力欄（`input[type='text']`。設定画面などの高さ 30px 前後・影あり）に負けていないこと**を、測った値をログ（`console.log('[TASK-133 R2] ' + JSON.stringify(値))`）と実装メモに残す。外れたら期待をゆるめず、値を書いて止まり、報告する（直すのは editor の CSS）。
+- **R3（打てる・奪われない）**: 入力欄にフォーカスがある状態で、`browser.keys` で Ctrl+A → `[[参照先B#別の案件#タスク]]` を 1 文字ずつ（`[`・`#`・全角・半角を含む）→ ArrowLeft 2 回 → Backspace 1 回。入力欄の `value` が打った通り（Backspace のあとの値を期待に書く）。**打っている間、外の md（`editor.getValue()`）が 1 文字も変わらず**、Obsidian のコマンドパレット・検索などのモーダル（`.modal-container`）が 0 個。`#`・`[` で Obsidian が何か開いたら、その結果を実装メモに書いて止まる。
+- **R4（Enter で反映）**: R3 のあと（または値を `[[参照先B#別の案件#タスク]]` に直して）Enter → 1 つ目の部品の名前（`mw-include-label`）が `別の案件 › タスク`・中身に `別のタスク`・入力の行が 0 個。外の md は、囲みの `[[…]]` の 1 行だけが前と違う（行ごとに比べて違う行が 1）。3 秒以内に `readVaultFile('会議/参照試験.md')` がその 1 行の変わった文字になる（Obsidian の保存）。`案件/参照元A.md`・`案件/参照先B.md` は変わらない。
+- **R5（Ctrl+Z）**: R4 のあと `document.activeElement` が外のエディタ（`.cm-content`）の中で、入力欄ではない。Ctrl+Z を **1 回**（`browser.keys(['Control', 'z'])`）→ `editor.getValue()` が反映の前と 1 文字も違わず、部品の名前が `元の案件 › タスク` に戻る。
+- **R6（Esc）**: 開いて Esc → 入力の行が 0 個・md が変わらず、`document.activeElement` が「参照先変更」ボタン。同時に `.modal-container` が 0 個で、アクティブな md の葉が残っている（Esc でタブが閉じる・設定が開くなどがない）。
+- **R7（書き方違い）**: `参照元A` と打って Enter → `mw-include-retarget-error` が `[[ファイル#見出し]] の形で書いてください`・`aria-invalid` が `true`・行は開いたまま・md が変わらない。
+- **R8（Tab の順）**: 「開く ↗」にフォーカスがある状態で Tab → `document.activeElement` が「参照先変更」ボタン（`data-testid="mw-include-retarget"`）。
+- **R9（見つからない枠）**: 2 つ目の部品のヘッダーのボタンが `['参照先変更']` だけ。そこから `[[参照先B#別の案件#タスク]]` に直して Enter → `mw-include-error` が 0 個・中身に `別のタスク`。
+- **R10（ソースモード）**: Ctrl+Q でソースモードにして、R4 と同じ操作（1 つ目を `[[参照先B#別の案件#タスク]]` に）→ ソースモードのまま（`viewState().source === true`）、部品の名前が変わり、外の md は 1 行だけ違う。
+- **R11（別名）**: 1 つ目の囲みを `[[参照元A#元の案件#タスク|宿題]]` に書き換えてから開くと、入力欄の値が `|宿題` つき。`[[参照先B#別の案件#タスク|宿題]]` に直して Enter → 外の md の行が `|宿題` つきのまま。
+
+**データの流れ**: wdio → 本物のマウス・`browser.keys` → Obsidian のキー処理（アプリの層）→ 入力欄（部品の中）→ Svelte の `onkeydown` → `onretarget` → editor の `applyTextChanges` → Obsidian の保存 → `readVaultFile`。
+
+**場合分け**: キーを Obsidian が奪う → 結果を記録して止まる（直すのは editor。M76 の Alt+S の前例）／日本語を `browser.keys` で打てない → 半角だけの値（`[[参照先B#別の案件#タスク]]` の全角部分を `setValue` に替える）で通し、実装メモに書く（日本語の打ち込みは IME が絡むので確認手順 TASK-135）。
+
+**範囲の外**: editor の CSS・キーの直し・IME・ソースモードの左端（TASK-132）・Ctrl+Space（TASK-134）・全件（TASK-135）。
+
+**動かし方**: `timeout 900 npm run test:obs -- --spec tests/obs-e2e/include-reference.e2e.ts > /tmp/ai-t133-obs.log 2>&1; echo "終了コード $?"; grep -E "passing|failing|Error" /tmp/ai-t133-obs.log | tail -20`。
+
+**読むカード**: governance-005 の T0・T5・T6。
+
+**参照**: 計画 doc-33 の M83・editor 計画 doc-33 の M80・モック 15・M76 の Alt+S（キーを Obsidian が先に取った前例。`nested-keys.ts` の `commandTarget`）・`tests/obs-e2e/include-head.e2e.ts`。
+
+**難易度**: 実装 5／レビュー 5。**推奨モデル**: 実装 Sonnet 5.5（medium）／レビュー Sonnet 5.5（medium）。**ビルド**: しない。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 [実機 E2E] R1: 「参照先変更」を本物のマウスで押すと、入力欄が出て値が `[[参照元A#元の案件#タスク]]`、`document.activeElement` が入力欄で選択が全部、ボタンの `aria-expanded` が `true`
+- [ ] #2 [実機 E2E] R2: 開いた行の高さ 28px（±1）・入力欄の高さ 24px（±1）・字 12.5px・等幅・枠 1px・影なし。枠の色が `--mw-line-2`・背景が `--mw-bg` の解決した色。フォーカス中の outline が solid・2px・`--mw-accent`。測った値が実装メモとログにある
+- [ ] #3 [実機 E2E] R3: 入力欄に `[[参照先B#別の案件#タスク]]` を打ち（Ctrl+A・ArrowLeft・Backspace を含む）、`value` が打った通り。打っている間、外の md（`editor.getValue()`）が変わらず、`.modal-container` が 0 個
+- [ ] #4 [実機 E2E] R4: Enter で 1 つ目の部品の名前が `別の案件 › タスク`・中身に `別のタスク`・入力の行が 0 個。外の md は 1 行だけ違い、3 秒以内に `会議/参照試験.md` がその文字になる。`案件/参照元A.md`・`案件/参照先B.md` は変わらない
+- [ ] #5 [実機 E2E] R5: 反映のあと `document.activeElement` が外のエディタの中で入力欄でない。Ctrl+Z を 1 回押すと `editor.getValue()` が反映の前と 1 文字も違わず、部品の名前が `元の案件 › タスク` に戻る
+- [ ] #6 [実機 E2E] R6: 開いて Esc を押すと、入力の行が 0 個・md が変わらず、`document.activeElement` が「参照先変更」ボタン。`.modal-container` が 0 個・アクティブな md の葉が残っている
+- [ ] #7 [実機 E2E] R7: `参照元A` で Enter を押すと、`[[ファイル#見出し]] の形で書いてください` が出て、`aria-invalid` が `true`、行は開いたまま、md が変わらない
+- [ ] #8 [実機 E2E] R8: 「開く ↗」にフォーカスがあるとき Tab を押すと、`document.activeElement` が「参照先変更」ボタン
+- [ ] #9 [実機 E2E] R9: 見つからない 2 つ目の部品のヘッダーのボタンが `['参照先変更']` だけ。そこから `[[参照先B#別の案件#タスク]]` に直すと、`mw-include-error` が 0 個になり、中身に `別のタスク`
+- [ ] #10 [実機 E2E] R10: ソースモードのまま（`viewState().source === true`）、R4 と同じ操作で部品の名前が変わり、外の md は 1 行だけ違う。R11: 別名つきの囲みを開くと入力欄の値が `|宿題` つきで、`|宿題` つきで反映すると外の md の行が `|宿題` つきのまま
+- [ ] #11 [確認] `include-reference.e2e.ts` が 1 回で終了コード 0。実機で外れた値（あれば）が実装メモにあり、期待をゆるめていない。`tests/obs-e2e/vault/` の既存の md・`main.js`・`styles.css`・`dist/` を変えて（コミットして）いない
+<!-- AC:END -->

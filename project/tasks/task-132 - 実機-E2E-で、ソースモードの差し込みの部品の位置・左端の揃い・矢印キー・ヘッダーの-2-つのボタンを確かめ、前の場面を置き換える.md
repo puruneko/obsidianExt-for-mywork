@@ -1,0 +1,80 @@
+---
+id: TASK-132
+title: 実機 E2E で、ソースモードの差し込みの部品の位置・左端の揃い・矢印キー・ヘッダーの 2 つのボタンを確かめ、前の場面を置き換える
+status: To Do
+assignee: []
+created_date: '2026-12-07 01:50'
+labels:
+  - obsidian
+  - 'implementationDifficulty:5'
+  - 'reviewDifficulty:5'
+milestone: m-44
+dependencies:
+  - TASK-131
+references:
+  - doc-33
+priority: medium
+ordinal: 132000
+---
+
+## Description
+
+<!-- SECTION:DESCRIPTION:BEGIN -->
+**なぜ必要か**: markdownEditor の M79 で、ソースモードでも差し込みの部品（左の線＋ヘッダー＋中身）が、囲みの文字（md のまま）の**閉じの行の後ろ**に出る。デモでは左端の揃い・キーが通っても、**Obsidian の実機では外れる**前例がある（20261129 の縦線 12px のずれ。`box-sizing` の指定がなかった）。実機でしか分からない 3 つ — ①Obsidian のソースモードでの部品の左端・見た目 ②矢印キーを Obsidian が先に奪わないか ③ヘッダーのボタン（「開く ↗」「参照先変更」の 2 つ）— を、実機 E2E で数値で確かめる。M76 の前の場面（「開く ↗」だけの確かめ）を 2 つに直す。見た目の正はモック 14・15。
+
+**着手の前に確かめること**（成り立たなければ止まり、実装メモに書く）:
+- TASK-131 が Done（`main.js` が editor の新しい dist を取り込んでいる）。`grep -c "mw-include-retarget" main.js` が 1 以上。`ps -eo pid,args | grep "[w]dio run" | wc -l` が 0。
+- 前の計画（doc-32）の TASK-122（M76）が Done: `grep -rn "'開く ↗'\]" tests/obs-e2e` が、`headButtonTexts()` を `['開く ↗']` と比べる場面（`editor-20261201.e2e.ts` の場面 ⑥・`include-head.e2e.ts`）を出す。**まだ `['開く ↗', '▾ 中身', '変える']` が残っていれば、TASK-122 が未完なので止まる**（実装メモに書く）。
+- `ls tests/obs-e2e/include-source.e2e.ts` が「無い」。
+- 既存の実機 E2E の助けの場所: `tests/obs-e2e/include-mode.e2e.ts` の `outerFocus`（32 行）・`frameText`・`waitFrame`・`frameCount`（58 行。`.workspace-leaf.mod-active .mw-include-host` の数）・`viewState`（110 行）・`outerVisibleText`（101 行）・`CTRL_Q`（17 行）。`tests/obs-e2e/helpers/obsidian-helpers.ts` の `writeVaultFile`・`readVaultFile`・`openFile`・`deleteVaultFile`。
+
+**今の状態（2026-12-07 に確かめた事実）**:
+- `include-mode.e2e.ts` の「場面 1（ソースモード）」（242〜251 行あたり）は、Ctrl+Q でソースモードにすると**部品が 0 個**（`frameCount() === 0`）・囲みの文字が見え・md が変わらない、を確かめている。**editor の M79 で期待が変わる**（部品が出る）。
+- `include-mode.e2e.ts` の場面 1（ライブプレビュー。225〜240 行）は、`frameLook()`（`borderTop`・`borderLeftWidth` 3px・`bands` 0・`heads` 1・`innerLeft - outerLeft` が 13〜15）で測る。ソースモードも同じ測り方を使う。
+- `include-head.e2e.ts` のヘッダーの場面（118 行あたり）は M76 の TASK-122 が `['開く ↗']` に直している（または直す）。editor の M80 で `['開く ↗', '参照先変更']` になる。
+
+**すること**:
+1. **既存の場面の置き換え（「消して弱めない」。実装メモに旧 → 新の表を書く）**:
+   | 旧 | 新 |
+   |---|---|
+   | `include-mode.e2e.ts` 場面 1（ソースモード）: 部品 0 個・囲みの文字が見える・md 不変 | Ctrl+Q でソースモードにすると、部品が **LP のときと同じ数**（`frameCount()` を LP で先に測って比べる）出て、囲みの文字（` ```include `・`[[…]]`・` ``` `）が外の行として見え、md（`readVaultFile(MEMO)`）が変わらない |
+   | `headButtonTexts()` を `['開く ↗']` と比べる場面（M76 TASK-122 が書いた分。`grep -rn "'開く ↗'\]" tests/obs-e2e`） | `['開く ↗', '参照先変更']`。高さ 22px（±1）・字 11px の確かめは残す。ボタンの高さ 20px（±1）が 2 つとも |
+2. **新しい実機 E2E `tests/obs-e2e/include-source.e2e.ts`**（試験用の md は `案件/ソース元.md`＝`# 元の案件\n## タスク\n- [ ] 元のタスク\n  - @期限: 2026-11-17\n`、`会議/ソース試験.md`＝`# ソース試験\n\n前の行\n```include\n[[ソース元#元の案件#タスク]]\n```\n後の行\n`。spec だけの名前で書いて after で消す。`include-mode.e2e.ts` の助けを写す）。1 場面が 1 つの事実:
+   - **N1（見え方）**: Ctrl+Q でソースモード → 部品が 1 個・外の行に ` ```include `・`[[ソース元#元の案件#タスク]]`・` ``` ` が見える・`readVaultFile` が試験用の md と同じ。
+   - **N2（位置）**: 部品の上端が閉じの行（` ``` `）の下端以上で、`後の行` の上端以下（部品は閉じの行の**後ろ**）。
+   - **N3（左端の揃い。実機の数値）**: 部品（`.mw-include-host` の中の `.mw-include`）の左端と、外の最初の `.cm-line` の左端の差を測って `console.log('[TASK-132 ソース N3] ' + JSON.stringify(値))` に出し、**差の絶対値が 1px 以下**。左の線が 3px solid・背景が透明・ヘッダー 22px（±1）・字 11px。中の最初の行の左端 − 外の行の左端を測って同じログに出す（LP の 13〜15px と並べて実装メモに書く）。**外れたら期待をゆるめず、値を実装メモに書いて止まり、報告する**（直すのは editor の CSS。この task では直さない）。
+   - **N4（囲みの行の見た目）**: 外の囲みの 3 行の `background-color` が、囲みでない行（`前の行`）の `background-color` と同じ（ライブプレビューの `mw-include-fence-line` の薄い背景が付いていない）。
+   - **N5（往復）**: Ctrl+Q を 2 回押して LP → ソース → LP と戻っても、部品が毎回 1 個・中身（`元のタスク`）が出る。
+   - **N6（矢印キー。実機）**: ソースモードで、`editor.setCursor` で閉じの行（` ``` `）の行末に置き `browser.keys(['ArrowDown'])` → `document.activeElement` が部品の中身（`mw-include-body`）の中。そこで先頭にして `browser.keys(['ArrowUp'])` → 外のカーソルが閉じの行の行末（`editor.getCursor().line` が閉じの行）で、フォーカスが外のエディタ。Obsidian が先に奪って動かなければ、**動いた結果をそのまま**実装メモに書いて止まる（editor の `Prec.highest` の前例: `enterKeymap` の注記）。
+   - **N7（編集の保存）**: ソースモードで中の `元のタスク` の行末をクリックして `追記` と打つ → 3 秒以内に `readVaultFile('案件/ソース元.md')` に `元のタスク追記` が入る。外の md（`readVaultFile` の `会議/ソース試験.md`）は変わらない。
+   - **N8（ヘッダー）**: ソースモードでも `headButtonTexts()` が `['開く ↗', '参照先変更']`。「開く ↗」を本物のマウス（`include-head.e2e.ts` の `pressTestId`）で押すと、`案件/ソース元.md` が開く（`app.workspace.activeEditor.file.path`）。
+3. 試験用の md は `tests/obs-e2e/vault/` の既存の md を変えない。固定の待ちをしない（`waitUntil`）。
+
+**データの流れ**: wdio → Obsidian 実機（Ctrl+Q でソースモード）→ markdownEditor の `buildDecorations`（ソースモード：閉じの行の後ろに部品）→ `.cm-content` の DOM → `getBoundingClientRect`・`getComputedStyle`・`document.activeElement` で測る。
+
+**場合分け**: N3 の差が 1px を超える → 期待をゆるめず止まる（前例）／N6 でキーを Obsidian が先に奪う → 結果を記録して止まる／ソースモードへの切り替えは Ctrl+Q（Obsidian のコマンド）。`viewState().source` で切り替わったことを待つ。
+
+**範囲の外**: editor の CSS・キーの直し・参照先変更の実機（TASK-133）・Ctrl+Space（TASK-134）・全件（TASK-135）。
+
+**動かし方**: `timeout 900 npm run test:obs -- --spec tests/obs-e2e/include-source.e2e.ts > /tmp/ai-t132-obs.log 2>&1; echo "終了コード $?"; grep -E "passing|failing|Error" /tmp/ai-t132-obs.log | tail -20`。置き換えた既存の spec も 1 つずつ（`include-mode.e2e.ts`・`include-head.e2e.ts`・`editor-20261201.e2e.ts`）。
+
+**読むカード**: governance-005 の T0・T5・T6。
+
+**参照**: 計画 doc-33 の M83・editor 計画 doc-33 の M79・モック 14・TASK-115（実機の左端の前例）・`tests/obs-e2e/include-mode.e2e.ts`・`include-head.e2e.ts`。
+
+**難易度**: 実装 5／レビュー 5。**推奨モデル**: 実装 Sonnet 5.5（medium）／レビュー Sonnet 5.5（medium）。実機の DOM・キーの測定が主で、Haiku には渡さない。**ビルド**: しない（TASK-131 の main.js を使う）。
+<!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 [実機 E2E] N1: Ctrl+Q でソースモードにすると、部品（`.mw-include-host`）が 1 個で、外の行に ```` ```include ````・`[[ソース元#元の案件#タスク]]`・```` ``` ```` が見え、`会議/ソース試験.md` の文字が試験用の md と同じ
+- [ ] #2 [実機 E2E] N2: ソースモードの部品の上端が閉じの行の下端以上で、次の行（`後の行`）の上端以下（閉じの行の後ろに出る）
+- [ ] #3 [実機 E2E] N3: ソースモードの部品の左端と外の最初の `.cm-line` の左端の差が 1px 以下。左の線が 3px solid・背景が透明・ヘッダーが高さ 22px（±1）・字 11px。測った値（左端の差・中の最初の行の左端 − 外の行の左端）が実装メモとログにある
+- [ ] #4 [実機 E2E] N4: ソースモードの囲みの 3 行の `background-color` が、囲みでない行（`前の行`）と同じ
+- [ ] #5 [実機 E2E] N5: Ctrl+Q を 2 回押して LP → ソース → LP と戻っても、部品が毎回 1 個・中身（`元のタスク`）が出る
+- [ ] #6 [実機 E2E] N6: ソースモードで閉じの行の行末から ↓ を押すと `document.activeElement` が中身の中になり、中の先頭から ↑ を押すと外のカーソルが閉じの行の行末になって外にフォーカスが戻る（Obsidian が先に奪って動かない場合は、動いた結果が実装メモにあり、止まって報告されている）
+- [ ] #7 [実機 E2E] N7: ソースモードで中に `追記` と打つと、3 秒以内に `案件/ソース元.md` に `元のタスク追記` が入り、`会議/ソース試験.md` は変わらない
+- [ ] #8 [実機 E2E] N8: ソースモードでも `headButtonTexts()` が `['開く ↗', '参照先変更']`。「開く ↗」を本物のマウスで押すと `案件/ソース元.md` が開く
+- [ ] #9 [実機 E2E] 置き換えた既存の場面（`include-mode.e2e.ts` の場面 1（ソースモード）・M76 の `['開く ↗']` の場面）が、新しい期待で通る。置き換えの表（旧 → 新）が実装メモに 1 行ずつあり、場面の数が前より減っていない
+- [ ] #10 [確認] 新しい spec と置き換えた spec が、それぞれ 1 つずつ動かして終了コード 0。`tests/obs-e2e/vault/` の既存の md・`main.js`・`styles.css`・`dist/` を変えて（コミットして）いない
+<!-- AC:END -->
