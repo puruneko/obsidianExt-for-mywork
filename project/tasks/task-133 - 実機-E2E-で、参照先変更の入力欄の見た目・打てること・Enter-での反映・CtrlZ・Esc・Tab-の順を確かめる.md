@@ -4,7 +4,7 @@ title: 実機 E2E で、参照先変更の入力欄の見た目・打てるこ�
 status: Implemented
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 09:23'
+updated_date: '2026-12-07 09:28'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
@@ -77,6 +77,24 @@ ordinal: 133000
 - [x] #11 [確認] `include-reference.e2e.ts` が 1 回で終了コード 0。実機で外れた値（あれば）が実装メモにあり、期待をゆるめていない。`tests/obs-e2e/vault/` の既存の md・`main.js`・`styles.css`・`dist/` を変えて（コミットして）いない
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログに出し、終了コードと要約の行だけを読む。
+2. 編集は Edit・Write だけ。
+3. 1 回に 1 つだけ変え、関係する 1 件だけ動かす。
+4. 同じ失敗が 2 回続いたら、再実行をやめ、原因を 1 行書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. date で開始時刻を確かめ、目安を書く。目安の 2 倍で止まりの報告を書く。
+7. 長い出力をそのまま取り込まない。
+
+計画（記録の補完の時点で書く。実作業は完了済み）:
+- 参照先変更の入力欄（R1〜R11）を、利用者の操作（本物のマウス・キー入力・Ctrl+Z・Esc・Tab・Enter・Ctrl+Q）だけで確かめる（include-reference.e2e.ts）。
+- 入力欄の見た目は測って比べる（R2）。期待は、モックの値（枠の色 --mw-line-2 など）。
+- wdio run は 1 つずつ。
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -113,6 +131,12 @@ created: 2026-12-07 09:23
 撤回: 前の「仮定（枠の色は既定色のまま。枠の有無だけを確かめる）」は撤回する。editor TASK-114（b46f6e0）で入力欄の枠は --mw-line-2 になり、R2 はモックの期待（枠の色 --mw-line-2）に戻した。main.js を 1 回 build のあと、include-reference 11 passing（終了 0）。
 ---
 <!-- COMMENTS:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+参照先変更の入力欄を実機 E2E で確かめた（include-reference.e2e.ts・11 件通過）。開いた値・全選択・入力の見た目（行 28px・入力欄 24px・字 12.5px・等幅・枠 1px・影なし・背景・フォーカス枠 2px のアクセント色・枠の色 --mw-line-2）・打つ（外の md は変わらない・モーダルなし）・Enter の反映（名前が替わり、md の 1 行だけが変わり保存される）・Ctrl+Z 1 回で戻る・Esc・書き方違いの知らせ・Tab の順・見つからない枠からの反映・ソースモードでの反映・別名（|宿題）を確かめた。R2 の枠の色は、editor TASK-114 のあとモックの期待（--mw-line-2）どおり。仮定（既定色）は撤回。IME は TASK-135 の確認手順の手で確かめる項目。
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## レビュー
 
