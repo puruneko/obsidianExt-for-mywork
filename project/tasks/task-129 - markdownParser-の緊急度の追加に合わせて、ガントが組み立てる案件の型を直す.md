@@ -4,9 +4,9 @@ title: markdownParser の緊急度の追加に合わせて、ガントが組み�
 status: Implemented
 assignee: []
 created_date: '2026-12-01 09:20'
-updated_date: '2026-12-07 08:35'
+updated_date: '2026-12-07 08:39'
 labels:
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-41
 dependencies: []
 references:
@@ -75,3 +75,22 @@ ordinal: 129000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 src/bridge/gantt.ts の looseRows の仮の案件（ProjectNode）に urgency: null を足した。check 終了コード 0、test:unit 38 ファイル 562 件すべて通過、build 終了コード 0。main.js・styles.css は build が生成し直したが、差分は直していない（コミットに含めない）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 17:39・M77）
+
+- 判定: 不合格（OK になっていない必須 1 件）
+- 見たもの: e0e4d64 の `src/bridge/gantt.ts`（1 行の置き換え: `urgency: null` を足した）と、a418f97 の差分（task の確認の記録のみ）。`unit-129.log` は 39 files・594 passed（終了コード 0）、`check-127.log` は 0 ERRORS、`build-129.log` は完了の行で終わる。main.js・styles.css・dist は、この 2 commit に入っていない。署名は Opus 5.5。
+- まとめ: AC#1〜4 を満たす。Final Summary の件数が、実装メモ・単体のログと違う（001）。
+
+#### 001 Final Summary の件数が、実装メモ・単体のログと違うことについて（必須）
+
+- 問題: Final Summary は「test:unit 38 ファイル 562 件すべて通過」と書く。実装メモと `unit-129.log` は 39 ファイル・594 件。
+- 直し方: Final Summary の件数を 39 ファイル・594 件に直す。
+- どうなれば OK: Final Summary と実装メモ・ログの件数が一致する。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
