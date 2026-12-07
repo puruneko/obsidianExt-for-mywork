@@ -107,9 +107,6 @@ const titleStyle = (id: string, prop: 'fontWeight'): Promise<string> =>
     prop,
   )
 
-const rowBg = (id: string): Promise<string> =>
-  browser.execute((s: string) => getComputedStyle((window as unknown as MwWin).mwq(s) as HTMLElement).backgroundColor, ROW(id))
-
 describe('ガントのセクションの行の帯・太さ・幅（TASK-112）', () => {
   before(async () => {
     await installShadowQuery()
@@ -156,7 +153,8 @@ describe('ガントのセクションの行の帯・太さ・幅（TASK-112）',
     expect(await titleStyle(ids.first, 'fontWeight')).toBe('400')
   })
 
-  it('場面 3（AC12）: セクションの行の背景が var(--mw-surface-2) を解いた色と同じで透明でなく、タスクの行と違う', async () => {
+  // 場面 3（TASK-112・行全体が --mw-surface-2）は、TASK-123 で 3a〜3e に置き換えた（帯は名前の位置から右端まで）
+  it('場面 3a（TASK-123・AC1）: セクションの行の背景は linear-gradient の帯で、その色は --mw-surface-2 を解いた色', async () => {
     const probe = await browser.execute((s: string) => {
       const li = (window as unknown as MwWin).mwq(s) as HTMLElement
       const d = li.ownerDocument.createElement('div')
@@ -166,12 +164,46 @@ describe('ガントのセクションの行の帯・太さ・幅（TASK-112）',
       d.remove()
       return v
     }, ROW(ids.design))
-    const section = await rowBg(ids.design)
-    const task = await rowBg(ids.first)
-    console.log(`[TASK-112 ガント] 帯=${section} 解いた色=${probe} タスク=${task}`)
-    expect(section).not.toBe('rgba(0, 0, 0, 0)')
-    expect(section).toBe(probe)
-    expect(task).not.toBe(section)
+    const image = await browser.execute((s: string) => getComputedStyle((window as unknown as MwWin).mwq(s) as HTMLElement).backgroundImage, ROW(ids.design))
+    console.log(`[TASK-123 ガント] 帯=${image} 解いた色=${probe}`)
+    expect(image).toContain('linear-gradient')
+    expect(image).toContain(probe)
+  })
+
+  it('場面 3b（TASK-123・AC2）: セクションの行の --gantt-name-left は、深さ × 字下げ 1 つ分の幅（px）と同じ（±1px）', async () => {
+    const r = await browser.execute((s: string) => {
+      const li = (window as unknown as MwWin).mwq(s) as HTMLElement
+      const indents = Array.from(li.querySelectorAll<HTMLElement>('.gantt-indent'))
+      const indentPx = indents.length ? indents[0].getBoundingClientRect().width : 0
+      return { depth: indents.length, indentPx, nameLeft: parseFloat(li.style.getPropertyValue('--gantt-name-left')) }
+    }, ROW(ids.design))
+    console.log(`[TASK-123 ガント] 設計の段 ${JSON.stringify(r)}`)
+    expect(Number.isNaN(r.nameLeft)).toBe(false)
+    expect(Math.abs(r.nameLeft - r.depth * r.indentPx)).toBeLessThanOrEqual(1)
+  })
+
+  it('場面 3c（TASK-123・AC2）: セクションの ▾ の左端は、行の左端 + --gantt-name-left（±1px）。帯は名前の位置から始まる', async () => {
+    const r = await browser.execute((s: string) => {
+      const li = (window as unknown as MwWin).mwq(s) as HTMLElement
+      const tog = li.querySelector('[data-testid="gantt-toggle"]') as HTMLElement | null
+      return {
+        toggleLeft: tog ? tog.getBoundingClientRect().left : null,
+        rowLeft: li.getBoundingClientRect().left,
+        nameLeft: parseFloat(li.style.getPropertyValue('--gantt-name-left')),
+      }
+    }, ROW(ids.design))
+    console.log(`[TASK-123 ガント] ▾ の左端 ${JSON.stringify(r)}`)
+    expect(r.toggleLeft).not.toBeNull()
+    expect(Math.abs((r.toggleLeft ?? 0) - (r.rowLeft + r.nameLeft))).toBeLessThanOrEqual(1)
+  })
+
+  it('場面 3e（TASK-123・AC1）: タスクの行には帯が無い（背景画像は none・背景色は透明）', async () => {
+    const r = await browser.execute((s: string) => {
+      const cs = getComputedStyle((window as unknown as MwWin).mwq(s) as HTMLElement)
+      return { image: cs.backgroundImage, color: cs.backgroundColor }
+    }, ROW(ids.first))
+    expect(r.image).toBe('none')
+    expect(r.color).toBe('rgba(0, 0, 0, 0)')
   })
 
   it('場面 4（AC5）: 同じ深さの「先頭のタスク」と「設計の段」の題の左端の差が 1px 以下', async () => {

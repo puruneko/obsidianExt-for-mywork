@@ -500,7 +500,7 @@ export class MyworkSettingTab extends PluginSettingTab {
     this.switchRow(el, {
       id: 'calOverlapMore',
       name: '重なった予定を「＋n」にまとめる',
-      desc: 'OFF（既定）は、時間の欄で重なった予定を全部並べます。ON にすると、並べきれない予定を右上の「＋n」にまとめます',
+      desc: 'OFF（既定）は、時間の欄で重なった予定を全部並べます。ON にすると、並べきれない予定を右上の「＋n」にまとめます。重なりが少ないうちは「＋n」は出ません（日の幅 96px 以上は 2 件まで、96px 未満は 1 件まで）',
       value: this.s.calendar.overlapMore,
       apply: (on) => (this.s.calendar.overlapMore = on),
     })

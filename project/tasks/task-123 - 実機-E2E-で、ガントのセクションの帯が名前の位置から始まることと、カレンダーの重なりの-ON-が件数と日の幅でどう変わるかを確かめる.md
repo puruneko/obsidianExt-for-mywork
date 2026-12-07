@@ -1,9 +1,10 @@
 ---
 id: TASK-123
 title: 実機 E2E で、ガントのセクションの帯が名前の位置から始まることと、カレンダーの重なりの ON が件数と日の幅でどう変わるかを確かめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-01 06:08'
+updated_date: '2026-12-07 08:08'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:5'
@@ -11,6 +12,7 @@ labels:
   - e2e
   - gantt
   - calendar
+  - 'review:unreviewed'
 milestone: m-40
 dependencies:
   - TASK-122
@@ -73,3 +75,54 @@ ordinal: 123000
 - [ ] #6 [文書] 設定タブの calOverlapMore の説明は、表で「ON でも少ない件数では出ない」が確かめられたときだけ 1 文足し（件数は表の値）、確かめられなければ変えていない。説明の文字を見る既存のテストが無いことを grep で確かめた記録がある
 - [ ] #7 [全件] M76 の最後に実機 E2E の全件を 1 回動かし、落ちた spec は単独で通ったか、時刻依存と判定した理由が実装メモにある。各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録がある。npm run check・npm run test:unit が終了コード 0
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログに出し、終了コードと要約の行だけを読む。
+2. 編集は Edit・Write だけ。
+3. 1 回に 1 つだけ変え、関係する 1 件だけ動かす。全件は M76 の最後に 1 回。
+4. 同じ失敗が 2 回続いたら、再実行をやめ、原因を 1 行書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. date で開始時刻を確かめ、目安を書く。目安の 2 倍で止まりの報告を書く。
+7. 長い出力をそのまま取り込まない。
+
+目安 75 分（開始 16:53）
+
+計画: 前提確認（ganttchart の gantt-name-left・calendar の overlapMore と TASK-54 の表）→ gantt-section.e2e.ts の場面 3 を 3a〜3e に置き換え（表を実装メモに）→ calendar-overlap-matrix.e2e.ts（OFF・ON × 件数 2〜5 × 日の幅 3 通り。表を実装メモに）→ 説明の 1 文（表で確かめた時だけ）→ npm run check・test:unit → 3 つの spec を 1 つずつ → 1 コミット。M76 の全件は最後に 1 回。
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+## 実装メモ（TASK-123・開始 16:57 頃）
+- 前提確認: ganttchart dist の gantt-name-left 2・calendar dist の overlapMore 1。ganttchart の TASK-50 は Implemented（直近のレビューは不合格。理由: governance の未コミットの差分を git checkout で消した件。dist は今の作り直しで gantt-name-left を含む。レビューの結果を待つ）。calendar の TASK-55 は Done（ON の上限を 2 列まで。TASK-54 の『144 以上で 3』は TASK-55 で変わった）。
+- ガント（gantt-section.e2e.ts 場面 3 → 3a〜3e）: 前→後: 場面 3（行全体が --mw-surface-2・背景色で比べる）→ 3a（backgroundImage が linear-gradient・色は解いた --mw-surface-2）・3b（--gantt-name-left が 深さ × 字下げ 1 つ分）・3c（▾ の左端 = 行の左端 + --gantt-name-left）・3e（タスクの行は帯なし・背景透明）。場面 1・2・4・5 は変えず。深さ 0 のセクションは出ない（設計の段・試験の段は深さ 2・字下げ 18px・--gantt-name-left 36px）ので 3d は作らない。
+- カレンダーの表（calendar-overlap-matrix.e2e.ts・新規。window の幅は setWindowSize が使えない〔Browser.getWindowForTarget 未対応〕ので、葉の containerEl の style.width で変えた。測るのは今日の日の欄の幅）:
+  | 葉の幅 | 日の幅 | OFF（件数 2〜5） | ON（件数 2・3・4・5 → 並ぶ数・「＋n」） |
+  | 600 | 71px | 全部並ぶ・「＋n」0 | 上限 1: 2→1・＋1 / 3→1・＋2 / 4→1・＋3 / 5→1・＋4 |
+  | 900 | 114px | 全部並ぶ・「＋n」0 | 上限 2: 2→2・0 / 3→2・＋1 / 4→2・＋2 / 5→2・＋3 |
+  | 1200 | 157px | 全部並ぶ・「＋n」0 | 上限 2: 2→2・0 / 3→2・＋1 / 4→2・＋2 / 5→2・＋3 |
+  ON の上限は calendar の ON_LIMIT（overlap-boundary.test.ts・95→1・96 以上→2）と一致。TASK-54 の表の 144 以上で 3 は、TASK-55 の後の値（2）と違う。spec の期待は TASK-55 の後の値。
+- 設定の説明（setting-tab.ts calOverlapMore の desc）: 表で「少ない件数では出ない」を確かめたので、1 文足した: 「重なりが少ないうちは「＋n」は出ません（日の幅 96px 以上は 2 件まで、96px 未満は 1 件まで）。」。テストは desc の文字を見ていない（tests に『並べきれない』は 0 件。desc を読む単体・E2E は無い）。
+- 単体: npm run test:unit 39 files・589 passed（終了コード 0）。npm run check 終了コード 0。
+- 実機（1 ファイルずつ・各回の前に pgrep -x wdio が 0）: gantt-section 8 passing・calendar-overlap-matrix 2 passing（最後の実行は matrix の描き直しの合図を入れた後）・calendar-overlap 4 passing。
+- 全件（M76 の最後）: 次の追記で結果を書く。
+
+## 全件（M76 の最後・1 回）
+- 結果: 56 ファイル中 51 通過・5 ファイル失敗（通過 385・失敗 19。ログ: scratchpad/obs-full-m76.log）。失敗: dashboard-board（1）・dashboard（3）・external-drop（13）・include-mode（1）・weekly（1）。
+- 単独の再実行（各 1 回・pgrep -x wdio が 0 を確かめてから）: dashboard-board 6 passing 1 failing／dashboard 9 passing 3 failing／external-drop 7 passing 13 failing／include-mode 9 passing 1 failing／weekly 4 passing 1 failing。単独でも同じく落ちる（一過性ではない）。
+- 最初の失敗の行: external-drop『ヘルパーが開かない』（TASK-78・79 の落とし。editor 側か calendar・gantt 側か未確認）、include-mode『ソースモードで差し込みの枠が残る』（Ctrl+Q の場面。TASK-113 の editor dist の後に落ちた）、weekly『区切りが書かれない』、dashboard『表の次の区切り』『置く』の値。
+- 前から落ちていたかは未確認（この実行の前の全件の記録が手元に無い）。今回の差分は spec 4 件と setting-tab の説明 1 文だけで、落ちた 5 ファイルはどれも今回の差分の spec ではない。原因は、各部品の dist の作り直し（editor TASK-113 b139bb0・dashboard・calendar・gantt）の可能性が高いが、確定していない。
+- AC #7 は未達（落ちた spec が単独で通らない）。時刻依存とは判定できない。判断を指揮 AI に依頼（task の Comments）。
+<!-- SECTION:NOTES:END -->
+
+## Comments
+
+<!-- COMMENTS:BEGIN -->
+created: 2026-12-07 08:08
+---
+お知らせ（指揮 AI へ）: 全件（M76 の最後）で 5 ファイルが落ちる（external-drop 13・dashboard 3・include-mode 1・weekly 1・dashboard-board 1）。単独でも落ちる。今回の差分（gantt・calendar・include-head・editor-20261130・説明文）とは関係のない spec。原因は別の部品の dist の変化と読めるが、確定していない。前からかも未確認。AC #7（落ちた spec は単独で通る or 時刻依存）は未達のまま。判断を待つ。カレンダーの表（件数 × 日の幅）は実装メモにある。
+---
+<!-- COMMENTS:END -->
