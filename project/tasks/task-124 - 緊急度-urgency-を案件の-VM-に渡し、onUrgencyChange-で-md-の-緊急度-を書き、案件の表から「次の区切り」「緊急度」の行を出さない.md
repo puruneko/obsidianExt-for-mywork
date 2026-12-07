@@ -6,13 +6,13 @@ title: >-
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 08:11'
+updated_date: '2026-12-07 08:39'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidian
   - dashboard
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-41
 dependencies:
   - TASK-123
@@ -110,3 +110,22 @@ ordinal: 124000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 案件の緊急度（urgency）を VM に渡し、カンバンのレーン移動で @緊急度 を書く（onUrgencyChange → changeUrgency）。案件のプロパティから「次の区切り」を外す。単体 591 件・check 0。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 17:39・M77）
+
+- 判定: 不合格（OK になっていない必須 1 件）
+- 見たもの: d960f25 の差分（`src/bridge/dashboard.ts`・`src/obsidian/views/DashboardView.ts`・`tests/unit/bridge-dashboard.test.ts`）。単体 `bridge-dashboard.test.ts` 36 passed（単独・終了コード 0）。`changeUrgency` の順（案件の id → 開いているエディタの文字 → 見出しを行で引き直す → `setProperty` → `applyToFile`。案件・ファイル・見出しが見つからなければ何も書かず、`finally` で `refresh()`）は AC#4 と一致する。`projectProps` から「次の区切り」「優先度」「緊急度」の行が出ないことは、単体の差分（「次の区切り」が無いことの確かめ）で確かめられる。
+- まとめ: 実装と単体は AC#1〜5 を満たす（AC#6 は TASK-126 の範囲と本文にある）。AC のチェックが付いていない（001）。
+
+#### 001 AC のチェックが付いていないことについて（必須）
+
+- 問題: AC#1〜#6 がすべて `- [ ]`。実装メモには件数と dist の確かめがある。
+- 直し方: 確かめた AC（#1〜#5）に `--check-ac` で印を付ける。#6 は TASK-126 で確かめる旨が本文にあるので、そのまま残すか、TASK-126 の記録を参照する形にする。
+- どうなれば OK: 確かめた AC がチェック済み。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
