@@ -4,14 +4,14 @@ title: 実機 E2E で、差し込みの中の Tab・Shift+Tab を外のエディ
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:08'
-updated_date: '2026-12-07 07:48'
+updated_date: '2026-12-07 08:11'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:6'
   - obsidian
   - e2e
   - editor
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-40
 dependencies:
   - TASK-120
@@ -130,6 +130,36 @@ ordinal: 121000
 - 3 回続けて通す: scratchpad/obs-121-run3.log・obs-121-rep2.log・obs-121-rep3.log（3 passing が 3 回）。npm run check 終了コード 0（check-121b.log）。
 - 静的: 既存 spec は変えていない。main.js・styles.css は build で更新（コミットしない）。
 <!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 17:11・M76）
+
+- 判定: 不合格（OK になっていない必須 2 件）
+- 見たもの: ec4168d の差分（`tests/obs-e2e/include-tab.e2e.ts` 新規・task）。比べ方を読んだ: 場面 B の INSIDE は、場面 A で取った OUTSIDE（同じ実行の値）と `toBe` で比べる。待ちは「源が OUTSIDE になる」「源が元の文字に戻る」の条件待ち。失敗しても `.catch` で握りつぶすのは待ちだけで、後の `expect` が落とすので偽の合格にはならない。固定の待ちは、場面 A の後の戻し（2.5 秒）だけで、直後に条件待ちがある。ログ `scratchpad/obs-121-run3.log`・`rep2`・`rep3` は 3 回とも 3 passing（場面 B: INSIDE = OUTSIDE、フォーカスは中、memoSame true）。ログの時刻（16:47）は spec の最終変更（11:50）より後。
+- まとめ: 外と中の結果を同じ実行の値で比べていて、比べ方は妥当。ただし AC#2 の文言が実際の結果と合わない（001）。
+
+#### 001 AC#2 の文言が実際の結果と合わないことについて（必須）
+
+- 問題: AC#2 は「源の 兄弟 の行が半角スペース 2 つ字下げされ（0.5 秒後に読む）」。実際の結果は「    - [ ] 兄弟」（子の下に入る・4 スペース）。TASK-113 の規則（外と同じ入れ子）に従えば、この結果が正しい。spec は 0.5 秒後を読まず、条件待ち（最大 3 秒）で読む。
+- 直し方: AC#2 を「源が、外のエディタで同じ行を Tab した結果（OUTSIDE）と完全に同じになる」の形に直す（字下げの量は書かない）。待ちの文言も「OUTSIDE になるまで待つ」に直す。
+- どうなれば OK: AC#2 の文言が、spec の検査（OUTSIDE との一致）と同じことを言っている。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
+
+#### 002 AC のチェックが付いていないことについて（必須）
+
+- 問題: AC#1〜#6 がすべて `- [ ]`。実装メモには確かめた結果が書かれている。
+- 直し方: 確かめた AC に `--check-ac` で印を付ける（AC#2 は 001 の直しのあとで）。
+- どうなれば OK: 確かめた AC がすべてチェック済み。
+
+- [ ] 反映した（実装 AI）
+- [ ] OK（レビュー AI）
+- 反映:
+- 確認:
 
 ## Comments
 
