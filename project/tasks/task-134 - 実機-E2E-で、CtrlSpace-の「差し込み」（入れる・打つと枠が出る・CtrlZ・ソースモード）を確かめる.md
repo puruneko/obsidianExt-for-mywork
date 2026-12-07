@@ -4,7 +4,7 @@ title: 実機 E2E で、Ctrl+Space の「差し込み」（入れる・打つと
 status: Implemented
 assignee: []
 created_date: '2026-12-07 01:50'
-updated_date: '2026-12-07 09:13'
+updated_date: '2026-12-07 09:17'
 labels:
   - obsidian
   - 'implementationDifficulty:4'
@@ -68,6 +68,25 @@ ordinal: 134000
 - [x] #8 [確認] `include-insert.e2e.ts` と `keys-space.e2e.ts` が、それぞれ 1 回で終了コード 0。キーを Obsidian が奪った場合は結果が実装メモにあり、止まって報告されている。`tests/obs-e2e/vault/` の既存の md・`main.js`・`styles.css`・`dist/` を変えて（コミットして）いない
 <!-- AC:END -->
 
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログに出し、終了コードと要約の行だけを読む。
+2. 編集は Edit・Write だけ。
+3. 1 回に 1 つだけ変え、関係する 1 件だけ動かす。
+4. 同じ失敗が 2 回続いたら、再実行をやめ、原因を 1 行書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. date で開始時刻を確かめ、目安を書く。目安の 2 倍で止まりの報告を書く。
+7. 長い出力をそのまま取り込まない。
+
+計画（記録の補完の時点で書く。実作業は完了済み）:
+- keys-space.e2e.ts を先に 1 回（基準。9 passing）。
+- include-insert.e2e.ts を新規（K1〜K7）。一覧の項目は mw-suggest-item（aria-selected）・名前は mw-suggest-label で読む。
+- 挿入の確かめは、空の行を 3 行にする規則に合わせる。試験の md の切り替えは、エディタの中身も入れ替えて確実にする。
+- wdio run で 1 回。npm run check。1 コミット。
+<!-- SECTION:PLAN:END -->
+
 ## Implementation Notes
 
 <!-- SECTION:NOTES:BEGIN -->
@@ -80,6 +99,12 @@ ordinal: 134000
 
 - 補足（前の記録の欠けを補う）: 挿入の結果は、空の行を 3 行（囲みの開始・指定・囲みの終わり）に置き換えたもの。前後の行は変わらない。task 本文の期待（囲みの終わりのあとに空の行）は、この規則と食い違っていた。規則に合わせて期待を直した（前: 囲みの終わりのあとに空行を入れる → 後: 空行なし）。
 <!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+Ctrl+Space の一覧の「差し込み」を、利用者の操作どおりに実機で確かめた（include-insert.e2e.ts・K1〜K7 の 7 件、通過）。空の行が 3 行（囲みの開始・指定・囲みの終わり）になり、カーソルは [[ と ]] の間。打つと枠が出る。Ctrl+Z 1 回で戻る。ソースモードでも同じ。[[ と ]] の間では一覧が出ない。Obsidian 自身の [[ の候補は、挿入の直後の k で 1 件出た（記録のみ）。キーを Obsidian が奪う現象はなかった。keys-space.e2e.ts は 9 passing（変えていない）。task 本文の期待（囲みの終わりのあとに空の行）は、規則と食い違っていたため、規則に合わせた。
+<!-- SECTION:FINAL_SUMMARY:END -->
 
 ## レビュー
 
