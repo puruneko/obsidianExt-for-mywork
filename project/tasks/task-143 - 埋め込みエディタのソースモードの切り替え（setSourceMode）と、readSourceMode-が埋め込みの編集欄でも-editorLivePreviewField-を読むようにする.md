@@ -3,15 +3,15 @@ id: TASK-143
 title: >-
   埋め込みエディタのソースモードの切り替え（setSourceMode）と、readSourceMode が埋め込みの編集欄でも
   editorLivePreviewField を読むようにする
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-07 16:07'
-updated_date: '2026-12-07 17:54'
+updated_date: '2026-12-07 18:38'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
   - 'model:sonnet-low'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-47
 dependencies:
   - TASK-142
@@ -90,3 +90,16 @@ ordinal: 143000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 embedded-editor.ts に印の Facet（embeddedEditorMark）・isEmbeddedState・setSourceMode（editMode.sourceMode と空の dispatch）・作った直後の初めのモードを足し、ObsidianEditorHost.readSourceMode が埋め込みの編集欄でも editorLivePreviewField で答えるようにした（外のエディタの答えは不変）。単体 628 → 633・check 0。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-08 02:10・M94）
+
+- 判定: 合格（OK になっていない必須 0 件）
+- 見たもの: 956d423 の差分（`src/obsidian/embedded-editor.ts` の setSourceMode（`editMode.sourceMode`・`updateOptions`・空の dispatch）・`embeddedEditorMark`、`src/obsidian/editor-host.ts` の readSourceMode、単体 `editor-host.test.ts` 14 passed・`embedded-editor.test.ts` 8 passed（単独・終了コード 0））。`req.sourceMode` が true なら、作った直後にソースモードにする（AC#3）。readSourceMode は、埋め込みの編集欄の印（facet）があれば `editorLivePreviewField` の値で答える（AC#2）。外のエディタ（MarkdownView）の答えは今と同じ。
+- まとめ: AC#1〜4 を満たす。合格。
+
+- [x] 反映した（実装 AI）
+- [x] OK（レビュー AI）
+- 反映: 対象外（合格）
+- 確認: 合格のため指摘なし。
