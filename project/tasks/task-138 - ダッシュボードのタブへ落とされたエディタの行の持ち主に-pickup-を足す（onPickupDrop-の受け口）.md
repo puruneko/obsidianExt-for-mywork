@@ -1,13 +1,15 @@
 ---
 id: TASK-138
 title: ダッシュボードのタブへ落とされたエディタの行の持ち主に @pickup を足す（onPickupDrop の受け口）
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-07 15:30'
+updated_date: '2026-12-07 16:12'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
   - 'model:sonnet-low'
+  - 'review:unreviewed'
 milestone: m-45
 dependencies:
   - TASK-137
@@ -91,10 +93,35 @@ ordinal: 138000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: タスク（line 3）・リスト（line 4）・見出し 2（line 2）・見出し 1（line 0）に落とすと、それぞれ `write` で、持ち主の子（または見出しの直下）に `- @pickup: 3` が入る（タスク・リストは `  - @pickup: 3`、見出し 2 は `## 要件\n- @pickup: 3`、見出し 1 は `- @優先度: 1` の次）。`ownerLine` が 3・4・2・0
-- [ ] #2 単体: メタ行（line 1）に落とすと持ち主は見出し 1（`ownerLine: 0`）。範囲外・##raw の配下の行は `MSG_NOT_PICKUP` の `notice`。`mem` が `null` は `MSG_NO_DRAG_PICKUP`
-- [ ] #3 単体: すでに有効な `@pickup`（`@pickup: 1`）のある持ち主は `MSG_ALREADY_PICKUP` の `notice` で、md を変えない。無効な `@pickup: abc` は `3` に書き換える（`write`）
-- [ ] #4 単体: 見出し 1 の案件に `@優先度: 1` と `@通知: …` があるとき、`@pickup` は優先度（と緊急度）の次・通知の前に入る
-- [ ] #5 静的: `handlePickupDrop` が `applyToFile` を 1 回だけ呼び（1 回の変更）、日時ヘルパー・エディタの選択の変更・`Notice` 以外の画面操作をしない。`buildProps` に `onPickupDrop: () => void handlePickupDrop(this.plugin)` がある（`grep -c "onPickupDrop" src/obsidian/views/DashboardView.ts` が 1）
-- [ ] #6 静的: カレンダー・ガントの既存のテスト（`tests/unit/external-drop.test.ts`）が置き換えなしで通る。`npm run check`・`npm run test:unit`（全件）が終了コード 0（件数は着手のときより減らない）
+- [x] #1 単体: タスク（line 3）・リスト（line 4）・見出し 2（line 2）・見出し 1（line 0）に落とすと、それぞれ `write` で、持ち主の子（または見出しの直下）に `- @pickup: 3` が入る（タスク・リストは `  - @pickup: 3`、見出し 2 は `## 要件\n- @pickup: 3`、見出し 1 は `- @優先度: 1` の次）。`ownerLine` が 3・4・2・0
+- [x] #2 単体: メタ行（line 1）に落とすと持ち主は見出し 1（`ownerLine: 0`）。範囲外・##raw の配下の行は `MSG_NOT_PICKUP` の `notice`。`mem` が `null` は `MSG_NO_DRAG_PICKUP`
+- [x] #3 単体: すでに有効な `@pickup`（`@pickup: 1`）のある持ち主は `MSG_ALREADY_PICKUP` の `notice` で、md を変えない。無効な `@pickup: abc` は `3` に書き換える（`write`）
+- [x] #4 単体: 見出し 1 の案件に `@優先度: 1` と `@通知: …` があるとき、`@pickup` は優先度（と緊急度）の次・通知の前に入る
+- [x] #5 静的: `handlePickupDrop` が `applyToFile` を 1 回だけ呼び（1 回の変更）、日時ヘルパー・エディタの選択の変更・`Notice` 以外の画面操作をしない。`buildProps` に `onPickupDrop: () => void handlePickupDrop(this.plugin)` がある（`grep -c "onPickupDrop" src/obsidian/views/DashboardView.ts` が 1）
+- [x] #6 静的: カレンダー・ガントの既存のテスト（`tests/unit/external-drop.test.ts`）が置き換えなしで通る。`npm run check`・`npm run test:unit`（全件）が終了コード 0（件数は着手のときより減らない）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 40 分（開始 01:10）
+1. 着手前の確認 → 2. features/pickup.ts に pickupOwnerOfLine・decidePickupDrop・文言 → 3. obsidian/pickup-drop.ts の handlePickupDrop → 4. DashboardView に onPickupDrop → 5. tests/unit/pickup-drop.test.ts → 6. check・単体全件
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: dist の onPickupDrop=1・nextPickupOrder・headingAtLine・ownerItemOfLine は parser に有り。行番号は task と数行ずれのみ。TASK-137 は Implemented（コードは有る）。
+単体: 612（TASK-137 後）→ 623 件（+11）・check 0。external-drop.test.ts は変更なし・通る。
+場合分けの表は、メタ行（line 1 → 持ち主は見出し 1・ownerLine 0）を含め、実際の値と全て一致（表の食い違いなし）。
+- 仮定: 無効な @pickup（abc）のある持ち主は表どおり 3 に書き換える（setProperty が置換）。
+- 仮定: ドラッグの記録 mem の from が text の範囲外でも、mem.line を使う（既存の handleExternalDrop と同じ）。
+- 実機の DnD（本物のマウス・dispatchEvent による代用）は TASK-140。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+features/pickup.ts に pickupOwnerOfLine（全レベルの見出し・項目・raw 除外）と decidePickupDrop（記憶なし→持ち主なし→すでに有り→書く）・知らせの文 4 つ、obsidian/pickup-drop.ts に handlePickupDrop（記憶を読み直した行の持ち主へ applyToFile 1 回・Notice）を足し、DashboardView に onPickupDrop を配線した。ヘルパーは開かず選択も動かさない。tests/unit/pickup-drop.test.ts 11 件。単体 612 → 623・check 0。
+<!-- SECTION:FINAL_SUMMARY:END -->

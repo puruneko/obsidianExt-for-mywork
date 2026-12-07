@@ -13,6 +13,7 @@ import { pickupOwnerAt, pickupRefsOf } from '../../features/pickup'
 import { startNowTick } from '../now-tick'
 import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
 import { applyToFile, readCurrentText } from '../apply'
+import { handlePickupDrop } from '../pickup-drop'
 import { clearSchedules, pickDayFor } from '../carry-ops'
 import { exportWeeklyReport } from '../weekly'
 import { writeClipboard } from '../clipboard'
@@ -177,6 +178,7 @@ export class MyworkDashboardView extends ItemView {
       onUrgencyChange: (id: string, level: Urgency | null) => void this.changeUrgency(id, level),
       onPickupReorder: (ids: string[]) => void this.reorderPickups(ids),
       onPickupRemove: (id: string) => void this.removePickup(id),
+      onPickupDrop: () => void handlePickupDrop(this.plugin),
       onAddMilestone: (projectId: string) => this.askMilestone(projectId),
       onWriteGoal: (projectId: string) => void this.writeGoal(projectId),
       onCopy: (text: string) => void this.copy(text),
