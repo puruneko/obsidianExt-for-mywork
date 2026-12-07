@@ -34,7 +34,7 @@ ordinal: 134000
 **すること**（新しい実機 E2E `tests/obs-e2e/include-insert.e2e.ts`。試験用の md は spec だけの名前で書いて after で消す）:
 - 試験用の md: `案件/keysrc.md`＝`# proj\n## tasks\n- [ ] item\n`（**名前も見出しも半角**。打ち込みを `browser.keys` で確実にするため）、`会議/差し込み入力.md`＝`# 入力試験\n\n前の行\n\n後の行\n`（`前の行` の次が空の行）。索引に入るまで待つ。
 - **K1（出る）**: ライブプレビューで、空の行（`editor.setCursor({ line: 3, ch: 0 })`・フォーカス）で Ctrl+Space → 一覧が出て、`suggestText()` が `差し込み` と `わからない` を含む。
-- **K2（挿入）**: 「差し込み」を選ぶ（`browser.keys(['ArrowDown'])` を、選ばれている項目の名前が `差し込み` になるまで押して Enter。項目は先頭が選ばれて開く）→ `editor.getValue()` が `# 入力試験\n\n前の行\n```include\n[[]]\n```\n\n後の行\n`（3 行目の空の行が 3 行になる）。`editor.getCursor()` が `{ line: 4, ch: 2 }`（`[[` の直後）。一覧が閉じている（`helpersNow().suggest === 0`）。部品（`.workspace-leaf.mod-active .mw-include-host`）は 0 個。
+- **K2（挿入）**: 「差し込み」を選ぶ（`browser.keys(['ArrowDown'])` を、選ばれている項目の名前が `差し込み` になるまで押して Enter。項目は先頭が選ばれて開く）→ `editor.getValue()` が `# 入力試験\n\n前の行\n```include\n[[]]\n```\n後の行\n`（前後の行は変えず、空の行 1 つが「```include」「[[]]」「```」の 3 行に置き換わる。訂正は 2026-12-07）。`editor.getCursor()` が `{ line: 4, ch: 2 }`（`[[` の直後）。一覧が閉じている（`helpersNow().suggest === 0`）。部品（`.workspace-leaf.mod-active .mw-include-host`）は 0 個。
 - **K3（打つと枠が出る）**: K2 のあと `browser.keys` で `keysrc#proj#tasks` を 1 文字ずつ打つ → 行が `[[keysrc#proj#tasks]]`。部品が 1 個出て、名前（`mw-include-label`）が `proj › tasks`・中身に `item`。打っている間、Obsidian のモーダル（`.modal-container`）が 0 個。
 - **K4（Ctrl+Z）**: K2 の直後（打つ前）に Control+z を 1 回 → `editor.getValue()` が元の md（空の行に戻る）。
 - **K5（ソースモード）**: Ctrl+Q でソースモードにして K1〜K3 と同じ操作 → 同じ結果（`viewState().source === true` のまま。部品は K3 のあと 1 個出る）。
