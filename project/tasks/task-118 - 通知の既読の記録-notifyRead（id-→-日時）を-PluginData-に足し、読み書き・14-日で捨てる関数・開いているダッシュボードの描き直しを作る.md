@@ -3,16 +3,16 @@ id: TASK-118
 title: >-
   通知の既読の記録 notifyRead（id → 日時）を PluginData に足し、読み書き・14
   日で捨てる関数・開いているダッシュボードの描き直しを作る
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-01 06:05'
-updated_date: '2026-12-07 02:30'
+updated_date: '2026-12-07 02:37'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
   - obsidian
   - notify
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-39
 dependencies:
   - TASK-117
@@ -118,3 +118,11 @@ ordinal: 118000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 PluginData に notifyRead（id → 通知の日時）を足し、src/features/inbox.ts（新）に sanitizeRead・withRead・withAllRead・pruneRead と INBOX_DAYS（14）を置いた。main.ts は loadData で sanitizeRead、saveAll で保存、getRead・markRead・markAllRead を足し、保存のあと開いているダッシュボードだけを描き直す（refreshDashboards）。確かめ: inbox.test.ts 8 通過・npm run check 終了コード 0・全件単体 572 通過（前 564）。残り: 未読の計算（TASK-119）・クリック（TASK-120）は範囲の外。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-07 11:36・M75）
+
+- 判定: 合格（必須 0 件・任意 0 件）
+- 見たもの: 差分 54a9c77（inbox.ts 新規・types.ts・main.ts・inbox.test.ts）。AC #1〜#6 を 1 件ずつ。`npx vitest run tests/unit/inbox.test.ts` 終了コード 0（現在 22 件通過。118 の時点の 8 件に TASK-119 の 14 件が増えた）。`npm run check` 終了コード 0。
+- まとめ: pruneRead の境は AC #3 どおり（今日 12-01 で 11-17 は残し、11-16 は捨てる。年またぎも同じ）。markRead・markAllRead は保存のあと refreshDashboards だけを呼び、カレンダー・カンバン・ガントは描き直さない。notified・setNotified・pruneNotified は変わっていない。loadData は sanitizeRead で読む。
