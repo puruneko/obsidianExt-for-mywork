@@ -4,7 +4,7 @@ title: 実機 E2E で、通知の Notice のクリックで該当の行へ移り
 status: Implemented
 assignee: []
 created_date: '2026-12-01 06:13'
-updated_date: '2026-12-07 08:39'
+updated_date: '2026-12-07 08:41'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
@@ -85,6 +85,28 @@ ordinal: 127000
 - [ ] #10 [全件] M77 の最後に実機 E2E の全件を 1 回動かし、落ちた spec は単独で通ったか、時刻依存と判定した理由が実装メモにある。各回の前の ps -eo pid,args | grep "[w]dio run" | wc -l が 0 だった記録がある。推測 H1 の結果が実装メモにある。npm run check が終了コード 0
 - [x] #11 [実機 E2E] TASK-120 の AC #5 から移した（場面 ⑪。行の本体の確かめは場面 ⑦）: Notice のクリックで、アクティブな md の葉が 通知/一覧試験.md でカーソルが「通知のクリック」のタスクの行になり、その行が read になる（場面 1・2。#9 と同じ確かめ）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+## 7 か条（governance-001）
+1. テスト・ビルド・E2E のコマンドに | をつながない。ログに出し、終了コードと要約の行だけを読む。
+2. 編集は Edit・Write だけ。
+3. 1 回に 1 つだけ変え、関係する 1 件だけ動かす。全件は M83 の最後に 1 回。
+4. 同じ失敗が 2 回続いたら、再実行をやめ、原因を 1 行書いてから直す。
+5. 別のプログラムが絡む失敗は、そのプログラムだけを直接動かして確かめる。
+6. date で開始時刻を確かめ、目安を書く。目安の 2 倍で止まりの報告を書く。
+7. 長い出力をそのまま取り込まない。
+
+目安 90 分（開始 17:30 頃）
+
+計画:
+- 前提確認: dashboard dist（db-inbox-item・db-inbox-markall・db-tab-count・db-inbox-summary・db-inbox-read・db-inbox-main（class）・db-inbox-part）、open-inbox・notifyRead・mw-notice の位置。時刻は 0:00〜0:01 と 23:58 以降を避ける。
+- 新規 tests/obs-e2e/inbox.e2e.ts（1 つの describe・1 つの before で材料 通知/一覧試験.md を書く）。
+- 場面 ①〜⑪（コマンド・件数・今日の部・昨日以前の部・既読（昨日 A）・既読（今日 B）・行の本体（今日 A）・すべて既読・保存（data.json）・次の分の Notice と描き直し・Notice のクリック）。
+- 1 回目は test:obs（build 込み）。直したあと単独で 1 回。
+- npm run check。全件は M83 の最後。1 コミット。
+<!-- SECTION:PLAN:END -->
 
 ## Implementation Notes
 
