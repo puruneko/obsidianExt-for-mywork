@@ -86,6 +86,8 @@ ordinal: 156000
 断りの文を出す場所の一覧: (1) 区切りを足す（milestone-ops の MilestoneModal のエラー欄）= ファイル名の案件には区切りを足せません（見出し 1 の案件で使えます）／(2) planMove・planSplitOut（呼ばれたら throw。メニューには出さないので通常は届かない）= ファイル名の案件は、移す・分けることができません。
 - pickup.ts（task の 6）: 型は MetaOwner の絞り込みなしで通った（pickupOwnerOfLine は見出し・項目しか返さず、`{file:true}` を返さない）。ファイル名の案件へのピックアップのドラッグは対象外のまま（仮定-X2: 先頭のメタ行は持ち主なしで「ここにはピックアップできません」の今の動き）。
 - 仮定-X4〜X7 は task どおり。openSplit に渡す一覧・projectAtHeading の除外は、Obsidian に触れるので単体にしていない（task の許す範囲。実機 E2E の M99 側で見る。分けるモーダルはファイル名の案件を出さない）。
+
+- 訂正: 単体の件数は 661 → 666（+5）。実メモの「668（+7）」は誤り。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
