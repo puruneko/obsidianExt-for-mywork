@@ -162,23 +162,65 @@ describe('差し込みの中のホットキーのコマンド（M96・TASK-154�
     expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
   })
 
-  it('場面 7（TASK-159）：[操作] 中の行で Ctrl+Space → 候補の「会議の挿入」を本物のマウス（要素へ移動して押す）で選ぶ [結果] 差し込み元に会議が入る。外のメモは変わらない', async () => {
+  const suggestLabels = async () =>
+    browser.execute(() => ((window as unknown as MwWin).mwqa('[data-testid="mw-suggest-item"]')).map((e) => (e.textContent ?? '').trim()))
+
+  /**
+   * 一覧を一番下までスクロールした（ホイールで下まで送った）ときの最後の項目の中心を測る（項目を中ほどへ寄せる回避はしない）。
+   * 中心にある要素が項目自身（またはその中）か（ステータスバーなどに重なっていないか）、ステータスバーの上端・項目の下端・一覧の下端・窓の高さも返す
+   * （editor TASK-141・142：一覧の下端を、ステータスバーの上端＝host.viewportBottom() の内に収める）
+   */
+  async function lastItemPoint(): Promise<{ x: number; y: number; label: string; hit: boolean; itemBottom: number; hostBottom: number; statusTop: number | null; innerHeight: number }> {
+    return browser.execute(() => {
+      const items = (window as unknown as MwWin).mwqa('[data-testid="mw-suggest-item"]') as HTMLElement[]
+      const el = items[items.length - 1]
+      // 一覧は窓に合わせた高さの中でスクロールする。ホイールで一番下まで送った状態にする
+      const scroller = (el.getRootNode() as ShadowRoot).host as HTMLElement | undefined
+      if (scroller) scroller.scrollTop = scroller.scrollHeight
+      const r = el.getBoundingClientRect()
+      const x = Math.round(r.left + r.width / 2)
+      const y = Math.round(r.top + r.height / 2)
+      const root = el.getRootNode() as Document | ShadowRoot
+      const top = root.elementFromPoint(x, y)
+      const status = document.querySelector('.status-bar') as HTMLElement | null
+      return {
+        x,
+        y,
+        label: (el.textContent ?? '').trim(),
+        hit: !!top && (top === el || el.contains(top)),
+        itemBottom: Math.round(r.bottom),
+        hostBottom: Math.round(((root as ShadowRoot).host?.getBoundingClientRect().bottom ?? 0)),
+        statusTop: status ? Math.round(status.getBoundingClientRect().top) : null,
+        innerHeight: window.innerHeight,
+      }
+    })
+  }
+
+  it('場面 7（TASK-159）：[操作] 中の行で Ctrl+Space → 一覧を一番下まで送って、最後の項目を本物のマウス（要素へ移動して押す）で選ぶ [結果] 項目の中心が項目自身（ステータスバーに重ならない）で、選べて一覧が閉じる', async () => {
     await outerCursor(2, false)
     await clickInner('普通の文')
     await browser.keys(['Control', ' '])
-    const labels = async () =>
-      browser.execute(() => ((window as unknown as MwWin).mwqa('[data-testid="mw-suggest-item"]')).map((e) => (e.textContent ?? '').trim()))
-    await waitFor(async () => (await labels()).length > 0, 'Ctrl+Space で候補が出ない')
-    // 一覧は窓に合わせた高さの中でスクロールする。窓の下にはステータスバーがあり、一覧の下端はその下に隠れる。項目を一覧の中ほどへスクロールしてから、本物のマウスで要素へ移動して押す
-    const p = await browser.execute(() => {
-      const el = (window as unknown as MwWin).mwqa('[data-testid="mw-suggest-item"]').find((e) => (e.textContent ?? '').includes('会議の挿入')) as HTMLElement
-      el.scrollIntoView({ block: 'center' })
-      const r = el.getBoundingClientRect()
-      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
-    })
-    await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move(p).down().up().perform()
-    await waitFor(async () => ((await readVaultFile(SOURCE)) ?? '').includes('##会議'), `本物のマウスで選んでも会議が入らない（元: ${JSON.stringify(await readVaultFile(SOURCE))}）`)
+    await waitFor(async () => (await suggestLabels()).length > 0, 'Ctrl+Space で候補が出ない')
+    const p = await lastItemPoint()
+    console.log(`[TASK-159 場面 7] ${JSON.stringify(p)}`)
+    expect(p.hit).toBe(true)
+    await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p.x, y: p.y }).down().up().perform()
+    await waitFor(async () => (await suggestLabels()).length === 0, `最後の項目（${p.label}）を押しても一覧が閉じない（選べない）`)
     expect(await outerText()).toBe(MEMO_TEXT)
     expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
+  })
+
+  it('場面 8（TASK-159。外のエディタ）：[操作] 外のメモの行で Ctrl+Space → 一覧を一番下まで送って、最後の項目を本物のマウスで選ぶ [結果] 中心が項目自身で、選べて一覧が閉じる', async () => {
+    await closeMemo()
+    await writeVaultFile(MEMO, MEMO_TEXT)
+    await openMemo()
+    await outerCursor(6, true) // 後の行
+    await browser.keys(['Control', ' '])
+    await waitFor(async () => (await suggestLabels()).length > 0, '外で Ctrl+Space で候補が出ない')
+    const p = await lastItemPoint()
+    console.log(`[TASK-159 場面 8] ${JSON.stringify(p)}`)
+    expect(p.hit).toBe(true)
+    await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p.x, y: p.y }).down().up().perform()
+    await waitFor(async () => (await suggestLabels()).length === 0, `最後の項目（${p.label}）を押しても一覧が閉じない（選べない）`)
   })
 })

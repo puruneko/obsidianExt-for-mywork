@@ -63,6 +63,14 @@ export class ObsidianEditorHost implements EditorHost {
     return createEmbeddedEditor(this.plugin.app, container, req)
   }
 
+  /**
+   * 候補の一覧などが収まる画面の下端（px）。Obsidian のステータスバー（.status-bar）の上端。ステータスバーが無いときは窓の高さ。
+   * 下端がステータスバーに重なると、一覧の最後の項目が押せない（TASK-160。markdownEditor の EditorHost.viewportBottom?）
+   */
+  viewportBottom(): number {
+    return document.querySelector('.status-bar')?.getBoundingClientRect().top ?? window.innerHeight
+  }
+
   getClock(): Clock {
     return clockFromDate(new Date())
   }

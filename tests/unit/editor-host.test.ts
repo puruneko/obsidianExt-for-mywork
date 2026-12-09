@@ -33,6 +33,26 @@ describe('ObsidianEditorHost（時計は 2026-11-10 10:40 に固定）', () => {
   })
 })
 
+describe('viewportBottom（TASK-160）', () => {
+  afterEach(() => {
+    document.body.innerHTML = ''
+    vi.restoreAllMocks()
+  })
+
+  it('ステータスバー（.status-bar）があれば、その上端', () => {
+    const bar = document.createElement('div')
+    bar.className = 'status-bar'
+    document.body.appendChild(bar)
+    vi.spyOn(bar, 'getBoundingClientRect').mockReturnValue({ top: 744 } as DOMRect)
+    expect(makeHost().viewportBottom()).toBe(744)
+  })
+
+  it('ステータスバーが無いときは、窓の高さ（innerHeight）', () => {
+    expect(document.querySelector('.status-bar')).toBeNull()
+    expect(makeHost().viewportBottom()).toBe(window.innerHeight)
+  })
+})
+
 describe('clockFromDate', () => {
   it('1 桁の月・日・時・分を 0 で埋める', () => {
     expect(clockFromDate(new Date(2026, 0, 5, 7, 3))).toEqual({ today: '2026-01-05', now: '2026-01-05T07:03' })
