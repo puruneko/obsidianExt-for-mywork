@@ -3,7 +3,7 @@ import { deleteVaultFile, openFile, readVaultFile, writeVaultFile } from './help
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
 // 差し込みをソースモードで見たときの、部品の見え方・位置・矢印キー・編集・ヘッダーを、Obsidian の実機で確かめる（M83・TASK-132）。
-// 入口は利用者の操作: Ctrl+Q（ソースモードの切り替え）・矢印キー・本物のマウス・キー入力。試験用の md は spec だけの名前で、after で消す。
+// 入口は利用者の操作: Alt+Q（ソースモードの切り替え）・矢印キー・本物のマウス・キー入力。試験用の md は spec だけの名前で、after で消す。
 // 「部品が閉じの行の後ろに出る」（markdownEditor M79）・ヘッダーの 2 つのボタン（M80）・左の線の位置（TASK-115 の前例）を、数値で測る。
 
 const SOURCE = '案件/ソース元.md'
@@ -11,7 +11,7 @@ const MEMO = '会議/ソース試験.md'
 const SOURCE_TEXT = '# 元の案件\n## タスク\n- [ ] 元のタスク\n  - @期限: 2026-11-17\n'
 // 行番号（0 始まり）: 0 見出し・1 空・2 前の行・3 囲みの開始・4 指定・5 囲みの終わり・6 後の行・7 空
 const MEMO_TEXT = '# ソース試験\n\n前の行\n```include\n[[ソース元#元の案件#タスク]]\n```\n後の行\n'
-const CTRL_Q = ['Control', 'q']
+const ALT_Q_SOURCE = ['Alt', 'q'] // ソースモードの切り替え（2026-12-09 に Alt+Q から）
 const FENCE_END_LINE = 5
 
 type Point = { x: number; y: number }
@@ -120,17 +120,17 @@ describe('差し込みをソースモードで見る（Obsidian の実機。M83�
     // ソースモードのままにしない（ほかの spec が LP を前提にする）
     if ((await viewState()).source) {
       await setOuterCursor(0, 0)
-      await browser.keys(CTRL_Q)
+      await browser.keys(ALT_Q_SOURCE)
     }
     await deleteVaultFile(SOURCE)
     await deleteVaultFile(MEMO)
   })
 
-  it('N1（見え方）：Ctrl+Q でソースモードにすると、部品が 1 個出て、外の行に ```include・[[ソース元#元の案件#タスク]]・``` が見え、md は変わらない', async () => {
+  it('N1（見え方）：Alt+Q でソースモードにすると、部品が 1 個出て、外の行に ```include・[[ソース元#元の案件#タスク]]・``` が見え、md は変わらない', async () => {
     expect((await viewState()).source).toBe(false)
     await setOuterCursor(0, 0)
-    await browser.keys(CTRL_Q)
-    await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でソースモードにならない' })
+    await browser.keys(ALT_Q_SOURCE)
+    await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'Alt+Q でソースモードにならない' })
     await browser.waitUntil(async () => (await frameCount()) === 1, { timeout: 5000, interval: 100, timeoutMsg: 'ソースモードで部品が 1 個出ない' })
     const outerText = await browser.execute((js: string) => (eval(js) as HTMLElement[]).map((l) => l.textContent ?? '').join('\n'), outerLineJs())
     expect(outerText).toContain('```include')
@@ -208,26 +208,26 @@ describe('差し込みをソースモードで見る（Obsidian の実機。M83�
     expect(bg.close).toBe(bg.before)
   })
 
-  it('N5（往復）：Ctrl+Q を 2 回押して LP → ソース → LP と戻っても、部品は毎回 1 個で、中身（元のタスク）が出る', async () => {
+  it('N5（往復）：Alt+Q を 2 回押して LP → ソース → LP と戻っても、部品は毎回 1 個で、中身（元のタスク）が出る', async () => {
     // 今はソースモード。LP に戻す
     await setOuterCursor(0, 0)
-    await browser.keys(CTRL_Q)
+    await browser.keys(ALT_Q_SOURCE)
     await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100, timeoutMsg: 'LP に戻らない' })
     await browser.waitUntil(async () => (await frameCount()) === 1, { timeout: 5000, interval: 100, timeoutMsg: 'LP で部品が 1 個にならない' })
     await waitFrame('元のタスク')
     // もう一度ソースへ、そして LP へ
     await setOuterCursor(0, 0)
-    await browser.keys(CTRL_Q)
+    await browser.keys(ALT_Q_SOURCE)
     await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'ソースに戻らない' })
     await browser.waitUntil(async () => (await frameCount()) === 1, { timeout: 5000, interval: 100, timeoutMsg: 'ソースで部品が 1 個にならない（2 回目）' })
     await setOuterCursor(0, 0)
-    await browser.keys(CTRL_Q)
+    await browser.keys(ALT_Q_SOURCE)
     await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100 })
     await browser.waitUntil(async () => (await frameCount()) === 1, { timeout: 5000, interval: 100, timeoutMsg: 'LP で部品が 1 個にならない（2 回目）' })
     await waitFrame('元のタスク')
     // 次の場面のためにソースモードにする
     await setOuterCursor(0, 0)
-    await browser.keys(CTRL_Q)
+    await browser.keys(ALT_Q_SOURCE)
     await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100 })
     await browser.waitUntil(async () => (await frameCount()) === 1, { timeout: 5000, interval: 100 })
   })

@@ -3,7 +3,7 @@ import { openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-help
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
 // 差し込みの中のエディタが、外のエディタのモード（ライブプレビュー・ソースモード）・キー・候補に合うことを、Obsidian の実機で確かめる（M31・TASK-82）。
-// 外のモードの切り替えは Ctrl+Q（Obsidian のコマンド。ソースモードの切り替え）。中のキーは既定のキーを WebDriver の keys で押す。
+// 外のモードの切り替えは Alt+Q（Obsidian のコマンド。ソースモードの切り替え）。中のキーは既定のキーを WebDriver の keys で押す。
 // 試験用の md は、before で writeVaultFile で書く（include.e2e.ts と同じ形。vault のほかの spec の一覧は変えない）。
 
 const SOURCE = '案件/差し込み元.md'
@@ -14,7 +14,7 @@ const MEMO_TEXT = '# 差し込み試験\n\n```include\n[[差し込み元#元の�
 
 const CTRL_SPACE = ['Control', ' ']
 const CTRL_SHIFT_SPACE = ['Control', 'Shift', ' ']
-const CTRL_Q = ['Control', 'q']
+const ALT_Q_SOURCE = ['Alt', 'q'] // ソースモードの切り替え（2026-12-09 に Alt+Q から）
 
 async function open(path: string): Promise<void> {
   await openFile(path)
@@ -28,7 +28,7 @@ async function open(path: string): Promise<void> {
   )
 }
 
-/** 外のエディタ（アクティブな md）のカーソルを、先頭の行に置き、フォーカスする。外の Ctrl+Q を押すための準備 */
+/** 外のエディタ（アクティブな md）のカーソルを、先頭の行に置き、フォーカスする。外の Alt+Q を押すための準備 */
 async function outerFocus(): Promise<void> {
   await browser.execute(() => {
     const e = (window as any).app.workspace.activeEditor.editor
@@ -240,22 +240,22 @@ describe('差し込みの中を、外のモード・キー・候補に合わせ�
   })
 
   // 置き換え（TASK-132・M79）: 前はソースモードで部品が 0 個（枠が残らない）。後は、ライブプレビューと同じ数の部品が閉じの行の後ろに出る
-  it('場面 1（ソースモード）：Ctrl+Q でソースモードにすると、差し込みの部品がライブプレビューと同じ数（閉じの行の後ろに）出て、囲みの文字が見え、md の文字は変わらない', async () => {
+  it('場面 1（ソースモード）：Alt+Q でソースモードにすると、差し込みの部品がライブプレビューと同じ数（閉じの行の後ろに）出て、囲みの文字が見え、md の文字は変わらない', async () => {
     const lpCount = await frameCount()
     expect(lpCount).toBeGreaterThan(0)
     await outerFocus()
-    await browser.keys(CTRL_Q)
-    await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でソースモードにならない' })
+    await browser.keys(ALT_Q_SOURCE)
+    await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'Alt+Q でソースモードにならない' })
     await browser.waitUntil(async () => (await frameCount()) === lpCount, { timeout: 3000, interval: 100, timeoutMsg: `ソースモードで部品の数がライブプレビューの ${lpCount} 個と違う` })
     // 囲みの文字（```include）が、外のエディタの行として見えている（ソースモードは囲みを文字のまま残す）
     expect(await outerVisibleText()).toContain('```include')
     expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
   })
 
-  it('場面 1（戻る）：もう一度 Ctrl+Q でライブプレビューに戻ると、枠と中身が戻る', async () => {
+  it('場面 1（戻る）：もう一度 Alt+Q でライブプレビューに戻ると、枠と中身が戻る', async () => {
     await outerFocus()
-    await browser.keys(CTRL_Q)
-    await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でライブプレビューに戻らない' })
+    await browser.keys(ALT_Q_SOURCE)
+    await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100, timeoutMsg: 'Alt+Q でライブプレビューに戻らない' })
     await browser.waitUntil(async () => (await frameCount()) > 0, { timeout: 3000, interval: 100, timeoutMsg: 'ライブプレビューに戻っても枠が出ない' })
     await waitFrame('元のタスク')
   })
@@ -317,12 +317,12 @@ describe('差し込みの中を、外のモード・キー・候補に合わせ�
     expect(await readVaultFile(SOURCE)).toBe(sourceBefore)
   })
 
-  it('場面 3c：中のタスクの行で Alt+S → 状態が次へ変わり元のファイルに書かれる。Alt+Shift+S で戻る', async () => {
+  it('場面 3c：中のタスクの行で Alt+C → 状態が次へ変わり元のファイルに書かれる。Alt+Shift+C で戻る', async () => {
     await cursorAtInnerTask()
-    await browser.keys(['Alt', 's'])
+    await browser.keys(['Alt', 'c'])
     await browser.waitUntil(async () => ((await readVaultFile(SOURCE)) ?? '').includes('- [>] 元のタスク'), { timeout: 5000, interval: 100, timeoutMsg: '中の Alt+S で状態が変わらない' })
     await cursorAtInnerTask()
-    await browser.keys(['Alt', 'Shift', 's'])
+    await browser.keys(['Alt', 'Shift', 'c'])
     await browser.waitUntil(async () => ((await readVaultFile(SOURCE)) ?? '').includes('- [ ] 元のタスク'), { timeout: 5000, interval: 100, timeoutMsg: '中の Alt+Shift+S で状態が戻らない' })
   })
 

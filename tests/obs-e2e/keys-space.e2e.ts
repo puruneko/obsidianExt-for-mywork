@@ -2,7 +2,7 @@ import { browser, expect } from '@wdio/globals'
 import { deleteVaultFile, openFile, writeVaultFile } from './helpers/obsidian-helpers'
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
-// Ctrl+Space（候補）・Ctrl+Shift+Space（補助）・Ctrl+Q（ライブプレビュー⇄ソースモード）。TASK-66 → TASK-73（要望 2026-11-25）で割り当てを変えた。
+// Ctrl+Space（候補）・Ctrl+Shift+Space（補助）・Alt+Q（ライブプレビュー⇄ソースモード）。TASK-66 → TASK-73（要望 2026-11-25）で割り当てを変えた。
 // Alt+K・Ctrl+Alt+Space は外した（何も起きない）。
 // テスト用の md は、テストの中で作って消す。キーは既定のキー（WebDriver の keys）で押す。
 const FILE = 'キーの確かめ.md'
@@ -68,9 +68,10 @@ async function closeHelpers(): Promise<void> {
 
 const CTRL_SPACE = ['Control', ' ']
 const CTRL_SHIFT_SPACE = ['Control', 'Shift', ' ']
-const CTRL_Q = ['Control', 'q']
+const ALT_Q_SOURCE = ['Alt', 'q'] // ソースモードの切り替え（2026-12-09 に Alt+Q から）
+const CTRL_Q_OLD = ['Control', 'q'] // 旧キー（なくした）
 
-describe('キー（Ctrl+Space・Ctrl+Shift+Space・Ctrl+Q）', () => {
+describe('キー（Ctrl+Space・Ctrl+Shift+Space・Alt+Q）', () => {
   before(async () => {
     await installShadowQuery()
     await writeVaultFile(FILE, TEXT)
@@ -116,17 +117,17 @@ describe('キー（Ctrl+Space・Ctrl+Shift+Space・Ctrl+Q）', () => {
     await closeHelpers()
   })
 
-  it('場面 3：Ctrl+Q で、ライブプレビュー → ソースモード（source が true）→ ライブプレビュー（source が false）', async () => {
+  it('場面 3：Alt+Q で、ライブプレビュー → ソースモード（source が true）→ ライブプレビュー（source が false）', async () => {
     await cursorIn('資料を作る', 'end')
-    await browser.keys(CTRL_Q)
-    await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でソースモードにならない' })
+    await browser.keys(ALT_Q_SOURCE)
+    await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'Alt+Q でソースモードにならない' })
     expect((await viewState()).mode).toBe('source')
-    await browser.keys(CTRL_Q)
-    await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でライブプレビューに戻らない' })
+    await browser.keys(ALT_Q_SOURCE)
+    await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100, timeoutMsg: 'Alt+Q でライブプレビューに戻らない' })
   })
 
   it('場面 1・2（ソースモード）：ソースモードでも、Ctrl+Shift+Space で日付ピッカー、Ctrl+Space で候補が出る', async () => {
-    await browser.keys(CTRL_Q)
+    await browser.keys(ALT_Q_SOURCE)
     await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100 })
 
     await cursorIn('@期限:', 'value')
@@ -139,11 +140,11 @@ describe('キー（Ctrl+Space・Ctrl+Shift+Space・Ctrl+Q）', () => {
     await browser.waitUntil(async () => (await helpersNow()).suggest > 0, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Space で候補が出ない（ソースモード）' })
     await closeHelpers()
 
-    await browser.keys(CTRL_Q)
+    await browser.keys(ALT_Q_SOURCE)
     await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100 })
   })
 
-  it('場面 4：読む画面（閲覧）で Ctrl+Q を押しても、モードは変わらない（質問-001 の A）', async () => {
+  it('場面 4：読む画面（閲覧）で Alt+Q を押しても、モードは変わらない（質問-001 の A）', async () => {
     await browser.execute(async () => {
       const leaf = (window as any).app.workspace.activeLeaf
       await leaf.setViewState({ type: 'markdown', state: { ...leaf.view.getState(), mode: 'preview', source: false } })
@@ -151,7 +152,7 @@ describe('キー（Ctrl+Space・Ctrl+Shift+Space・Ctrl+Q）', () => {
     })
     await browser.waitUntil(async () => (await viewState()).mode === 'preview', { timeout: 3000, interval: 100, timeoutMsg: '読む画面に切り替わらない' })
     const before = await viewState()
-    await browser.keys(CTRL_Q)
+    await browser.keys(ALT_Q_SOURCE)
     await browser.pause(600)
     expect(await viewState()).toEqual(before)
 
@@ -171,6 +172,14 @@ describe('キー（Ctrl+Space・Ctrl+Shift+Space・Ctrl+Q）', () => {
     await browser.pause(600)
     expect(await helpersNow()).toEqual({ picker: 0, suggest: 0 })
     expect((await viewState()).source).toBe(false)
+  })
+
+  it('場面 5b（TASK-153）：旧キー Ctrl+Q を押しても、モードは変わらない（Alt+Q に変えて旧キーをなくした）', async () => {
+    await cursorIn('資料を作る', 'end')
+    const before = await viewState()
+    await browser.keys(CTRL_Q_OLD)
+    await browser.pause(600)
+    expect(await viewState()).toEqual(before)
   })
 
   it('場面 6：コマンドの一覧に mywork の 3 つのコマンドがあり、keyword-suggest はない', async () => {

@@ -2,7 +2,7 @@ import { browser, expect } from '@wdio/globals'
 import { deleteVaultFile, openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
-// 箱のクリック＝完了 ↔ まだの切り替え、Ctrl＋クリック＝設定 parser.stateCycle の順に 1 つ進む、Alt+Q＝完了の切り替え、@DONE の設定を、Obsidian の実機で確かめる（TASK-114）。
+// 箱のクリック＝完了 ↔ まだの切り替え、Ctrl＋クリック＝設定 parser.stateCycle の順に 1 つ進む、Alt+X＝完了の切り替え、@DONE の設定を、Obsidian の実機で確かめる（TASK-114）。
 // 箱のクリックは、markdownEditor の状態の箱（data-testid="mw-state"）の mousedown を WebDriver の pointer で押す。Ctrl は key の down と同時に送る。
 // 試験用の md は、このファイルだけの名前で writeVaultFile する。before で addDoneOnCheck・askGoalOnStart・stateCycle を控えて固定し、after で戻す。
 // 前の AC1〜5（WIP → DONE → TODO の循環）は、新 AC1〜5（完了の切り替え）に置き換え、新 AC6〜8（Ctrl＋クリック・設定の順・Shift）を足した。
@@ -15,8 +15,8 @@ const LIVE_TEXT = ['# 循環の確かめ', '- [ ] 循環の試験', '- [!] 待�
 const SOURCE_TEXT = '# 循環元の案件\n## タスク\n- [ ] 循環の差し込み\n'
 const MEMO_TEXT = '# 循環試験\n\n```include\n[[循環元#循環元の案件#タスク]]\n```\n\n## メモ\n'
 
-const CTRL_Q = ['Control', 'q']
-const ALT_Q = ['Alt', 'q']
+const ALT_Q_SOURCE = ['Alt', 'q'] // ソースモードの切り替え（2026-12-09 に Ctrl+Q から）
+const ALT_X = ['Alt', 'x']
 
 // @DONE の日付（今日。ローカルの日付）
 const TODAY = (() => {
@@ -173,13 +173,13 @@ async function clickInFrame(text: string): Promise<void> {
   await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p.x, y: p.y }).down().up().perform()
 }
 
-/** 中のタスクの行の末尾へカーソルを置く（Alt+Q の前） */
+/** 中のタスクの行の末尾へカーソルを置く（Alt+X の前） */
 async function cursorAtInnerTask(): Promise<void> {
   await clickInFrame('循環の差し込み')
   await browser.keys(['End'])
 }
 
-describe('完了の切り替え・Ctrl＋クリック・Alt+Q・@DONE の設定（Obsidian の実機）', () => {
+describe('完了の切り替え・Ctrl＋クリック・Alt+X・@DONE の設定（Obsidian の実機）', () => {
   let addDoneWas = false
   let extraWas: { ask: boolean; cycle: string[] } = { ask: true, cycle: DEFAULT_CYCLE }
 
@@ -197,7 +197,7 @@ describe('完了の切り替え・Ctrl＋クリック・Alt+Q・@DONE の設定�
     await setAddDone(addDoneWas)
     await setExtra(extraWas.ask, extraWas.cycle)
     if ((await viewState()).source) {
-      await browser.keys(CTRL_Q)
+      await browser.keys(ALT_Q_SOURCE)
       await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100 })
     }
     await deleteVaultFile(LIVE)
@@ -235,31 +235,31 @@ describe('完了の切り替え・Ctrl＋クリック・Alt+Q・@DONE の設定�
     }
   })
 
-  it('AC3: カーソルをタスクの行に置いて Alt+Q を 2 回で [ ] → [x] → [ ]。ソースモードでも同じ（ライブの 1 回目は flash に「完了」）', async () => {
+  it('AC3: カーソルをタスクの行に置いて Alt+X を 2 回で [ ] → [x] → [ ]。ソースモードでも同じ（ライブの 1 回目は flash に「完了」）', async () => {
     expect(await getAddDone()).toBe(false)
     // ライブプレビュー
     await cursorInLine('循環の試験')
-    await browser.keys(ALT_Q)
+    await browser.keys(ALT_X)
     await waitFlash('完了')
-    await waitFileHas(LIVE, '- [x] 循環の試験', 'Alt+Q の 1 回目で完了にならない（ライブプレビュー）')
-    await browser.keys(ALT_Q)
-    await waitFileHas(LIVE, '- [ ] 循環の試験', 'Alt+Q の 2 回目でまだに戻らない（ライブプレビュー）')
+    await waitFileHas(LIVE, '- [x] 循環の試験', 'Alt+X の 1 回目で完了にならない（ライブプレビュー）')
+    await browser.keys(ALT_X)
+    await waitFileHas(LIVE, '- [ ] 循環の試験', 'Alt+X の 2 回目でまだに戻らない（ライブプレビュー）')
     expect(await readVaultFile(LIVE)).not.toContain('@DONE')
 
     // ソースモード
-    await browser.keys(CTRL_Q)
+    await browser.keys(ALT_Q_SOURCE)
     await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でソースモードにならない' })
     await cursorInLine('循環の試験')
-    await browser.keys(ALT_Q)
-    await waitFileHas(LIVE, '- [x] 循環の試験', 'Alt+Q の 1 回目で完了にならない（ソースモード）')
-    await browser.keys(ALT_Q)
-    await waitFileHas(LIVE, '- [ ] 循環の試験', 'Alt+Q の 2 回目でまだに戻らない（ソースモード）')
+    await browser.keys(ALT_X)
+    await waitFileHas(LIVE, '- [x] 循環の試験', 'Alt+X の 1 回目で完了にならない（ソースモード）')
+    await browser.keys(ALT_X)
+    await waitFileHas(LIVE, '- [ ] 循環の試験', 'Alt+X の 2 回目でまだに戻らない（ソースモード）')
 
-    await browser.keys(CTRL_Q)
+    await browser.keys(ALT_Q_SOURCE)
     await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Q でライブプレビューに戻らない' })
   })
 
-  it('AC4: 差し込みの中のタスクで Alt+Q を 2 回押すと、元のファイルが [x] → [ ] になる', async () => {
+  it('AC4: 差し込みの中のタスクで Alt+X を 2 回押すと、元のファイルが [x] → [ ] になる', async () => {
     await writeVaultFile(SOURCE, SOURCE_TEXT)
     await writeVaultFile(MEMO, MEMO_TEXT)
     // 差し込み元が索引に入ってから、差し込み先を開く（include-mode.e2e.ts と同じ順。先に開くと、枠が「ファイルが見つかりません」で作られることがある）
@@ -297,22 +297,22 @@ describe('完了の切り替え・Ctrl＋クリック・Alt+Q・@DONE の設定�
     }
 
     await cursorAtInnerTask()
-    await browser.keys(ALT_Q)
-    await waitFileHas(SOURCE, '- [x] 循環の差し込み', '中の Alt+Q の 1 回目で元のファイルが完了にならない')
+    await browser.keys(ALT_X)
+    await waitFileHas(SOURCE, '- [x] 循環の差し込み', '中の Alt+X の 1 回目で元のファイルが完了にならない')
     await cursorAtInnerTask()
-    await browser.keys(ALT_Q)
-    await waitFileHas(SOURCE, '- [ ] 循環の差し込み', '中の Alt+Q の 2 回目で元のファイルがまだに戻らない')
+    await browser.keys(ALT_X)
+    await waitFileHas(SOURCE, '- [ ] 循環の差し込み', '中の Alt+X の 2 回目で元のファイルがまだに戻らない')
     expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
   })
 
-  it('AC5: 待ち（[!]）の箱をクリックすると [x]。タスクでない行で Alt+Q を押しても文字は変わらない', async () => {
+  it('AC5: 待ち（[!]）の箱をクリックすると [x]。タスクでない行で Alt+X を押しても文字は変わらない', async () => {
     await openFile(LIVE)
     await clickBox('待ちの試験')
     await waitFileHas(LIVE, '- [x] 待ちの試験', '待ち（[!]）の箱のクリックで完了にならない')
 
     await cursorInLine('ふつうの行')
     const before = (await readVaultFile(LIVE)) ?? ''
-    await browser.keys(ALT_Q)
+    await browser.keys(ALT_X)
     expect(await readVaultFile(LIVE)).toBe(before)
   })
 
@@ -330,12 +330,12 @@ describe('完了の切り替え・Ctrl＋クリック・Alt+Q・@DONE の設定�
     await waitFileHas(LIVE, '- [!] 循環の試験', '2 回目の Ctrl＋クリックで待ちにならない')
     expect(await browser.execute(() => (window as any).app.workspace.activeEditor.editor.listSelections().length)).toBe(1)
     expect(await leaves()).toBe(leavesBefore)
-    // 戻す（Alt+Q で [x] → [ ]）
+    // 戻す（Alt+X で [x] → [ ]）
     await cursorInLine('循環の試験')
-    await browser.keys(ALT_Q)
-    await waitFileHas(LIVE, '- [x] 循環の試験', '戻しの Alt+Q 1 回目')
-    await browser.keys(ALT_Q)
-    await waitFileHas(LIVE, '- [ ] 循環の試験', '戻しの Alt+Q 2 回目')
+    await browser.keys(ALT_X)
+    await waitFileHas(LIVE, '- [x] 循環の試験', '戻しの Alt+X 1 回目')
+    await browser.keys(ALT_X)
+    await waitFileHas(LIVE, '- [ ] 循環の試験', '戻しの Alt+X 2 回目')
   })
 
   it('AC7: 設定 parser.stateCycle を [todo, done] にすると、Ctrl＋クリックで [ ] → [x]', async () => {

@@ -3,7 +3,7 @@ import { deleteVaultFile, openFile, writeVaultFile } from './helpers/obsidian-he
 import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
 // Ctrl+Space の一覧の「差し込み」（M81）を、利用者の操作どおりに実機で確かめる（M83・TASK-134）。
-// 入口は利用者の操作: Ctrl+Space・↓・Enter・キー入力・Ctrl+Z・Ctrl+Q。試験用の md は spec だけの名前で、after で消す。
+// 入口は利用者の操作: Ctrl+Space・↓・Enter・キー入力・Ctrl+Z・Alt+Q。試験用の md は spec だけの名前で、after で消す。
 
 const SRC = '案件/keysrc.md'
 const MEMO = '会議/差し込み入力.md'
@@ -14,7 +14,7 @@ const ORIG = '# 入力試験\n\n前の行\n\n後の行\n'
 const INSERTED = '# 入力試験\n\n前の行\n```include\n[[]]\n```\n後の行\n'
 const BLANK_LINE = 3
 const CTRL_SPACE = ['Control', ' ']
-const CTRL_Q = ['Control', 'q']
+const ALT_Q_SOURCE = ['Alt', 'q'] // ソースモードの切り替え（2026-12-09 に Alt+Q から）
 
 async function helpersNow(): Promise<{ picker: number; suggest: number }> {
   return browser.execute(() => {
@@ -112,7 +112,7 @@ async function resetLP(): Promise<void> {
   await browser.waitUntil(async () => (await memoText()) === ORIG, { timeout: 5000, interval: 100, timeoutMsg: '試験の md が元に戻らない' })
   if ((await viewState()).source) {
     await placeCursor(0, 0)
-    await browser.keys(CTRL_Q)
+    await browser.keys(ALT_Q_SOURCE)
     await browser.waitUntil(async () => (await viewState()).source === false, { timeout: 3000, interval: 100, timeoutMsg: 'LP に戻らない' })
   }
   await placeCursor(BLANK_LINE, 0)
@@ -197,10 +197,10 @@ describe('Ctrl+Space の一覧の「差し込み」（実機。M83・TASK-134）
     await browser.waitUntil(async () => (await memoText()) === ORIG, { timeout: 3000, interval: 100, timeoutMsg: 'Ctrl+Z で元に戻らない' })
   })
 
-  it('K5（ソースモード）：Ctrl+Q でソースモードにして、同じ操作で同じ結果になる（ソースモードのまま）。打つと部品が 1 個出る', async () => {
+  it('K5（ソースモード）：Alt+Q でソースモードにして、同じ操作で同じ結果になる（ソースモードのまま）。打つと部品が 1 個出る', async () => {
     await resetLP()
     await placeCursor(0, 0)
-    await browser.keys(CTRL_Q)
+    await browser.keys(ALT_Q_SOURCE)
     await browser.waitUntil(async () => (await viewState()).source === true, { timeout: 3000, interval: 100, timeoutMsg: 'ソースモードにならない' })
     await placeCursor(BLANK_LINE, 0)
     await insertFromList()

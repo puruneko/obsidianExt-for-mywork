@@ -1,8 +1,8 @@
 import { browser, expect } from '@wdio/globals'
 import { openFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
 
-// 差し込みの中と外を矢印キーで行き来し、囲みの文字が現れる動き・入れ子の自動読み込み・中の Alt+Q を、Obsidian の実機で確かめる（M40・TASK-93）。
-// 矢印キー・Alt+Q は browser.keys で本物のキーを送る（デモでは確かめられなかった、Obsidian 側のキーの処理を通す）。
+// 差し込みの中と外を矢印キーで行き来し、囲みの文字が現れる動き・入れ子の自動読み込み・中の Alt+X を、Obsidian の実機で確かめる（M40・TASK-93）。
+// 矢印キー・Alt+X は browser.keys で本物のキーを送る（デモでは確かめられなかった、Obsidian 側のキーの処理を通す）。
 // 試験の md は before で writeVaultFile で書く。このファイル専用の名前にして、ほかの spec の md と重ならないようにする。
 
 const VIEW_SOURCE = '案件/見る差し込み元.md'
@@ -126,7 +126,7 @@ async function fenceVisible(): Promise<boolean> {
   )
 }
 
-/** 中のタスクの行の、文字の中央をクリックして、中のエディタにカーソルを置く（Alt+Q の前。行の右端は使わない） */
+/** 中のタスクの行の、文字の中央をクリックして、中のエディタにカーソルを置く（Alt+X の前。行の右端は使わない） */
 async function clickInnerTask(text: string): Promise<void> {
   const p = await browser.execute((t: string) => {
     const body = document.querySelector('.workspace-leaf.mod-active [data-testid="mw-include-body"]') as HTMLElement
@@ -146,7 +146,7 @@ async function clickInnerTask(text: string): Promise<void> {
   await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p.x, y: p.y }).down().up().perform()
 }
 
-describe('差し込みの中と外を、矢印キーで行き来し、囲みの文字・入れ子・中の Alt+Q を確かめる（Obsidian の実機）', () => {
+describe('差し込みの中と外を、矢印キーで行き来し、囲みの文字・入れ子・中の Alt+X を確かめる（Obsidian の実機）', () => {
   before(async () => {
     await writeVaultFile(VIEW_SOURCE, SOURCE_TEXT)
     await writeVaultFile(VIEW_MEMO, MEMO_TEXT)
@@ -235,22 +235,22 @@ describe('差し込みの中と外を、矢印キーで行き来し、囲みの�
     expect(mark).toBe('same')
   })
 
-  it('場面 5：中のタスクの行で Alt+Q → WIP（[>]）から DONE（[x]）・TODO（[ ]）と変わり、元のファイルに書かれる。差し込み試験の md は変わらない', async () => {
+  it('場面 5：中のタスクの行で Alt+X → WIP（[>]）から DONE（[x]）・TODO（[ ]）と変わり、元のファイルに書かれる。差し込み試験の md は変わらない', async () => {
     // 中のタスクをクリックして中にフォーカスを置く（矢印キーの行き来は場面 1・2 が確かめる）
     await clickInnerTask('見る元のタスク')
     await browser.waitUntil(async () => focusInner(), { timeout: 3000, interval: 100, timeoutMsg: '中のタスクをクリックしても中にフォーカスが来ない' })
-    await browser.keys(['Alt', 'q'])
+    await browser.keys(['Alt', 'x'])
     await browser.waitUntil(async () => ((await readVaultFile(VIEW_SOURCE)) ?? '').includes('- [x] 見る元のタスク'), {
       timeout: 5000,
       interval: 100,
-      timeoutMsg: '中の Alt+Q で DONE（[x]）にならない',
+      timeoutMsg: '中の Alt+X で DONE（[x]）にならない',
     })
     await clickInnerTask('見る元のタスク')
-    await browser.keys(['Alt', 'q'])
+    await browser.keys(['Alt', 'x'])
     await browser.waitUntil(async () => ((await readVaultFile(VIEW_SOURCE)) ?? '').includes('- [ ] 見る元のタスク'), {
       timeout: 5000,
       interval: 100,
-      timeoutMsg: '中の Alt+Q で TODO（[ ]）に戻らない',
+      timeoutMsg: '中の Alt+X で TODO（[ ]）に戻らない',
     })
     expect(await readVaultFile(VIEW_MEMO)).toBe(MEMO_TEXT)
   })

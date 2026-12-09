@@ -297,7 +297,7 @@ describe('差し込みの参照先変更と入力欄（Obsidian の実機。M83�
     expect(errs).toBe(0)
   })
 
-  it('R10（ソースモード）：Ctrl+Q でソースモードのまま、1 つ目を [[参照先B#別の案件#タスク]] に反映すると、名前が変わり、md は 1 行だけ違う', async () => {
+  it('R10（ソースモード）：Alt+Q でソースモードのまま、1 つ目を [[参照先B#別の案件#タスク]] に反映すると、名前が変わり、md は 1 行だけ違う', async () => {
     await browser.execute((p: string) => {
       const leaf = (window as any).app.workspace.getLeavesOfType('markdown').find((l: any) => l.view.file?.path === p)
       ;(window as any).app.workspace.setActiveLeaf(leaf, { focus: true })
@@ -305,7 +305,7 @@ describe('差し込みの参照先変更と入力欄（Obsidian の実機。M83�
       leaf.view.editor.cm.focus()
       return null
     }, MEMO)
-    await browser.keys(['Control', 'q'])
+    await browser.keys(['Alt', 'q'])
     await browser.waitUntil(async () => browser.execute(() => (window as any).app.workspace.activeLeaf.view.getState().source === true), { timeout: 3000, interval: 100, timeoutMsg: 'ソースモードにならない' })
     const before = await memoEditorText()
     await pressNth('[data-testid="mw-include-retarget"]', 0)

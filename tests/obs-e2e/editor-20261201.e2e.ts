@@ -3,7 +3,7 @@ import { deleteVaultFile, openFile, writeVaultFile } from './helpers/obsidian-he
 
 // 2026-12-01 の要望（editor）の見出しと差し込みのヘッダーを、Obsidian の実機で確かめる（M76・TASK-122）。
 // 見出し: 外のエディタの見出しの # が、カーソルがあっても出ない・題の左端が動かない・見出し 1 の帯・ソースモードでは # が見える・差し込みの中でも # が出ない。
-// ヘッダー: 「開く ↗」と「参照先変更」の 2 つ（中身・変えるは無い）。入口は利用者の操作（カーソルの移動・Ctrl+Q）。
+// ヘッダー: 「開く ↗」と「参照先変更」の 2 つ（中身・変えるは無い）。入口は利用者の操作（カーソルの移動・Alt+Q）。
 // 試験の md は before で書き、after で消す。待ちは見える合図で行い、「0.3 秒後」「2 秒後」の確かめだけ固定の待ちを使う。
 
 const MEMO = '会議/見出し試験.md'
@@ -135,11 +135,11 @@ describe('見出しと差し込みのヘッダー（Obsidian の実機。2026-12
     expect(lines[0].bg).toBe(expected)
   })
 
-  it('場面 ④（ソースモードは # が見える）：Ctrl+Q でソースモードにすると節の題の # が見え、もう一度 Ctrl+Q でライブプレビューに戻ると見えなくなる', async () => {
+  it('場面 ④（ソースモードは # が見える）：Alt+Q でソースモードにすると節の題の # が見え、もう一度 Alt+Q でライブプレビューに戻ると見えなくなる', async () => {
     await setOuterCursor(0, 0)
-    await browser.keys(['Control', 'q'])
+    await browser.keys(['Alt', 'q'])
     await browser.waitUntil(async () => (await visibleHashes('節の題')) > 0, { timeout: 5000, interval: 200, timeoutMsg: 'ソースモードで # が見えない' })
-    await browser.keys(['Control', 'q'])
+    await browser.keys(['Alt', 'q'])
     await browser.waitUntil(async () => (await visibleHashes('節の題')) === 0, { timeout: 5000, interval: 200, timeoutMsg: 'ライブプレビューに戻っても # が出たまま' })
   })
 

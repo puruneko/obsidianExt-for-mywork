@@ -97,16 +97,16 @@ describe('差し込みの読み書きと追従', () => {
     expect(await readVaultFile(SOURCE)).toBe('# 元の案件\n## タスク\n- [ ] 元のタスクX\n')
   })
 
-  it('枠の中のタスクの行で Alt+S を押すと状態が次へ変わり、元のファイルに書かれる', async () => {
+  it('枠の中のタスクの行で Alt+C を押すと状態が次へ変わり、元のファイルに書かれる', async () => {
     await clickInFrame('元のタスクX')
     // 行の終わりへ（行のどこかにカーソルを置く）
     await browser.keys(['End'])
-    await browser.keys(['Alt', 's'])
+    await browser.keys(['Alt', 'c'])
     await browser.waitUntil(async () => !((await readVaultFile(SOURCE)) ?? '').includes('- [ ] 元のタスクX'), { timeout: 5000, interval: 100, timeoutMsg: '状態が変わらない' })
     expect(await readVaultFile(SOURCE)).toContain('- [>] 元のタスクX')
     // Alt+Shift+S で戻る
     await clickInFrame('元のタスクX')
-    await browser.keys(['Alt', 'Shift', 's'])
+    await browser.keys(['Alt', 'Shift', 'c'])
     await browser.waitUntil(async () => ((await readVaultFile(SOURCE)) ?? '').includes('- [ ] 元のタスクX'), { timeout: 5000, interval: 100, timeoutMsg: '状態が戻らない' })
   })
 

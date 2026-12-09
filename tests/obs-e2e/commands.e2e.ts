@@ -107,10 +107,10 @@ describe('キー（既定のキーで押す）', () => {
     await openFile('案件/社内システム.md')
   })
 
-  it('Alt+S で状態が 1 つ進む（作業中 [>] → 待ち [!]）', async () => {
+  it('Alt+C で状態が 1 つ進む（作業中 [>] → 待ち [!]）', async () => {
     const line = await cursorTo('画面一覧の作成')
     expect(await lineText(line)).toContain('- [>] 画面一覧の作成')
-    await browser.keys(['Alt', 's'])
+    await browser.keys(['Alt', 'c'])
     await browser.waitUntil(async () => (await lineText(line)).includes('- [!] 画面一覧の作成'), { timeout: 3000, interval: 100 })
   })
 
