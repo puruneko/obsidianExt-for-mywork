@@ -1,14 +1,16 @@
 ---
 id: TASK-147
 title: カンバンのレーンの落とし先（onPriorityChange）を md の @優先度 に書く
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-09 04:20'
+updated_date: '2026-12-09 10:06'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
   - obsidianExt
   - 'model:haiku-medium'
+  - 'review:unreviewed'
 milestone: m-49
 dependencies:
   - TASK-146
@@ -67,7 +69,31 @@ ordinal: 147000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: priorityRaw は 1・2・3・4 を文字にし、null は null。isPriorityValue は null と 1 以上の整数だけ true（0・負・小数・NaN・文字列は false）
-- [ ] #2 静的: DashboardView が onPriorityChange で changePriority を呼び、不正な値は書かず描き直す。urgencyRaw・changeUrgency・onUrgencyChange が src・tests から 0 件。npm run check が 0 error。bridge-dashboard の単体が通る
-- [ ] #3 静的: 優先度の書き込みは落とした 1 件だけ（renumberPriorities を呼ばない）。実機での書き込みの確かめは TASK-149
+- [x] #1 単体: priorityRaw は 1・2・3・4 を文字にし、null は null。isPriorityValue は null と 1 以上の整数だけ true（0・負・小数・NaN・文字列は false）
+- [x] #2 静的: DashboardView が onPriorityChange で changePriority を呼び、不正な値は書かず描き直す。urgencyRaw・changeUrgency・onUrgencyChange が src・tests から 0 件。npm run check が 0 error。bridge-dashboard の単体が通る
+- [x] #3 静的: 優先度の書き込みは落とした 1 件だけ（renumberPriorities を呼ばない）。実機での書き込みの確かめは TASK-149
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 30 分（開始 19:10）
+1. priorityRaw・isPriorityValue → 2. DashboardView の onPriorityChange・changePriority → 3. 単体の置き換え → 4. check
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: dashboard dist の onPriorityChange=1。
+単体 bridge-dashboard 44 通る・check 型エラー 0。urgencyRaw・changeUrgency・onUrgencyChange は src・tests から 0 件（置き換えの理由を書いた tests のコメント 1 行だけが urgencyRaw の語を含む）。
+置き換えの前 → 後: AC3 緊急度（urgencyRaw: high・mid・low → 高・中・低・null は null）→ AC3 優先度（priorityRaw: 1〜4 → 文字・null は null。isPriorityValue: null と 1 以上の整数だけ true）。AC1・AC2（緊急度の読み取り）は変えていない。
+- 優先度の書き込みは落とした 1 件だけ（renumberPriorities を呼ばない。仮定-X-P1）。parser の lint は優先度が 1 以上の整数でないと警告する（重複は警告しない）。
+- 実機での書き込みの確かめは TASK-149。ファイル名の案件にも projectOwnerOf で書ける。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+カンバンの優先度レーンの onPriorityChange を受けて、落とした案件の @優先度 を 1 件だけ書く changePriority を足し（不正な値は書かず描き直す）、urgencyRaw・changeUrgency・onUrgencyChange をなくした。priorityRaw・isPriorityValue の単体を置き換えで足した。
+<!-- SECTION:FINAL_SUMMARY:END -->

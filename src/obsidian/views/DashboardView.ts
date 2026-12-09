@@ -5,9 +5,9 @@ import { narrowBoardVM, narrowMyViewVM, narrowNowVM, narrowWeeklyVM } from '../.
 import { mountScopeBar, type ScopeBar } from '../scope-bar'
 import { ScopeController } from '../scope-controller'
 import type { EditorView } from '@codemirror/view'
-import { parseDocument, renumberPickups, renumberPriorities, resolveUnknown, setProperty, setState, type QueryConditions, type Urgency } from 'mywork-md-parser'
+import { parseDocument, renumberPickups, renumberPriorities, resolveUnknown, setProperty, setState, type QueryConditions } from 'mywork-md-parser'
 import { openPropertyPanel } from 'mywork-md-editor'
-import { conditionsFromVM, folderOf, inboxSignature, mergeFolderOrder, parseTaskKey, projectKey, shownBoardOf, toBoardVM, toInboxVM, toMyViewVM, toNowVM, toPickupVM, toWeeklyVM, urgencyRaw } from '../../bridge/dashboard'
+import { conditionsFromVM, folderOf, inboxSignature, mergeFolderOrder, parseTaskKey, projectKey, shownBoardOf, toBoardVM, toInboxVM, toMyViewVM, toNowVM, toPickupVM, toWeeklyVM, isPriorityValue, priorityRaw } from '../../bridge/dashboard'
 import { inboxOf } from '../../features/inbox'
 import { pickupOwnerAt, pickupRefsOf } from '../../features/pickup'
 import { projectOwnerOf } from '../../features/project-owner'
@@ -176,7 +176,7 @@ export class MyworkDashboardView extends ItemView {
         this.refresh()
       },
       onReorder: (ids: string[]) => void this.reorder(ids),
-      onUrgencyChange: (id: string, level: Urgency | null) => void this.changeUrgency(id, level),
+      onPriorityChange: (id: string, priority: number | null) => void this.changePriority(id, priority),
       onPickupReorder: (ids: string[]) => void this.reorderPickups(ids),
       onPickupRemove: (id: string) => void this.removePickup(id),
       onPickupDrop: () => void handlePickupDrop(this.plugin),
@@ -288,10 +288,15 @@ export class MyworkDashboardView extends ItemView {
   }
 
   /**
-   * 緊急度を書く（カンバンでカードを別のレーンへ落とした）：案件の見出し 1 の直下の @緊急度 を書き換える。無し（null）は行を消す。
-   * 見出しは行で引き直す（保存前の編集で番号がずれても、案件の見出しの行を探す）。案件・ファイル・見出しが見つからなければ何も書かず、並びを描き直す。
+   * 優先度を書く（カンバンでカードを別の優先度のレーンへ落とした）：案件の @優先度 を書き換える。無し（null）は行を消す。
+   * 落とした 1 件だけ書く（ほかの案件の番号は振り直さない。カード・リストの並べ替えの renumberPriorities とは別。仮定-X-P1）。
+   * 案件・ファイルが見つからない・不正な値のときは何も書かず、並びを描き直す。
    */
-  private async changeUrgency(projectId: string, level: Urgency | null): Promise<void> {
+  private async changePriority(projectId: string, priority: number | null): Promise<void> {
+    if (!isPriorityValue(priority)) {
+      this.refresh()
+      return
+    }
     try {
       const project = this.plugin.index.index.projects().find((p) => projectKey(p) === projectId)
       if (!project) return
@@ -299,7 +304,7 @@ export class MyworkDashboardView extends ItemView {
       if (text === null) return
       const doc = parseDocument(text, project.path)
       // H1 のある案件は見出し、H1 のないファイル（ファイル名の案件）は先頭のメタ行に書く（projectOwnerOf）
-      await applyToFile(this.app, project.path, setProperty(doc, projectOwnerOf(project), 'urgency', urgencyRaw(level)))
+      await applyToFile(this.app, project.path, setProperty(doc, projectOwnerOf(project), 'priority', priorityRaw(priority)))
     } finally {
       // 書き換えがなくても・失敗しても、カードの見た目を今の値に戻す（部品は、受けた側が並びを差し替えるまで、動かしたカードを戻さない）
       this.refresh()

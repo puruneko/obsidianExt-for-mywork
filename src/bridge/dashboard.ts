@@ -19,7 +19,6 @@ import {
   statusCopyText,
   todayEntries,
   unownedTasks,
-  URGENCY_MD,
   weeklyMaterials,
   type BoardRow,
   type Clock,
@@ -31,7 +30,6 @@ import {
   type TaskRef,
   type TimeValue,
   type UnownedGroup,
-  type Urgency,
   type VaultIndex,
 } from 'mywork-md-parser'
 import { buildTree, type TreeLine } from 'svelte-dashboard-lib'
@@ -250,9 +248,14 @@ export function projectProps(index: VaultIndex, p: ProjectNode, clock: Clock): P
   return out
 }
 
-/** カンバンの緊急度（高・中・低・無し）を md の `@緊急度` の文字にする。無し（null）は行を消す */
-export function urgencyRaw(level: Urgency | null): string | null {
-  return level === null ? null : URGENCY_MD[level]
+/** カンバンの優先度のレーン（1・2・3・4・無し）を md の `@優先度` の文字にする。無し（null）は行を消す（setProperty に null を渡す）。値が正しいかは isPriorityValue で先に確かめる */
+export function priorityRaw(priority: number | null): string | null {
+  return priority === null ? null : String(priority)
+}
+
+/** priorityRaw に渡してよい値か（null か 1 以上の整数） */
+export function isPriorityValue(priority: unknown): priority is number | null {
+  return priority === null || (typeof priority === 'number' && Number.isInteger(priority) && priority >= 1)
 }
 
 /** 通知の一覧（features/inbox の InboxData）を、ダッシュボードの VM にする（項目の値はそのまま。project は案件のある項目だけ） */

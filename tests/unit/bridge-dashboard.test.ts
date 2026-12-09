@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, boardRow, projectStatus, statusCopyText, boardHint, type Clock } from 'mywork-md-parser'
-import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, projectTaskRefs, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM, urgencyRaw, toInboxVM, inboxSignature, toPickupVM, projectProps } from '../../src/bridge/dashboard'
+import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, projectTaskRefs, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM, isPriorityValue, priorityRaw, toInboxVM, inboxSignature, toPickupVM, projectProps } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
 
 const clock: Clock = { today: '2026-11-10', now: '2026-11-10T10:40' }
@@ -293,11 +293,12 @@ describe('TASK-106：案件の priority・counts・props・preview', () => {
     expect(inboxSignature(read)).not.toBe(inboxSignature(base))
   })
 
-  it('AC3（緊急度）: urgencyRaw は high・mid・low を 高・中・低 にし、無し（null）は null（行を消す）', () => {
-    expect(urgencyRaw('high')).toBe('高')
-    expect(urgencyRaw('mid')).toBe('中')
-    expect(urgencyRaw('low')).toBe('低')
-    expect(urgencyRaw(null)).toBeNull()
+  // 置き換え（TASK-147）：前は urgencyRaw（high・mid・low → 高・中・低・null は null）。カンバンのレーンが緊急度から優先度に変わった
+  it('AC3（優先度）: priorityRaw は 1・2・3・4 を "1"・"2"・"3"・"4" にし、無し（null）は null（行を消す）。isPriorityValue は null と 1 以上の整数だけ true', () => {
+    expect([1, 2, 3, 4].map((n) => priorityRaw(n))).toEqual(['1', '2', '3', '4'])
+    expect(priorityRaw(null)).toBeNull()
+    for (const ok of [1, 2, 10, null]) expect(isPriorityValue(ok)).toBe(true)
+    for (const ng of [0, -1, 1.5, NaN, Infinity, '1', undefined, {}]) expect(isPriorityValue(ng)).toBe(false)
   })
 
   it('AC3: preview は説明の 13 行（深さ・種類・題）の順。1 行目は超過・todo・4 日超過・行 11', () => {
