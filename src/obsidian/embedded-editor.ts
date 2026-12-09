@@ -2,6 +2,7 @@ import { TFile, type App } from 'obsidian'
 import { Facet, StateEffect, type EditorState } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import type { EmbeddedEditorHandle, EmbeddedEditorRequest } from 'mywork-md-editor'
+import { rememberEmbeddedTarget } from './embedded-commands'
 
 // 差し込みの中の編集欄を、Obsidian の埋め込みエディタ（app.embedRegistry の md の埋め込み）で出す（M94・TASK-142）。
 // embedRegistry は Obsidian の非公開の仕組み。無い・形が違うときは null を返し、markdownEditor 自前の中のエディタに戻る。
@@ -137,6 +138,8 @@ export function createEmbeddedEditor(app: App, container: HTMLElement, req: Embe
     editMode.requestSave = noop
     editMode.save = async () => {}
     for (const owner of [embed, editMode, editMode.editor]) if (owner) embeddedOwners.add(owner)
+    // ホットキーで動くエディタのコマンドを、中に作用させるための相手（embedded-commands.ts。M96）
+    rememberEmbeddedTarget(view, editMode.editor, editMode)
     editMode.set(req.text)
     view.dispatch({ effects: StateEffect.appendConfig.of(embeddedEditorMark.of(true)) })
   } catch {

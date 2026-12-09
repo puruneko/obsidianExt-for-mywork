@@ -3,14 +3,16 @@ id: TASK-152
 title: >-
   差し込みの中（埋め込みエディタ）にフォーカスがあるとき、Obsidian のエディタのコマンド（Ctrl+L など）が中の編集欄に作用するよう
   executeCommand を差し替える
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-09 04:20'
+updated_date: '2026-12-09 09:10'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:4'
   - 'model:sonnet-medium'
+  - 'review:unreviewed'
 milestone: m-51
 dependencies: []
 references:
@@ -77,11 +79,34 @@ export function installEmbeddedCommandRouter(commands: CommandsLike, getActive: 
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [単体] `installEmbeddedCommandRouter`: 中にフォーカスで `editorCheckCallback` つきのコマンド → 元の `executeCommand` を呼ばず、`editorCheckCallback(true…)` が true のとき `editorCheckCallback(false, 中の editor, 中の info)` が 1 回・戻り値 true（`tests/unit/embedded-commands.test.ts`）
-- [ ] #2 [単体] 中にフォーカスで `checking=true` が false → どの callback も実行されず元も呼ばれない。`editorCallback` のみ → `editorCallback(editor, info)` が 1 回
-- [ ] #3 [単体] 外にフォーカス・`mywork:` で始まる id・エディタのコマンドでないコマンド → 元の `executeCommand` が 1 回だけ呼ばれる
-- [ ] #4 [単体] 戻す関数で元に戻る。2 回インストールしても二重にならない。2 回戻しても投げない。`commands` が無い・`executeCommand` が関数でないとき投げない
-- [ ] #5 [単体] `createEmbeddedEditor` が作った中の view で `focusedEmbeddedTarget` が答える（`tests/unit/embedded-editor.test.ts` に 1 件。偽の環境で `rememberEmbeddedTarget` が呼ばれ、`editMode.editor` と `editMode` が相手になる）
+- [x] #1 [単体] `installEmbeddedCommandRouter`: 中にフォーカスで `editorCheckCallback` つきのコマンド → 元の `executeCommand` を呼ばず、`editorCheckCallback(true…)` が true のとき `editorCheckCallback(false, 中の editor, 中の info)` が 1 回・戻り値 true（`tests/unit/embedded-commands.test.ts`）
+- [x] #2 [単体] 中にフォーカスで `checking=true` が false → どの callback も実行されず元も呼ばれない。`editorCallback` のみ → `editorCallback(editor, info)` が 1 回
+- [x] #3 [単体] 外にフォーカス・`mywork:` で始まる id・エディタのコマンドでないコマンド → 元の `executeCommand` が 1 回だけ呼ばれる
+- [x] #4 [単体] 戻す関数で元に戻る。2 回インストールしても二重にならない。2 回戻しても投げない。`commands` が無い・`executeCommand` が関数でないとき投げない
+- [x] #5 [単体] `createEmbeddedEditor` が作った中の view で `focusedEmbeddedTarget` が答える（`tests/unit/embedded-editor.test.ts` に 1 件。偽の環境で `rememberEmbeddedTarget` が呼ばれ、`editMode.editor` と `editMode` が相手になる）
 - [ ] #6 [静的] `npm run check`・`npm run test:unit` が終了コード 0。`src/main.ts` の onload でインストール、onunload で戻している（`grep -n "installEmbeddedCommandRouter" src/main.ts` が 2 件以上）
-- [ ] #7 [確認] 実装メモに、既知の制限（自前の中のエディタ・Ctrl+P）が 2 行で書かれている
+- [x] #7 [確認] 実装メモに、既知の制限（自前の中のエディタ・Ctrl+P）が 2 行で書かれている
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 40 分（開始 18:08）
+1. embedded-commands.ts → 2. createEmbeddedEditor に rememberEmbeddedTarget → 3. main.ts の onload・onunload → 4. 単体
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: guardActiveEditor 47・releaseActiveEditorGuard は main.ts 155 行。単体 embedded-commands.test.ts 8 件・embedded-editor.test.ts に 1 件（AC5）。
+単体全体: 639 通る・15 失敗。15 失敗は parser dist 更新（M97）の影響（bridge-dashboard 3・bridge-gantt 5・bridge-myview 1・bridge-weekly 2・inbox 2・jump 2。この task のファイルではない。M99 で直す）。check の型エラー 6 件も同じ原因で、embedded 関連は 0。AC#6 の「check・単体が 0」は M99 のあとに満たす。
+- 既知の制限（AC#7）: (1) 自前の中のエディタ（埋め込みでないフォールバック）は targets に無いので、Obsidian のエディタのコマンドは外に作用する。キーは nestedKeymap が受ける。(2) コマンドパレット（Ctrl+P）から選ぶとフォーカスがパレットの入力欄なので外が相手（仮定-C1: ホットキーの操作だけが対象）。
+- 仮定: callback が投げたら console.error して false。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+src/obsidian/embedded-commands.ts を足し、app.commands.executeCommand を差し替えて、フォーカスが埋め込みエディタの中のとき、Obsidian のエディタのコマンドを中の Editor・editMode に作用させる（mywork: は対象外・使えないコマンドは外へ回さない）。createEmbeddedEditor が相手を覚え、main.ts が onload で入れ onunload で戻す。単体 9 件。
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -5,6 +5,7 @@ import type { TextChange } from 'mywork-md-parser'
 import { myworkEditor, nestedEditorExtensions } from 'mywork-md-editor'
 import { nestedKeymap } from './obsidian/nested-keys'
 import { releaseActiveEditorGuard } from './obsidian/embedded-editor'
+import { installEmbeddedCommandRouter } from './obsidian/embedded-commands'
 import { planIncludeRename } from './features/include-rename'
 import { syncOpenFiles } from './obsidian/shelf-ops'
 import { ObsidianEditorHost } from './obsidian/editor-host'
@@ -42,6 +43,8 @@ export default class MyworkPlugin extends Plugin {
   index!: IndexService
   memory!: Memory
   host!: ObsidianEditorHost
+  /** 埋め込みエディタにフォーカスがあるときのコマンドの差し替えを戻す関数（M96・TASK-152） */
+  private restoreCommandRouter?: () => void
   /** テンプレートの一覧（プリセット 5 つ＋設定のテンプレートのフォルダの md）。コマンドも足し直す */
   templates!: Templates
   /** カレンダーの右クリックで最後に写した md の文字（貼ったときの字下げ合わせに使う） */
@@ -134,6 +137,8 @@ export default class MyworkPlugin extends Plugin {
     }
     this.templates = new Templates(this)
     registerCommands(this)
+    // 差し込みの中（埋め込みエディタ）にフォーカスがあるとき、ホットキーで動く Obsidian のエディタのコマンドを中に作用させる（M96・TASK-152）
+    this.restoreCommandRouter = installEmbeddedCommandRouter((this.app as unknown as { commands?: unknown }).commands, () => document.activeElement)
     this.templates.watch()
     registerEditorMenu(this)
     registerEscape(this)
@@ -153,6 +158,8 @@ export default class MyworkPlugin extends Plugin {
     this.host?.deactivate()
     this.index?.unwatch()
     releaseActiveEditorGuard(this.app?.workspace)
+    this.restoreCommandRouter?.()
+    this.restoreCommandRouter = undefined
     delete (window as unknown as { __mywork?: unknown }).__mywork
   }
 

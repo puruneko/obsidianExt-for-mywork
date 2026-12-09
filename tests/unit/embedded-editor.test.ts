@@ -1,5 +1,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { TFile } from 'obsidian'
+import { EditorView } from '@codemirror/view'
+import { focusedEmbeddedTarget } from '../../src/obsidian/embedded-commands'
 import { createEmbeddedEditor, isEmbeddedEditor, releaseActiveEditorGuard } from '../../src/obsidian/embedded-editor'
 
 const REQ = { path: '案件/a.md', text: '# a\n- 中\n', sourceMode: false }
@@ -129,6 +131,17 @@ describe('createEmbeddedEditor（TASK-142）', () => {
     releaseActiveEditorGuard(workspace)
     workspace.activeEditor = embed
     expect(workspace.activeEditor).toBe(embed)
+  })
+
+  it('TASK-152 AC5：作った中の view で focusedEmbeddedTarget が答える（相手は editMode.editor と editMode）', () => {
+    const c = document.createElement('div')
+    const { app, embed, view } = fakeEnv()
+    createEmbeddedEditor(app, c, REQ)
+    const inner = document.createElement('div')
+    inner.className = 'cm-editor'
+    vi.spyOn(EditorView, 'findFromDOM').mockImplementation((dom: HTMLElement) => (dom === inner ? (view as never) : null))
+    expect(focusedEmbeddedTarget(inner)).toEqual({ editor: embed.editMode.editor, info: embed.editMode })
+    vi.restoreAllMocks()
   })
 
   it('AC4：埋め込みの requestSave・save・editMode の保存を呼んでも、元のファイルへ書く処理（modify）は動かない', async () => {
