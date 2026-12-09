@@ -197,6 +197,11 @@ describe('差し込みの中のホットキーのコマンド（M96・TASK-154�
   }
 
   it('場面 7（TASK-159）：[操作] 中の行で Ctrl+Space → 一覧を一番下まで送って、最後の項目を本物のマウス（要素へ移動して押す）で選ぶ [結果] 項目の中心が項目自身（ステータスバーに重ならない）で、選べて一覧が閉じる', async () => {
+    // 「会議の挿入」は 空の行・見出し・タスク・リストの行にだけ出る（文の行には出ない）。前の場面に頼らず、リストの行「- 普通の文」のある状態から始める
+    await closeMemo()
+    await writeVaultFile(SOURCE, SOURCE_TEXT.replace('\n普通の文\n', '\n- 普通の文\n'))
+    await writeVaultFile(MEMO, MEMO_TEXT)
+    await openMemo()
     await outerCursor(2, false)
     await clickInner('普通の文')
     await browser.keys(['Control', ' '])
@@ -204,8 +209,13 @@ describe('差し込みの中のホットキーのコマンド（M96・TASK-154�
     const p = await lastItemPoint()
     console.log(`[TASK-159 場面 7] ${JSON.stringify(p)}`)
     expect(p.hit).toBe(true)
+    // 押す項目が「会議の挿入」であること（最後の項目）
+    expect(p.label).toContain('会議の挿入')
     await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p.x, y: p.y }).down().up().perform()
     await waitFor(async () => (await suggestLabels()).length === 0, `最後の項目（${p.label}）を押しても一覧が閉じない（選べない）`)
+    // 差し込み元に会議が入る（範囲の外は変わらない）。外のメモは変わらない
+    await waitFor(async () => ((await readVaultFile(SOURCE)) ?? '').includes('- [ ] 会議 ##会議'), `差し込み元に会議が入らない（元: ${JSON.stringify(await readVaultFile(SOURCE))}）`)
+    expect(((await readVaultFile(SOURCE)) as string).endsWith('# 後ろ\n- 範囲の外\n')).toBe(true)
     expect(await outerText()).toBe(MEMO_TEXT)
     expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
   })
@@ -214,13 +224,18 @@ describe('差し込みの中のホットキーのコマンド（M96・TASK-154�
     await closeMemo()
     await writeVaultFile(MEMO, MEMO_TEXT)
     await openMemo()
-    await outerCursor(6, true) // 後の行
+    const srcBefore = await readVaultFile(SOURCE)
+    await outerCursor(1, true) // 空の行（「会議の挿入」は空の行・見出し・タスク・リストの行に出る）
     await browser.keys(['Control', ' '])
     await waitFor(async () => (await suggestLabels()).length > 0, '外で Ctrl+Space で候補が出ない')
     const p = await lastItemPoint()
     console.log(`[TASK-159 場面 8] ${JSON.stringify(p)}`)
     expect(p.hit).toBe(true)
+    expect(p.label).toContain('会議の挿入')
     await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move({ x: p.x, y: p.y }).down().up().perform()
     await waitFor(async () => (await suggestLabels()).length === 0, `最後の項目（${p.label}）を押しても一覧が閉じない（選べない）`)
+    // 外のメモに会議が入る（差し込み元は変わらない）
+    await waitFor(async () => (await outerText()).includes('- [ ] 会議 ##会議'), `外のメモに会議が入らない（外: ${JSON.stringify(await outerText())}）`)
+    expect(await readVaultFile(SOURCE)).toBe(srcBefore)
   })
 })

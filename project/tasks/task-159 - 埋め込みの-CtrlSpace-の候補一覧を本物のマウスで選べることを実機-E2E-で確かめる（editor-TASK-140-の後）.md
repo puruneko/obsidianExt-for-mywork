@@ -4,12 +4,12 @@ title: 埋め込みの Ctrl+Space の候補一覧を本物のマウスで選べ�
 status: Implemented
 assignee: []
 created_date: '2026-12-09 14:08'
-updated_date: '2026-12-09 14:20'
+updated_date: '2026-12-09 14:22'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:2'
   - 'model:sonnet-low'
-  - 'review:changes-requested'
+  - 'review:unreviewed'
 milestone: m-52
 dependencies:
   - TASK-158
@@ -46,6 +46,11 @@ ordinal: 159000
 実機: include-embedded-commands.e2e.ts 6 passing（build 込み 1 回・場面 7 を足した）。include 系 11 spec（include-embedded-commands・file-project・include-embedded・include・include-mode・include-source・include-insert・include-reference・include-view・include-head・include-tab）をまとめて 1 回: 11 ファイル通る。check 型エラー 0。製品コードは触っていない（editor の TASK-140 の dist のみ）。
 通るまでの 1 つ目の失敗の原因（使い捨ての確かめで測った）: 押した位置が窓の下端の status-bar-item（ステータスバー）の上で、候補一覧の下端がステータスバーの下に隠れていた（focusout ではない。click の対象が status-bar-item plugin だった）。項目を一覧の中ほどへスクロール（scrollIntoView の block: center）してから押すと選べる。file-project.e2e.ts の chooseSuggest も同じ scroll に直した（F7 は ↓ と Enter のまま・弱めていない）。
 - 既存の ↓ と Enter の場面（file-project F7）は残してある。
+
+## 差し戻しの対応（c4cee75 の必須）
+- 場面 7 は、前の場面に頼らず、差し込み元を「- 普通の文」（リストの行）に書き直して開き直し、中のその行で Ctrl+Space（「会議の挿入」は空の行・見出し・タスク・リストの行に出て、文の行には出ない）。最後の項目のラベルが「会議の挿入」であること（p.label を検証）→ 押して一覧が閉じる → 差し込み元に `- [ ] 会議 ##会議` が入り、範囲の外（# 後ろ・範囲の外）は変わらず、外のメモ（getValue・ファイル）は変わらない。
+- 場面 8（外）は、外のメモの空の行（1 行目）で同様に、最後の項目のラベルが「会議の挿入」→ 押す → 外のメモに `- [ ] 会議 ##会議` が入り、差し込み元は変わらない（場面 7 の結果のまま）。
+- 実機: include-embedded-commands 7 passing・include 系 11 ファイルまとめて 1 回通る。
 <!-- SECTION:NOTES:END -->
 
 ## Final Summary
