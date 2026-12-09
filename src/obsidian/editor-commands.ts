@@ -23,7 +23,7 @@ export const EDITOR_COMMANDS: Record<string, Command> = {
   'lens-focus': setLens('focus'),
   'state-next': cycleStateCommand(1),
   'state-prev': cycleStateCommand(-1),
-  // Alt+Q：完了の切り替え（箱のクリックと同じ。完了 ↔ まだ。2026-11-30）。id は cycle-check のまま
+  // Alt+X：完了の切り替え（箱のクリックと同じ。完了 ↔ まだ。2026-11-30）。id は cycle-check のまま
   'cycle-check': toggleDoneCommand(),
   'toggle-meta-lines': toggleMetaLines,
   // カーソルの場所の補助・候補（部品の関数。false を返したら、何もしない）

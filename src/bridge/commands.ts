@@ -29,14 +29,14 @@ export const COMMAND_DEFS: readonly CommandDef[] = [
   { id: 'lens-headings', name: '表示：見出しだけ', hotkey: alt('2'), scope: 'editor' },
   { id: 'lens-tasks', name: '表示：タスクだけ', hotkey: alt('3'), scope: 'editor' },
   { id: 'lens-focus', name: '表示：いまのタスク', hotkey: alt('4'), scope: 'editor' },
-  { id: 'state-next', name: '状態を次へ', hotkey: alt('s'), scope: 'editor' },
-  { id: 'state-prev', name: '状態を前へ', hotkey: alt('s', ['Shift']), scope: 'editor' },
-  { id: 'cycle-check', name: '完了を切り替える（完了 ↔ まだ）', hotkey: alt('q'), scope: 'editor' },
+  { id: 'state-next', name: '状態を次へ', hotkey: alt('c'), scope: 'editor' },
+  { id: 'state-prev', name: '状態を前へ', hotkey: alt('c', ['Shift']), scope: 'editor' },
+  { id: 'cycle-check', name: '完了を切り替える（完了 ↔ まだ）', hotkey: alt('x'), scope: 'editor' },
   // キーの値は ' '（押した Space の KeyboardEvent.key。Obsidian の本体は 'Space' では一致しない。app.js で確かめた）
-  // TASK-73（要望 2026-11-25）：候補 Ctrl+Space・補助 Ctrl+Shift+Space・ソースモード Ctrl+Q。Alt+K・Ctrl+Alt+Space は外した
+  // TASK-73（要望 2026-11-25）：候補 Ctrl+Space・補助 Ctrl+Shift+Space・ソースモード Ctrl+Q（2026-12-09 に Alt+Q へ。状態 Alt+C・Alt+Shift+C、完了の切り替え Alt+X も同じ日に変えた）。Alt+K・Ctrl+Alt+Space は外した
   { id: 'open-helper', name: 'カーソルの場所の補助を開く（日付・プロパティ）', hotkey: { modifiers: ['Ctrl', 'Shift'], key: ' ' }, scope: 'editor' },
   { id: 'open-suggest', name: 'カーソルの場所の候補を開く', hotkey: { modifiers: ['Ctrl'], key: ' ' }, scope: 'editor' },
-  { id: 'toggle-source-mode', name: 'ライブプレビューとソースモードを切り替える', hotkey: { modifiers: ['Ctrl'], key: 'q' }, scope: 'editor' },
+  { id: 'toggle-source-mode', name: 'ライブプレビューとソースモードを切り替える', hotkey: alt('q'), scope: 'editor' },
   { id: 'toggle-meta-lines', name: 'メタ行を開く・たたむ', hotkey: { modifiers: ['Ctrl', 'Shift'], key: 'm' }, scope: 'editor' },
   { id: 'new-project', name: '新しい案件を作成', scope: 'app' },
   { id: 'insert-template', name: 'テンプレート：<名前>を入れる', scope: 'editor' },

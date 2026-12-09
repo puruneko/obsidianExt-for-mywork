@@ -10,7 +10,7 @@ describe('nested-keys：差し込みの中のエディタに入れるキー', ()
     // ソースモードの切り替えは、差し込みの中の小さなエディタのキーにしない（Obsidian の画面のモードを切り替えるため）
     const expected = COMMAND_DEFS.filter((d) => d.scope === 'editor' && d.hotkey && d.id !== 'toggle-source-mode').map((d) => d.id)
     expect(bindings.map((b) => b.id)).toEqual(expected)
-    // 表にある 12 個：Alt+P・Alt+T・Alt+1〜4・Alt+S・Alt+Shift+S・Alt+Q・Ctrl+Shift+Space・Ctrl+Space・Ctrl+Shift+M
+    // 表にある 12 個：Alt+P・Alt+T・Alt+1〜4・Alt+C・Alt+Shift+C・Alt+X・Ctrl+Shift+Space・Ctrl+Space・Ctrl+Shift+M
     expect(expected).toEqual([
       'open-property-panel',
       'toggle-list-task',
@@ -34,7 +34,7 @@ describe('nested-keys：差し込みの中のエディタに入れるキー', ()
     expect(derived).not.toContain('toggle-source-mode')
   })
 
-  it('キーは CodeMirror の書き方（Alt-p・Alt-t・Alt-1〜4・Alt-s・Alt-Shift-s・Alt-q・Ctrl-Shift-Space・Ctrl-Space・Ctrl-Shift-m）', () => {
+  it('キーは CodeMirror の書き方（Alt-p・Alt-t・Alt-1〜4・Alt-c・Alt-Shift-c・Alt-x・Ctrl-Shift-Space・Ctrl-Space・Ctrl-Shift-m）', () => {
     expect(Object.fromEntries(bindings.map((b) => [b.id, b.key]))).toEqual({
       'open-property-panel': 'Alt-p',
       'toggle-list-task': 'Alt-t',
@@ -42,9 +42,9 @@ describe('nested-keys：差し込みの中のエディタに入れるキー', ()
       'lens-headings': 'Alt-2',
       'lens-tasks': 'Alt-3',
       'lens-focus': 'Alt-4',
-      'state-next': 'Alt-s',
-      'state-prev': 'Alt-Shift-s',
-      'cycle-check': 'Alt-q',
+      'state-next': 'Alt-c',
+      'state-prev': 'Alt-Shift-c',
+      'cycle-check': 'Alt-x',
       'open-helper': 'Ctrl-Shift-Space',
       'open-suggest': 'Ctrl-Space',
       'toggle-meta-lines': 'Ctrl-Shift-m',

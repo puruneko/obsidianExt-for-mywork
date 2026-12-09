@@ -3,14 +3,16 @@ id: TASK-151
 title: >-
   Obsidian のホットキーの既定値を、状態 Alt+C・Alt+Shift+C、完了 Alt+X、ソース切り替え Alt+Q
   に変える（旧キーはなくす。単体・spec）
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-09 04:20'
+updated_date: '2026-12-09 09:04'
 labels:
   - obsidian
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:2'
   - 'model:haiku-medium'
+  - 'review:unreviewed'
 milestone: m-50
 dependencies: []
 references:
@@ -54,10 +56,44 @@ ordinal: 151000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [単体] `COMMAND_DEFS` の `state-next` が `Alt+c`・`state-prev` が `Alt+Shift+c`・`cycle-check` が `Alt+x`・`toggle-source-mode` が `{ modifiers: ['Alt'], key: 'q' }`（`hotkeyId` で比べる）。`commands.test.ts` の既存の期待を置き換えて通る
-- [ ] #2 [単体] `nestedBindings()` のキーが `state-next: Alt-c`・`state-prev: Alt-Shift-c`・`cycle-check: Alt-x`（`nested-keys.test.ts`）。`toggle-source-mode` は含まれない（今のまま）。同じキーが 2 つの割り当てにならない
-- [ ] #3 [単体] `COMMAND_DEFS` の全 hotkey の `hotkeyId` に重複が無い（新しい単体）。`registerCommands` で `cycle-check` の `hotkeys` が `[{ modifiers: ['Alt'], key: 'x' }]`
-- [ ] #4 [文書] spec（obsidian-integration）の 71・72・75 行が新しいキーで、変更の日がある。履歴の文は変わっていない
+- [x] #1 [単体] `COMMAND_DEFS` の `state-next` が `Alt+c`・`state-prev` が `Alt+Shift+c`・`cycle-check` が `Alt+x`・`toggle-source-mode` が `{ modifiers: ['Alt'], key: 'q' }`（`hotkeyId` で比べる）。`commands.test.ts` の既存の期待を置き換えて通る
+- [x] #2 [単体] `nestedBindings()` のキーが `state-next: Alt-c`・`state-prev: Alt-Shift-c`・`cycle-check: Alt-x`（`nested-keys.test.ts`）。`toggle-source-mode` は含まれない（今のまま）。同じキーが 2 つの割り当てにならない
+- [x] #3 [単体] `COMMAND_DEFS` の全 hotkey の `hotkeyId` に重複が無い（新しい単体）。`registerCommands` で `cycle-check` の `hotkeys` が `[{ modifiers: ['Alt'], key: 'x' }]`
+- [x] #4 [文書] spec（obsidian-integration）の 71・72・75 行が新しいキーで、変更の日がある。履歴の文は変わっていない
 - [ ] #5 [静的] `npm run check`・`npm run test:unit` が終了コード 0。`grep -n "alt('s'\|alt('q'\|key: 'q' }" src/bridge/commands.ts` が `toggle-source-mode` の Alt+Q 1 件だけ（`alt('q')` が `toggle-source-mode` の行に 1 回）
-- [ ] #6 [確認] 実装メモに、置き換えた既存のテストの 前 → 後の表がある
+- [x] #6 [確認] 実装メモに、置き換えた既存のテストの 前 → 後の表がある
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 30 分（開始 18:03）
+1. COMMAND_DEFS・コメント → 2. 単体の置き換え・新しい 1 件 → 3. spec のキーの表 → 4. 単体
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: state-next/prev・cycle-check・toggle-source-mode は 32〜34・39 行。
+単体 commands.test.ts・nested-keys.test.ts は 20 件通る（件数は 19 → 20。重複なしの 1 件を足した）。
+置き換えた既存の単体の 前 → 後:
+| テスト | 前 | 後 |
+|---|---|---|
+| commands.test.ts 表のキー（state-next） | Alt+s | Alt+c |
+| 同（state-prev） | Alt+Shift+s | Alt+Shift+c |
+| 同（cycle-check） | Alt+q | Alt+x |
+| 同（toggle-source-mode） | { Ctrl, q } | { Alt, q } |
+| cycle-check の registerCommands の hotkeys | [{Alt,q}] | [{Alt,x}]（名前に Alt+X を書いた） |
+| TASK-113 AC1 cycle-check のキー | Alt+q のまま | Alt+x |
+| nested-keys.test.ts の対応表 | Alt-s・Alt-Shift-s・Alt-q | Alt-c・Alt-Shift-c・Alt-x |
+- task に書いてない TASK-113 AC1 の期待（commands.test.ts）も同じキーなので置き換えた。
+- spec doc-20 の 71・72・75 行を新しいキーにし、変更の日を書いた（310・525 行の履歴の文は変えていない）。
+- AC#5 の check・test:unit が 0 は満たせない: parser dist の更新（M97）の影響で check に型エラー 6 件・単体 15 件の失敗（bridge-dashboard・bridge-gantt・bridge-myview・bridge-weekly・inbox・jump）がある。この task のファイルではない。M99（TASK-155〜157）で直す。この task の 2 ファイルは通る。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+COMMAND_DEFS を state-next Alt+C・state-prev Alt+Shift+C・cycle-check Alt+X・toggle-source-mode Alt+Q（scope editor）に変え、コメント・単体・spec のキーの表を置き換えた。キーの重複がない単体を 1 件足した。commands・nested-keys の単体は 20 件通る。全体の check・単体の失敗は parser dist 更新の影響（M99 で直す）。
+<!-- SECTION:FINAL_SUMMARY:END -->

@@ -68,11 +68,11 @@ tags:
 | 案件へジャンプ | Alt+J | 1.9 |
 | リストとタスクを切り替える | Alt+T | `toggleListTaskCommand` |
 | 表示：全部／見出しだけ／タスクだけ／いまのタスク | Alt+1〜4 | `setLens` |
-| 状態を次へ／前へ | Alt+S／Alt+Shift+S | `cycleStateCommand(1 / -1)` |
-| 完了を切り替える（完了 ↔ まだ） | Alt+Q | `toggleDoneCommand`（完了なら まだ、ほかは 完了。箱のクリックと同じ。2026-11-30 に `cycleCheckCommand` の循環から替えた。id は `cycle-check` のまま） |
+| 状態を次へ／前へ | Alt+C／Alt+Shift+C（2026-12-09 に Alt+S／Alt+Shift+S から） | `cycleStateCommand(1 / -1)` |
+| 完了を切り替える（完了 ↔ まだ） | Alt+X（2026-12-09 に Alt+Q から） | `toggleDoneCommand`（完了なら まだ、ほかは 完了。箱のクリックと同じ。2026-11-30 に `cycleCheckCommand` の循環から替えた。id は `cycle-check` のまま） |
 | カーソルの場所の補助を開く（日付・プロパティ） | Ctrl+Shift+Space | `openHelperAtCursor`（日時の値の中は日付ピッカー、タスクの行はプロパティパネル。ソースモードでも同じ）。Alt+Space・Ctrl+Alt+Space は外した（2026-11-25 の要望。TASK-73） |
 | カーソルの場所の候補を開く | Ctrl+Space | `openSuggestAtCursor`（打ちかけの ## の候補 → 項目の ## の候補 → 決まった書き方の候補。ソースモードでも同じ） |
-| ライブプレビューとソースモードを切り替える | Ctrl+Q | 編集の画面でだけ動く（Obsidian の「ソースモードの切り替え」と同じ動き。読む画面では何もしない） |
+| ライブプレビューとソースモードを切り替える | Alt+Q（2026-12-09 に Ctrl+Q から。旧キーはなくした） | 編集の画面でだけ動く（Obsidian の「ソースモードの切り替え」と同じ動き。読む画面では何もしない） |
 | メタ行を開く・たたむ | Ctrl+Shift+M | `toggleMetaLines` |
 | 新しい案件を作成 | なし | 1.8 |
 | テンプレート：<名前>を入れる | なし | 1.8 |

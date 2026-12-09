@@ -13,7 +13,7 @@ import { EDITOR_COMMANDS } from './editor-commands'
 export interface NestedBinding {
   /** コマンドの id（bridge/commands.ts） */
   id: string
-  /** CodeMirror のキーの書き方（例 `Alt-p`・`Alt-Shift-s`・`Ctrl-Shift-m`） */
+  /** CodeMirror のキーの書き方（例 `Alt-p`・`Alt-Shift-c`・`Ctrl-Shift-m`） */
   key: string
   run: Command
 }
@@ -42,7 +42,7 @@ export function nestedBindings(): NestedBinding[] {
 
 /**
  * 外のエディタで動かすコマンドの、本当の相手のエディタ。
- * Obsidian は、既定のキー（Alt+S など）を自分のホットキーとして先に受け取り、外のエディタに対して動かす（中のエディタにはキーが届かない）。
+ * Obsidian は、既定のキー（Alt+C など）を自分のホットキーとして先に受け取り、外のエディタに対して動かす（中のエディタにはキーが届かない）。
  * そこで、フォーカスが差し込みの中の小さなエディタ（.mw-nested）にあれば、そちらを相手にする。
  */
 export function commandTarget(outer: EditorView): EditorView {

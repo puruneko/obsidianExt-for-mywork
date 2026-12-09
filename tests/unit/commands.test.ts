@@ -64,9 +64,9 @@ describe('コマンドの表（doc-20 の 1.3）', () => {
     expect(byId['start-meeting']).toBeUndefined()
     expect(byId['toggle-list-task']).toBe('Alt+t')
     expect(['lens-all', 'lens-headings', 'lens-tasks', 'lens-focus'].map((i) => byId[i])).toEqual(['Alt+1', 'Alt+2', 'Alt+3', 'Alt+4'])
-    expect(byId['state-next']).toBe('Alt+s')
-    expect(byId['state-prev']).toBe('Alt+Shift+s')
-    expect(byId['cycle-check']).toBe('Alt+q')
+    expect(byId['state-next']).toBe('Alt+c')
+    expect(byId['state-prev']).toBe('Alt+Shift+c')
+    expect(byId['cycle-check']).toBe('Alt+x')
     expect(byId['keyword-suggest']).toBeUndefined()
     expect(byId['toggle-meta-lines']).toBe('Ctrl+Shift+m')
   })
@@ -75,7 +75,7 @@ describe('コマンドの表（doc-20 の 1.3）', () => {
     const byId = Object.fromEntries(COMMAND_DEFS.map((d) => [d.id, d]))
     expect(byId['open-helper']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Ctrl', 'Shift'], key: ' ' } })
     expect(byId['open-suggest']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Ctrl'], key: ' ' } })
-    expect(byId['toggle-source-mode']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Ctrl'], key: 'q' } })
+    expect(byId['toggle-source-mode']).toMatchObject({ scope: 'editor', hotkey: { modifiers: ['Alt'], key: 'q' } })
     // Alt+K・Alt+Space・Ctrl+Alt+Space を持つコマンドはない（TASK-73）
     const ids = COMMAND_DEFS.filter((d) => d.hotkey).map((d) => hotkeyId(d.hotkey!))
     expect(ids).not.toContain('Alt+k')
@@ -108,12 +108,12 @@ describe('コマンドの表（doc-20 の 1.3）', () => {
 })
 
 describe('TASK-85 AC4：registerCommands の cycle-check', () => {
-  it('editorCheckCallback は、押したときだけ commandTarget(cm) に対して cycle-check を動かす（checking では動かさない）。既定のキーは Alt+Q', () => {
+  it('editorCheckCallback は、押したときだけ commandTarget(cm) に対して cycle-check を動かす（checking では動かさない）。既定のキーは Alt+X（2026-12-09 に Alt+Q から）', () => {
     const added: Array<{ id: string; hotkeys?: Array<{ modifiers: string[]; key: string }>; editorCheckCallback?: (checking: boolean, editor: unknown) => boolean }> = []
     registerCommands({ addCommand: (c: (typeof added)[number]) => added.push(c) } as never)
     const cmd = added.find((c) => c.id === 'cycle-check')
     expect(cmd).toBeDefined()
-    expect(cmd?.hotkeys).toEqual([{ modifiers: ['Alt'], key: 'q' }])
+    expect(cmd?.hotkeys).toEqual([{ modifiers: ['Alt'], key: 'x' }])
 
     const outer = { tag: 'outer' }
     const editor = { cm: outer }
@@ -128,9 +128,14 @@ describe('TASK-85 AC4：registerCommands の cycle-check', () => {
     expect(toggleSpy.mock.calls[0][0]).not.toBe(outer)
   })
 
-  it('TASK-113 AC1：cycle-check の名前は「完了を切り替える（完了 ↔ まだ）」で、キーは Alt+q のまま', () => {
+  it('TASK-113 AC1：cycle-check の名前は「完了を切り替える（完了 ↔ まだ）」で、キーは Alt+x（2026-12-09 に Alt+q から）', () => {
     const def = COMMAND_DEFS.find((d) => d.id === 'cycle-check')
     expect(def?.name).toBe('完了を切り替える（完了 ↔ まだ）')
-    expect(def?.hotkey && hotkeyId(def.hotkey)).toBe('Alt+q')
+    expect(def?.hotkey && hotkeyId(def.hotkey)).toBe('Alt+x')
+  })
+
+  it('TASK-151：COMMAND_DEFS の全 hotkey の hotkeyId に重複がない', () => {
+    const ids = COMMAND_DEFS.filter((d) => d.hotkey).map((d) => hotkeyId(d.hotkey!))
+    expect(new Set(ids).size).toBe(ids.length)
   })
 })
