@@ -113,6 +113,11 @@ describe('小さな関数', () => {
     expect(shelfLinkName('案件/社内システム.md')).toBe('社内システム')
     expect(projectLinkOf('案件/社内システム.md', '新基幹システム導入')).toBe('[[社内システム#新基幹システム導入|新基幹システム導入]]')
   })
+
+  it('TASK-156 AC3：ファイル名の案件（file が true）のリンクは [[ファイル名]]。引数 2 つ・false は今のまま', () => {
+    expect(projectLinkOf('案件/新基幹.md', '新基幹', true)).toBe('[[新基幹]]')
+    expect(projectLinkOf('案件/社内.md', '新基幹システム導入', false)).toBe('[[社内#新基幹システム導入|新基幹システム導入]]')
+  })
 })
 
 describe('toCalendarItems：同じ会議を @EVENT で 1 つにまとめる', () => {

@@ -52,7 +52,8 @@ export function syncOpenFiles(plugin: MyworkPlugin): void {
 
 /** その行（0 始まり）が見出しの行になっている案件。なければ null */
 function projectAtHeading(plugin: MyworkPlugin, path: string, line: number): ProjectNode | null {
-  return plugin.index.index.projects().find((p) => p.path === path && p.line === line) ?? null
+  // ファイル名の案件（p.file。H1 のないファイル）は見出しの行を持たない（0 行目は見出しでない）。分ける・移すの対象にしない
+  return plugin.index.index.projects().find((p) => !p.file && p.path === path && p.line === line) ?? null
 }
 
 /** 移す先の案件ファイルの末尾に足す。ファイルがなければ（フォルダも）作る。空行 1 つで区切る */
@@ -113,7 +114,7 @@ export async function ownFile(plugin: MyworkPlugin, path: string, line: number):
 /** 分ける：開いている案件の一覧（チェック）と新しいファイルの名前を聞き、選んだ案件を新しいファイルへ移す */
 export function openSplit(plugin: MyworkPlugin, shelfPath: string): void {
   syncOpenFiles(plugin)
-  const open = plugin.index.index.projects().filter((p) => p.path === shelfPath && !p.closed)
+  const open = plugin.index.index.projects().filter((p) => p.path === shelfPath && !p.closed && !p.file)
   new SplitModal(plugin.app, shelfPath, open.map((p) => ({ name: p.name, line: p.line })), (lines, rawName) =>
     splitShelf(plugin, shelfPath, lines, rawName),
   ).open()

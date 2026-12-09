@@ -40,6 +40,8 @@ export interface HeadingChoice {
 export function headingChoices(doc: MdDocument, p: ProjectNode): HeadingChoice[] {
   const file = shelfLinkName(p.path)
   const out: HeadingChoice[] = []
+  // ファイル名の案件（H1 のないファイル）は、案件そのもの＝ファイル全体を先頭に足す（H1 の案件の「見出し 1 の行」に当たる。仮定-X6）
+  if (p.file) out.push({ label: p.name, link: formatIncludeBody({ file, headings: [], alias: null }) })
   for (const h of doc.headings) {
     if (h.line < p.line || h.line >= p.endLine) continue
     const chain: string[] = []

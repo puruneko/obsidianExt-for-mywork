@@ -1,4 +1,5 @@
 import { addMilestone, listProjects, parseDateInput, parseDocument } from 'mywork-md-parser'
+import { milestoneHeadingOf } from '../features/project-owner'
 import { applyToFile, readCurrentText } from './apply'
 import { MilestoneModal } from './modals/milestone'
 import type MyworkPlugin from '../main'
@@ -20,7 +21,10 @@ export function openMilestoneModal(plugin: MyworkPlugin, project: { path: string
     const doc = parseDocument(text, project.path)
     const current = listProjects(doc, settings.parser).find((p) => p.name === project.name)
     if (!current) return '案件が見つかりません'
-    await applyToFile(plugin.app, project.path, addMilestone(doc, current.heading, title, value.date, settings.parser))
+    // ファイル名の案件（H1 のないファイル）は見出しがなく、区切りを足す先（見出し 1 の「タスク」の下）がない（仮定-X5）
+    const target = milestoneHeadingOf(current)
+    if (!target.ok) return target.message
+    await applyToFile(plugin.app, project.path, addMilestone(doc, target.heading, title, value.date, settings.parser))
     return null
   }).open()
 }

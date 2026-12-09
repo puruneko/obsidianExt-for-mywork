@@ -1,14 +1,16 @@
 ---
 id: TASK-156
 title: ファイル名の案件で、閉じる・移す・分ける・区切りを足すを断り、差し込みの見出しの一覧と会議メモの案件リンクを合わせる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-09 04:21'
+updated_date: '2026-12-09 09:17'
 labels:
   - obsidian
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:3'
   - 'model:sonnet-medium'
+  - 'review:unreviewed'
 milestone: m-52
 dependencies:
   - TASK-155
@@ -59,10 +61,35 @@ ordinal: 156000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [単体] `planMove`・`planSplitOut` がファイル名の案件で「ファイル名の案件は、移す・分けることができません」と throw し、H1 の案件は今までどおり（tests/unit/shelf.test.ts）。分ける一覧・見出しの行の案件の探索（`projectAtHeading`）にファイル名の案件が出ない
-- [ ] #2 [単体] `headingChoices`: ファイル名の案件で `[{案件名, [[ファイル名]]}, {設計, [[ファイル名#設計]]}]`。H1 の案件は変わらない（tests/unit/jump.test.ts）
-- [ ] #3 [単体] `projectLinkOf(path, name, true)` が `[[ファイル名]]`、引数 2 つのときは今のまま（tests/unit/meeting.test.ts）。会議メモを作るとき、ファイル名の案件の下の会議の行 → 案件のリンクが `[[ファイル名]]`
-- [ ] #4 [単体] 区切りを足す: ファイル名の案件では断りの文が返り、書き込みが起きない。H1 の案件は今までどおり
-- [ ] #5 [静的] `npm run check`（型エラー 0）・`npm run test:unit` が終了コード 0。既存のテストが置き換えなしで通る
-- [ ] #6 [確認] 実装メモに、仮定-X2（ファイル名の案件へのピックアップのドラッグは対象外）・X4〜X7 と、断りの文を出す場所の一覧がある
+- [x] #1 [単体] `planMove`・`planSplitOut` がファイル名の案件で「ファイル名の案件は、移す・分けることができません」と throw し、H1 の案件は今までどおり（tests/unit/shelf.test.ts）。分ける一覧・見出しの行の案件の探索（`projectAtHeading`）にファイル名の案件が出ない
+- [x] #2 [単体] `headingChoices`: ファイル名の案件で `[{案件名, [[ファイル名]]}, {設計, [[ファイル名#設計]]}]`。H1 の案件は変わらない（tests/unit/jump.test.ts）
+- [x] #3 [単体] `projectLinkOf(path, name, true)` が `[[ファイル名]]`、引数 2 つのときは今のまま（tests/unit/meeting.test.ts）。会議メモを作るとき、ファイル名の案件の下の会議の行 → 案件のリンクが `[[ファイル名]]`
+- [x] #4 [単体] 区切りを足す: ファイル名の案件では断りの文が返り、書き込みが起きない。H1 の案件は今までどおり
+- [x] #5 [静的] `npm run check`（型エラー 0）・`npm run test:unit` が終了コード 0。既存のテストが置き換えなしで通る
+- [x] #6 [確認] 実装メモに、仮定-X2（ファイル名の案件へのピックアップのドラッグは対象外）・X4〜X7 と、断りの文を出す場所の一覧がある
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 50 分（開始 18:15）
+1. shelf.ts の throw → 2. shelf-ops.ts の除外 → 3. milestone-ops の断り → 4. jump・meeting・pickup → 5. 単体 → 6. check・全件
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: check の型エラーは前の task で 6 → 3（shelf.ts 2・milestone-ops 1）。この task で 0 になった。
+単体 661 → 668（+7）・全部通る。check 型エラー 0。AC#5 満たす。
+変えた場所: shelf.ts（headingOfProject が null で FILE_PROJECT_MOVE_MESSAGE を throw。planMove・planSplitOut が通る）・shelf-ops.ts（projectAtHeading と openSplit の一覧から p.file を除く）・milestone-ops.ts（milestoneHeadingOf で断りの文を返し、書かない）・jump.ts（ファイル名の案件は先頭にファイル全体）・meeting.ts（projectLinkOf の第 3 引数 file）・obsidian/meeting.ts（project.file を渡す）。features/project-owner.ts に milestoneHeadingOf と断りの文を足した（単体するため純粋に切り出した）。
+断りの文を出す場所の一覧: (1) 区切りを足す（milestone-ops の MilestoneModal のエラー欄）= ファイル名の案件には区切りを足せません（見出し 1 の案件で使えます）／(2) planMove・planSplitOut（呼ばれたら throw。メニューには出さないので通常は届かない）= ファイル名の案件は、移す・分けることができません。
+- pickup.ts（task の 6）: 型は MetaOwner の絞り込みなしで通った（pickupOwnerOfLine は見出し・項目しか返さず、`{file:true}` を返さない）。ファイル名の案件へのピックアップのドラッグは対象外のまま（仮定-X2: 先頭のメタ行は持ち主なしで「ここにはピックアップできません」の今の動き）。
+- 仮定-X4〜X7 は task どおり。openSplit に渡す一覧・projectAtHeading の除外は、Obsidian に触れるので単体にしていない（task の許す範囲。実機 E2E の M99 側で見る。分けるモーダルはファイル名の案件を出さない）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+ファイル名の案件（H1 のないファイル）で、移す・分ける（throw・一覧に出さない）・区切りを足す（断りの文）・差し込みの見出しの一覧（ファイル全体を先頭に）・会議メモの案件のリンク（[[ファイル名]]）が壊れずに動くようにした。単体 7 件を足し 668 件が通る。check の型エラー 0。
+<!-- SECTION:FINAL_SUMMARY:END -->

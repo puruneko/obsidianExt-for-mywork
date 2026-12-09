@@ -21,6 +21,14 @@ export interface MovePlan {
   links: { path: string; changes: TextChange[] }[]
 }
 
+export const FILE_PROJECT_MOVE_MESSAGE = 'ファイル名の案件は、移す・分けることができません'
+
+/** 案件の見出しの番号。ファイル名の案件（H1 のないファイル。見出しがなく、範囲がファイル全体）は、移す・分けることができない（TASK-156。仮定-X4） */
+function headingOfProject(p: ProjectNode): number {
+  if (p.heading === null) throw new Error(FILE_PROJECT_MOVE_MESSAGE)
+  return p.heading
+}
+
 /**
  * 同じ案件ファイルの案件（1 つ以上）を、destPath の案件ファイルへ移す計画。
  * リンクの書き直し：Vault の全部の md の `[[<元のファイル>#<案件名>…]]`（ファイルの名前だけの書き方も、そのファイルから元のファイルに届くものだけ）を
@@ -34,7 +42,7 @@ export function planMove(index: VaultIndex, projects: ProjectNode[], destPath: s
   const doc = index.doc(path)
   if (!doc) throw new Error(`ファイルがありません: ${path}`)
   const sorted = [...projects].sort((a, b) => a.line - b.line)
-  const ranges = sorted.map((p) => extractSection(doc, p.heading))
+  const ranges = sorted.map((p) => extractSection(doc, headingOfProject(p)))
 
   const fromStem = stem(path)
   const toStem = stem(destPath)
@@ -108,7 +116,7 @@ export function planSplitOut(
 ): { removeFrom: { path: string; changes: TextChange[] }; newFile: { path: string; text: string } } {
   const doc = index.doc(p.path)
   if (!doc) throw new Error(`ファイルがありません: ${p.path}`)
-  const range = extractSection(doc, p.heading)
+  const range = extractSection(doc, headingOfProject(p))
   const keepBlank = range.text.endsWith('\n\n')
   const text = range.text.endsWith('\n') ? range.text : `${range.text}\n`
   return {

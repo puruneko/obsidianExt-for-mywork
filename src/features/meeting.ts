@@ -86,7 +86,8 @@ export function shelfLinkName(path: string): string {
   return path.slice(path.lastIndexOf('/') + 1).replace(/\.md$/, '')
 }
 
-/** 案件へのリンク（`[[<案件ファイル>#<案件名>|<案件名>]]`） */
-export function projectLinkOf(shelfPath: string, projectName: string): string {
+/** 案件へのリンク（`[[<案件ファイル>#<案件名>|<案件名>]]`）。ファイル名の案件（file が true。H1 のないファイル）は `[[<案件ファイル>]]`（仮定-X7） */
+export function projectLinkOf(shelfPath: string, projectName: string, file = false): string {
+  if (file) return `[[${shelfLinkName(shelfPath)}]]`
   return `[[${shelfLinkName(shelfPath)}#${projectName}|${projectName}]]`
 }

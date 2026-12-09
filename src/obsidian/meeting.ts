@@ -56,7 +56,7 @@ export async function createMeetingNote(plugin: MyworkPlugin, path: string, line
   const existing = eventMeta && eventMeta.valid && !eventMeta.empty && typeof eventMeta.value === 'string' ? eventMeta.value : null
   const event = existing ?? newEventId(clock.now, Math.random)
   const project = projectOfLine(found.doc, listProjects(found.doc, settings.parser), found.line)
-  const projectLink = project ? projectLinkOf(path, project.name) : null
+  const projectLink = project ? projectLinkOf(path, project.name, project.file) : null
 
   const text = meetingNoteText({ title: item.title, schedule, people, event, projectLink })
   const notePath = await createNote(plugin, schedule.slice(0, 10), item.title, text)

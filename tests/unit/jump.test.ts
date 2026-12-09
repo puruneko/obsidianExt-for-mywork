@@ -62,6 +62,25 @@ describe('chipTexts', () => {
   })
 })
 
+describe('headingChoices：ファイル名の案件（TASK-156）', () => {
+  it('AC2：案件そのもの＝ファイル全体と、中の見出し（案件名を挟まない）。H1 の案件は変わらない', () => {
+    const idx = new VaultIndex(settings.parser)
+    idx.setFile('案件/新基幹.md', '- [ ] a\n## 設計\n- [ ] b\n')
+    idx.setFile('案件/別.md', '# 案件\n## 設計\n- [ ] c\n')
+    const file = idx.projectsByName('新基幹')[0]
+    expect(file.file).toBe(true)
+    expect(headingChoices(idx.doc('案件/新基幹.md')!, file)).toEqual([
+      { label: '新基幹', link: '[[新基幹]]' },
+      { label: '設計', link: '[[新基幹#設計]]' },
+    ])
+    const h1 = idx.projectsByName('案件')[0]
+    expect(headingChoices(idx.doc('案件/別.md')!, h1)).toEqual([
+      { label: '案件', link: '[[別#案件]]' },
+      { label: '設計', link: '[[別#案件#設計]]' },
+    ])
+  })
+})
+
 describe('headingChoices：差し込む見出しの一覧', () => {
   const doc = fixture.index.doc(SHELF)!
   const p = fixture.index.projectsByName('新基幹システム導入')[0]

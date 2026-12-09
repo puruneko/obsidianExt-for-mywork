@@ -93,6 +93,23 @@ describe('planArchive：閉じた案件をしまう', () => {
   })
 })
 
+describe('ファイル名の案件は、移す・分けることができない（TASK-156。仮定-X4）', () => {
+  const index = indexWith({ '案件/新基幹.md': '- [ ] a\n## 設計\n- [ ] b\n', '案件/別.md': '# 案件\n- [ ] c\n' })
+  const fileProject = index.projectsByName('新基幹')[0]
+
+  it('AC1：planMove・planSplitOut が「ファイル名の案件は、移す・分けることができません」と throw する', () => {
+    expect(fileProject.file).toBe(true)
+    expect(() => planMove(index, [fileProject], '案件/別の棚.md')).toThrow('ファイル名の案件')
+    expect(() => planSplitOut(index, fileProject)).toThrow('ファイル名の案件は、移す・分けることができません')
+  })
+
+  it('AC1：H1 の案件は今までどおり移せる・分けられる', () => {
+    const h1 = index.projectsByName('案件')[0]
+    expect(() => planMove(index, [h1], '案件/完了/別.md')).not.toThrow()
+    expect(() => planSplitOut(index, h1)).not.toThrow()
+  })
+})
+
 describe('planMove：元の棚の中のリンク・複数の案件', () => {
   const text = ['# A ##終了', '- 自分へ [[棚#A]]', '', '# B', '- Aへ [[棚#A]]', '', '# C', '- 何もない', ''].join('\n')
   const index = indexWith({ '案件/棚.md': text })
