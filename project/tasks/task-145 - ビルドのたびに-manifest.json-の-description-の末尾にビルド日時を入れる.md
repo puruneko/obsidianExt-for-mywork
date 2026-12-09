@@ -1,15 +1,17 @@
 ---
 id: TASK-145
 title: ビルドのたびに manifest.json の description の末尾にビルド日時を入れる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-09 04:20'
+updated_date: '2026-12-09 09:03'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:3'
   - obsidianExt
   - build
   - 'model:haiku-medium'
+  - 'review:unreviewed'
 milestone: m-48
 dependencies: []
 references:
@@ -94,8 +96,32 @@ ordinal: 145000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: stampDescription が説明の末尾に「（ビルド YYYY-MM-DD HH:MM）」を 1 つだけ付け、付け直しでも 1 つのまま（古い印を消す）。formatBuildTime は 0 埋め。空の説明・末尾の空白・途中の似た文字も場合分けどおり
-- [ ] #2 結合: npm run build の最後に scripts/stamp-manifest.mjs が動き、manifest.json の description の末尾にビルド日時が入る。version・id・ほかのキーと順は変わらない（build.test.ts の新しい 1 件）。MYWORK_BUILD_TIME が不正なら書かず終了コード 1
-- [ ] #3 実機 E2E: Obsidian の app.plugins.manifests['mywork'].description の末尾が（ビルド YYYY-MM-DD HH:MM）の形で、24 時間以内（tests/obs-e2e/manifest.e2e.ts）
+- [x] #1 単体: stampDescription が説明の末尾に「（ビルド YYYY-MM-DD HH:MM）」を 1 つだけ付け、付け直しでも 1 つのまま（古い印を消す）。formatBuildTime は 0 埋め。空の説明・末尾の空白・途中の似た文字も場合分けどおり
+- [x] #2 結合: npm run build の最後に scripts/stamp-manifest.mjs が動き、manifest.json の description の末尾にビルド日時が入る。version・id・ほかのキーと順は変わらない（build.test.ts の新しい 1 件）。MYWORK_BUILD_TIME が不正なら書かず終了コード 1
+- [x] #3 実機 E2E: Obsidian の app.plugins.manifests['mywork'].description の末尾が（ビルド YYYY-MM-DD HH:MM）の形で、24 時間以内（tests/obs-e2e/manifest.e2e.ts）
 - [ ] #4 静的: manifest.json をコミットに入れていない。scripts/deploy-obsidian-ext.sh を触っていない。npm run check が 0 error
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 30 分（開始 18:00）
+1. 着手前の確認 → 2. scripts/stamp-manifest.mjs・.d.mts → 3. package.json の build → 4. 単体・build.test → 5. 実機 manifest.e2e.ts
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: manifest.json の description・version 0.1.0・末尾の改行 1 つ・build の行・wdio は動いていない（0）。
+単体: stamp-manifest.test.ts 7 件・build.test.ts 9 件（新しい 1 件）。MYWORK_BUILD_TIME=x は書かずに終了コード 1。実機 manifest.e2e.ts 1 passing。
+- manifest.json はビルドで変わる（description に印）。コミットに入れていない（オーナーの deploy スクリプトの担当）。
+- npm run check は 6 件の型エラー（src/bridge/dashboard.ts・gantt.ts・features/shelf.ts ほか）。原因は parser の dist 更新（M97。Project.heading が number | null・file の追加）で、この task のファイルではない（M99 の TASK-155〜157 で直す）。この task のファイルのエラーは 0。AC#4 の「npm run check が 0 error」は、この task の範囲では満たせない（M99 のあとに 0 になる）。
+- 仮定: AGENTS.md の「入れない」の一覧への manifest.json の追記は、この task では直さない（レビュー AI が確かめる）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+scripts/stamp-manifest.mjs（印の付け直しは 1 つのまま・不正な日時は終了コード 1）と型の宣言を足し、npm run build の最後に付けた。単体 7 件・build.test 1 件・実機 manifest.e2e.ts を足した。manifest.json・main.js はコミットに入れていない。check の型エラー 6 件は parser dist 更新の影響で、M99 で直す。
+<!-- SECTION:FINAL_SUMMARY:END -->

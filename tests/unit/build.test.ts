@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { BUILD_SUFFIX_RE } from '../../scripts/stamp-manifest.mjs'
 
 const root = resolve(__dirname, '../..')
 const read = (rel: string) => readFileSync(resolve(root, rel), 'utf8')
@@ -8,6 +9,14 @@ const read = (rel: string) => readFileSync(resolve(root, rel), 'utf8')
 describe('ビルドの出力（npm run build のあとに確かめる）', () => {
   it('manifest.json の id が mywork', () => {
     expect(JSON.parse(read('manifest.json')).id).toBe('mywork')
+  })
+
+  it('manifest.json の description の末尾にビルド日時の印が 1 つあり、version は変わっていない（TASK-145）', () => {
+    const manifest = JSON.parse(read('manifest.json'))
+    expect(BUILD_SUFFIX_RE.test(manifest.description)).toBe(true)
+    expect((manifest.description.match(/ビルド/g) ?? []).length).toBe(1)
+    expect(manifest.version).toMatch(/^\d+\.\d+\.\d+$/)
+    expect(manifest.version).toBe(JSON.parse(read('package.json')).version)
   })
 
   it('main.js ができていて、プラグインの入口が入っている', () => {

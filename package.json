@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node esbuild.config.mjs production && node scripts/build-styles.mjs",
+    "build": "node esbuild.config.mjs production && node scripts/build-styles.mjs && node scripts/stamp-manifest.mjs",
     "dev": "node esbuild.config.mjs",
     "check": "tsc --noEmit -p tsconfig.json && svelte-check --tsconfig ./tsconfig.json",
     "test:unit": "vitest run",
