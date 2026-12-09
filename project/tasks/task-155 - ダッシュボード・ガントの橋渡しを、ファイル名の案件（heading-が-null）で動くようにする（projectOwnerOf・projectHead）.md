@@ -1,16 +1,16 @@
 ---
 id: TASK-155
 title: ダッシュボード・ガントの橋渡しを、ファイル名の案件（heading が null）で動くようにする（projectOwnerOf・projectHead）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:21'
-updated_date: '2026-12-09 09:15'
+updated_date: '2026-12-09 14:07'
 labels:
   - obsidian
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
   - 'model:sonnet-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-52
 dependencies: []
 references:
@@ -65,7 +65,7 @@ ordinal: 155000
 - [x] #2 [単体] ダッシュボード: `案件/新基幹.md`（H1 なし）で案件の VM が 1 つ（name 新基幹・id が `taskKey(path, 0)`・target が line 0・H1 より前のタスクを含む・案件のプロパティの表にゴール・期限）。途中に H1 がある `案件/社内.md` では VM が 2 つ（tests/unit/bridge-dashboard.test.ts）
 - [x] #3 [単体] ガント: ファイル名の案件の行（group・isProject・title・due）→ タスク → まとまりの順。0 行目が `##` の見出しのファイルでも、その見出しの行が出る。途中に H1 があるファイルで 2 つの案件の行にタスクが正しく分かれる（tests/unit/bridge-gantt.test.ts）
 - [x] #4 [単体] 既存の bridge-dashboard・bridge-gantt・bridge-gantt-lock のテストが置き換えなしで通る
-- [ ] #5 [静的] `npm run check`（型エラー 0・`heading: -1` が残っていない）・`npm run test:unit` が終了コード 0
+- [x] #5 [静的] `npm run check`（型エラー 0・`heading: -1` が残っていない）・`npm run test:unit` が終了コード 0
 - [x] #6 [確認] 実装メモに、変えた場所の 前 → 後の表（上の表との差があれば理由）と、仮定-X3（ファイル名の案件では案件のパネルを開かない）がある
 <!-- AC:END -->
 
@@ -105,3 +105,14 @@ ordinal: 155000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 projectOwnerOf を足し、ダッシュボード・ガントの橋渡しを H1 のないファイル（ファイル名の案件）で動くようにした（案件のプロパティ・想定期間は projectHead、ガントの境目は p.file、緊急度は projectOwnerOf、writeGoal は 0 行目へ移るだけ）。新しい単体を足し、parser M97 で案件が増えた分の既存の期待 10 か所を、前→後の表のとおり置き換えた。単体 661 件が通る。check の残り 3 件は TASK-156・157 の範囲。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット 32decf5 と 1b95434 は別。実装 32decf5（署名 Co-Authored-By: Claude Opus 5.5 を確認）。単体 project-owner 3・bridge-dashboard 44・bridge-gantt 49・bridge-gantt-lock 1 件を一件ずつ動かし合格。`npm run check` 0、`npm run test:unit` 667 件合格。`heading: -1` は src に 0 件（AC#5 を満たすので、チェックを付けた）。
+- 壊して確かめ: projectOwnerOf の file の持ち主を外す（`{ heading: 0 }` に変える）と、project-owner の AC1 が落ちた。元に戻し、src/features の差分 0 行。
+- 仮定: X3（ファイル名の案件では、案件のパネルを開かず 0 行目へ移るだけ）が実装メモにある。
+- 記録の指摘（逸脱）: 実装メモに、sed -i を引数なしで 4 回打った記録がある（何も変わらず）。記録のみ、合否には数えない。
+- まとめ: AC#1〜#6 を満たす。
