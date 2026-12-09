@@ -1,16 +1,16 @@
 ---
 id: TASK-147
 title: カンバンのレーンの落とし先（onPriorityChange）を md の @優先度 に書く
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:20'
-updated_date: '2026-12-09 10:06'
+updated_date: '2026-12-09 14:07'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
   - obsidianExt
   - 'model:haiku-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-49
 dependencies:
   - TASK-146
@@ -97,3 +97,12 @@ ordinal: 147000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 カンバンの優先度レーンの onPriorityChange を受けて、落とした案件の @優先度 を 1 件だけ書く changePriority を足し（不正な値は書かず描き直す）、urgencyRaw・changeUrgency・onUrgencyChange をなくした。priorityRaw・isPriorityValue の単体を置き換えで足した。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット 9fbd459（署名 Co-Authored-By: Claude Opus 5.5 を確認）。単体 bridge-dashboard 44 件（priorityRaw・isPriorityValue を含む）を一件で動かし合格。src の urgencyRaw・changeUrgency・onUrgencyChange は 0 件（tests の 1 件はコメント）。コミットの追加行に renumberPriorities の呼び出しはない。
+- 実機の書き込みの確かめは TASK-149 の項で扱う。
+- まとめ: AC#1〜#3 を満たす。
