@@ -1,17 +1,17 @@
 ---
 id: TASK-154
 title: 差し込みの中の Ctrl+L が中に効き外に効かないことを、本物のキーの実機 E2E で確かめ、手引きに作用先の決めを書く
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:20'
-updated_date: '2026-12-09 09:11'
+updated_date: '2026-12-09 14:07'
 labels:
   - obsidian
   - test
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
   - 'model:sonnet-low'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-51
 dependencies:
   - TASK-152
@@ -83,3 +83,11 @@ ordinal: 154000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 実機 E2E include-embedded-commands.e2e.ts（5 場面）を足し、中にフォーカスして本物の Ctrl+L で差し込み元に効き外のメモは不変・getActiveFile は外のまま・Ctrl+Z で戻る・外は今まで通り・リスト化に割り当てても中に効くことを確かめた。開発の手引きに「埋め込みエディタでのコマンドの作用先」の節を足した。include-embedded は回帰なし。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット ea04d9f（署名 Co-Authored-By: Claude Opus 5.5 を確認）。実機 spec（include-ctrl-l 系）は読むだけで、再実行していない。手引き（doc-21）に「埋め込みエディタでのコマンドの作用先」の節あり（AC#6）。
+- まとめ: AC#1〜#7 は、場面の対応（実装メモ）と手引きで確認。実機の結果は実装メモの記録による。
