@@ -1,17 +1,17 @@
 ---
 id: TASK-148
 title: ガントの sticky・今日ボタン・スクロールバー・週月の目盛りを、実機 E2E 1 本（gantt-sticky.e2e.ts）で確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:20'
-updated_date: '2026-12-09 10:16'
+updated_date: '2026-12-09 14:07'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidianExt
   - test
   - 'model:sonnet-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-49
 dependencies:
   - TASK-147
@@ -90,3 +90,11 @@ ordinal: 148000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 tests/obs-e2e/gantt-sticky.e2e.ts（8 場面）を足し、sticky（案件・セクションが見出しの直下に止まり・押し上げられ・背景が不透明・タスク行は止まらない）・今日ボタン・Ctrl＋ホイールの日週月・週のセル・スクロールバーの読み足しの停止を本物の Obsidian で確かめた。単独で 8 passing。gantt-section・gantt-wheel は変更なしで通る。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット 4c6e484（署名 Co-Authored-By: Claude Opus 5.5 を確認）。tests/obs-e2e/gantt-sticky.e2e.ts（8 場面）を読んだ。実機 spec は読むだけで再実行していない。実装メモの実機の記録（gantt-sticky 8 passing・gantt-section 8・gantt-wheel 5。section・wheel は変更なし）を確認。
+- まとめ: AC#1〜#5 は、場面と実機の記録で対応している。AC#3 の Ctrl＋ホイールは、実装メモ (4) のとおり Obsidian に奪われず動いた（確認手順 204 へ回す必要なし）。
