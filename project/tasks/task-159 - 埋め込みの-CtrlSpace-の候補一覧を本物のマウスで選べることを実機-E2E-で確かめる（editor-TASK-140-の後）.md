@@ -4,12 +4,12 @@ title: 埋め込みの Ctrl+Space の候補一覧を本物のマウスで選べ�
 status: Implemented
 assignee: []
 created_date: '2026-12-09 14:08'
-updated_date: '2026-12-09 14:08'
+updated_date: '2026-12-09 14:20'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:2'
   - 'model:sonnet-low'
-  - 'review:unreviewed'
+  - 'review:changes-requested'
 milestone: m-52
 dependencies:
   - TASK-158
@@ -53,3 +53,20 @@ ordinal: 159000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 include-embedded-commands.e2e.ts に場面 7（本物のマウスで埋め込みの候補「会議の挿入」を選ぶ）を足し、editor TASK-140 の後は選べることを確かめた。押す位置はステータスバーの下に隠れない一覧の中ほど。include 系 11 spec が通る。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:20・obsidianExt 12/09）
+
+- 判定: 不合格（必須 1 件）
+- 見たもの: コミット 52d0561（署名 Co-Authored-By: Claude Opus 5.5 を確認。dist・main.js・manifest.json・deploy script は含まない）。tests/obs-e2e/include-embedded-commands.e2e.ts の場面 7（読むだけ。実機は実行していない）。markdownEditor の src/suggest/defs.ts の meeting-insert（lines は blank・heading・task・list のみ）。
+
+#### 001 場面 7 は「会議の挿入」を選んでいない（必須）
+
+- 場所: include-embedded-commands.e2e.ts の場面 7（201 行付近の `clickInner('普通の文')`）。
+- 事実: 場面 7 のカーソルは、差し込みの中の「普通の文」（文の行）にある。文の行の一覧には「会議の挿入」は出ない（markdownEditor の TASK-136 AC#2 と defs.ts の lines）。spec は一覧の最後の項目を押すだけで、そのラベルを確かめていない。そのため、会議の挿入を選んだ確かめにならない。
+- 根拠: AC#1 は「候補の『会議の挿入』を選ぶと差し込み元に会議が入り、外のメモは変わらない」と書く。spec は外のメモが変わらないことしか確かめていない（差し込み元の確かめが無い）。実装メモの「会議の挿入を選ぶ」も、実際の場面と合わない。
+- 直し方: 場面 7 の操作の行を、差し込みの中のタスクの行（`- [ ] 元のタスク`）か空の行にする。選ぶ項目のラベルが「会議の挿入」であることを確かめ、差し込み元（案件/測定元.md）に `- [ ] 会議 ##会議` が入ったことを readVaultFile で確かめる。外のメモが変わらない確かめは今のまま残す。
+- どうなれば OK: 上の直しで場面 7 が実機で通り、実装メモの記述が実際の場面に合う。
+
+- まとめ: AC#2（既存の 11 spec の記録）は、実装メモの記録で確認。AC#1 は上の必須を直すまで満たさない。
