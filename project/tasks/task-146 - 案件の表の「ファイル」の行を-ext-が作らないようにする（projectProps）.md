@@ -1,16 +1,16 @@
 ---
 id: TASK-146
 title: 案件の表の「ファイル」の行を ext が作らないようにする（projectProps）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:20'
-updated_date: '2026-12-09 10:05'
+updated_date: '2026-12-09 14:07'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:2'
   - obsidianExt
   - 'model:nemotron'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-49
 dependencies: []
 references:
@@ -86,3 +86,11 @@ ordinal: 146000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 projectProps が「ファイル」の行を作らないようにした（置き場所は location のまま）。単体の期待 2 か所を置き換え、44 件が通る。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット dbb23ef（署名 Co-Authored-By: Claude Opus 5.5 を確認）。単体 bridge-dashboard 44 件（projectProps を含む）を一件で動かし合格。dashboard-board.e2e.ts はコミットに含まれない。実装メモに前後の表あり。`npm run check` 終了 0。
+- まとめ: AC#1・#2 を満たす。
