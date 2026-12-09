@@ -24,14 +24,17 @@ describe('toWeeklyVM：fixture（今日 11/10）', () => {
   const vm = toWeeklyVM(index, clock, settings)
 
   it('needMilestone [勤怠システムの更新]・unknowns [新基幹システム導入 › 送料の扱い]・longCarry []・unowned 4 ファイル', () => {
-    expect(vm.needMilestone.map((p) => p.name)).toEqual(['勤怠システムの更新'])
+    // 置き換え（TASK-155。parser M97）：前は ['勤怠システムの更新']。ファイル名の案件（社内システム・無題）にも区切りが無いので加わる
+    expect(vm.needMilestone.map((p) => p.name)).toEqual(['社内システム', '勤怠システムの更新', '無題'])
     expect(vm.unknowns.map((u) => [u.project, u.text])).toEqual([['新基幹システム導入', '送料の扱い']])
     expect(vm.longCarry).toEqual([])
-    expect(vm.unowned).toHaveLength(4)
+    // 置き換え（TASK-155）：前は 4 ファイル。案件/社内システム.md の H1 より前・無題.md は、ファイル名の案件に属するので「案件に属さない」から出る（2 ファイル）
+    expect(vm.unowned).toHaveLength(2)
   })
 
   it('区切りを置く案件は、案件の見出し 1 の行の id（<パス>#<行>）と飛び先を持つ', () => {
-    const p = vm.needMilestone[0]
+    // 置き換え（TASK-155）：前は needMilestone[0]（勤怠だけだった）→ 今は名前で引く（ファイル名の案件が先頭に加わった）
+    const p = vm.needMilestone.find((x) => x.name === '勤怠システムの更新')!
     // 「# 勤怠システムの更新」は md の 36 行目（0 始まりで 35）
     expect(p.id).toBe('案件/社内システム.md#35')
     expect(p.target).toEqual({ path: '案件/社内システム.md', line: 35 })

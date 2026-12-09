@@ -7,6 +7,7 @@ import {
   groupsOf,
   itemAtLine,
   listProjects,
+  projectHead,
   setProperty,
   type Clock,
   type HeadingNode,
@@ -55,12 +56,13 @@ function projectRows(index: VaultIndex, p: ProjectNode, _clock: Clock, baseDepth
 
   type Entry = { line: number; heading: HeadingNode } | { line: number; item: ItemNode }
   const entries: Entry[] = []
-  // どの案件にもある見出し（タスク・メモ）は出さない。案件の見出し 1 自身も出さない
+  // どの案件にもある見出し（タスク・メモ）は出さない。案件の見出し 1 自身も出さない。
+  // ファイル名の案件（H1 のないファイル。p.file）の「案件の行」は 0 行目で、見出しではない（0 行目から中身）
   for (const h of doc.headings) {
-    if (h.level >= 2 && h.line > p.line && h.line < p.endLine && !hidden.has(h.title)) entries.push({ line: h.line, heading: h })
+    if (h.level >= 2 && (p.file ? h.line >= p.line : h.line > p.line) && h.line < p.endLine && !hidden.has(h.title)) entries.push({ line: h.line, heading: h })
   }
   for (const item of doc.items) {
-    if (item.line <= p.line || item.line >= p.endLine) continue
+    if ((p.file ? item.line < p.line : item.line <= p.line) || item.line >= p.endLine) continue
     const isTask = item.role === 'task' && !item.empty
     const isEntry = item.role === 'item' && item.isEntry
     if (isTask || isEntry || (item.role === 'item' && groups.has(item.id))) entries.push({ line: item.line, item })
@@ -166,7 +168,7 @@ function looseRows(index: VaultIndex, path: string, clock: Clock, baseDepth: num
   if (!doc) return []
   const endLine = doc.firstH1Line ?? doc.lines.length
   if (endLine <= 0) return []
-  const range: ProjectNode = { path, heading: -1, name: '', line: -1, endLine, closed: false, goal: null, due: null, people: [], priority: null, priorityMeta: null, urgency: null, order: -1 }
+  const range: ProjectNode = { path, heading: null, file: false, name: '', line: -1, endLine, closed: false, goal: null, due: null, people: [], priority: null, priorityMeta: null, urgency: null, order: -1 }
   return projectRows(index, range, clock, baseDepth, baseParent)
 }
 
@@ -264,7 +266,8 @@ function projectsRows(index: VaultIndex, projects: readonly ProjectNode[], keys:
     if (p.closed && !includeClosed) continue
     const id = taskKey(p.path, p.line)
     // 案件の @想定期間（見出し 1 のメタ行）。なければ null（ganttchart が配下の最小〜最大から作る）
-    const plan = spanOf(timeOf(index.doc(p.path)?.headings[p.heading]?.props ?? {}, 'plan'))
+    const projDoc = index.doc(p.path)
+    const plan = spanOf(timeOf((projDoc ? projectHead(projDoc, p)?.props : undefined) ?? {}, 'plan'))
     out.push({ id, parentId: null, depth: 0, kind: 'group', title: p.name, shape: null, state: null, plan, schedule: null, due: spanOf(p.due), isProject: true })
     const rows = projectRows(index, p, clock, 1, id)
     out.push(...(keys ? narrowRows(rows, keys, id) : rows))
@@ -302,7 +305,7 @@ export function specialProjectsFor(index: VaultIndex, scope: Scope, keys: Set<st
     case 'query': {
       if (keys === null) return []
       const hit = [...keys].map((k) => parseTaskKey(k)).filter((k): k is { path: string; line: number } => k !== null)
-      return all.filter((p) => hit.some((k) => k.path === p.path && k.line > p.line && k.line < p.endLine))
+      return all.filter((p) => hit.some((k) => k.path === p.path && (p.file ? k.line >= p.line : k.line > p.line) && k.line < p.endLine))
     }
     default:
       return []

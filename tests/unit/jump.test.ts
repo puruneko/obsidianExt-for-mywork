@@ -26,8 +26,9 @@ describe('searchProjects', () => {
   })
 
   it('打った文字が空なら、全部の案件（閉じた案件を除く）をボードの並びで', () => {
-    expect(names(searchProjects(fixture.rows, ''))).toEqual(['新基幹システム導入', '勤怠システムの更新'])
-    expect(names(searchProjects(fixture.rows, '   '))).toEqual(['新基幹システム導入', '勤怠システムの更新'])
+    // 置き換え（TASK-155。parser M97）：前は ['新基幹システム導入', '勤怠システムの更新']。ファイル名の案件「社内システム」（H1 より前）が先頭に加わる
+    expect(names(searchProjects(fixture.rows, ''))).toEqual(['社内システム', '新基幹システム導入', '勤怠システムの更新'])
+    expect(names(searchProjects(fixture.rows, '   '))).toEqual(['社内システム', '新基幹システム導入', '勤怠システムの更新'])
   })
 
   it('名前に含むものを先に、ゴールだけに含むものを後に。どちらの組の中もボードの並び', () => {
@@ -56,7 +57,8 @@ describe('chipTexts', () => {
   })
 
   it('fixture の新基幹システム導入には、気にすることのチップがある', () => {
-    expect(chipTexts(fixture.rows[0].chips).length).toBeGreaterThan(0)
+    // 置き換え（TASK-155）：前は fixture.rows[0]（新基幹だった）→ 今は名前で引く（ファイル名の案件が先頭に加わった）
+    expect(chipTexts(fixture.rows.find((r) => r.project.name === '新基幹システム導入')!.chips).length).toBeGreaterThan(0)
   })
 })
 

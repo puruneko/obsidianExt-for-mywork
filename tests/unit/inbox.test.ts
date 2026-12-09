@@ -17,7 +17,8 @@ describe('inboxOf：未読の一覧（TASK-119。いま 2026-11-17 10:00 を基�
 
   it('① 今日の通知（時刻が今以前・未読）は today に unread で 1 件。path・line・id を持ち、unreadCount は 1', () => {
     const r = inboxOf(indexOf('- [ ] 作業A\n  - @通知: 2026-11-17T09:00\n'), now, {})
-    expect(r.today).toEqual([{ id: ID_0900, kind: 'notify', title: '作業A', at: '2026-11-17T09:00', path: 'a.md', line: 0, status: 'unread' }])
+    // 置き換え（TASK-155。parser M97）：H1 のないファイルはファイル名が案件になる。前の期待には project が無かった → 今は project: 'a'（a.md のファイル名）
+    expect(r.today).toEqual([{ id: ID_0900, kind: 'notify', title: '作業A', at: '2026-11-17T09:00', path: 'a.md', line: 0, status: 'unread', project: 'a' }])
     expect(r.older).toEqual([])
     expect(r.unreadCount).toBe(1)
   })
@@ -103,7 +104,8 @@ describe('inboxOf：未読の一覧（TASK-119。いま 2026-11-17 10:00 を基�
     const r = inboxOf(idx, now, {})
     const [outside, inside] = r.today
     expect(inside.project).toBe('社内案件')
-    expect('project' in outside).toBe(false)
+    // 置き換え（TASK-155。parser M97）：前は「属さないタスクは project の項目が無い」（false）。H1 より前のタスクは、ファイル名の案件（a）に属する
+    expect(outside.project).toBe('a')
   })
 })
 

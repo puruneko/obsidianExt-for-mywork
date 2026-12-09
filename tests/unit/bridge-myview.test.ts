@@ -92,7 +92,10 @@ describe('toMyViewVM：ほかのビュー・作業中の条件', () => {
     expect(c.state.map((v) => v.value)).toContain('doing')
     expect(c.kind.map((v) => v.value)).toContain('request')
     expect(c.due.map((v) => v.label)).toEqual(['超過', '今日', '今週', '7日以内'])
-    expect(c.project.map((v) => v.value)).toEqual(['新基幹システム導入', '勤怠システムの更新', '個人の用事'].filter((n) => c.project.some((p) => p.value === n)))
+    // 置き換え（TASK-155。parser M97）：前は ['新基幹システム導入', '勤怠システムの更新', '個人の用事'] のうち、あるものだけ。ファイル名の案件（社内システム・無題）が加わるので、先頭の 3 つと、元の 3 つが含まれることを見る
+    const projectNames = c.project.map((v) => v.value)
+    expect(projectNames.slice(0, 3)).toEqual(['社内システム', '新基幹システム導入', '勤怠システムの更新'])
+    expect(projectNames).toEqual(expect.arrayContaining(['新基幹システム導入', '勤怠システムの更新']))
     expect(c.project.map((v) => v.value)).not.toContain('古い案件')
     expect(c.person.map((v) => v.value)).toContain('Bさん')
     expect(c.unknown).toEqual([{ value: 'あり', label: 'あり' }])

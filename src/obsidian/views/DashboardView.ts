@@ -10,6 +10,7 @@ import { openPropertyPanel } from 'mywork-md-editor'
 import { conditionsFromVM, folderOf, inboxSignature, mergeFolderOrder, parseTaskKey, projectKey, shownBoardOf, toBoardVM, toInboxVM, toMyViewVM, toNowVM, toPickupVM, toWeeklyVM, urgencyRaw } from '../../bridge/dashboard'
 import { inboxOf } from '../../features/inbox'
 import { pickupOwnerAt, pickupRefsOf } from '../../features/pickup'
+import { projectOwnerOf } from '../../features/project-owner'
 import { startNowTick } from '../now-tick'
 import { reorderViews, saveView, taskQueryBlock, VIEW_LIMIT } from '../../features/myview'
 import { applyToFile, readCurrentText } from '../apply'
@@ -297,9 +298,8 @@ export class MyworkDashboardView extends ItemView {
       const text = await readCurrentText(this.app, project.path)
       if (text === null) return
       const doc = parseDocument(text, project.path)
-      const heading = doc.headings.findIndex((h) => h.line === project.line)
-      if (heading < 0) return
-      await applyToFile(this.app, project.path, setProperty(doc, { heading }, 'urgency', urgencyRaw(level)))
+      // H1 のある案件は見出し、H1 のないファイル（ファイル名の案件）は先頭のメタ行に書く（projectOwnerOf）
+      await applyToFile(this.app, project.path, setProperty(doc, projectOwnerOf(project), 'urgency', urgencyRaw(level)))
     } finally {
       // 書き換えがなくても・失敗しても、カードの見た目を今の値に戻す（部品は、受けた側が並びを差し替えるまで、動かしたカードを戻さない）
       this.refresh()
@@ -367,7 +367,8 @@ export class MyworkDashboardView extends ItemView {
     if (!project) return
     const view = await openAtLine(this.app, project.path, project.line)
     const cm = (view?.editor as unknown as { cm?: EditorView } | undefined)?.cm
-    if (cm) openPropertyPanel(cm, project.line)
+    // ファイル名の案件（H1 のないファイル）は、0 行目へ移るだけ。パネルは見出し・項目の行用で、0 行目は案件の行ではない（仮定-X3）
+    if (cm && !project.file) openPropertyPanel(cm, project.line)
   }
 
   private async copy(text: string): Promise<void> {

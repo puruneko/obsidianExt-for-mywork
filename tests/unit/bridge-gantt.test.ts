@@ -143,15 +143,19 @@ describe('toGanttRows：棚モード（この棚の全案件）', () => {
   const rows = toGanttRows(index, { type: 'shelf', path: SHELF }, clock)
 
   it('閉じていない案件をまとまりの行（depth 0）にして、その下に案件の行を入れる（古い案件は出ない）', () => {
-    expect(rows.filter((r) => r.depth === 0).map((r) => r.title)).toEqual(['新基幹システム導入', '勤怠システムの更新'])
+    // 置き換え（TASK-155。parser M97）：前は ['新基幹システム導入', '勤怠システムの更新']。社内システム.md の H1 より前（棚のメモ）が、ファイル名の案件「社内システム」として先頭に加わる
+    expect(rows.filter((r) => r.depth === 0).map((r) => r.title)).toEqual(['社内システム', '新基幹システム導入', '勤怠システムの更新'])
     expect(rows.map((r) => r.title)).not.toContain('古い案件')
   })
 
   it('案件の下の行は depth が 1 つ深く、案件の行が親（案件の行の due は案件の期限）', () => {
-    const p = rows[0]
+    // 置き換え（TASK-155）：案件の行は rows[0] から、「新基幹システム導入」の行の位置（ファイル名の案件の行が前に加わった分）に変えた。確かめる中身は同じ
+    const at = rows.findIndex((r) => r.title === '新基幹システム導入')
+    expect(at).toBeGreaterThan(0)
+    const p = rows[at]
     expect(p).toMatchObject({ kind: 'group', due: { type: 'date', date: '2027-03-31' }, parentId: null })
-    expect(rows[1]).toMatchObject({ title: '設計フェーズ', depth: 1, parentId: p.id })
-    expect(rows[2]).toMatchObject({ title: '帳票レイアウト確認', depth: 2, parentId: rows[1].id })
+    expect(rows[at + 1]).toMatchObject({ title: '設計フェーズ', depth: 1, parentId: p.id })
+    expect(rows[at + 2]).toMatchObject({ title: '帳票レイアウト確認', depth: 2, parentId: rows[at + 1].id })
     const last = rows[rows.length - 1]
     expect(last).toMatchObject({ title: '端末の見積を取る', depth: 1 })
     expect(last.parentId).toBe(rows.find((r) => r.title === '勤怠システムの更新')?.id)
@@ -175,13 +179,15 @@ describe('toGanttRows：projects モード（「対象」で絞った案件。TA
   it('AC3: 案件 2 つ・keys が 1 つのタスクだけ → 行は、案件 2 つの行と、そのタスクと、そのタスクの親のまとまりだけ', () => {
     const keys = new Set([idOf('帳票レイアウト確認')])
     const rows = toGanttRows(index, { type: 'projects', projects, keys }, clock)
-    expect(rows.map((r) => r.title)).toEqual(['新基幹システム導入', '設計フェーズ', '帳票レイアウト確認', '勤怠システムの更新'])
-    expect(rows.filter((r) => r.depth === 0).map((r) => r.title)).toEqual(['新基幹システム導入', '勤怠システムの更新'])
+    // 置き換え（TASK-155。parser M97）：前は案件 2 つ。ファイル名の案件「社内システム」（H1 より前）が先頭の案件の行として加わる（keys に入らないので、その下の行はない）
+    expect(rows.map((r) => r.title)).toEqual(['社内システム', '新基幹システム導入', '設計フェーズ', '帳票レイアウト確認', '勤怠システムの更新'])
+    expect(rows.filter((r) => r.depth === 0).map((r) => r.title)).toEqual(['社内システム', '新基幹システム導入', '勤怠システムの更新'])
   })
 
   it('keys が空の集まりなら、案件の行だけが残る', () => {
     const rows = toGanttRows(index, { type: 'projects', projects, keys: new Set() }, clock)
-    expect(rows.map((r) => r.title)).toEqual(['新基幹システム導入', '勤怠システムの更新'])
+    // 置き換え（TASK-155）：前は ['新基幹システム導入', '勤怠システムの更新']。ファイル名の案件「社内システム」が先頭に加わる
+    expect(rows.map((r) => r.title)).toEqual(['社内システム', '新基幹システム導入', '勤怠システムの更新'])
   })
 
   it('案件が 0 件なら空', () => {
@@ -337,7 +343,9 @@ describe('toGanttRows：ファイルの行（TASK-103。設定 gantt.showFileRow
     const rows = toGanttRows(index, { type: 'shelf', path: SHELF }, clock, { showFileRows: true })
     expect(fileRows(rows).map((r) => r.id)).toEqual([FILE_ID])
     const projects = rows.filter((r) => r.isProject)
+    // 置き換え（TASK-155。parser M97）：前は 2 つの案件。H1 より前の棚のメモがファイル名の案件「社内システム」として先頭に加わる
     expect(projects.map((r) => [r.title, r.depth, r.parentId])).toEqual([
+      ['社内システム', 1, FILE_ID],
       ['新基幹システム導入', 1, FILE_ID],
       ['勤怠システムの更新', 1, FILE_ID],
     ])
@@ -399,5 +407,35 @@ describe('specialProjectsFor：特別なファイルの案件（TASK-104。設�
     const projects = [...index.projects(), ...specialProjectsFor(index, { type: 'vault' }, null)]
     const projectRows = toGanttRows(index, { type: 'projects', projects, keys: null }, clock).filter((r) => r.isProject)
     expect(projectRows[projectRows.length - 1]).toMatchObject({ title: '個人の用事', depth: 0, kind: 'group' })
+  })
+})
+
+describe('ファイル名の案件（H1 のないファイル。TASK-155）', () => {
+  const build = (files: Record<string, string>) => {
+    const idx = new VaultIndex(settings.parser)
+    for (const [p, t] of Object.entries(files)) idx.setFile(p, t)
+    return idx
+  }
+  const all = (idx: VaultIndex) => toGanttRows(idx, { type: 'projects', projects: idx.projects(), keys: null }, clock)
+
+  it('AC3：案件の行（group・isProject・title・due）→ タスク → まとまり → その中のタスクの順', () => {
+    const idx = build({ '案件/新基幹.md': '- @ゴール: 年内\n- @期限: 2026-12-31\n- [ ] 画面を決める\n## 設計\n- [ ] 構成\n' })
+    const rows = all(idx)
+    expect(rows.map((r) => [r.title, r.depth])).toEqual([['新基幹', 0], ['画面を決める', 1], ['設計', 1], ['構成', 2]])
+    expect(rows[0]).toMatchObject({ kind: 'group', isProject: true, title: '新基幹', plan: null, due: { type: 'date', date: '2026-12-31' } })
+  })
+
+  it('AC3：0 行目が見出し 2 のファイルでも、その見出しの行が出る（h.line >= p.line）', () => {
+    const idx = build({ '案件/設計だけ.md': '## 設計\n- [ ] 構成\n' })
+    expect(all(idx).map((r) => [r.title, r.depth])).toEqual([['設計だけ', 0], ['設計', 1], ['構成', 2]])
+  })
+
+  it('AC3：途中に H1 があるファイルは、2 つの案件の行にタスクが正しく分かれる', () => {
+    const idx = build({ '案件/社内.md': '- @ゴール: 全体\n- [ ] 月次\n# 別件\n- @ゴール: 別\n- [ ] 作業\n' })
+    const rows = all(idx)
+    expect(rows.map((r) => [r.title, r.depth])).toEqual([['社内', 0], ['月次', 1], ['別件', 0], ['作業', 1]])
+    const proj = rows.filter((r) => r.isProject)
+    expect(rows.find((r) => r.title === '月次')?.parentId).toBe(proj[0].id)
+    expect(rows.find((r) => r.title === '作業')?.parentId).toBe(proj[1].id)
   })
 })

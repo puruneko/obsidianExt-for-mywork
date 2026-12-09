@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { VaultIndex, boardRow, projectStatus, statusCopyText, boardHint, type Clock } from 'mywork-md-parser'
-import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, projectTaskRefs, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM, urgencyRaw, toInboxVM, inboxSignature, toPickupVM } from '../../src/bridge/dashboard'
+import { folderOf, mergeFolderOrder, nextMilestoneText, orderByFolder, projectTaskRefs, shownBoardOf, toBoardVM, taskKey, projectKey, emptyNowVM, emptyMyViewVM, emptyWeeklyVM, urgencyRaw, toInboxVM, inboxSignature, toPickupVM, projectProps } from '../../src/bridge/dashboard'
 import { mergeSettings } from '../../src/settings/settings'
 
 const clock: Clock = { today: '2026-11-10', now: '2026-11-10T10:40' }
@@ -26,7 +26,11 @@ describe('toBoardVM：案件', () => {
   const status = projectStatus(index, index.projectsByName('新基幹システム導入')[0], clock)
 
   it('閉じた案件（古い案件）は projects に入れず、closedCount は 1', () => {
-    expect(vm.projects.map((p) => p.name)).toEqual(['新基幹システム導入', '勤怠システムの更新'])
+    // 置き換え（TASK-155。parser M97）：H1 のないファイルはファイル名が案件になる。前の期待は H1 の案件 2 つだけ
+    // （['新基幹システム導入', '勤怠システムの更新']）→ 今は、その 2 つに、ファイル名の案件 2 つ（社内システム.md の H1 より前・無題.md）が加わる
+    const names = vm.projects.map((p) => p.name)
+    expect(names.slice(0, 2)).toEqual(['新基幹システム導入', '社内システム'])
+    expect([...names].sort()).toEqual(['新基幹システム導入', '社内システム', '勤怠システムの更新', '無題'].sort())
     expect(vm.closedCount).toBe(1)
   })
 
@@ -72,17 +76,23 @@ describe('toBoardVM：案件', () => {
 
   it('並びは設定の dashboard.sortMode に従う（優先度）', () => {
     const s = mergeSettings({ dashboard: { sortMode: 'priority' } }).settings
-    expect(toBoardVM(index, clock, s).projects.map((p) => p.name)).toEqual(['新基幹システム導入', '勤怠システムの更新'])
+    // 置き換え（TASK-155）：前は ['新基幹システム導入', '勤怠システムの更新']。ファイル名の案件 2 つ（社内システム・無題）が加わる。優先度 1 の新基幹が先頭のまま
+    const names = toBoardVM(index, clock, s).projects.map((p) => p.name)
+    expect(names[0]).toBe('新基幹システム導入')
+    expect([...names].sort()).toEqual(['新基幹システム導入', '社内システム', '勤怠システムの更新', '無題'].sort())
   })
 })
 
 describe('toBoardVM：案件に属さないタスク', () => {
   const vm = toBoardVM(makeIndex(), clock, settings)
 
-  it('unowned は 4 ファイル（パスの順）で、emptyTasks の count は 1', () => {
-    expect(vm.unowned.map((u) => u.path)).toEqual(['_その他.md', '会議/2026-11-12 仕様すり合わせ.md', '案件/社内システム.md', '無題.md'])
-    expect(vm.emptyTasks.count).toBe(1)
-    expect(vm.emptyTasks.first).not.toBeNull()
+  it('unowned は 2 ファイル（パスの順）で、emptyTasks の count は 0（TASK-155 で 4 ファイル・1 から置き換え）', () => {
+    // 置き換え（TASK-155。parser M97）：前は 4 ファイル（_その他・会議・案件/社内システム・無題）。
+    // 案件/社内システム.md の H1 より前のタスクと 無題.md のタスクは、ファイル名の案件に入るので「案件に属さない」に出ない
+    expect(vm.unowned.map((u) => u.path)).toEqual(['_その他.md', '会議/2026-11-12 仕様すり合わせ.md'])
+    // 前の期待は count 1・first あり（無題.md の空のタスクが「案件に属さない」に入っていた）→ 今は、そのタスクがファイル名の案件（無題）に入るので 0・null
+    expect(vm.emptyTasks.count).toBe(0)
+    expect(vm.emptyTasks.first).toBeNull()
   })
 
   it('各ファイルの tasks の数が total と合う（空のタスクは入らない）', () => {
@@ -398,5 +408,37 @@ describe('ピックアップの VM（toPickupVM。TASK-136）', () => {
   it('AC2：題が空のタスクは（題なし）', () => {
     const vm = toPickupVM(build({ '案件/a.md': '# 案件A\n- [ ] \n  - @pickup: 1\n' }))
     expect(vm.items.map((i) => i.title)).toEqual(['（題なし）'])
+  })
+})
+
+describe('ファイル名の案件（H1 のないファイル。TASK-155）', () => {
+  const build = (files: Record<string, string>) => {
+    const index = new VaultIndex(settings.parser)
+    for (const [p, t] of Object.entries(files)) index.setFile(p, t)
+    return index
+  }
+
+  it('AC2：H1 のない 案件/新基幹.md は案件の VM が 1 つ（name・id・target・タスク・プロパティの表）', () => {
+    const index = build({ '案件/新基幹.md': '- @ゴール: 年内\n- @期限: 2026-12-31\n- [ ] 画面を決める\n## 設計\n- [ ] 構成\n' })
+    const vm = toBoardVM(index, clock, settings)
+    expect(vm.projects).toHaveLength(1)
+    const p = vm.projects[0]
+    expect(p.name).toBe('新基幹')
+    expect(p.id).toBe(taskKey('案件/新基幹.md', 0))
+    expect(p.target).toMatchObject({ path: '案件/新基幹.md', line: 0 })
+    expect(projectTaskRefs(index, index.projects()[0]).map((t) => t.item.title)).toEqual(['画面を決める', '構成'])
+    const props = projectProps(index, index.projects()[0], clock)
+    expect(props.length).toBeGreaterThanOrEqual(2)
+    expect(JSON.stringify(props)).toContain('年内')
+    expect(props.map((x) => x.name)).toContain('期限')
+  })
+
+  it('AC2：途中に H1 がある 案件/社内.md は案件の VM が 2 つ（社内・別件）で、タスクが正しく分かれる', () => {
+    const index = build({ '案件/社内.md': '- @ゴール: 全体\n- [ ] 月次\n# 別件\n- @ゴール: 別\n- [ ] 作業\n' })
+    const vm = toBoardVM(index, clock, settings)
+    expect(vm.projects.map((p) => p.name).sort()).toEqual(['別件', '社内'])
+    const byName = Object.fromEntries(index.projects().map((p) => [p.name, p]))
+    expect(projectTaskRefs(index, byName['社内']).map((t) => t.item.title)).toEqual(['月次'])
+    expect(projectTaskRefs(index, byName['別件']).map((t) => t.item.title)).toEqual(['作業'])
   })
 })

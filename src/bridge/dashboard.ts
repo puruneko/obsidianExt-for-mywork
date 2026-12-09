@@ -11,6 +11,7 @@ import {
   isOverdue,
   listPickups,
   parseQueryBlock,
+  projectHead,
   scheduleChip,
   projectStatus,
   runQuery,
@@ -230,7 +231,9 @@ export function projectCounts(refs: TaskRef[], clock: Clock): ProjectCounts {
  * 「次の区切り」は出さない（2026-12-01 の要望）。期限は dueChip（過ぎたら tone: 'overdue'）、想定期間・実施日時は scheduleChip、ほかは md の値そのまま（raw）。
  */
 export function projectProps(index: VaultIndex, p: ProjectNode, clock: Clock): ProjectPropVM[] {
-  const metas = index.doc(p.path)?.headings[p.heading]?.metas ?? []
+  // 案件のメタ行：見出し 1 の直下、ファイル名の案件（H1 のないファイル）は先頭のメタ行（projectHead が両方を引く）
+  const doc = index.doc(p.path)
+  const metas = (doc ? projectHead(doc, p)?.metas : undefined) ?? []
   const out: ProjectPropVM[] = []
   for (const m of metas) {
     if (m.prop === 'priority' || m.prop === 'urgency') continue
