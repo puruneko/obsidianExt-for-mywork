@@ -227,7 +227,7 @@ export function projectCounts(refs: TaskRef[], clock: Clock): ProjectCounts {
 }
 
 /**
- * 案件のプロパティの表。見出し 1 のメタ行を md の順に出し（優先度・緊急度は除く。どちらも専用の列がある）、ファイルを後ろに足す。
+ * 案件のプロパティの表。見出し 1 のメタ行を md の順に出し（優先度・緊急度は除く。どちらも専用の列がある）。「ファイル」の行は出さない（2026-12-09 の要望。置き場所は location で渡す）。
  * 「次の区切り」は出さない（2026-12-01 の要望）。期限は dueChip（過ぎたら tone: 'overdue'）、想定期間・実施日時は scheduleChip、ほかは md の値そのまま（raw）。
  */
 export function projectProps(index: VaultIndex, p: ProjectNode, clock: Clock): ProjectPropVM[] {
@@ -247,7 +247,6 @@ export function projectProps(index: VaultIndex, p: ProjectNode, clock: Clock): P
       out.push({ name: m.name, value: m.raw })
     }
   }
-  out.push({ name: 'ファイル', value: p.path })
   return out
 }
 

@@ -239,14 +239,18 @@ describe('TASK-106：案件の priority・counts・props・preview', () => {
 
   // 前の AC2（props に「次の区切り」の行が出る）は、2026-12-01 の要望（次の区切りは不要）で置き換えた。
   // 前: ゴール・期限・次の区切り・ファイル の 4 行 → 後: ゴール・期限・ファイル の 3 行（次の区切り・優先度・緊急度の行は出ない）
-  it('AC2: props は ゴール・期限（dueChip の値）・ファイル の 3 行。次の区切り・優先度・緊急度の行がない', () => {
+  // 2026-12-09 の要望（TASK-146）: ファイルの行も出さない。前: ゴール・期限・ファイル の 3 行 → 後: ゴール・期限 の 2 行
+  it('AC2: props は ゴール・期限（dueChip の値）の 2 行。ファイル・次の区切り・優先度・緊急度の行がない。location は案件のファイルのまま', () => {
     expect(main.props!).toEqual([
       { name: 'ゴール', value: '3 月に新システムで受注が回っている' },
       { name: '期限', value: '2027/3/31 ・ あと 141 日' },
-      { name: 'ファイル', value: '案件/社内システム.md' },
     ])
+    expect(main.props!.some((r) => r.name === 'ファイル')).toBe(false)
     expect(main.props!.some((r) => r.name === '優先度')).toBe(false)
     expect(main.props!.some((r) => r.name === '次の区切り')).toBe(false)
+    expect(main.location!.text).toBe('案件/社内システム.md')
+    const other = vm.projects.find((p) => p.name === '勤怠システムの更新')!
+    expect(other.props!.some((r) => r.name === 'ファイル')).toBe(false)
   })
 
   it('AC1・AC2（緊急度）: @緊急度 の 高・中・低 は urgency の high・mid・low。行がない・高中低以外は null。props に緊急度の行を出さない', () => {
@@ -340,13 +344,13 @@ describe('TASK-106：案件の priority・counts・props・preview', () => {
     expect(p.counts).toEqual({ overdue: 1, waiting: 0, doing: 0, todo: 1, done: 0 })
   })
 
-  it('AC5: タスクもメタ行もない案件は counts が全部 0・preview が []・props が ファイル の 1 行', () => {
+  it('AC5: タスクもメタ行もない案件は counts が全部 0・preview が []・props が [] （TASK-146 で ファイル の 1 行から置き換え）', () => {
     const idx = new VaultIndex(settings.parser)
     idx.setFile('案件/empty.md', '# P\n')
     const p = toBoardVM(idx, clock, settings).projects.find((x) => x.name === 'P')!
     expect(p.counts).toEqual({ overdue: 0, waiting: 0, doing: 0, todo: 0, done: 0 })
     expect(p.preview).toEqual([])
-    expect(p.props!).toEqual([{ name: 'ファイル', value: '案件/empty.md' }])
+    expect(p.props!).toEqual([])
   })
 
   it('AC6: 今の項目（chips・location・goal・nextMilestone・tasks・moreCount・status・copyText・sortable）は残る', () => {

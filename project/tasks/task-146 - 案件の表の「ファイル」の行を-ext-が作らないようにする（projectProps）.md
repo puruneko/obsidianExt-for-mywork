@@ -1,14 +1,16 @@
 ---
 id: TASK-146
 title: 案件の表の「ファイル」の行を ext が作らないようにする（projectProps）
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-09 04:20'
+updated_date: '2026-12-09 10:05'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:2'
   - obsidianExt
   - 'model:nemotron'
+  - 'review:unreviewed'
 milestone: m-49
 dependencies: []
 references:
@@ -55,6 +57,32 @@ ordinal: 146000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 単体: projectProps が返す props は ゴール・期限 の 2 行で、ファイル・次の区切り・優先度・緊急度の行がない。location.text は案件ファイルのパスのまま
-- [ ] #2 静的: 置き換えの前 → 後が実装メモにある。npm run check が 0 error。dashboard-board.e2e.ts は触っていない
+- [x] #1 単体: projectProps が返す props は ゴール・期限 の 2 行で、ファイル・次の区切り・優先度・緊急度の行がない。location.text は案件ファイルのパスのまま
+- [x] #2 静的: 置き換えの前 → 後が実装メモにある。npm run check が 0 error。dashboard-board.e2e.ts は触っていない
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 20 分（開始 19:05）
+1. projectProps から ファイル の行を消す → 2. 単体の置き換え
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: projectProps の ファイル の行は 250 行（前の task の変更で task の行番号から 3 行ずれ）。dashboard-board.e2e.ts は触っていない（TASK-149）。location は変えていない。
+単体 bridge-dashboard 44 通る・check 型エラー 0。
+置き換えの前 → 後:
+| テスト | 前 | 後 |
+|---|---|---|
+| AC2 props（新基幹） | ゴール・期限・ファイル の 3 行 | ゴール・期限 の 2 行。ファイル・優先度・次の区切りの行がない。location.text は 案件/社内システム.md のまま。別の案件（勤怠）の props にも ファイル がない（足した） |
+| AC5 空の案件 | props が [ファイル] の 1 行 | props が [] |
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+projectProps が「ファイル」の行を作らないようにした（置き場所は location のまま）。単体の期待 2 か所を置き換え、44 件が通る。
+<!-- SECTION:FINAL_SUMMARY:END -->
