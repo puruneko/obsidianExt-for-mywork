@@ -3,15 +3,15 @@ id: TASK-160
 title: >-
   ObsidianEditorHost に
   viewportBottom（ステータスバーの上端）を足し、候補一覧の最後の項目を本物のマウスで押せることを実機で確かめる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 14:17'
-updated_date: '2026-12-09 14:17'
+updated_date: '2026-12-09 14:20'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:2'
   - 'model:sonnet-low'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-52
 dependencies:
   - TASK-159
@@ -57,3 +57,14 @@ ordinal: 160000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 ObsidianEditorHost に viewportBottom（.status-bar の上端・無ければ innerHeight）を足し、候補一覧の下端がステータスバーに重ならなくなった。単体 2 件・実機 場面 7（差し込みの中）・場面 8（外）で、一番下まで送った最後の項目が本物のマウスで押して選べることを確かめた。include 系 11 spec が通る。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:20・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット 33f9031（署名 Co-Authored-By: Claude Opus 5.5 を確認。dist・main.js・manifest.json・deploy script は含まない）。src/obsidian/editor-host.ts（viewportBottom）と tests/unit/editor-host.test.ts（16 件合格・一件で動かした）。
+- 壊して確かめ（単体のみ）: `.status-bar` の検索を外すと、「ステータスバーがあれば、その上端」の単体が落ちた。元に戻し、差分 0 行。
+- 実機 spec（場面 7・8）は読むだけ。一覧を一番下まで送り、最後の項目の中心が項目自身になり、本物のマウスで押して一覧が閉じる、の構造。実装メモの記録（6 passing）を確認。
+- 注意: 場面 7 の操作の行は TASK-159 の不合格（会議の挿入が出ない行）と同じ。TASK-159 を直すときは、場面 7 の行に合わせて本 task の場面 7 の記述も見直す。
+- まとめ: AC#1・#2 を満たす。
