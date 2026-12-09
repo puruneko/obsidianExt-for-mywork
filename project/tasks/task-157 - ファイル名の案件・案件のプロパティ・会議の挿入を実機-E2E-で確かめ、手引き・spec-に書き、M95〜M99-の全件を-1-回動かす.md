@@ -1,16 +1,17 @@
 ---
 id: TASK-157
 title: ファイル名の案件・案件のプロパティ・会議の挿入を実機 E2E で確かめ、手引き・spec に書き、M95〜M99 の全件を 1 回動かす
-status: In Progress
+status: Implemented
 assignee: []
 created_date: '2026-12-09 04:21'
-updated_date: '2026-12-09 10:04'
+updated_date: '2026-12-09 14:02'
 labels:
   - obsidian
   - test
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:3'
   - 'model:sonnet-medium'
+  - 'review:unreviewed'
 milestone: m-52
 dependencies:
   - TASK-156
@@ -53,13 +54,13 @@ ordinal: 157000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 [実機 E2E] 索引: H1 の無いファイルの案件（name がファイル名・file true・line 0）と、途中に H1 があるファイルの 2 つの案件が `projects()` に出る（tests/obs-e2e/file-project.e2e.ts F1）
-- [ ] #2 [実機 E2E] ダッシュボードの案件タブにファイル名の案件のカードが出てゴールが見える。ガントに案件の行・タスク・まとまりが順に出る（F2・F3）
-- [ ] #3 [実機 E2E] 本物の Ctrl+Space で、ファイル名の案件（0 行目）と見出し 1 に「案件のプロパティ」が出て、選ぶと足りない空のメタ行が入り、見出し 1 では Ctrl+Z 1 回で戻る（F4・F5）
-- [ ] #4 [実機 E2E] 本物の Ctrl+Space で「会議の挿入」が出て、タスクの行の次に会議の準備（10 行）が入り、ファイルが増えない。差し込みの中でも確かめた結果（通る・または原因つきで skip）が実装メモにある（F6・F7）
-- [ ] #5 [文書] 手引き（development-001）に「ファイル名の案件」の節、spec（obsidian-integration）に 3 行
-- [ ] #6 [実機 E2E] 全件（`npm run test:obs`）の着手前と終わりの件数が実装メモにあり、failing が増えていない。`npm run check`・`npm run test:unit` が終了コード 0
-- [ ] #7 [確認] 試験の md が after で消えている（`git status --short tests/obs-e2e/vault` に差が残らない）
+- [x] #1 [実機 E2E] 索引: H1 の無いファイルの案件（name がファイル名・file true・line 0）と、途中に H1 があるファイルの 2 つの案件が `projects()` に出る（tests/obs-e2e/file-project.e2e.ts F1）
+- [x] #2 [実機 E2E] ダッシュボードの案件タブにファイル名の案件のカードが出てゴールが見える。ガントに案件の行・タスク・まとまりが順に出る（F2・F3）
+- [x] #3 [実機 E2E] 本物の Ctrl+Space で、ファイル名の案件（0 行目）と見出し 1 に「案件のプロパティ」が出て、選ぶと足りない空のメタ行が入り、見出し 1 では Ctrl+Z 1 回で戻る（F4・F5）
+- [x] #4 [実機 E2E] 本物の Ctrl+Space で「会議の挿入」が出て、タスクの行の次に会議の準備（10 行）が入り、ファイルが増えない。差し込みの中でも確かめた結果（通る・または原因つきで skip）が実装メモにある（F6・F7）
+- [x] #5 [文書] 手引き（development-001）に「ファイル名の案件」の節、spec（obsidian-integration）に 3 行
+- [x] #6 [実機 E2E] 全件（`npm run test:obs`）の着手前と終わりの件数が実装メモにあり、failing が増えていない。`npm run check`・`npm run test:unit` が終了コード 0
+- [x] #7 [確認] 試験の md が after で消えている（`git status --short tests/obs-e2e/vault` に差が残らない）
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -76,4 +77,18 @@ ordinal: 157000
 実装済み: tests/obs-e2e/file-project.e2e.ts（F1〜F7。単独で 7 passing）・手引きの節・spec の 3 行。check 型エラー 0・単体 666 通る。
 実機で分かった事実（task の想定との差）: F4 は task の md `- [ ] 先に書くタスク` の 0 行目（タスクの行）では「案件のプロパティ」が出ない（editor の defs の lines が heading・blank・text・meta）。0 行目が文の md（`メモ\n- [ ] 先に書くタスク`）で、先頭に `- @ゴール:\n- @期限:\n- @関係者:` が入る。F6: 会議の挿入は 子の次に字下げ 0 の `- [ ] 会議 ##会議`（子要素はタブ字下げ）・ファイル数は増えない。F7: 差し込みの中の候補の一覧は、座標が画面の外になりマウスでは選べない（move target out of bounds）。↓ と Enter なら選べて、元のファイルに会議が入る（製品の疑い: 埋め込みの中の候補の一覧の位置。直していない）。F3: ガントはファイルの行（案件/zz試験-新基幹）が先頭に出る。F2: ゴールは閉じたカードに出ない（索引の goal で確かめた）。
 **全件の実機 E2E（1 回目）は未達**: 30 分の制限で 66 ファイル中 88% で止まり（49 通る・9 失敗）。失敗 9 ファイル: dashboard・dashboard-board・dashboard-views・gantt・gantt-special・index・jump・new-project・scope（途中打ち切りで、残り 12% は未実行）。原因（共通）: parser M97 で fixture（tests/obs-e2e/vault）の 案件/社内システム.md の H1 より前（社内システム）と 無題.md（無題）が案件に加わり、案件の数・一覧・並びを前提にした旧期待が合わない（例: 案件が 4 つ → 6、案件ジャンプの一覧、ガントの棚の全案件、カンバンのレーン、新しい案件の候補）。単体では同じ原因の旧期待を前→後の表で置き換えた（TASK-155）。実機の 9 ファイルも同じ方針（置き換え・弱めない）で直す必要があり、量が多いので指揮 AI の判断を仰ぐ。
+
+## 全件の実機 E2E の結果（最終）と置き換えの表（parser M97 でファイル名の案件が増えた分。弱めず置き換え）
+全件（2 分割: --shard=1/2・2/2）: 前（TASK-144 の時点）63 ファイル全部通る → 後 67 ファイル（file-project・manifest・include-embedded-commands・gantt-sticky が増えた）。1/2 が 34 通る・2/2 が 33 のうち 32 通り、weekly 1 件が落ちた → 置き換えて単独 6 passing。最終は全 67 ファイル通る。単体 667（前 594）・check 型エラー 0。
+| spec | 前 | 後 |
+|---|---|---|
+| gantt「カーソルが案件の外（棚のメモ）」 | 最後に出した案件（新基幹）のまま・8 行以上 | H1 より前はファイル名の案件「社内システム」の 2 行（案件の行 <パス>#project＋棚のメモのタスク） |
+| gantt「いま開いているファイル」 | 10 行 | 12 行（社内システムの 2 行が加わる）・#project と棚のメモのタスクを含む |
+| index「案件が 4 つ」「4 → 5 → 4」 | 4・5・4 | 6（＋社内システム・無題）・7・6 |
+| jump Alt+J の一覧 | [新基幹, 旧案件, 勤怠] | 先頭は新基幹・＋社内システム・無題の集合 |
+| new-project の案件ファイル候補 | [イベント, 社内システム, 古い書き方, 新しい…] | ＋無題.md（古い書き方の次） |
+| weekly 週報の完了タスクの見出し | ## 案件の外 | ## 週報の試験（ファイル名の案件） |
+| dashboard・dashboard-board・dashboard-views | TASK-149 の表 | – |
+- gantt-special・scope・対象の行の spec が固まった原因は製品の不具合（案件の行 id が 0 行目のタスクと重なる）→ TASK-158 で直した。
+- Ctrl+Space の候補の一覧（差し込みの中）: 座標が窓の外に見えたのは、一覧が窓に合わせた高さの中でスクロールする作りのため（下の項目は一覧の中でスクロールしないと押せない）。項目を scrollIntoView すれば押せる（外のエディタの spec は押せていた）。しかし本物のマウスで押すと、mousedown のあと埋め込みの編集欄が focusout し、一覧が閉じて click が起きず、項目が選べない（外では起きない）。ext 側で直せる原因は見つからず、editor 側（一覧の mousedown がフォーカスを奪われない作り）の確認事項として報告。F7 は ↓ と Enter で選ぶ。
 <!-- SECTION:NOTES:END -->

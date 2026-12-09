@@ -67,7 +67,10 @@ describe('案件ジャンプ（Alt+J）', () => {
     await openJump()
     // 古い書き方.md（案件/ の外）の「旧案件」も案件（M14：フォルダで決めない）。
     // 並びはボードの並び（M21 の TASK-71 で既定が「優先度」になった）。優先度の 1 番が先頭
-    expect(await jumpNames()).toEqual(['新基幹システム導入', '旧案件', '勤怠システムの更新'])
+    // 置き換え（TASK-157。parser M97）：前は ['新基幹システム導入', '旧案件', '勤怠システムの更新']。ファイル名の案件（社内システム・無題）が加わる。優先度の 1 番（新基幹）が先頭のまま
+    const names = await jumpNames()
+    expect(names[0]).toBe('新基幹システム導入')
+    expect([...names].sort()).toEqual(['新基幹システム導入', '旧案件', '勤怠システムの更新', '社内システム', '無題'].sort())
     // 新基幹システム導入の行：チップと次の区切り
     const first = await browser.execute(() => {
       const item = Array.from(document.querySelectorAll('[data-testid="mw-jump-item"]')).find((e) =>

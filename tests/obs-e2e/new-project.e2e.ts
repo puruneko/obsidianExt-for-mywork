@@ -199,7 +199,8 @@ describe('新しい案件を作成', () => {
   it('次に開いた画面の案件ファイルの候補は、今のファイル（イベント）→ 最近使ったファイル（社内システム）→ 残りの案件ファイル（パスの順）→ 新しい案件ファイル…', async () => {
     await runCommand('mywork:new-project')
     await waitFor('mw-np-name')
-    expect(await shelfOptions()).toEqual(['案件/イベント.md', SHELF, '古い書き方.md', '新しい案件ファイル…'])
+    // 置き換え（TASK-157。parser M97）：前は [イベント, 社内システム, 古い書き方, 新しい案件ファイル…] → 今は 無題.md（H1 のないファイル＝ファイル名の案件）が残りの案件ファイル（パスの順）に加わる
+    expect(await shelfOptions()).toEqual(['案件/イベント.md', SHELF, '古い書き方.md', '無題.md', '新しい案件ファイル…'])
     await browser.keys(['Escape'])
     await waitClosed()
   })

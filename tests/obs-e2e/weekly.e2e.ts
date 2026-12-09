@@ -78,7 +78,8 @@ describe('週次タブと週報を書き出す', () => {
     const t = await today()
     monday = mondayOf(t)
     const [, m, d] = t.split('-')
-    report = `## 案件の外\n- 週報の試験タスク（${Number(m)}/${Number(d)}）\n`
+    // 置き換え（TASK-157。parser M97）：H1 のない 週報の試験.md はファイル名が案件になるので、完了したタスクは「## 案件の外」でなく「## 週報の試験」（案件名）の下に出る。前: `## 案件の外` → 後: `## 週報の試験`
+    report = `## 週報の試験\n- 週報の試験タスク（${Number(m)}/${Number(d)}）\n`
     // 今日完了したタスク 1 つ（案件の外）と、区切りのない案件（わからない つき）
     await writeVaultFile(DONE_FILE, `- [x] 週報の試験タスク\n  - @DONE: ${t}\n`)
     await writeVaultFile(PROJECT, '# 週次試験案件\n## タスク\n- [ ] 週次のタスク\n  - わからない：週次の疑問\n')

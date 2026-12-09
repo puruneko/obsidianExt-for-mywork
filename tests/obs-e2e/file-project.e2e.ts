@@ -85,6 +85,8 @@ async function chooseSuggest(label: string): Promise<void> {
   if (!labels.some((l) => l.includes(label))) throw new Error(`候補に「${label}」がない（今: ${JSON.stringify(labels)}）`)
   const p = await browser.execute((t: string) => {
     const el = (window as unknown as MwWin).mwqa('[data-testid="mw-suggest-item"]').find((e) => (e.textContent ?? '').includes(t)) as HTMLElement
+    // 一覧は窓に合わせた高さの中でスクロールする（候補が窓の下に出ると、下の項目は一覧の中でスクロールしないと押せない）。先に項目を見える所へ出す
+    el.scrollIntoView({ block: 'nearest' })
     const r = el.getBoundingClientRect()
     return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
   }, label)
@@ -234,7 +236,8 @@ describe('ファイル名の案件・案件のプロパティ・会議の挿入�
     })
     await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move(p).down().up().perform()
     await browser.keys(['End'])
-    // 差し込みの中の候補の一覧は、座標が画面の外になる（本物のマウスで動かせない）ので、↓ と Enter で選ぶ
+    // 差し込みの中の候補を本物のマウスで押すと、mousedown のあとに中の編集欄がフォーカスを失い（focusout）、一覧が閉じて click が起きない（実機で確かめた。
+    // 外のエディタでは起きない。editor 側の確認事項として報告）。ここは ↓ と Enter で選ぶ（会議の挿入が元のファイルに入ることの確かめ）
     await chooseSuggestByKeys('会議の挿入')
     await waitFor(async () => ((await readVaultFile(SRC)) ?? '').includes('##会議'), `元のファイルに会議が入らない（元: ${JSON.stringify(await readVaultFile(SRC))}）`)
     const src = (await readVaultFile(SRC)) as string

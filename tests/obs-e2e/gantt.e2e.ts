@@ -254,12 +254,17 @@ describe('ガント', () => {
     await closeGantt()
   })
 
-  it('カーソルが案件の外（棚のメモ）なら、最後に出した案件のまま出る', async () => {
+  // 置き換え（TASK-157。parser M97）：前は「カーソルが案件の外（棚のメモ）なら、最後に出した案件（新基幹システム導入）のまま」（8 行以上・設計フェーズが出る）。
+  // 今は、H1 より前の棚のメモは、ファイル名の案件「社内システム」に属するので、カーソルがそこにあれば、その案件（案件の行＋棚のメモのタスク）が出る
+  it('カーソルが H1 より前（棚のメモ）なら、ファイル名の案件「社内システム」の行（案件の行と棚のメモのタスク）が出る。新基幹システム導入の行は出ない', async () => {
     await open(SHELF)
     await cursorTo('棚のメモのタスク')
     await openGantt()
-    await waitRows(8)
-    expect(await rowIds()).toContain(await idOf(SHELF, '設計フェーズ'))
+    await waitRows(2)
+    const ids = await rowIds()
+    // 案件の行の id は <パス>#project（0 行目がタスクのファイルでも、タスクの行 id と重ならない。TASK-157）
+    expect(ids).toEqual([`${SHELF}#project`, await idOf(SHELF, '棚のメモのタスク')])
+    expect(ids).not.toContain(await idOf(SHELF, '設計フェーズ'))
     await closeGantt()
   })
 
@@ -298,9 +303,11 @@ describe('ガント', () => {
       ;(root.querySelector('[data-testid="mw-scope-item"][data-id="file"]') as HTMLElement).click()
       return null
     })
-    // 案件 2 つ（新基幹システム導入・勤怠システムの更新）＋ 7 ＋ 1 行
-    await browser.waitUntil(async () => (await rowIds()).length === 10, { timeout: 5000, interval: 100, timeoutMsg: '棚の全案件にならない' })
+    // 置き換え（TASK-157。parser M97）：前は 案件 2 つ（新基幹システム導入・勤怠システムの更新）＋ 7 ＋ 1 行 = 10 行 → 今は、ファイル名の案件「社内システム」（案件の行＋棚のメモのタスク）の 2 行が加わり 12 行
+    await browser.waitUntil(async () => (await rowIds()).length === 12, { timeout: 5000, interval: 100, timeoutMsg: '棚の全案件にならない' })
     const ids = await rowIds()
+    expect(ids).toContain(`${SHELF}#project`)
+    expect(ids).toContain(await idOf(SHELF, '棚のメモのタスク'))
     expect(ids).toContain(await idOf(SHELF, '# 新基幹システム導入'))
     expect(ids).toContain(await idOf(SHELF, '# 勤怠システムの更新'))
     expect(ids).not.toContain(await idOf(SHELF, '# 古い案件'))
