@@ -1,17 +1,17 @@
 ---
 id: TASK-157
 title: ファイル名の案件・案件のプロパティ・会議の挿入を実機 E2E で確かめ、手引き・spec に書き、M95〜M99 の全件を 1 回動かす
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:21'
-updated_date: '2026-12-09 14:02'
+updated_date: '2026-12-09 14:07'
 labels:
   - obsidian
   - test
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:3'
   - 'model:sonnet-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-52
 dependencies:
   - TASK-156
@@ -92,3 +92,14 @@ ordinal: 157000
 - gantt-special・scope・対象の行の spec が固まった原因は製品の不具合（案件の行 id が 0 行目のタスクと重なる）→ TASK-158 で直した。
 - Ctrl+Space の候補の一覧（差し込みの中）: 座標が窓の外に見えたのは、一覧が窓に合わせた高さの中でスクロールする作りのため（下の項目は一覧の中でスクロールしないと押せない）。項目を scrollIntoView すれば押せる（外のエディタの spec は押せていた）。しかし本物のマウスで押すと、mousedown のあと埋め込みの編集欄が focusout し、一覧が閉じて click が起きず、項目が選べない（外では起きない）。ext 側で直せる原因は見つからず、editor 側（一覧の mousedown がフォーカスを奪われない作り）の確認事項として報告。F7 は ↓ と Enter で選ぶ。
 <!-- SECTION:NOTES:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし。記録の指摘 1 件・任意）
+- 見たもの: コミット 9bd3fa9・7a0d484（署名 Co-Authored-By: Claude Opus 5.5 を確認）。実機 spec（file-project・gantt・index・jump・new-project・weekly）は読むだけ。置き換えで expect の数は増えている（gantt 29→32・index 2→3・jump 10→11）＝弱めていない。前→後の表は実装メモにあり、parser M97 による件数の変化（4→6 など）として説明がある。
+- 静的: 手引き（doc-21）に「ファイル名の案件」の節 2 件・spec に 3 行（AC#5）。tests/obs-e2e/vault に差分は無い（AC#7）。`npm run test:unit` 667 件合格（今回確認）・`npm run check` 0。
+- 記録の指摘（任意。合否には数えない）: Final Summary の見出しが無い。実装担当が追記するとよい。
+- 直していない指摘（候補一覧の mousedown は editor 側で対応中）は、合否に数えていない。
+- まとめ: AC#1〜#4・#6 は実装メモの記録と読んだ範囲で対応。AC#5・#7 を確認。
