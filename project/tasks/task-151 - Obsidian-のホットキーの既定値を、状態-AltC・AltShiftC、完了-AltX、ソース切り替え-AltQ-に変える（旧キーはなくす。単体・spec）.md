@@ -3,16 +3,16 @@ id: TASK-151
 title: >-
   Obsidian のホットキーの既定値を、状態 Alt+C・Alt+Shift+C、完了 Alt+X、ソース切り替え Alt+Q
   に変える（旧キーはなくす。単体・spec）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:20'
-updated_date: '2026-12-09 09:04'
+updated_date: '2026-12-09 14:07'
 labels:
   - obsidian
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:2'
   - 'model:haiku-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-50
 dependencies: []
 references:
@@ -60,7 +60,7 @@ ordinal: 151000
 - [x] #2 [単体] `nestedBindings()` のキーが `state-next: Alt-c`・`state-prev: Alt-Shift-c`・`cycle-check: Alt-x`（`nested-keys.test.ts`）。`toggle-source-mode` は含まれない（今のまま）。同じキーが 2 つの割り当てにならない
 - [x] #3 [単体] `COMMAND_DEFS` の全 hotkey の `hotkeyId` に重複が無い（新しい単体）。`registerCommands` で `cycle-check` の `hotkeys` が `[{ modifiers: ['Alt'], key: 'x' }]`
 - [x] #4 [文書] spec（obsidian-integration）の 71・72・75 行が新しいキーで、変更の日がある。履歴の文は変わっていない
-- [ ] #5 [静的] `npm run check`・`npm run test:unit` が終了コード 0。`grep -n "alt('s'\|alt('q'\|key: 'q' }" src/bridge/commands.ts` が `toggle-source-mode` の Alt+Q 1 件だけ（`alt('q')` が `toggle-source-mode` の行に 1 回）
+- [x] #5 [静的] `npm run check`・`npm run test:unit` が終了コード 0。`grep -n "alt('s'\|alt('q'\|key: 'q' }" src/bridge/commands.ts` が `toggle-source-mode` の Alt+Q 1 件だけ（`alt('q')` が `toggle-source-mode` の行に 1 回）
 - [x] #6 [確認] 実装メモに、置き換えた既存のテストの 前 → 後の表がある
 <!-- AC:END -->
 
@@ -97,3 +97,12 @@ ordinal: 151000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 COMMAND_DEFS を state-next Alt+C・state-prev Alt+Shift+C・cycle-check Alt+X・toggle-source-mode Alt+Q（scope editor）に変え、コメント・単体・spec のキーの表を置き換えた。キーの重複がない単体を 1 件足した。commands・nested-keys の単体は 20 件通る。全体の check・単体の失敗は parser dist 更新の影響（M99 で直す）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット eea2f98（署名 Co-Authored-By: Claude Opus 5.5 を確認）。単体 commands 14 件・nested-keys 6 件を一件ずつ動かし合格。`npm run check` 終了 0、`npm run test:unit` 667 件合格。重複の確かめ（hotkeyId）のテストあり。
+- 静的: `alt('q')` は toggle-source-mode の 1 行だけ（AC#5 を満たすので、チェックを付けた）。spec（obsidian-integration）の 71・72・75 行は新しいキーで、変更の日（2026-12-09）の記載あり。
+- まとめ: AC#1〜#6 を満たす。前後の表が実装メモにある。
