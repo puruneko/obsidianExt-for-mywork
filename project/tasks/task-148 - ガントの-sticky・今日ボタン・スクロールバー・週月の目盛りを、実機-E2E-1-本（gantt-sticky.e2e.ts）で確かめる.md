@@ -1,15 +1,17 @@
 ---
 id: TASK-148
 title: ガントの sticky・今日ボタン・スクロールバー・週月の目盛りを、実機 E2E 1 本（gantt-sticky.e2e.ts）で確かめる
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-09 04:20'
+updated_date: '2026-12-09 10:16'
 labels:
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:5'
   - obsidianExt
   - test
   - 'model:sonnet-medium'
+  - 'review:unreviewed'
 milestone: m-49
 dependencies:
   - TASK-147
@@ -59,9 +61,32 @@ ordinal: 148000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 実機 E2E: 案件・セクションが見出しの直下に重なって止まり（案件が直下・セクションが 1 行下。±1px）、次のセクションで押し上げられる。背景は不透明。タスク行は止まらない
-- [ ] #2 実機 E2E: 「今日」のボタンがあり、遠くへ動かして押すと今日の線が見えている幅の中央（±1 マス）に戻る。縦は変わらない
-- [ ] #3 実機 E2E: Ctrl＋ホイールで縮めると 2 段目が週 → 月に変わり、上の段が年。3px で止まり、広げると日に戻る。奪われる場合は実装メモに理由を書き、確認手順 204 に回す
-- [ ] #4 実機 E2E: .gantt-body の pointerdown のあと右端へ動かしても範囲が変わらず、pointerup のあとに 1 回だけ足される
-- [ ] #5 実機 E2E: gantt-section.e2e.ts・gantt-wheel.e2e.ts が変更なしで通る。gantt-sticky.e2e.ts が単独で 0 failing
+- [x] #1 実機 E2E: 案件・セクションが見出しの直下に重なって止まり（案件が直下・セクションが 1 行下。±1px）、次のセクションで押し上げられる。背景は不透明。タスク行は止まらない
+- [x] #2 実機 E2E: 「今日」のボタンがあり、遠くへ動かして押すと今日の線が見えている幅の中央（±1 マス）に戻る。縦は変わらない
+- [x] #3 実機 E2E: Ctrl＋ホイールで縮めると 2 段目が週 → 月に変わり、上の段が年。3px で止まり、広げると日に戻る。奪われる場合は実装メモに理由を書き、確認手順 204 に回す
+- [x] #4 実機 E2E: .gantt-body の pointerdown のあと右端へ動かしても範囲が変わらず、pointerup のあとに 1 回だけ足される
+- [x] #5 実機 E2E: gantt-section.e2e.ts・gantt-wheel.e2e.ts が変更なしで通る。gantt-sticky.e2e.ts が単独で 0 failing
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 90 分（開始 19:13）
+1. gantt-sticky.e2e.ts（sticky・今日・日週月・読み足し）→ 2. 単独 → 3. gantt-section・gantt-wheel の回帰
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: ganttchart dist に gantt-sticky-head・gantt-today-button がある。build は TASK-149 の最初の test:obs で済み（main.js は src より新しい）。wdio は 1 つずつ（npx wdio run --spec の形で通した）。
+実機: gantt-sticky.e2e.ts 単独で 8 passing（AC1〜AC9。AC2・AC5〜6・AC8 は計測の直し 1〜2 回）・gantt-section 8 passing・gantt-wheel 5 passing（どちらも変更なし）。
+実機で分かったこと（task との差）: (1) Electron は getWindowSize 未対応なので窓の大きさは変えず、各セクションのタスクを 20 個にして縦にスクロールできるようにした。(2) 今日ボタンの「中央」は、ツリーの右端〜入れ物の右端の中央（時間の軸の見えている幅）で測る（.gantt-body の中央ではない）。(3) 読み足しは、足されるとき左を捨てるので、セル数でなく末尾の日が先へ進むことで見た（pointerdown 中は範囲が同じ・pointerup のあとに増える）。(4) Ctrl＋ホイールは Obsidian に奪われず、日 30px → 週 → 月（5px）に縮み、3px 以上で止まり、広げると日に戻る（確認手順 204 に回す必要なし）。(5) 週のセルを押すと「ハイライト：12/7（月）の週」が出て、もう一度押すと「ハイライト：なし」に戻る。
+- 製品の不具合は見つからなかった。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+tests/obs-e2e/gantt-sticky.e2e.ts（8 場面）を足し、sticky（案件・セクションが見出しの直下に止まり・押し上げられ・背景が不透明・タスク行は止まらない）・今日ボタン・Ctrl＋ホイールの日週月・週のセル・スクロールバーの読み足しの停止を本物の Obsidian で確かめた。単独で 8 passing。gantt-section・gantt-wheel は変更なしで通る。
+<!-- SECTION:FINAL_SUMMARY:END -->
