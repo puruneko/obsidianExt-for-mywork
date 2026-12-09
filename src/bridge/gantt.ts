@@ -224,7 +224,8 @@ export function withFileRows(rows: GanttRow[]): GanttRow[] {
   // id が <パス>#<行> の形でない行（今は作られない）は、ファイルの行の外に、最後にそのまま足す
   const other: GanttRow[] = []
   for (const r of rows) {
-    const path = parseTaskKey(r.id)?.path
+    // ファイル名の案件の案件の行の id（<パス>#project）も、そのファイルの行に入れる
+    const path = parseTaskKey(r.id)?.path ?? (r.id.endsWith('#project') ? r.id.slice(0, -'#project'.length) : undefined)
     if (path === undefined) {
       other.push(r)
       continue
@@ -264,7 +265,9 @@ function projectsRows(index: VaultIndex, projects: readonly ProjectNode[], keys:
   const out: GanttRow[] = []
   for (const p of projects) {
     if (p.closed && !includeClosed) continue
-    const id = taskKey(p.path, p.line)
+    // ファイル名の案件（H1 のないファイル）の案件の行は 0 行目だが、0 行目がタスクだと、そのタスクの行 id（<パス>#0）と重なる。
+    // 行 id が重なると、ガントの描画（キーつきの each）が止まらなくなる（実機で確かめた）ので、別の形にする
+    const id = p.file ? `${p.path}#project` : taskKey(p.path, p.line)
     // 案件の @想定期間（見出し 1 のメタ行）。なければ null（ganttchart が配下の最小〜最大から作る）
     const projDoc = index.doc(p.path)
     const plan = spanOf(timeOf((projDoc ? projectHead(projDoc, p)?.props : undefined) ?? {}, 'plan'))

@@ -425,6 +425,14 @@ describe('ファイル名の案件（H1 のないファイル。TASK-155）', ()
     expect(rows[0]).toMatchObject({ kind: 'group', isProject: true, title: '新基幹', plan: null, due: { type: 'date', date: '2026-12-31' } })
   })
 
+  it('TASK-157：0 行目がタスクのファイル名の案件でも、行 id が重ならない（案件の行は <パス>#project・タスクは <パス>#0）', () => {
+    const idx = build({ '無題.md': '- [ ] 最初のタスク\n- [ ] 二つ目\n' })
+    const rows = all(idx)
+    const ids = rows.map((r) => r.id)
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(rows.map((r) => [r.title, r.id])).toEqual([['無題', '無題.md#project'], ['最初のタスク', '無題.md#0'], ['二つ目', '無題.md#1']])
+  })
+
   it('AC3：0 行目が見出し 2 のファイルでも、その見出しの行が出る（h.line >= p.line）', () => {
     const idx = build({ '案件/設計だけ.md': '## 設計\n- [ ] 構成\n' })
     expect(all(idx).map((r) => [r.title, r.depth])).toEqual([['設計だけ', 0], ['設計', 1], ['構成', 2]])
