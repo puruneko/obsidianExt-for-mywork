@@ -1,15 +1,16 @@
 ---
 id: TASK-159
 title: 埋め込みの Ctrl+Space の候補一覧を本物のマウスで選べることを実機 E2E で確かめる（editor TASK-140 の後）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 14:08'
-updated_date: '2026-12-09 14:22'
+updated_date: '2026-12-09 14:23'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:2'
   - 'model:sonnet-low'
   - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-52
 dependencies:
   - TASK-158
@@ -75,3 +76,11 @@ include-embedded-commands.e2e.ts に場面 7（本物のマウスで埋め込み
 - どうなれば OK: 上の直しで場面 7 が実機で通り、実装メモの記述が実際の場面に合う。
 
 - まとめ: AC#2（既存の 11 spec の記録）は、実装メモの記録で確認。AC#1 は上の必須を直すまで満たさない。
+
+### レビュー-002（2026-12-09 再レビュー・e11c3c3）
+
+- 判定: 合格（レビュー-001 の必須は直った）
+- 見たもの: コミット e11c3c3（署名 Co-Authored-By: Claude Opus 5.5 を確認。dist・main.js・manifest.json・deploy script は含まない）。tests/obs-e2e/include-embedded-commands.e2e.ts の場面 7・8（読むだけ。実機は再実行していない）。
+- 直った点: 場面 7 は差し込みの中のリストの行（`- 普通の文`）で Ctrl+Space し、最後の項目のラベルが「会議の挿入」であることを確かめる（`expect(p.label).toContain('会議の挿入')`）。押したあと、差し込み元に `- [ ] 会議 ##会議` が入り、範囲の外（`# 後ろ` 以降）は変わらないことを確かめる。場面 8 も、空の行で同じラベルの確かめをしている。
+- 実機の記録: 実装メモの差し戻しの対応に、include-embedded-commands 7 passing・include 系 11 ファイル 1 回通る、とある。
+- まとめ: レビュー-001 の必須を満たした。AC#1・#2 を満たす。
