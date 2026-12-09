@@ -1,17 +1,17 @@
 ---
 id: TASK-149
 title: ダッシュボードの実機 E2E を、優先度のレーン・ファイル行なしに置き換える（弱めない）
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:20'
-updated_date: '2026-12-09 10:13'
+updated_date: '2026-12-09 14:07'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
   - obsidianExt
   - test
   - 'model:sonnet-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-49
 dependencies:
   - TASK-147
@@ -107,3 +107,12 @@ ordinal: 149000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 dashboard の実機 E2E 3 本を、緊急度のレーン→優先度のレーン・ファイルの行の廃止・ファイル名の案件（parser M97）に置き換え、dashboard-views は 11 → 13 passing（⑨b・⑨c を足した）。3 本とも 1 本ずつ通る。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット 47891d7（署名 Co-Authored-By: Claude Opus 5.5 を確認）。tests/obs-e2e/dashboard-views.e2e.ts（⑤〜⑨・⑨b・⑨c）と dashboard-board.e2e.ts 場面 5 を読んだ。実機は読むだけで再実行していない。
+- 静的: 緊急度のレーンを見ている場所は、コメントの 1 件だけ（有効な確かめは 0 件）。前後の表が実装メモにあり、確かめの数は減っていない（置き換え）。
+- まとめ: AC#1〜#4 を満たす（実機の結果は実装メモの記録）。
