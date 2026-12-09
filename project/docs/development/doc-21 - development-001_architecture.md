@@ -218,6 +218,13 @@ export class ObsidianEditorHost implements EditorHost {
 // 時刻の形（2026-11-11 に足した）：Clock は上のとおり日付つき。ビューの props の now は時刻だけ（CalendarProps・GanttProps の now は 'HH:MM'。clock.now.slice(11, 16) を渡す）。today はどれも 'YYYY-MM-DD'。
 ```
 
+#### 埋め込みエディタでのコマンドの作用先（2026-12-09。M94・M96。`obsidian/embedded-editor.ts`・`embedded-commands.ts`）
+
+- 原因：Obsidian のエディタのコマンド（`editor:toggle-checklist-status` ＝ 既定の Ctrl+L など）は `workspace.activeEditor`（外のメモの葉）に作用する。差し込みの中は Obsidian の埋め込みエディタで、`guardActiveEditor`（M94）が埋め込みに `activeEditor` を取らせないので、中にフォーカスがあっても外が相手になっていた。
+- 採った案：`app.commands.executeCommand` を差し替える（`installEmbeddedCommandRouter`）。押された時点の `document.activeElement` が埋め込みの中なら、`editorCheckCallback`／`editorCallback` を中の Editor と editMode で呼ぶ（`createEmbeddedEditor` が `rememberEmbeddedTarget` で相手を覚える）。`mywork:` のコマンド（すでに `commandTarget` で中を相手にする）・エディタのコマンドでないもの・外のフォーカスは元のまま。中で使えない（`checking` が false の）コマンドは外へ回さない。
+- 採らなかった案 A：中にフォーカスがあるあいだ `activeEditor` を中にする（ガントを外す）。コマンドは中に効くが、`getActiveFile()` が差し込み元のファイルになり、コマンド・ジャンプ・保存が元のファイルへ向く（M94 でガードを入れた理由）。
+- 既知の制限：(1) 自前の中のエディタ（埋め込みでないフォールバック）には効かない（Obsidian のコマンドを受けない作り。キーは `nestedKeymap`）。(2) コマンドパレット（Ctrl+P）から選んだときはフォーカスが入力欄なので外が相手（ホットキーだけが対象）。
+
 ### 3.6 ics/（純粋）
 
 ```ts
