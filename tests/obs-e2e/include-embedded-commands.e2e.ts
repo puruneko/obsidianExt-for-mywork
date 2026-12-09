@@ -1,6 +1,6 @@
 import { browser, expect } from '@wdio/globals'
 import { deleteVaultFile, readVaultFile, writeVaultFile } from './helpers/obsidian-helpers'
-import { installShadowQuery } from './helpers/shadow-query'
+import { installShadowQuery, type MwWin } from './helpers/shadow-query'
 
 // 差し込みの中（埋め込みエディタ）にフォーカスがあるとき、ホットキー（Ctrl+L）で動く Obsidian のエディタのコマンドが、外のメモでなく中に効くことを実機で確かめる（M96・TASK-154）。
 // 入口は利用者の操作（枠の中の行を本物のマウスで押す・本物のキー）。試験の md は spec だけの名前で、after で消す。
@@ -158,6 +158,26 @@ describe('差し込みの中のホットキーのコマンド（M96・TASK-154�
     await clickInner('普通の文')
     await browser.keys(['Control', 'l'])
     await waitFor(async () => sourceHas('- 普通の文'), `Ctrl+L（リスト化）で差し込み元が変わらない（元: ${JSON.stringify(await readVaultFile(SOURCE))}）`)
+    expect(await outerText()).toBe(MEMO_TEXT)
+    expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
+  })
+
+  it('場面 7（TASK-159）：[操作] 中の行で Ctrl+Space → 候補の「会議の挿入」を本物のマウス（要素へ移動して押す）で選ぶ [結果] 差し込み元に会議が入る。外のメモは変わらない', async () => {
+    await outerCursor(2, false)
+    await clickInner('普通の文')
+    await browser.keys(['Control', ' '])
+    const labels = async () =>
+      browser.execute(() => ((window as unknown as MwWin).mwqa('[data-testid="mw-suggest-item"]')).map((e) => (e.textContent ?? '').trim()))
+    await waitFor(async () => (await labels()).length > 0, 'Ctrl+Space で候補が出ない')
+    // 一覧は窓に合わせた高さの中でスクロールする。窓の下にはステータスバーがあり、一覧の下端はその下に隠れる。項目を一覧の中ほどへスクロールしてから、本物のマウスで要素へ移動して押す
+    const p = await browser.execute(() => {
+      const el = (window as unknown as MwWin).mwqa('[data-testid="mw-suggest-item"]').find((e) => (e.textContent ?? '').includes('会議の挿入')) as HTMLElement
+      el.scrollIntoView({ block: 'center' })
+      const r = el.getBoundingClientRect()
+      return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
+    })
+    await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move(p).down().up().perform()
+    await waitFor(async () => ((await readVaultFile(SOURCE)) ?? '').includes('##会議'), `本物のマウスで選んでも会議が入らない（元: ${JSON.stringify(await readVaultFile(SOURCE))}）`)
     expect(await outerText()).toBe(MEMO_TEXT)
     expect(await readVaultFile(MEMO)).toBe(MEMO_TEXT)
   })

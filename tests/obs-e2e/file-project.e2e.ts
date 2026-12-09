@@ -86,7 +86,7 @@ async function chooseSuggest(label: string): Promise<void> {
   const p = await browser.execute((t: string) => {
     const el = (window as unknown as MwWin).mwqa('[data-testid="mw-suggest-item"]').find((e) => (e.textContent ?? '').includes(t)) as HTMLElement
     // 一覧は窓に合わせた高さの中でスクロールする（候補が窓の下に出ると、下の項目は一覧の中でスクロールしないと押せない）。先に項目を見える所へ出す
-    el.scrollIntoView({ block: 'nearest' })
+    el.scrollIntoView({ block: 'center' }) // 窓の下端のステータスバーの下に隠れない位置（一覧の中ほど）へ
     const r = el.getBoundingClientRect()
     return { x: Math.round(r.left + r.width / 2), y: Math.round(r.top + r.height / 2) }
   }, label)
@@ -236,8 +236,7 @@ describe('ファイル名の案件・案件のプロパティ・会議の挿入�
     })
     await browser.action('pointer', { parameters: { pointerType: 'mouse' } }).move(p).down().up().perform()
     await browser.keys(['End'])
-    // 差し込みの中の候補を本物のマウスで押すと、mousedown のあとに中の編集欄がフォーカスを失い（focusout）、一覧が閉じて click が起きない（実機で確かめた。
-    // 外のエディタでは起きない。editor 側の確認事項として報告）。ここは ↓ と Enter で選ぶ（会議の挿入が元のファイルに入ることの確かめ）
+    // ここは ↓ と Enter で選ぶ（変えない）。本物のマウスで選ぶ確かめは include-embedded-commands.e2e.ts の場面 7（editor TASK-140 の後、一覧の押下で編集欄がフォーカスを失わない）
     await chooseSuggestByKeys('会議の挿入')
     await waitFor(async () => ((await readVaultFile(SRC)) ?? '').includes('##会議'), `元のファイルに会議が入らない（元: ${JSON.stringify(await readVaultFile(SRC))}）`)
     const src = (await readVaultFile(SRC)) as string
