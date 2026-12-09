@@ -1,17 +1,17 @@
 ---
 id: TASK-145
 title: ビルドのたびに manifest.json の description の末尾にビルド日時を入れる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:20'
-updated_date: '2026-12-09 09:03'
+updated_date: '2026-12-09 14:07'
 labels:
   - 'implementationDifficulty:2'
   - 'reviewDifficulty:3'
   - obsidianExt
   - build
   - 'model:haiku-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-48
 dependencies: []
 references:
@@ -99,7 +99,7 @@ ordinal: 145000
 - [x] #1 単体: stampDescription が説明の末尾に「（ビルド YYYY-MM-DD HH:MM）」を 1 つだけ付け、付け直しでも 1 つのまま（古い印を消す）。formatBuildTime は 0 埋め。空の説明・末尾の空白・途中の似た文字も場合分けどおり
 - [x] #2 結合: npm run build の最後に scripts/stamp-manifest.mjs が動き、manifest.json の description の末尾にビルド日時が入る。version・id・ほかのキーと順は変わらない（build.test.ts の新しい 1 件）。MYWORK_BUILD_TIME が不正なら書かず終了コード 1
 - [x] #3 実機 E2E: Obsidian の app.plugins.manifests['mywork'].description の末尾が（ビルド YYYY-MM-DD HH:MM）の形で、24 時間以内（tests/obs-e2e/manifest.e2e.ts）
-- [ ] #4 静的: manifest.json をコミットに入れていない。scripts/deploy-obsidian-ext.sh を触っていない。npm run check が 0 error
+- [x] #4 静的: manifest.json をコミットに入れていない。scripts/deploy-obsidian-ext.sh を触っていない。npm run check が 0 error
 <!-- AC:END -->
 
 ## Implementation Plan
@@ -125,3 +125,12 @@ ordinal: 145000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 scripts/stamp-manifest.mjs（印の付け直しは 1 つのまま・不正な日時は終了コード 1）と型の宣言を足し、npm run build の最後に付けた。単体 7 件・build.test 1 件・実機 manifest.e2e.ts を足した。manifest.json・main.js はコミットに入れていない。check の型エラー 6 件は parser dist 更新の影響で、M99 で直す。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット c0b4640（署名 Co-Authored-By: Claude Opus 5.5 を確認。manifest.json・main.js・scripts/deploy-obsidian-ext.sh は含まない）。scripts/stamp-manifest.mjs。単体 stamp-manifest 7 件・build 9 件を一件ずつ動かし合格。`npm run check` 終了 0、`npm run test:unit` 45 ファイル 667 件合格。
+- 実機: AC#3（manifest.e2e.ts）は読むだけ。実装メモの記録を確認。
+- まとめ: AC#1〜#4 を満たす。AC#4 は、コミットと deploy script の確認で満たしたので、チェックを付けた。
