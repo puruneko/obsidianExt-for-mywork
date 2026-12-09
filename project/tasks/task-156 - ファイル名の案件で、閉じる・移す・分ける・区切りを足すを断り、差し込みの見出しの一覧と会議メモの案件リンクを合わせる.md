@@ -1,16 +1,16 @@
 ---
 id: TASK-156
 title: ファイル名の案件で、閉じる・移す・分ける・区切りを足すを断り、差し込みの見出しの一覧と会議メモの案件リンクを合わせる
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:21'
-updated_date: '2026-12-09 09:17'
+updated_date: '2026-12-09 14:07'
 labels:
   - obsidian
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:3'
   - 'model:sonnet-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-52
 dependencies:
   - TASK-155
@@ -95,3 +95,12 @@ ordinal: 156000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 ファイル名の案件（H1 のないファイル）で、移す・分ける（throw・一覧に出さない）・区切りを足す（断りの文）・差し込みの見出しの一覧（ファイル全体を先頭に）・会議メモの案件のリンク（[[ファイル名]]）が壊れずに動くようにした。単体 7 件を足し 668 件が通る。check の型エラー 0。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット 1b95434・70e20cc（署名 Co-Authored-By: Claude Opus 5.5 を確認）。単体 shelf 16・jump 16・meeting 20 件を一件ずつ動かし合格。`npm run test:unit` 667 件合格、`npm run check` 0。
+- 確認: 断りの文を出す場所の一覧は実装メモにある（AC#6）。ファイル名の案件の区切りの断り（AC#4）は、単体のテストに対応。
+- まとめ: AC#1〜#6 を満たす。実装メモの単体の件数の訂正（70e20cc）も、テストの件数と合う。
