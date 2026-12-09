@@ -1,17 +1,17 @@
 ---
 id: TASK-153
 title: 実機 E2E（10 個の spec）が押すキーを、新しいキー（Alt+X・Alt+C・Alt+Q）に書き換える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:20'
-updated_date: '2026-12-09 09:08'
+updated_date: '2026-12-09 14:07'
 labels:
   - obsidian
   - test
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:2'
   - 'model:haiku-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-50
 dependencies:
   - TASK-151
@@ -92,3 +92,13 @@ ordinal: 153000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 実機 E2E 10 ファイルのキー（ソースモード Ctrl+Q→Alt+Q・完了 Alt+Q→Alt+X・状態 Alt+S→Alt+C・Alt+Shift+S→Alt+Shift+C）を書き換え、keys-space に旧キー Ctrl+Q が効かない場面を足した。まとめて 1 回 10 ファイルが通る（failing 0）。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット 7747f62（署名 Co-Authored-By: Claude Opus 5.5 を確認。11 ファイル・dist などは含まない）。実機 spec は読むだけで、再実行していない。
+- 静的: 旧の Ctrl＋Q を押す場面は keys-space.e2e.ts の 1 件だけ（AC#5 を満たすので、チェックを付けた）。
+- 前後の表（ファイル・行）が実装メモにある（AC#6）。
+- まとめ: AC#1〜#4 は実機 spec の書き換えとして確認。実機の結果は実装メモの記録による。
