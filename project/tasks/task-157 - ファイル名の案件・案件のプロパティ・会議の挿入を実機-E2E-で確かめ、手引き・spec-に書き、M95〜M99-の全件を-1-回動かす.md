@@ -1,9 +1,10 @@
 ---
 id: TASK-157
 title: ファイル名の案件・案件のプロパティ・会議の挿入を実機 E2E で確かめ、手引き・spec に書き、M95〜M99 の全件を 1 回動かす
-status: To Do
+status: In Progress
 assignee: []
 created_date: '2026-12-09 04:21'
+updated_date: '2026-12-09 10:04'
 labels:
   - obsidian
   - test
@@ -60,3 +61,19 @@ ordinal: 157000
 - [ ] #6 [実機 E2E] 全件（`npm run test:obs`）の着手前と終わりの件数が実装メモにあり、failing が増えていない。`npm run check`・`npm run test:unit` が終了コード 0
 - [ ] #7 [確認] 試験の md が after で消えている（`git status --short tests/obs-e2e/vault` に差が残らない）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 90 分（開始 18:20）
+1. file-project.e2e.ts（7 場面）→ 2. 文書（手引き・spec）→ 3. 全件の実機・check・単体
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+実装済み: tests/obs-e2e/file-project.e2e.ts（F1〜F7。単独で 7 passing）・手引きの節・spec の 3 行。check 型エラー 0・単体 666 通る。
+実機で分かった事実（task の想定との差）: F4 は task の md `- [ ] 先に書くタスク` の 0 行目（タスクの行）では「案件のプロパティ」が出ない（editor の defs の lines が heading・blank・text・meta）。0 行目が文の md（`メモ\n- [ ] 先に書くタスク`）で、先頭に `- @ゴール:\n- @期限:\n- @関係者:` が入る。F6: 会議の挿入は 子の次に字下げ 0 の `- [ ] 会議 ##会議`（子要素はタブ字下げ）・ファイル数は増えない。F7: 差し込みの中の候補の一覧は、座標が画面の外になりマウスでは選べない（move target out of bounds）。↓ と Enter なら選べて、元のファイルに会議が入る（製品の疑い: 埋め込みの中の候補の一覧の位置。直していない）。F3: ガントはファイルの行（案件/zz試験-新基幹）が先頭に出る。F2: ゴールは閉じたカードに出ない（索引の goal で確かめた）。
+**全件の実機 E2E（1 回目）は未達**: 30 分の制限で 66 ファイル中 88% で止まり（49 通る・9 失敗）。失敗 9 ファイル: dashboard・dashboard-board・dashboard-views・gantt・gantt-special・index・jump・new-project・scope（途中打ち切りで、残り 12% は未実行）。原因（共通）: parser M97 で fixture（tests/obs-e2e/vault）の 案件/社内システム.md の H1 より前（社内システム）と 無題.md（無題）が案件に加わり、案件の数・一覧・並びを前提にした旧期待が合わない（例: 案件が 4 つ → 6、案件ジャンプの一覧、ガントの棚の全案件、カンバンのレーン、新しい案件の候補）。単体では同じ原因の旧期待を前→後の表で置き換えた（TASK-155）。実機の 9 ファイルも同じ方針（置き換え・弱めない）で直す必要があり、量が多いので指揮 AI の判断を仰ぐ。
+<!-- SECTION:NOTES:END -->

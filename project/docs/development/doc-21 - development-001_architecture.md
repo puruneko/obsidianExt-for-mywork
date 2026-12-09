@@ -225,6 +225,14 @@ export class ObsidianEditorHost implements EditorHost {
 - 採らなかった案 A：中にフォーカスがあるあいだ `activeEditor` を中にする（ガントを外す）。コマンドは中に効くが、`getActiveFile()` が差し込み元のファイルになり、コマンド・ジャンプ・保存が元のファイルへ向く（M94 でガードを入れた理由）。
 - 既知の制限：(1) 自前の中のエディタ（埋め込みでないフォールバック）には効かない（Obsidian のコマンドを受けない作り。キーは `nestedKeymap`）。(2) コマンドパレット（Ctrl+P）から選んだときはフォーカスが入力欄なので外が相手（ホットキーだけが対象）。
 
+#### ファイル名の案件（2026-12-09。parser M97・M99。`features/project-owner.ts`・`bridge/dashboard.ts`・`bridge/gantt.ts`）
+
+- 仕組み：parser の `ProjectNode` は `heading: number | null`・`file: boolean`。H1 のないファイルは、ファイル名が案件（`file` true・`heading` null・`line` 0）。見出し・メタ行の引きは `projectHead(doc, p)`、書き込みの持ち主は `projectOwnerOf(p)`（`{ file: true }` か `{ heading }`）。
+- 橋渡し：ダッシュボードの案件のプロパティの表・ガントの想定期間は `projectHead`。ガントの境目は `p.file` で分ける（ファイル名の案件は 0 行目から中身）。緊急度の書き込みは `projectOwnerOf`。
+- 断りの出る操作：移す・分ける（`planMove`・`planSplitOut` は throw。メニュー・一覧には出さない）・区切りを足す（`milestoneHeadingOf` が断りの文を返し、書かない）。閉じる・自分のファイルにするは出さない。
+- 対象外：ピックアップのドラッグ（先頭のメタ行は持ち主なし）。writeGoal はパネルを開かず 0 行目へ移るだけ。
+- fixture（`tests/obs-e2e/vault`）では、案件/社内システム.md の H1 より前（社内システム）と 無題.md（無題）が案件に加わる。
+
 ### 3.6 ics/（純粋）
 
 ```ts
