@@ -1,15 +1,17 @@
 ---
 id: TASK-149
 title: ダッシュボードの実機 E2E を、優先度のレーン・ファイル行なしに置き換える（弱めない）
-status: To Do
+status: Implemented
 assignee: []
 created_date: '2026-12-09 04:20'
+updated_date: '2026-12-09 10:13'
 labels:
   - 'implementationDifficulty:4'
   - 'reviewDifficulty:4'
   - obsidianExt
   - test
   - 'model:sonnet-medium'
+  - 'review:unreviewed'
 milestone: m-49
 dependencies:
   - TASK-147
@@ -64,8 +66,44 @@ ordinal: 149000
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 実機 E2E: dashboard-views.e2e.ts ⑤〜⑨ が、レーン p1・p2・p3・p4・none の 5 つ・勤怠を p3／p1／none へ落としたときの md の @優先度（1 行・ほかの案件は変わらない・行が消える）・同じレーンでは変わらない、で通る
-- [ ] #2 実機 E2E: p4 のレーンへ落とすと @優先度: 4 が書かれ、p4 のカードに「#優先度」の札が出る。@緊急度 のある案件に緊急度の札が出る
-- [ ] #3 実機 E2E: dashboard-board.e2e.ts 場面 5 の表の行が ゴール・期限 の順で、ファイルの行がない
-- [ ] #4 静的: 置き換えの前 → 後が実装メモの表にあり、確かめの数が減っていない。緊急度のレーンを見ている spec が tests/obs-e2e に残っていない（grep 0 件）
+- [x] #1 実機 E2E: dashboard-views.e2e.ts ⑤〜⑨ が、レーン p1・p2・p3・p4・none の 5 つ・勤怠を p3／p1／none へ落としたときの md の @優先度（1 行・ほかの案件は変わらない・行が消える）・同じレーンでは変わらない、で通る
+- [x] #2 実機 E2E: p4 のレーンへ落とすと @優先度: 4 が書かれ、p4 のカードに「#優先度」の札が出る。@緊急度 のある案件に緊急度の札が出る
+- [x] #3 実機 E2E: dashboard-board.e2e.ts 場面 5 の表の行が ゴール・期限 の順で、ファイルの行がない
+- [x] #4 静的: 置き換えの前 → 後が実装メモの表にあり、確かめの数が減っていない。緊急度のレーンを見ている spec が tests/obs-e2e に残っていない（grep 0 件）
 <!-- AC:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+絶対守る 7 か条（governance-001）: 1 パイプなし・ログに出して終了コードを見る／2 編集は Edit/Write のみ／3 1 回に 1 つ変え関係する 1 件だけ動かす／4 同じ失敗 2 回で再実行をやめる／5 別プログラム絡みは単体で確かめる／6 開始時に date と目安を書く／7 長い出力を取り込まない。
+目安 90 分（開始 19:06）
+1. dashboard-views ⑤〜⑨ → 2. dashboard-board 場面 5 → 3. dashboard（TASK-157 の parser M97 分）→ 4. 1 本ずつ
+<!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+着手前の確認: dashboard dist の onPriorityChange=1・TASK-146・147 Implemented・build 済み（npm run test:obs の最初）。fixture の勤怠は @優先度 なし。ただし ③ が 勤怠 @優先度: 1・新基幹 2 を書くので、⑤ の時点では 勤怠 p1・新基幹 p2。
+実機: dashboard-views 11 → 13 passing（⑨b・⑨c を足した）・dashboard-board 7 passing（変わらず）・dashboard 12 passing（変わらず）。いずれも 1 本ずつ・終了 0。
+置き換えの前 → 後:
+| spec・場面 | 前 | 後 |
+|---|---|---|
+| views ⑤ | レーン 高・中・低・無し の 4 つ・勤怠が none | 5 つ p1〜p4・none。勤怠が p1・新基幹が p2（③ の結果） |
+| views ⑥ | 勤怠を high へ → @緊急度: 高 が 1 行・@優先度 の後・## タスク の前 | 勤怠を p3 へ → @優先度: 3 が 1 行・## タスク の前・@緊急度 の数が増えない |
+| views ⑦ | low へ → @緊急度: 低 に書き換わり 1 行 | p1 へ → @優先度: 1 に書き換わり 1 行・勤怠以外の節の文字が不変 |
+| views ⑧ | none へ → @緊急度 が消える | none へ → @優先度 が消える |
+| views ⑨ | 同じレーン（none）へ → md 不変 | 同じ |
+| views ⑨b（足した） | – | p4 へ → @優先度: 4・p4 のカードに「#優先度 4」の札・@緊急度 を足すと緊急度の札（db-kurg） |
+| views ⑨c（足した） | – | SHELF が元の文字に戻る・@緊急度 が残らない |
+| board 場面 5 | ゴール・期限・ファイル | ゴール・期限（ファイルの行がない） |
+| dashboard 案件名の一覧 | 勤怠・新基幹・旧案件 | ＋ 無題・社内システム（parser M97。ファイル名の案件） |
+| dashboard AC4（TASK-60） | 開くと 表の『ファイル』の値が 案件/社内システム.md | 『ファイル』の行がない |
+- テストの直し（旧期待の弱めでない）: (1) 5 つのレーンは窓（1024px）に収まらないので、⑤ で左右のサイドバーを閉じ（after で戻す）、レーンの右端「無し」へ本物のマウスで落とせるようにした。(2) dashboard.e2e の取っ手のドラッグは、案件が 5 つになって取っ手と落とす先が窓に入らなくなったので、取っ手を窓の下へスクロール（block: end）。(3) openProject は、直前の書き込みの再描画で閉じ直されることがあり、1 秒待って開いていなければもう一度押す。
+- 緊急度のレーンを見ている spec は残っていない（grep の 1 件は置き換えを説明するコメント）。
+<!-- SECTION:NOTES:END -->
+
+## Final Summary
+
+<!-- SECTION:FINAL_SUMMARY:BEGIN -->
+dashboard の実機 E2E 3 本を、緊急度のレーン→優先度のレーン・ファイルの行の廃止・ファイル名の案件（parser M97）に置き換え、dashboard-views は 11 → 13 passing（⑨b・⑨c を足した）。3 本とも 1 本ずつ通る。
+<!-- SECTION:FINAL_SUMMARY:END -->

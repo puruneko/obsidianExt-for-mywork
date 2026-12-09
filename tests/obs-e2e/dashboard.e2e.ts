@@ -54,7 +54,10 @@ async function openProject(name: string): Promise<void> {
     }, name)
   if ((await state()) === 'false') {
     await clickIn(name, '.db-toggle')
-    await browser.waitUntil(async () => (await state()) === 'true', { timeout: 3000, interval: 100, timeoutMsg: `${name} が開かない` })
+    // 直前の md の書き込み（並べ替え）の再描画が重なると、開いたあとに閉じ直されることがある。1 秒待っても開いていなければ、もう一度押す
+    await browser.pause(1000)
+    if ((await state()) === 'false') await clickIn(name, '.db-toggle')
+    await browser.waitUntil(async () => (await state()) === 'true', { timeout: 3000, interval: 100, timeoutMsg: `${name} が開かない（今の aria-expanded: ${await state()}）` })
   }
 }
 
@@ -99,7 +102,8 @@ describe('ダッシュボード（案件タブ）', () => {
 
   it('案件タブが出て、開いている案件（新基幹システム導入・勤怠システムの更新）が並ぶ。閉じた案件は件数だけ', async () => {
     // 古い書き方.md（案件/ の外）の「旧案件」も案件（M14：フォルダで決めない）
-    expect((await projectNames()).sort()).toEqual(['勤怠システムの更新', '新基幹システム導入', '旧案件'])
+    // 置き換え（TASK-149。parser M97）：H1 のないファイルはファイル名が案件。前は 3 つ → 今は ファイル名の案件 2 つ（社内システム＝案件/社内システム.md の H1 より前・無題＝無題.md）が加わる
+    expect((await projectNames()).sort()).toEqual(['勤怠システムの更新', '新基幹システム導入', '旧案件', '無題', '社内システム'].sort())
     const closed = await browser.execute(() => (window as unknown as MwWin).mwq('[data-testid="db-closed"]')?.textContent ?? '')
     expect(closed).toContain('閉じた案件 1 件')
   })
@@ -159,7 +163,8 @@ describe('ダッシュボード（案件タブ）', () => {
         const handle = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${a}"] [data-testid="db-handle"]`) as HTMLElement
         const target = (window as unknown as MwWin).mwq(`[data-testid="db-project"][data-id="${b}"]`) as HTMLElement
         // 行が画面の外にあると、押す位置が画面の外になる。先に、取っ手を画面の中へ出す（スクロールの準備だけ。押す操作は下のマウス）
-        handle.scrollIntoView({ block: 'center' })
+        // 案件が 5 つ（ファイル名の案件 2 つが加わった。TASK-149）になり、取っ手と落とす先が離れるので、取っ手を窓の下の方へ出して、落とす先も窓に入るようにする
+        handle.scrollIntoView({ block: 'end' })
         const h = handle.getBoundingClientRect()
         const t = target.getBoundingClientRect()
         return { fromX: h.left + h.width / 2, fromY: h.top + h.height / 2, toY: t.top + 2 }
@@ -167,6 +172,7 @@ describe('ダッシュボード（案件タブ）', () => {
       idKintai,
       idMain,
     )
+    console.log(`[TASK-149 取っ手] ${JSON.stringify({ pos, inner: await browser.execute(() => [window.innerWidth, window.innerHeight]) })}`)
     await browser
       .action('pointer', { parameters: { pointerType: 'mouse' } })
       .move({ x: Math.round(pos.fromX), y: Math.round(pos.fromY) })
@@ -311,16 +317,17 @@ describe('ダッシュボード：置き場所・次の区切りの言葉・フ�
   })
 
   // 置き換え（2026-11-29）: 置き場所は 1 行目から外れ、表の「ファイル」の行に出る。押して開く動きはなくなった（dashboard の計画 doc-28 の仮定 5）
-  it('1（AC4・置き換え 2026-11-29）: 1 行目に置き場所が出ず（db-location が 0 個）、勤怠システムの更新を開くと表の『ファイル』の値が 案件/社内システム.md', async () => {
+  // 置き換え（TASK-149。2026-12-09 の要望「案件のファイル表示は不要」）：前は、開くと表の『ファイル』の値が 案件/社内システム.md → 今は、『ファイル』の行そのものがない（置き場所は 1 行目にも出ない）
+  it('1（AC4・置き換え 2026-12-09）: 1 行目に置き場所が出ず（db-location が 0 個）、勤怠システムの更新を開いても表に『ファイル』の行がない', async () => {
     const locations = await browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-location"]').length)
     expect(locations).toBe(0)
     await openProject('勤怠システムの更新')
-    const file = await browser.execute(() => {
+    const fileRows = await browser.execute(() => {
       const rows = (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]')
       const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === '勤怠システムの更新')
-      return (row?.querySelector('[data-testid="db-prop"][data-name="ファイル"] .db-prop-value')?.textContent ?? '').trim()
+      return row?.querySelectorAll('[data-testid="db-prop"][data-name="ファイル"]').length ?? -1
     })
-    expect(file).toBe(SHELF)
+    expect(fileRows).toBe(0)
     await closeProject('勤怠システムの更新') // 開く前の値（閉じている）に戻す
   })
 

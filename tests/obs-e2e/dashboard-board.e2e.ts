@@ -178,15 +178,17 @@ describe('ダッシュボードの案件タブ：1 行目の札と数・既定�
   })
 
   // 置き換え（TASK-126）: 次の区切りは表から出さない（2026-12-01 の要望）。前: ゴール・期限・次の区切り・ファイル → 後: ゴール・期限・ファイル
-  it('場面 5（表）: 新基幹システム導入の表の行は ゴール・期限・ファイル の順。次の区切り・優先度・緊急度の行はない。ゴールとファイルの値は md のとおり', async () => {
+  // 置き換え（TASK-149。2026-12-09 の要望）: ファイルの行も出さない。前: ゴール・期限・ファイル → 後: ゴール・期限（ファイルの値の確かめは、ファイルの行がないことの確かめに）
+  it('場面 5（表）: 新基幹システム導入の表の行は ゴール・期限 の順。ファイル・次の区切り・優先度・緊急度の行はない。ゴールの値は md のとおり', async () => {
     const names = await browser.execute((n: string) => {
       const rows = (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-project"]')
       const row = rows.find((r) => (r.querySelector('.db-project-name')?.textContent ?? '').trim() === n)
       return Array.from(row?.querySelectorAll('[data-testid="db-prop"]') ?? []).map((e) => e.getAttribute('data-name'))
     }, MAIN)
-    expect(names).toEqual(['ゴール', '期限', 'ファイル'])
+    expect(names).toEqual(['ゴール', '期限'])
+    expect(names).not.toContain('ファイル')
     expect(await textsIn(MAIN, '[data-testid="db-prop"][data-name="ゴール"] .db-prop-value')).toEqual(['3 月に新システムで受注が回っている'])
-    expect(await textsIn(MAIN, '[data-testid="db-prop"][data-name="ファイル"] .db-prop-value')).toEqual([SHELF])
+    expect(await textsIn(MAIN, '[data-testid="db-prop"][data-name="ファイル"] .db-prop-value')).toEqual([])
   })
 
   it('場面 6（プレビュー）: 深さ 0 の行は 帳票レイアウト確認（超過）・画面一覧の作成・Bさんに見積を依頼 の順。画面一覧の作成の下に配下の 2 つの文字が出る', async () => {

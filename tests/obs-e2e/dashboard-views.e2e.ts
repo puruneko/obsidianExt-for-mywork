@@ -16,6 +16,7 @@ let SHELF_BEFORE = ''
 let tabBefore: unknown = null
 let viewBefore: unknown = null
 let groupBefore = false
+let sidebarsWereOpen: { left: boolean; right: boolean } | null = null
 
 async function openDashboard(): Promise<void> {
   await browser.execute(() => {
@@ -184,6 +185,13 @@ describe('案件タブのビュー・リストの取っ手・カンバンのレ�
     }, tabBefore, viewBefore, groupBefore)
     // SHELF は元の文字に戻す（@優先度・@緊急度 を残さない）
     await writeVaultFile(SHELF, SHELF_BEFORE)
+    // 閉じたサイドバーを、前の状態に戻す
+    await browser.execute((was: { left: boolean; right: boolean } | null) => {
+      const ws = (window as any).app.workspace
+      if (was?.left) ws.leftSplit.expand()
+      if (was?.right) ws.rightSplit.expand()
+      return null
+    }, sidebarsWereOpen)
   })
 
   it('① 切替: 表示の切替に 3 つ（card・list・kanban）。card が押された状態。list を押すと表（db-table）になり、案件の行（カード）は出ず、覚える db.view:board が list', async () => {
@@ -262,44 +270,61 @@ describe('案件タブのビュー・リストの取っ手・カンバンのレ�
     }
   })
 
-  it('⑤ カンバン: 緊急度のレーンが 高・中・低・無し の順で 4 つ。緊急度のない案件（勤怠）は 無し のレーンにある', async () => {
+  // 置き換え（TASK-149。dashboard M102・ext TASK-147）：カンバンのレーンが緊急度（高・中・低・無し）から優先度（1・2・3・4・無し）に変わった。
+  // 前の ⑤〜⑨（緊急度のレーンの確かめ 5 つ）を、優先度のレーンの確かめ 5 つ＋足した 2 つ（⑨b・⑨c）にした。③ のあと、勤怠は @優先度: 1（p1）・新基幹は 2（p2）
+  it('⑤ カンバン: 優先度のレーンが 1・2・3・4・無し の順で 5 つ。勤怠（③ で優先度 1）は p1・新基幹は p2 のレーンにある', async () => {
+    // 5 つのレーン（各 176px）が、テストの窓（1024px）に収まるよう、左右のサイドバーを閉じる（右端の「無し」のレーンへ本物のマウスで落とせるように。after で戻す）
+    sidebarsWereOpen = await browser.execute(() => {
+      const ws = (window as any).app.workspace
+      const was = { left: !ws.leftSplit.collapsed, right: !ws.rightSplit.collapsed }
+      const leaf = ws.getLeavesOfType('mywork-dashboard')[0]
+      ws.leftSplit.collapse()
+      ws.rightSplit.collapse()
+      // サイドバーを閉じるとアクティブな葉が変わることがあるので、ダッシュボードを前に戻す
+      if (leaf) ws.setActiveLeaf(leaf, { focus: true })
+      return was
+    })
+    await browser.pause(800) // サイドバーの開閉の動きが終わってから、ボタンの座標を測る
     await pressSel('.workspace-leaf.mod-active [data-testid="db-view-option"][data-view="kanban"]')
-    await browser.waitUntil(async () => (await browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-lane"]').length)) === 4, {
+    await browser.waitUntil(async () => (await browser.execute(() => (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-lane"]').length)) === 5, {
       timeout: 5000,
       interval: 100,
-      timeoutMsg: 'レーンが 4 つ出ない',
+      timeoutMsg: 'レーンが 5 つ出ない',
     })
     const lanes = await browser.execute(() =>
       (window as unknown as MwWin).mwqa('.workspace-leaf.mod-active [data-testid="db-lane"]').map((e) => e.getAttribute('data-lane')),
     )
-    expect(lanes).toEqual(['high', 'mid', 'low', 'none'])
-    expect(await laneNames('none')).toContain(KINTAI)
+    expect(lanes).toEqual(['p1', 'p2', 'p3', 'p4', 'none'])
+    expect(await laneNames('p1')).toContain(KINTAI)
+    expect(await laneNames('p2')).toContain(MAIN)
   })
 
-  it('⑥ カンバンの書き込み: 勤怠のカードを 高 のレーンへ落とすと、SHELF の勤怠の節に @緊急度: 高 が 1 行。@優先度 の後・## タスク の前', async () => {
-    await dragCard(KINTAI, 'high')
-    await waitShelf((t) => sectionOf(t, KINTAI).includes('@緊急度: 高'), '勤怠の節に @緊急度: 高 が書かれない')
-    const sec = sectionOf((await readVaultFile(SHELF)) as string, KINTAI)
-    const p = sec.indexOf('@優先度')
-    const u = sec.indexOf('@緊急度')
-    const t = sec.indexOf('## タスク')
-    console.log('[TASK-126 カンバン] 勤怠の節の順 ' + JSON.stringify({ p, u, t }))
-    expect(u).toBeGreaterThan(p)
-    expect(u).toBeLessThan(t)
-    expect(await laneNames('high')).toContain(KINTAI)
+  it('⑥ カンバンの書き込み: 勤怠のカードを p3 のレーンへ落とすと、SHELF の勤怠の節に @優先度: 3 が 1 行。## タスク の前。@緊急度 の行は増えない', async () => {
+    const urgBefore = ((await readVaultFile(SHELF)) as string).split('@緊急度').length - 1
+    await dragCard(KINTAI, 'p3')
+    await waitShelf((t) => sectionOf(t, KINTAI).includes('@優先度: 3'), '勤怠の節に @優先度: 3 が書かれない')
+    const text = (await readVaultFile(SHELF)) as string
+    const sec = sectionOf(text, KINTAI)
+    expect(sec.split('@優先度').length - 1).toBe(1)
+    expect(sec.indexOf('@優先度')).toBeLessThan(sec.indexOf('## タスク'))
+    expect(text.split('@緊急度').length - 1).toBe(urgBefore)
+    expect(await laneNames('p3')).toContain(KINTAI)
   })
 
-  it('⑦ 動かす: 同じカードを 低 のレーンへ落とすと @緊急度: 低 に書き換わり、行は 1 行のまま', async () => {
-    await dragCard(KINTAI, 'low')
-    await waitShelf((t) => sectionOf(t, KINTAI).includes('@緊急度: 低'), '勤怠の節が @緊急度: 低 にならない')
-    const sec = sectionOf((await readVaultFile(SHELF)) as string, KINTAI)
-    expect(sec.split('@緊急度').length - 1).toBe(1)
-    expect(await laneNames('low')).toContain(KINTAI)
+  it('⑦ 動かす: 同じカードを p1 のレーンへ落とすと @優先度: 1 に書き換わり行は 1 行のまま。勤怠以外の節の文字は変わらない', async () => {
+    const before = (await readVaultFile(SHELF)) as string
+    const restBefore = before.replace(sectionOf(before, KINTAI), '')
+    await dragCard(KINTAI, 'p1')
+    await waitShelf((t) => sectionOf(t, KINTAI).includes('@優先度: 1'), '勤怠の節が @優先度: 1 にならない')
+    const after = (await readVaultFile(SHELF)) as string
+    expect(sectionOf(after, KINTAI).split('@優先度').length - 1).toBe(1)
+    expect(after.replace(sectionOf(after, KINTAI), '')).toBe(restBefore)
+    expect(await laneNames('p1')).toContain(KINTAI)
   })
 
-  it('⑧ 無しへ戻す: 無し のレーンへ落とすと、勤怠の節から @緊急度 の行が消える', async () => {
+  it('⑧ 無しへ戻す: 無し のレーンへ落とすと、勤怠の節から @優先度 の行が消える', async () => {
     await dragCard(KINTAI, 'none')
-    await waitShelf((t) => !sectionOf(t, KINTAI).includes('@緊急度'), '勤怠の節に @緊急度 が残る')
+    await waitShelf((t) => !sectionOf(t, KINTAI).includes('@優先度'), '勤怠の節に @優先度 が残る')
     expect(await laneNames('none')).toContain(KINTAI)
   })
 
@@ -308,6 +333,27 @@ describe('案件タブのビュー・リストの取っ手・カンバンのレ�
     await dragCard(KINTAI, 'none')
     await browser.pause(1000)
     expect(await readVaultFile(SHELF)).toBe(before)
+  })
+
+  it('⑨b p4 のレーン: 勤怠を p4 へ落とすと @優先度: 4 が書かれ、そのカードに「#優先度 4」の札（db-kpriority）が出る。@緊急度 のある案件には緊急度の札（db-kurg）が出る', async () => {
+    await dragCard(KINTAI, 'p4')
+    await waitShelf((t) => sectionOf(t, KINTAI).includes('@優先度: 4'), '勤怠の節に @優先度: 4 が書かれない')
+    const cardTexts = async (testid: string) =>
+      browser.execute((l: string, id: string) => {
+        const lane = (window as unknown as MwWin).mwq(`.workspace-leaf.mod-active [data-testid="db-lane"][data-lane="${l}"]`) as HTMLElement | null
+        return Array.from(lane?.querySelectorAll(`[data-testid="${id}"]`) ?? []).map((e) => (e.textContent ?? '').trim())
+      }, 'p4', testid)
+    await browser.waitUntil(async () => (await cardTexts('db-kpriority')).some((t) => t.includes('4')), { timeout: 5000, interval: 100, timeoutMsg: 'p4 のカードに「#優先度 4」の札が出ない' })
+    // 緊急度の札：勤怠の節の @優先度 の次に @緊急度: 高 を足すと、カードに札が出る（元に戻すのは after）
+    const text = (await readVaultFile(SHELF)) as string
+    await writeVaultFile(SHELF, text.replace('@優先度: 4', '@優先度: 4\n- @緊急度: 高'))
+    await browser.waitUntil(async () => (await cardTexts('db-kurg')).some((t) => t.includes('高')), { timeout: 8000, interval: 150, timeoutMsg: '緊急度の札（db-kurg）が出ない' })
+  })
+
+  it('⑨c 後始末: SHELF の文字を before で控えた元に戻す（@優先度・@緊急度 を残さない）', async () => {
+    await writeVaultFile(SHELF, SHELF_BEFORE)
+    expect(await readVaultFile(SHELF)).toBe(SHELF_BEFORE)
+    expect(SHELF_BEFORE.includes('@緊急度')).toBe(false)
   })
 
   it('⑩ 文字の大きさ: .db-root の文字の大きさが、開いている md の本文（.cm-content）と 0.1px 以内で同じ。本文中の文字は 11px 以上', async () => {
