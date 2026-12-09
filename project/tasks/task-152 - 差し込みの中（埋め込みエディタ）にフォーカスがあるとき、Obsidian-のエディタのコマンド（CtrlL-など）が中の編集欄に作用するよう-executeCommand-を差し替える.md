@@ -3,16 +3,16 @@ id: TASK-152
 title: >-
   差し込みの中（埋め込みエディタ）にフォーカスがあるとき、Obsidian のエディタのコマンド（Ctrl+L など）が中の編集欄に作用するよう
   executeCommand を差し替える
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 04:20'
-updated_date: '2026-12-09 09:10'
+updated_date: '2026-12-09 14:07'
 labels:
   - obsidian
   - 'implementationDifficulty:5'
   - 'reviewDifficulty:4'
   - 'model:sonnet-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-51
 dependencies: []
 references:
@@ -84,7 +84,7 @@ export function installEmbeddedCommandRouter(commands: CommandsLike, getActive: 
 - [x] #3 [単体] 外にフォーカス・`mywork:` で始まる id・エディタのコマンドでないコマンド → 元の `executeCommand` が 1 回だけ呼ばれる
 - [x] #4 [単体] 戻す関数で元に戻る。2 回インストールしても二重にならない。2 回戻しても投げない。`commands` が無い・`executeCommand` が関数でないとき投げない
 - [x] #5 [単体] `createEmbeddedEditor` が作った中の view で `focusedEmbeddedTarget` が答える（`tests/unit/embedded-editor.test.ts` に 1 件。偽の環境で `rememberEmbeddedTarget` が呼ばれ、`editMode.editor` と `editMode` が相手になる）
-- [ ] #6 [静的] `npm run check`・`npm run test:unit` が終了コード 0。`src/main.ts` の onload でインストール、onunload で戻している（`grep -n "installEmbeddedCommandRouter" src/main.ts` が 2 件以上）
+- [x] #6 [静的] `npm run check`・`npm run test:unit` が終了コード 0。`src/main.ts` の onload でインストール、onunload で戻している（`grep -n "installEmbeddedCommandRouter" src/main.ts` が 2 件以上）
 - [x] #7 [確認] 実装メモに、既知の制限（自前の中のエディタ・Ctrl+P）が 2 行で書かれている
 <!-- AC:END -->
 
@@ -110,3 +110,13 @@ export function installEmbeddedCommandRouter(commands: CommandsLike, getActive: 
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 src/obsidian/embedded-commands.ts を足し、app.commands.executeCommand を差し替えて、フォーカスが埋め込みエディタの中のとき、Obsidian のエディタのコマンドを中の Editor・editMode に作用させる（mywork: は対象外・使えないコマンドは外へ回さない）。createEmbeddedEditor が相手を覚え、main.ts が onload で入れ onunload で戻す。単体 9 件。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット d409c84（署名 Co-Authored-By: Claude Opus 5.5 を確認）。src/obsidian/embedded-commands.ts・src/main.ts・tests/unit/embedded-commands.test.ts（8 件合格・一件で動かした）。`npm run check` 0、`npm run test:unit` 667 件合格。`installEmbeddedCommandRouter` は main.ts に 2 件（onload・onunload）。
+- 壊して確かめ: editorCheckCallback(false…) の呼び出しを外すと、AC1 が落ちた。元に戻し、src/obsidian の差分 0 行。
+- 仮定: 「Ctrl+P からの実行は外のまま」は、範囲の外・既知の制限に記録あり。getActiveFile() は外のまま。
+- まとめ: AC#1〜#7 を満たす。既知の制限 2 つ（自前の中のエディタ・Ctrl+P）は実装メモに 2 行で書いてある。
