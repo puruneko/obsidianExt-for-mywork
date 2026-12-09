@@ -1,15 +1,15 @@
 ---
 id: TASK-158
 title: ファイル名の案件の案件の行の id が 0 行目のタスクの行 id と重なり、Vault 全体のガントが固まるのを直す
-status: Implemented
+status: Done
 assignee: []
 created_date: '2026-12-09 10:46'
-updated_date: '2026-12-09 10:47'
+updated_date: '2026-12-09 14:07'
 labels:
   - 'implementationDifficulty:3'
   - 'reviewDifficulty:3'
   - 'model:sonnet-medium'
-  - 'review:unreviewed'
+  - 'review:approved'
 milestone: m-52
 dependencies:
   - TASK-155
@@ -56,3 +56,13 @@ ordinal: 158000
 <!-- SECTION:FINAL_SUMMARY:BEGIN -->
 ファイル名の案件の案件の行 id を <パス>#project にし（withFileRows も対応）、0 行目がタスクのファイルで行 id が重なって Vault 全体のガントが固まるのを直した。単体 1 件・実機 3 本が通る。
 <!-- SECTION:FINAL_SUMMARY:END -->
+
+## レビュー
+
+### レビュー-001（2026-12-09 23:06・obsidianExt 12/09）
+
+- 判定: 合格（必須の指摘なし）
+- 見たもの: コミット f805937（署名 Co-Authored-By: Claude Opus 5.5 を確認）。単体 bridge-gantt 49 件を一件で動かし合格（`#project` の行 id を確かめるテストあり）。
+- 実機: gantt-special・scope・gantt は読むだけ。実装メモの記録（7・11・13 passing、いずれも単独）を確認。
+- 任意の注: 案件の行には期限・ロックのメニューが出ない（parseTaskKey が読めないため）。実装メモに書いてあり、今回の範囲の外として扱う。
+- まとめ: AC#1・#2 を満たす。
