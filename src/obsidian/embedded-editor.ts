@@ -1,5 +1,5 @@
 import { TFile, type App } from 'obsidian'
-import { Facet, StateEffect, type EditorState } from '@codemirror/state'
+import { EditorState, Facet, StateEffect, Transaction } from '@codemirror/state'
 import type { EditorView } from '@codemirror/view'
 import type { EmbeddedEditorHandle, EmbeddedEditorRequest } from 'mywork-md-editor'
 import { rememberEmbeddedTarget } from './embedded-commands'
@@ -140,7 +140,16 @@ export function createEmbeddedEditor(app: App, container: HTMLElement, req: Embe
     for (const owner of [embed, editMode, editMode.editor]) if (owner) embeddedOwners.add(owner)
     // ホットキーで動くエディタのコマンドを、中に作用させるための相手（embedded-commands.ts。M96）
     rememberEmbeddedTarget(view, editMode.editor, editMode)
-    editMode.set(req.text)
+    // 最初の文字を入れる変更は、元に戻す履歴に入れない（入れると Ctrl+Z で枠の中身が全部消える。2026-12-12 の要望）
+    let initializing = true
+    view.dispatch({
+      effects: StateEffect.appendConfig.of(EditorState.transactionExtender.of(() => (initializing ? { annotations: Transaction.addToHistory.of(false) } : null))),
+    })
+    try {
+      editMode.set(req.text)
+    } finally {
+      initializing = false
+    }
     view.dispatch({ effects: StateEffect.appendConfig.of(embeddedEditorMark.of(true)) })
   } catch {
     release(embed, view)

@@ -18,7 +18,7 @@ export interface MeetingNoteInput {
 
 /**
  * 会議メモの文字（B1 の 4・モック 11）。見出し 1 に ##会議、頭に @実施日時・@関係者・（@EVENT）・案件のリンク、
- * 見出しは 準備・メモ（#MTGメモ）・決まったこと・宿題。関係者が空なら `- @関係者:` だけ。
+ * 見出しは 準備・メモ・決まったこと・宿題。関係者が空なら `- @関係者:` だけ。
  */
 export function meetingNoteText(o: MeetingNoteInput): string {
   const lines = [
@@ -34,7 +34,7 @@ export function meetingNoteText(o: MeetingNoteInput): string {
     '- 話す：',
     '- 聞く：',
     '',
-    '## メモ #MTGメモ',
+    '## メモ',
     '',
     '## 決まったこと',
     '',
