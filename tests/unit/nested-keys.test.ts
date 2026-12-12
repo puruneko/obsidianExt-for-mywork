@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { COMMAND_DEFS } from '../../src/bridge/commands'
-import { cmKeyOf, nestedBindings, nestedKeymap } from '../../src/obsidian/nested-keys'
+import { cmKeyOf, matchesHotkey, nestedBindings, nestedKeymap } from '../../src/obsidian/nested-keys'
 import { EDITOR_COMMANDS } from '../../src/obsidian/editor-commands'
 
 describe('nested-keys：差し込みの中のエディタに入れるキー', () => {
@@ -63,5 +63,21 @@ describe('nested-keys：差し込みの中のエディタに入れるキー', ()
 
   it('nestedKeymap は拡張を返す', () => {
     expect(nestedKeymap()).toBeDefined()
+  })
+
+  it('matchesHotkey：修飾キーが過不足なく一致し、Mod は Ctrl か Cmd。Space は空白', () => {
+    const ev = (key: string, m: Partial<Record<'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey', boolean>> = {}) => ({ key, ctrlKey: false, metaKey: false, altKey: false, shiftKey: false, ...m })
+    expect(matchesHotkey(ev(' ', { ctrlKey: true }), { modifiers: ['Ctrl'], key: ' ' })).toBe(true)
+    expect(matchesHotkey(ev(' ', { ctrlKey: true, shiftKey: true }), { modifiers: ['Ctrl'], key: ' ' })).toBe(false)
+    // iPad などで変えたキー（Alt+Space）
+    expect(matchesHotkey(ev(' ', { altKey: true }), { modifiers: ['Alt'], key: 'Space' })).toBe(true)
+    expect(matchesHotkey(ev(' ', { ctrlKey: true }), { modifiers: ['Alt'], key: 'Space' })).toBe(false)
+    expect(matchesHotkey(ev('k', { metaKey: true }), { modifiers: ['Mod'], key: 'K' })).toBe(true)
+    expect(matchesHotkey(ev('k', { ctrlKey: true }), { modifiers: ['Mod'], key: 'k' })).toBe(true)
+    expect(matchesHotkey(ev('k'), { modifiers: ['Mod'], key: 'k' })).toBe(false)
+  })
+
+  it('nestedKeymap（設定を引く形）も拡張を返す', () => {
+    expect(nestedKeymap(() => [])).toBeDefined()
   })
 })

@@ -52,7 +52,45 @@ export function commandTarget(outer: EditorView): EditorView {
   return (inner && EditorView.findFromDOM(inner as HTMLElement)) || outer
 }
 
-/** nestedEditorExtensions に入れる拡張（キーの割り当て） */
-export function nestedKeymap(): Extension {
-  return keymap.of(nestedBindings().map((b) => ({ key: b.key, run: b.run, preventDefault: true })))
+/** ホットキーの 1 つの組（Obsidian の書き方。Hotkey）。 */
+export interface HotkeyLike {
+  modifiers: string[]
+  key: string
+}
+
+/**
+ * 押されたキーが、ホットキーの 1 つの組と同じか。Mod は Ctrl（Mac は Cmd）のどちらでもよい。
+ * 修飾キーは過不足なく一致させる。キーは大文字・小文字を区別しない（Space は ' '）。
+ */
+export function matchesHotkey(e: Pick<KeyboardEvent, 'key' | 'ctrlKey' | 'metaKey' | 'altKey' | 'shiftKey'>, h: HotkeyLike): boolean {
+  const mods = new Set(h.modifiers)
+  if (mods.has('Mod')) {
+    // Mod は Ctrl か Cmd のどちらか 1 つ
+    if (e.ctrlKey === e.metaKey) return false
+  } else if (e.ctrlKey !== mods.has('Ctrl') || e.metaKey !== mods.has('Meta')) return false
+  if (e.altKey !== mods.has('Alt') || e.shiftKey !== mods.has('Shift')) return false
+  const key = h.key === 'Space' ? ' ' : h.key
+  return e.key.toLowerCase() === key.toLowerCase()
+}
+
+/**
+ * 差し込みの中のエディタ用のキー。resolve を渡すと、押すたびに Obsidian の今のホットキー設定（利用者が変えたキー・iPad などで
+ * 変えたキー）を引く。resolve がなければ既定のキーだけ（CodeMirror のキーの割り当て）。
+ * resolve は、コマンドの id → 今のホットキーの組の一覧を返す（なければ既定のキー）。
+ */
+export function nestedKeymap(resolve?: (id: string) => HotkeyLike[] | null): Extension {
+  if (!resolve) return keymap.of(nestedBindings().map((b) => ({ key: b.key, run: b.run, preventDefault: true })))
+  const bindings = nestedBindings()
+  return EditorView.domEventHandlers({
+    keydown(e, view) {
+      for (const b of bindings) {
+        const hotkeys = resolve(b.id)
+        if (hotkeys === null || !hotkeys.some((h) => matchesHotkey(e, h))) continue
+        if (!b.run(view)) continue
+        e.preventDefault()
+        return true
+      }
+      return false
+    },
+  })
 }

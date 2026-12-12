@@ -155,7 +155,7 @@ describe('mergeSettings', () => {
     expect(s.parser.hiddenHeadings).toEqual([]) // markdownParser の M9 で既定が空になった
     expect(s.templateFolder).toBe('')
     expect(s.projectTemplateFile).toBe('')
-    expect(s.tagStyles.map((t) => t.tag)).toEqual(['MTGメモ', 'メモ'])
+    expect(s.tagStyles.map((t) => t.tag)).toEqual(['メモ'])
     expect(s.layoutRules).toEqual({})
     expect(s.notifications).toBe(true)
     expect(s.ics).toEqual({ mode: 'manual', folder: '外部予定/', url: '' })

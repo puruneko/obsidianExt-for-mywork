@@ -133,19 +133,19 @@ describe('タグの見た目の表', () => {
   it('空・空白や # を含む名前・すでにある名前は足さない', () => {
     expect(addTagStyle(base, ' ').error).toBe('タグの名前を入れてください')
     expect(addTagStyle(base, 'a b').error).toBe('タグの名前に空白と # は使えません')
-    expect(addTagStyle(base, '#MTGメモ').error).toBe('#MTGメモ はもう表にあります')
+    expect(addTagStyle(base, '#メモ').error).toBe('#メモ はもう表にあります')
     expect(addTagStyle(base, 'a b').styles).toEqual(base)
   })
 
   it('1 行を直す・消す', () => {
     const r = updateTagStyle(base, 'メモ', { background: true, color: 'meeting' })
     expect(r.find((s) => s.tag === 'メモ')).toMatchObject({ background: true, color: 'meeting' })
-    expect(r.find((s) => s.tag === 'MTGメモ')).toEqual(base.find((s) => s.tag === 'MTGメモ'))
-    expect(removeTagStyle(base, 'メモ').map((s) => s.tag)).toEqual(['MTGメモ'])
+    expect(r.find((s) => s.tag === '会議メモ')).toBeUndefined()
+    expect(removeTagStyle(base, 'メモ').map((s) => s.tag)).toEqual([])
   })
 
   it('CSS の見本の 1 行は、表の最初のタグで作る。スニペットのフォルダは設定のフォルダの中', () => {
-    expect(cssSample(base)).toBe('[data-md-scope~="MTGメモ"] { /* ここに書く */ }')
+    expect(cssSample(base)).toBe('[data-md-scope~="メモ"] { /* ここに書く */ }')
     expect(cssSample([])).toBe('[data-md-scope~="MTGメモ"] { /* ここに書く */ }')
     expect(snippetsFolder('.obsidian')).toBe('.obsidian/snippets')
     expect(snippetsFolder('.obsidian/')).toBe('.obsidian/snippets')

@@ -64,6 +64,15 @@ export default class MyworkPlugin extends Plugin {
    */
   private readonly editorParts: Extension[] = []
 
+  /** コマンドの今のホットキー（利用者の設定があればそれ、なければ既定）。設定が空（外した）なら空の一覧 */
+  hotkeysOf(id: string): Array<{ modifiers: string[]; key: string }> | null {
+    const hm = (this.app as unknown as { hotkeyManager?: { getHotkeys?: (id: string) => unknown; getDefaultHotkeys?: (id: string) => unknown } }).hotkeyManager
+    const full = `${this.manifest.id}:${id}`
+    const custom = hm?.getHotkeys?.(full)
+    const list = Array.isArray(custom) ? custom : hm?.getDefaultHotkeys?.(full)
+    return Array.isArray(list) ? (list as Array<{ modifiers: string[]; key: string }>) : null
+  }
+
   async onload() {
     try {
       await this.loadPlugin()
@@ -123,7 +132,8 @@ export default class MyworkPlugin extends Plugin {
     // 案件ファイルの最初の行の上の「開いている案件 n 件 ・ 分ける」（docField を読むので、上の部品より後に登録する）
     this.editorParts.push(shelfNotice(this))
     // 差し込みの中の小さなエディタには Obsidian のホットキーが届かないので、既定のキーを外のエディタ経由で渡す
-    this.editorParts.push(nestedEditorExtensions.of(nestedKeymap()))
+    // キーは押すたびに Obsidian のホットキー設定を引くので、利用者が変えたキー（iPad が Ctrl+Space を奪うときの別のキーなど）に追従する
+    this.editorParts.push(nestedEditorExtensions.of(nestedKeymap((id) => this.hotkeysOf(id))))
     this.registerView(VIEW_TYPE_DASHBOARD, (leaf) => new MyworkDashboardView(leaf, this))
     this.registerView(VIEW_TYPE_CALENDAR, (leaf) => new MyworkCalendarView(leaf, this))
     this.registerView(VIEW_TYPE_KANBAN, (leaf) => new MyworkKanbanView(leaf, this))
